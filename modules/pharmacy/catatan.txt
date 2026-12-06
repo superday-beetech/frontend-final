@@ -1,0 +1,36 @@
+Tahap 1 — Purchase Order
+- Integrasi satuan pembelian produk.
+- Perbaikan purchase mode.
+- Nomor PO dari backend.
+- Validasi harga, diskon, pajak dan kuantitas.
+- Draft, approval, ordered, partial, received, cancelled.
+- Audit trail perubahan PO.
+
+Tahap 2 — Goods Receipt
+- GR hanya dari PO yang sudah diizinkan.
+- Penerimaan parsial dan bertahap.
+- Harga aktual boleh berbeda dari PO.
+- Validasi kuantitas tersisa.
+- Validasi satuan dan konversi.
+- Pembagian batch dan tanggal kedaluwarsa
+
+Tahap 3 — Inventory Integration
+- Posting GR menghasilkan batch.
+- Stock movement tercatat.
+- Stok bertambah tepat satu kali.
+- Tenant dan unit terisolasi.
+- Transaksi atomik dan aman dari double posting.
+
+Tahap 4 — Procurement Finance
+- Hutang supplier.
+- Nilai pembelian aktual.
+- Pembayaran supplier.
+- Retur pembelian.
+- Rekonsiliasi tagihan dengan penerimaan.
+
+Tahap 5 — Testing dan Finalisasi
+- Unit test.
+- Integration test.
+- Concurrency test.
+- Tenant isolation test.
+- Uji alur pembelian sampai stok dan hutang terbentuk.

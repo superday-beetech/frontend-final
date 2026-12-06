@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { http as api } from '@/core/api/client'
+import { useToast } from '@/shared/composables/useToast'
+import { useModal } from '@/shared/composables/useModal'
+
+import financeService from '../services/financeService'
+import type { CustomerPaymentPayload } from '../types/finance'
+
+import CustomerPaymentFormModal, { type CustomerOption } from './CustomerPaymentFormModal.vue'
+import { formatCurrency } from '@/modules/sales/utils/format.ts'
+import { formatDate } from '@/core/utils/formatter.ts'
+
+const toast = useToast()
+
+interface CustomerPaymentRow {
+  id: number
+  payment_number: string
+  customer_id: number
+  distribution_order_id?: number | null
+  payment_date: string
+  amount: number
+  payment_method: string
+  reference_number?: string | null
+  notes?: string | null
+}
+
+const modalStore = useModal()
+
+const payments = ref<CustomerPaymentRow[]>([])
+const customers = ref<CustomerOption[]>([])
+const loading = ref(false)
+const search = ref('')
+
+const customerNames = computed(() => {
+  return new Map(customers.value.map((customer) => [customer.id, customer.name]))
+})
+
+const filteredPayments = computed(() => {
+  const keyword = search.value.trim().toLowerCase()
+
+  if (!keyword) return payments.value
+
+  return payments.value.filter((payment) => {
+    const customerName = customerNames.value.get(payment.customer_id) ?? ''
+
+    return (
+      payment.payment_number.toLowerCase().includes(keyword) ||
+      customerName.toLowerCase().includes(keyword) ||
+      payment.payment_method.toLowerCase().includes(keyword) ||
+      String(payment.distribution_order_id ?? '').includes(keyword)
+    )
+  })
+})
+
+const totalPayment = computed(() => filteredPayments.value.reduce((total, payment) => total + Number(payment.amount || 0), 0))
+
+function unwrapResponse(response: any): any {
+  return response?.data?.data ?? response?.data ?? response
+}
+
+function generatePaymentNumber(): string {
+  const now = new Date()
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
+
+  const time = [
+    String(now.getHours()).padStart(2, '0'),
+    String(now.getMinutes()).padStart(2, '0'),
+    String(now.getSeconds()).padStart(2, '0'),
+  ].join('')
+
+  return `CP-${date}-${time}`
+}
+
+function formatPaymentMethod(value: string): string {
+  const labels: Record<string, string> = {
+    cash: 'Tunai',
+    transfer: 'Transfer',
+    debit: 'Debit',
+    credit: 'Kredit',
+  }
+
+  return labels[value] ?? value ?? '-'
+}
+
+async function loadCustomers(): Promise<void> {
+  try {
+    const response = await api.get('/pharmacy/customer-api')
+    const body = unwrapResponse(response)
+    const rows = Array.isArray(body) ? body : (body?.items ?? body?.customers ?? [])
+
+    customers.value = rows
+      .map((row: any) => ({
+        id: Number(row.id),
+        name: String(row.name ?? row.customer_name ?? row.company_name ?? ''),
+      }))
+      .filter((row: CustomerOption) => row.id > 0 && row.name !== '')
+  } catch (error) {
+    console.error('Gagal memuat pelanggan:', error)
+    toast.error('Gagal memuat data pelanggan.')
+  }
+}
+
+async function loadPayments(): Promise<void> {
+  loading.value = true
+
+  try {
+    const response = await financeService.getCustomerPayments()
+    const body = unwrapResponse(response)
+    const rows = Array.isArray(body) ? body : (body?.items ?? body?.payments ?? [])
+
+    payments.value = rows
+  } catch (error) {
+    console.error('Gagal memuat pembayaran pelanggan:', error)
+    toast.error('Gagal memuat daftar pembayaran pelanggan.')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function savePayment(payload: CustomerPaymentPayload): Promise<void> {
+  try {
+    await financeService.createCustomerPayment(payload)
+
+    toast.success('Pembayaran pelanggan berhasil disimpan.')
+    await loadPayments()
+  } catch (error: any) {
+    console.error('Gagal menyimpan pembayaran pelanggan:', error)
+
+    const message = error?.response?.data?.messages?.error ?? error?.response?.data?.message ?? 'Gagal menyimpan pembayaran pelanggan.'
+
+    toast.error(message)
+  }
+}
+
+function openCreateModal(): void {
+  if (customers.value.length === 0) {
+    toast.warning('Data pelanggan belum tersedia.')
+    return
+  }
+
+  modalStore.open({
+    title: 'Tambah Pembayaran Pelanggan',
+    component: CustomerPaymentFormModal,
+    size: 'lg',
+    centered: true,
+    props: {
+      customers: customers.value,
+      paymentNumber: generatePaymentNumber(),
+    },
+    onSelect: async (value: unknown) => {
+      if (typeof value !== 'object' || value === null || !('payment_number' in value) || !('customer_id' in value)) {
+        return
+      }
+
+      const payload = value as CustomerPaymentPayload
+
+      modalStore.close()
+      await savePayment(payload)
+    },
+  })
+}
+
+onMounted(async () => {
+  await Promise.all([loadCustomers(), loadPayments()])
+})
+</script>
+
+<template>
+  <div class="w-full">
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+      <div>
+        <h4 class="mb-1">Pembayaran Pelanggan</h4>
+        <p class="text-slate-500 mb-0">Kelola penerimaan pembayaran dari pelanggan.</p>
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+        @click="openCreateModal"
+      >
+        <i class="ti ti-plus me-1"></i>
+        Tambah Pembayaran
+      </button>
+    </div>
+
+    <div class="grid grid-cols-12 g-3 mb-4">
+      <div class="col-span-12 md:col-span-6 col-xl-4">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
+          <div class="p-5">
+            <div class="text-slate-500 mb-2">Total Pembayaran</div>
+            <h4 class="mb-0">{{ formatCurrency(totalPayment) }}</h4>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-span-12 md:col-span-6 col-xl-4">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
+          <div class="p-5">
+            <div class="text-slate-500 mb-2">Jumlah Transaksi</div>
+            <h4 class="mb-0">{{ filteredPayments.length }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="p-5">
+        <div class="grid grid-cols-12 items-center mb-3">
+          <div class="col-span-12 md:col-span-6">
+            <h5 class="mb-0">Riwayat Pembayaran</h5>
+          </div>
+
+          <div class="col-span-12 md:col-span-6 mt-3 mt-md-0">
+            <input
+              v-model="search"
+              type="search"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              placeholder="Cari nomor, pelanggan, atau metode..."
+            />
+          </div>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <table
+            class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
+          >
+            <thead>
+              <tr>
+                <th>Nomor Pembayaran</th>
+                <th>Tanggal</th>
+                <th>Pelanggan</th>
+                <th>Distribution Order</th>
+                <th>Metode</th>
+                <th class="text-right">Jumlah</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr v-if="loading">
+                <td colspan="6" class="text-center py-4">Memuat data pembayaran...</td>
+              </tr>
+
+              <tr v-else-if="filteredPayments.length === 0">
+                <td colspan="6" class="text-center text-slate-500 py-4">Belum ada data pembayaran pelanggan.</td>
+              </tr>
+
+              <tr v-for="payment in filteredPayments" :key="payment.id">
+                <td class="font-semibold">
+                  {{ payment.payment_number }}
+                </td>
+                <td>{{ formatDate(payment.payment_date) }}</td>
+                <td>
+                  {{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}
+                </td>
+                <td>
+                  {{ payment.distribution_order_id ?? '-' }}
+                </td>
+                <td>{{ formatPaymentMethod(payment.payment_method) }}</td>
+                <td class="text-right font-semibold">
+                  {{ formatCurrency(payment.amount) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
