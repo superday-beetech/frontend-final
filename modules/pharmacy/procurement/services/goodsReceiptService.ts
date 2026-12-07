@@ -49,6 +49,12 @@ const goodsReceiptService = {
 
     return response.data.data
   },
+
+  async numberPreview() {
+    const response = await api.get<ApiResponse<{ receipt_number: string }>>(`${BASE_URL}/number-preview`)
+
+    return response.data.data
+  },
 }
 
 export default goodsReceiptService
