@@ -5,6 +5,7 @@ import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
 import type { PurchaseOrderFormState } from '../../types/purchaseOrderForm'
+import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
 
 const props = defineProps<{
   form: PurchaseOrderFormState
@@ -34,7 +35,7 @@ const props = defineProps<{
 
         <div>
           <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Diskon PO</label>
-          <CurrencyInput v-model="form.discount_amount" :min="0" size="sm" :disabled="isBusy" />
+          <DiscountInput v-model="form.discount_amount" v-model:mode="form.discount_mode" :base="subtotal" :disabled="isBusy" />
           <p v-if="invalidOrderDiscount" class="mt-1 text-xs text-rose-600">Diskon PO melebihi subtotal.</p>
         </div>
 
