@@ -66,6 +66,7 @@ function buildFormState(order?: PurchaseOrder): PurchaseOrderFormState {
     expected_date: order?.expected_date?.slice(0, 10) ?? '',
     purchase_mode: order?.purchase_mode === 'pickup' ? 'pickup' : 'delivery',
     discount_amount: toNumber(order?.discount_amount),
+    discount_mode: 'amount',
     tax_amount: toNumber(order?.tax_amount),
     notes: order?.notes ?? '',
 
@@ -134,11 +135,13 @@ const {
 // Purchase Order Calculations
 // ==================================================
 
-const { subtotal, total, invalidItemDiscount, getItemGross, getItemDiscount, getItemNet } = usePurchaseOrderCalculation({
-  getItems: () => form.items,
-  getOrderDiscount: () => form.discount_amount,
-  getTax: () => form.tax_amount,
-})
+const { subtotal, total, orderDiscountAmount, invalidItemDiscount, getItemGross, getItemDiscount, getItemNet } =
+  usePurchaseOrderCalculation({
+    getItems: () => form.items,
+    getOrderDiscount: () => form.discount_amount,
+    getOrderDiscountMode: () => form.discount_mode,
+    getTax: () => form.tax_amount,
+  })
 
 // ==================================================
 // Purchase Order Validation
@@ -212,7 +215,7 @@ function submit(): void {
     expected_date: form.expected_date || null,
     purchase_mode: form.purchase_mode,
 
-    discount_amount: roundTo(toNumber(form.discount_amount), MONEY_SCALE),
+    discount_amount: orderDiscountAmount.value,
     tax_amount: roundTo(toNumber(form.tax_amount), MONEY_SCALE),
 
     notes: form.notes.trim() || null,
@@ -224,7 +227,6 @@ function submit(): void {
       quantity: roundTo(toNumber(item.quantity), QTY_SCALE),
       unit_cost: roundTo(toNumber(item.unit_cost), COST_SCALE),
 
-      // Diskon item dikirim sebagai nominal uang.
       discount_amount: getItemDiscount(item),
 
       notes: item.notes.trim() || null,
