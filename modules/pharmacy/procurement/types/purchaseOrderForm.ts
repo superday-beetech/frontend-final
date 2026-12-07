@@ -44,6 +44,7 @@ export interface PurchaseOrderFormState {
   expected_date: string
   purchase_mode: 'delivery' | 'pickup'
   discount_amount: number
+  discount_mode: DiscountMode
   tax_amount: number
   notes: string
   items: FormItem[]
