@@ -2,17 +2,18 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 
 import { useModal } from '@/shared/composables/useModal'
-import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
 
 import purchaseOrderService from '../services/purchaseOrderService'
-import type { PurchaseOrder, PurchaseOrderItem } from '../types/purchaseOrder'
+import type { PurchaseOrder, PurchaseOrderDetail, PurchaseOrderDetailItem } from '../types/purchaseOrder'
+
 import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { getLocalDate } from '../utils/purchaseOrderMath'
 import { formatNumber } from '@/core/utils/formatter'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 
 interface PurchaseOrderOption {
   id: number
@@ -29,6 +30,7 @@ interface ReceiptFormItem {
   sku: string
   quantity_ordered: number
   quantity_received_total: number
+  quantity_reserved: number
   quantity_remaining: number
   quantity_received: number
   unit_cost: number
@@ -48,10 +50,9 @@ const loadingOrderDetail = ref(false)
 
 const loadOrdersError = ref('')
 const loadDetailError = ref('')
-const progressError = ref('')
 
 const purchaseOrders = ref<PurchaseOrderOption[]>([])
-const selectedOrder = ref<PurchaseOrder | null>(null)
+const selectedOrder = ref<PurchaseOrderDetail | null>(null)
 
 let orderRequestSequence = 0
 
@@ -88,34 +89,39 @@ function isValidDate(value: string): boolean {
  * Tidak mengasumsikan nilai 0 apabila backend tidak mengirim progres.
  * Kedua field harus tersedia, finite, dan konsisten.
  */
-function resolveQuantityProgress(item: PurchaseOrderItem): {
+function resolveQuantityProgress(item: PurchaseOrderDetailItem): {
   ordered: number
   received: number
+  reserved: number
   remaining: number
 } | null {
   const ordered = numberValue(item.quantity)
   const received = numberValue(item.quantity_received)
+  const reserved = numberValue(item.quantity_reserved)
   const remaining = numberValue(item.quantity_remaining)
 
-  if (!Number.isFinite(ordered) || !Number.isFinite(received) || !Number.isFinite(remaining)) {
+  if (!Number.isFinite(ordered) || !Number.isFinite(received) || !Number.isFinite(reserved) || !Number.isFinite(remaining)) {
     return null
   }
 
-  if (ordered <= 0 || received < 0 || remaining < 0) {
+  if (ordered <= 0 || received < 0 || reserved < 0 || remaining < 0) {
     return null
   }
 
-  const tolerance = 0.000001
+  const tolerance = 0.0001
 
-  if (received > ordered + tolerance) return null
+  if (received + reserved > ordered + tolerance) {
+    return null
+  }
 
-  if (Math.abs(ordered - received - remaining) > tolerance) {
+  if (Math.abs(ordered - received - reserved - remaining) > tolerance) {
     return null
   }
 
   return {
     ordered,
     received,
+    reserved,
     remaining,
   }
 }
@@ -159,7 +165,6 @@ const canSubmit = computed(
     !loadingOrders.value &&
     !loadingOrderDetail.value &&
     !loadDetailError.value &&
-    !progressError.value &&
     form.receipt_number.trim().length > 0 &&
     form.receipt_number.trim().length <= 50 &&
     form.purchase_order_id > 0 &&
@@ -175,7 +180,6 @@ function clearSelectedOrder(): void {
   selectedOrder.value = null
   form.items = []
   loadDetailError.value = ''
-  progressError.value = ''
 }
 
 async function loadPurchaseOrders(): Promise<void> {
@@ -281,6 +285,7 @@ async function selectPurchaseOrder(value?: number): Promise<void> {
         sku: item.sku ?? '-',
         quantity_ordered: progress.ordered,
         quantity_received_total: progress.received,
+        quantity_reserved: progress.reserved,
         quantity_remaining: progress.remaining,
         quantity_received: 0,
         unit_cost: unitCost,
@@ -318,7 +323,6 @@ function submit(): void {
     .map((item) => ({
       purchase_order_item_id: item.purchase_order_item_id,
       quantity_received: item.quantity_received,
-      unit_cost: item.unit_cost,
       notes: item.notes.trim() || null,
     }))
 
@@ -345,6 +349,10 @@ const purchaseOrderOptions = computed<OptionItem[]>(() =>
   }))
 )
 
+function handlePurchaseOrderChange(value: string | number | null): void {
+  selectPurchaseOrder(value === null ? undefined : Number(value))
+}
+
 onMounted(loadPurchaseOrders)
 </script>
 
@@ -368,15 +376,13 @@ onMounted(loadPurchaseOrders)
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <OptionSelect
-          v-model.number="form.purchase_order_id"
-          label="Purchase Order"
-          required
+        <BaseSelect
+          :model-value="form.purchase_order_id"
           :options="purchaseOrderOptions"
           :placeholder="loadingOrders ? 'Memuat PO...' : 'Pilih PO'"
           search-placeholder="Cari nomor PO atau supplier..."
           :disabled="loadingOrders || loadingOrderDetail || isBusy"
-          @update:model-value="(value) => selectPurchaseOrder(Number(value))"
+          @update:model-value="handlePurchaseOrderChange"
         />
 
         <p v-if="loadingOrders" class="mt-1 text-xs text-slate-500">Memuat daftar PO...</p>
@@ -453,10 +459,6 @@ onMounted(loadPurchaseOrders)
       <div>
         <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Item Penerimaan</h3>
 
-        <div v-if="progressError" class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {{ progressError }}
-        </div>
-
         <div
           v-if="totalRemaining <= 0"
           class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-200"
@@ -471,6 +473,7 @@ onMounted(loadPurchaseOrders)
                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Produk</th>
                 <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Qty PO</th>
                 <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Sudah Diterima</th>
+                <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Draft GR</th>
                 <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Sisa</th>
                 <th class="w-32 px-4 py-2.5 text-left text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Qty Diterima</th>
                 <th class="px-4 py-2.5 text-right text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">Harga Satuan</th>
@@ -492,6 +495,10 @@ onMounted(loadPurchaseOrders)
 
                 <td class="px-3 py-2.5 text-right tabular-nums">
                   {{ formatNumber(item.quantity_ordered) }}
+                </td>
+
+                <td class="px-3 py-2.5 text-right tabular-nums text-amber-700 dark:text-amber-400">
+                  {{ formatNumber(item.quantity_reserved) }}
                 </td>
 
                 <td class="px-3 py-2.5 text-right tabular-nums text-slate-500">
