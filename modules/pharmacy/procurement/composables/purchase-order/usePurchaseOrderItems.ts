@@ -75,6 +75,10 @@ export function usePurchaseOrderItems(options: UsePurchaseOrderItemsOptions) {
 
   const unitPromises = new Map<number, Promise<ProductUnitOption[]>>()
 
+  // 🔒 Produk yang sedang diproses addProduct (menunggu request satuan).
+  // Mencegah duplikasi ketika user klik/Enter dua kali sebelum request selesai.
+  const addingProductIds = new Set<number>()
+
   // ==================================================
   // Product Selection
   // ==================================================
@@ -178,7 +182,13 @@ export function usePurchaseOrderItems(options: UsePurchaseOrderItemsOptions) {
 
     const unit = productUnits.value[productId]?.find((item) => Number(item.unit_id) === Number(unitId))
 
-    const conversionFactor = toNumber(unit?.conversion_factor)
+    // Satuan belum termuat / tidak dikenal: jangan asumsikan conversion_factor = 1,
+    // karena harga per satuan pembelian bisa jauh berbeda dari harga dasar.
+    if (!unit) {
+      return roundTo(basePrice, COST_SCALE)
+    }
+
+    const conversionFactor = toNumber(unit.conversion_factor)
 
     return roundTo(basePrice * (conversionFactor > 0 ? conversionFactor : 1), COST_SCALE)
   }
@@ -201,6 +211,11 @@ export function usePurchaseOrderItems(options: UsePurchaseOrderItemsOptions) {
       return
     }
 
+    // 🔒 Cegah pemrosesan ganda untuk produk yang sama sebelum request selesai.
+    if (addingProductIds.has(productId)) {
+      return
+    }
+
     const product = products.value.find((item) => Number(item.id) === productId)
 
     if (!product) return
@@ -209,33 +224,40 @@ export function usePurchaseOrderItems(options: UsePurchaseOrderItemsOptions) {
       return
     }
 
-    // Simpan referensi array item saat ini: form bisa diganti (modal dipakai ulang) selama menunggu request.
-    const items = getItems()
-    const units = await loadPurchaseUnits(productId)
+    addingProductIds.add(productId)
 
-    if (items !== getItems()) {
-      return
+    try {
+      // Simpan referensi array item saat ini: form bisa diganti (modal dipakai ulang)
+      // selama menunggu request.
+      const items = getItems()
+      const units = await loadPurchaseUnits(productId)
+
+      if (items !== getItems()) {
+        return
+      }
+
+      if (units.length === 0) {
+        addProductError.value = `${product.name}: ${productUnitErrors.value[productId] ?? 'Produk belum memiliki satuan pembelian aktif.'}`
+
+        return
+      }
+
+      // Cek ulang karena request satuan berjalan secara asynchronous.
+      if (selectedProductIds.value.includes(productId)) {
+        return
+      }
+
+      const unitId = Number(units[0].unit_id)
+
+      items.push({
+        ...createEmptyItem(),
+        product_id: productId,
+        unit_id: unitId,
+        unit_cost: priceForUnit(productId, unitId),
+      })
+    } finally {
+      addingProductIds.delete(productId)
     }
-
-    if (units.length === 0) {
-      addProductError.value = `${product.name}: ${productUnitErrors.value[productId] ?? 'Produk belum memiliki satuan pembelian aktif.'}`
-
-      return
-    }
-
-    // Cek ulang karena request satuan berjalan secara asynchronous.
-    if (selectedProductIds.value.includes(productId)) {
-      return
-    }
-
-    const unitId = Number(units[0].unit_id)
-
-    items.push({
-      ...createEmptyItem(),
-      product_id: productId,
-      unit_id: unitId,
-      unit_cost: priceForUnit(productId, unitId),
-    })
   }
 
   // ==================================================
@@ -249,19 +271,48 @@ export function usePurchaseOrderItems(options: UsePurchaseOrderItemsOptions) {
       return
     }
 
-    items.splice(index, 1)
+    const [removed] = items.splice(index, 1)
+
+    // Bersihkan error/warning terkait produk yang dihapus (jika tidak dipakai baris lain).
+    const productId = removed?.product_id
+
+    if (productId !== '' && productId !== undefined) {
+      const stillUsed = getItems().some((item) => Number(item.product_id) === Number(productId))
+
+      if (!stillUsed) {
+        addProductError.value = ''
+      }
+    }
   }
 
   // ==================================================
   // Unit Change
   // ==================================================
 
+  /**
+   * Ganti satuan = harga per satuan baru, sehingga harga dihitung ulang dari master
+   * dan `cost_manual` dilepas. User tetap bisa override manual setelahnya.
+   */
   function onUnitChange(item: FormItem, unitId: string | number | null): void {
-    if (item.cost_manual || item.product_id === '') {
+    if (item.product_id === '') {
       return
     }
 
-    item.unit_cost = priceForUnit(Number(item.product_id), Number(unitId) || '')
+    const nextUnitId = Number(unitId)
+
+    if (!Number.isInteger(nextUnitId) || nextUnitId <= 0) {
+      return
+    }
+
+    item.cost_manual = false
+    item.unit_cost = priceForUnit(Number(item.product_id), nextUnitId)
+
+    // Warning satuan historis sudah tidak relevan setelah user memilih satuan valid.
+    if (unitWarnings.value.length > 0) {
+      const productName = getProductName(item.product_id)
+
+      unitWarnings.value = unitWarnings.value.filter((name) => name !== productName)
+    }
   }
 
   // ==================================================
