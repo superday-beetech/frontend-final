@@ -61,9 +61,14 @@ export function usePurchaseOrderValidation(options: UsePurchaseOrderValidationOp
   })
 
   const invalidOrderDiscount = computed(() => {
-    const discount = toNumber(getForm().discount_amount)
+    const form = getForm()
+    const value = toNumber(form.discount_amount)
 
-    return discount < 0 || discount > subtotal.value
+    if (value < 0) return true
+
+    if (form.discount_mode === 'percent') return value > 100
+
+    return value > subtotal.value
   })
 
   const invalidTax = computed(() => toNumber(getForm().tax_amount) < 0)
