@@ -111,6 +111,18 @@ function isValidDate(value: string): boolean {
   return day <= daysInMonth
 }
 
+function isValidReceiptDate(value: string): boolean {
+  if (!isValidDate(value)) return false
+
+  if (value > getLocalDate()) return false
+
+  if (selectedOrder.value && value < selectedOrder.value.order_date) {
+    return false
+  }
+
+  return true
+}
+
 function isValidReceiptNumber(value: string): boolean {
   const number = value.trim()
 
@@ -464,7 +476,7 @@ const canSubmit = computed(
     !loadDetailError.value &&
     isNumberReady.value &&
     form.purchase_order_id > 0 &&
-    isValidDate(form.received_date) &&
+    isValidReceiptDate(form.received_date) &&
     selectedOrder.value !== null &&
     hasValidItems.value &&
     hasAnyReceipt.value &&
@@ -649,7 +661,7 @@ onMounted(() => {
       <input
         v-model="form.supplier_delivery_number"
         type="text"
-        maxlength="100"
+        maxlength="50"
         :disabled="isBusy"
         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         placeholder="Nomor surat jalan"
@@ -768,7 +780,7 @@ onMounted(() => {
                     type="number"
                     min="0"
                     :max="item.quantity_remaining"
-                    step="0.001"
+                    step="1"
                     :disabled="isBusy || item.quantity_remaining <= 0"
                     class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     @input="updateReceivedQuantity(item, ($event.target as HTMLInputElement).value)"
