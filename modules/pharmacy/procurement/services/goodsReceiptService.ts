@@ -39,13 +39,13 @@ const goodsReceiptService = {
   },
 
   async create(payload: GoodsReceiptPayload) {
-    const response = await api.post<ApiResponse<GoodsReceipt>>(`${BASE_URL}/createGoodsReceipt`, payload)
+    const response = await api.post<ApiResponse<GoodsReceipt>>(`${BASE_URL}/create-goods-receipt`, payload)
 
     return response.data.data
   },
 
   async post(id: number, payload: GoodsReceiptPostPayload) {
-    const response = await api.post<ApiResponse<GoodsReceiptPostResult>>(`${BASE_URL}/postGoodsReceipt/${id}`, payload)
+    const response = await api.post<ApiResponse<GoodsReceiptPostResult>>(`${BASE_URL}/post-goods-receipt/${id}`, payload)
 
     return response.data.data
   },
