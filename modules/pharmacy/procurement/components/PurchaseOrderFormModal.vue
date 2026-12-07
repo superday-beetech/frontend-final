@@ -15,6 +15,7 @@ import {
   generateOrderNumber,
   getLocalDate,
   roundTo,
+  stableStringify,
   toNumber,
 } from '../utils/purchaseOrderMath'
 
@@ -248,16 +249,40 @@ function handleClose(): void {
 // ==================================================
 
 /**
- * Form hanya di-reset saat PO yang ditampilkan benar-benar berbeda
- * (id berbeda, versi data berbeda, atau detail item baru selesai dimuat).
- * Refetch yang tidak mengubah data tidak menimpa ketikan user.
+ * Form hanya di-reset saat konten PO yang ditampilkan benar-benar berbeda.
+ * Content hash mendeteksi perubahan detail (qty, harga, supplier, dll.)
+ * meskipun `updated_at` tidak berubah dan jumlah item tetap.
+ * Refetch yang mengembalikan data identik (referensi baru, isi sama)
+ * tidak menimpa ketikan user.
  *
- * Catatan: untuk membuka modal "PO baru" berulang kali, beri parent `:key` yang berubah
- * setiap modal dibuka agar nomor PO dan isi form selalu segar.
+ * Catatan: untuk membuka modal "PO baru" berulang kali, beri parent `:key`
+ * yang berubah setiap modal dibuka agar nomor PO dan isi form selalu segar.
  */
-const orderSyncKey = computed(() =>
-  props.order ? `${props.order.id}:${props.order.updated_at ?? ''}:${props.order.items?.length ?? 0}` : 'new'
-)
+const orderSyncKey = computed(() => {
+  const order = props.order
+  if (!order) return 'new'
+
+  const contentHash = stableStringify({
+    order_number: order.order_number,
+    supplier_id: order.supplier_id,
+    order_date: order.order_date,
+    expected_date: order.expected_date,
+    purchase_mode: order.purchase_mode,
+    discount_amount: order.discount_amount,
+    tax_amount: order.tax_amount,
+    notes: order.notes,
+    items: (order.items ?? []).map((item) => ({
+      product_id: item.product_id,
+      unit_id: item.unit_id,
+      quantity: item.quantity,
+      unit_cost: item.unit_cost,
+      discount_amount: item.discount_amount,
+      notes: item.notes,
+    })),
+  })
+
+  return `${order.id}:${contentHash}`
+})
 
 watch(orderSyncKey, async () => {
   Object.assign(form, buildFormState(props.order))
