@@ -1,26 +1,29 @@
 <script setup lang="ts">
-import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-vue-next'
-import { computed, onMounted, reactive, ref } from 'vue'
-
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http as api } from '@/core/api/client'
-import { useToast } from '@/shared/composables/useToast'
-import { useConfirm } from '@/shared/composables/useConfirm'
-import { useModal } from '@/shared/composables/useModal'
-import { createEnvelopeError, getApiErrorMessage } from '@/core/api/errors'
-import purchaseOrderService from '../services/purchaseOrderService'
-
-import PurchaseOrderFormModal from '../components/PurchaseOrderFormModal.vue'
-import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue'
+import { getApiErrorMessage } from '@/core/api/errors'
 
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
+import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
+import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
+
+import { useDiscount, type DiscountMode } from '@/shared/composables/useDiscount'
 import type { OptionItem } from '@/shared/composables/useOption'
 
-import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderPagination } from '../types/purchaseOrder'
-import { formatDate } from '@/core/utils/formatter.ts'
-import { formatCurrency } from '@/modules/sales/utils/format.ts'
+import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderItem } from '../types/purchaseOrder'
 
-const toast = useToast()
-const { confirm } = useConfirm()
+import { RefreshCw, Pencil, ShoppingCart, Trash2, AlertTriangle, Save, Package, Search } from 'lucide-vue-next'
+import { useModal } from '@/shared/composables/useModal'
+import BaseButtonSpin from '@/shared/components/ui/form/BaseButtonSpin.vue'
+import { formatCurrency } from '@/modules/sales/utils/format'
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+
+const modalStore = useModal()
+const isBusy = computed(() => modalStore.state.busy)
+// ==================================================
+// Interfaces
+// ==================================================
 
 interface SupplierOption {
   id: number
@@ -33,522 +36,703 @@ interface ProductOption {
   name: string
   sku?: string
   purchase_price?: number | string
+  selling_price?: number | string
 }
 
-const modalStore = useModal()
+interface ProductUnitOption {
+  unit_id: number
+  unit_name: string
+  abbreviation?: string
+  conversion_factor: number | string
+  is_purchase_unit: number | string | boolean
+  is_active: number | string | boolean
+}
 
-const orders = ref<PurchaseOrder[]>([])
-const suppliers = ref<SupplierOption[]>([])
-const products = ref<ProductOption[]>([])
+interface FormItem {
+  _key: string
+  product_id: number | ''
+  unit_id: number | ''
+  quantity: number
+  unit_cost: number
+  discount_amount: number
+  discount_mode: DiscountMode
+  notes: string
+}
 
-const loading = ref(false)
-const saving = ref(false)
+type NumberMode = 'auto' | 'manual'
 
-const filters = reactive({
-  search: '',
-  status: '',
-  supplier_id: '',
+interface PurchaseOrderFormState {
+  order_number: string
+  supplier_id: number | ''
+  order_date: string
+  expected_date: string
+  purchase_mode: 'delivery' | 'pickup'
+  discount_amount: number
+  tax_amount: number
+  notes: string
+  items: FormItem[]
+}
+
+// ==================================================
+// Props & Emits
+// ==================================================
+
+const props = defineProps<{
+  suppliers: SupplierOption[]
+  products: ProductOption[]
+  order?: PurchaseOrder
+}>()
+
+const emit = defineEmits<{
+  select: [payload: CreatePurchaseOrderPayload]
+  close: []
+}>()
+
+// ==================================================
+// Composables
+// ==================================================
+
+const { calculateDiscount, isDiscountValid, calculateNet } = useDiscount()
+
+// ==================================================
+// Helpers
+// ==================================================
+
+function toNumber(value: unknown): number {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
+}
+
+function getLocalDate(): string {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function generateOrderNumber(): string {
+  const date = getLocalDate().replaceAll('-', '')
+  const suffix = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+  return `PO-${date}-${suffix}`
+}
+
+function createItemKey(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+  return `item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function createEmptyItem(): FormItem {
+  return {
+    _key: createItemKey(),
+    product_id: '',
+    unit_id: '',
+    quantity: 1,
+    unit_cost: 0,
+    discount_amount: 0,
+    discount_mode: 'percent',
+    notes: '',
+  }
+}
+
+// ==================================================
+// Form State
+// ==================================================
+
+const isEdit = computed(() => Boolean(props.order))
+const numberMode = ref<NumberMode>(props.order ? 'manual' : 'auto')
+
+const form = reactive<PurchaseOrderFormState>({
+  order_number: props.order?.order_number ?? generateOrderNumber(),
+  supplier_id: props.order?.supplier_id ?? '',
+  order_date: props.order?.order_date?.slice(0, 10) ?? getLocalDate(),
+  expected_date: props.order?.expected_date?.slice(0, 10) ?? '',
+  purchase_mode: props.order?.purchase_mode === 'pickup' ? 'pickup' : 'delivery',
+  discount_amount: toNumber(props.order?.discount_amount),
+  tax_amount: toNumber(props.order?.tax_amount),
+  notes: props.order?.notes ?? '',
+  items: props.order?.items?.length
+    ? props.order.items.map((item: PurchaseOrderItem): FormItem => ({
+        _key: createItemKey(),
+        product_id: Number(item.product_id),
+        unit_id: Number(item.unit_id) || '',
+        quantity: toNumber(item.quantity),
+        unit_cost: toNumber(item.unit_cost),
+        discount_amount: toNumber(item.discount_amount),
+        discount_mode: 'amount',
+        notes: item.notes ?? '',
+      }))
+    : [],
 })
 
-const pagination = ref<PurchaseOrderPagination>({
-  page: 1,
-  per_page: 10,
-  total: 0,
-  total_pages: 0,
-  has_next: false,
-  has_prev: false,
-})
+// Sinkronkan mode nomor jika props.order berubah (modal re-use)
+watch(
+  () => props.order,
+  (order) => {
+    numberMode.value = order ? 'manual' : 'auto'
+  }
+)
+
+// ==================================================
+// Supplier Selection
+// ==================================================
+
+const supplierOptions = computed<OptionItem[]>(() =>
+  props.suppliers.map((supplier) => ({
+    value: Number(supplier.id),
+    label: supplier.name,
+    description: supplier.code ? `Kode: ${supplier.code}` : undefined,
+    keywords: supplier.code ?? '',
+  }))
+)
+
+// ==================================================
+// Product Selection
+// ==================================================
+
+const productToAdd = ref<number | ''>('')
+const productUnits = ref<Record<number, ProductUnitOption[]>>({})
+const loadingProductUnits = ref<Record<number, boolean>>({})
+const productUnitErrors = ref<Record<number, string>>({})
+const unitPromises = new Map<number, Promise<ProductUnitOption[]>>()
 
 function extractList<T>(response: any): T[] {
   const data = response?.data?.data ?? response?.data ?? response
-
   if (Array.isArray(data)) return data
   if (Array.isArray(data?.items)) return data.items
-  if (Array.isArray(data?.data)) return data.data
-
   return []
 }
 
-const supplierFilterOptions = computed<OptionItem[]>(() => [
-  {
-    value: '',
-    label: 'Semua Supplier',
-  },
-  ...suppliers.value.map((supplier) => ({
-    value: String(supplier.id),
-    label: supplier.name,
-    description: supplier.code ?? undefined,
-    keywords: supplier.code ?? '',
-  })),
-])
+function loadPurchaseUnits(productId: number): Promise<ProductUnitOption[]> {
+  if (productUnits.value[productId]) return Promise.resolve(productUnits.value[productId])
+  const existing = unitPromises.get(productId)
+  if (existing) return existing
 
-const statusFilterOptions: OptionItem[] = [
-  { value: '', label: 'Semua Status' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'ordered', label: 'Ordered' },
-  { value: 'partial', label: 'Partially Received' },
-  { value: 'received', label: 'Received' },
-  { value: 'cancelled', label: 'Cancelled' },
-]
+  loadingProductUnits.value[productId] = true
+  delete productUnitErrors.value[productId]
 
-async function loadMasterOptions() {
-  try {
-    const [supplierResponse, productResponse] = await Promise.all([
-      api.get('/master/supplier-api'),
-      api.get('/master/product-api', {
-        params: { per_page: 100 },
-      }),
-    ])
-
-    suppliers.value = extractList<SupplierOption>(supplierResponse)
-    products.value = extractList<ProductOption>(productResponse)
-  } catch (error) {
-    console.error('Gagal memuat supplier dan produk:', error)
-    toast.error('Gagal memuat pilihan supplier dan produk.')
-  }
-}
-
-async function loadOrders(page = 1) {
-  loading.value = true
-  try {
-    const response = await purchaseOrderService.getAll({
-      search: filters.search.trim() || undefined,
-      status: filters.status || undefined,
-      supplier_id: filters.supplier_id ? Number(filters.supplier_id) : undefined,
-      page,
-      per_page: pagination.value.per_page,
-    })
-
-    if (response.error) {
-      throw createEnvelopeError(response.message)
+  const promise = (async (): Promise<ProductUnitOption[]> => {
+    try {
+      const response = await api.get(`/master/product-api/purchaseUnits/${productId}`)
+      const units = extractList<ProductUnitOption>(response).filter(
+        (unit) =>
+          Number(unit.is_active) === 1 &&
+          Number(unit.is_purchase_unit) === 1 &&
+          Number(unit.unit_id) > 0 &&
+          Number(unit.conversion_factor) > 0
+      )
+      productUnits.value[productId] = units
+      if (units.length === 0) productUnitErrors.value[productId] = 'Produk belum memiliki satuan pembelian aktif.'
+      return units
+    } catch (error) {
+      productUnitErrors.value[productId] = getApiErrorMessage(error, 'Gagal memuat satuan pembelian produk.')
+      return []
+    } finally {
+      loadingProductUnits.value[productId] = false
+      unitPromises.delete(productId)
     }
+  })()
 
-    if (!response.data) {
-      throw createEnvelopeError('Data Purchase Order tidak tersedia.')
-    }
-
-    orders.value = response.data.items ?? []
-    pagination.value = response.data.pagination
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil data Purchase Order.'))
-  } finally {
-    loading.value = false
-  }
+  unitPromises.set(productId, promise)
+  return promise
 }
 
-function searchOrders() {
-  loadOrders(1)
-}
+const selectedProductIds = computed<number[]>(() =>
+  form.items.filter((item) => item.product_id !== '').map((item) => Number(item.product_id))
+)
 
-function resetFilters() {
-  filters.search = ''
-  filters.status = ''
-  filters.supplier_id = ''
+const availableProducts = computed<OptionItem[]>(() =>
+  props.products
+    .filter((product) => !selectedProductIds.value.includes(Number(product.id)))
+    .map((product) => ({
+      value: Number(product.id),
+      label: product.name,
+      description: product.sku ? `SKU: ${product.sku}` : undefined,
+      keywords: product.sku ?? '',
+    }))
+)
 
-  loadOrders(1)
-}
-
-function openCreateModal() {
-  modalStore.open({
-    title: 'Buat Purchase Order',
-    component: PurchaseOrderFormModal,
-    size: 'xl',
-    centered: true,
-    props: {
-      suppliers: suppliers.value,
-      products: products.value,
-    },
-    onSelect: async (value: unknown) => {
-      const payload = value as CreatePurchaseOrderPayload
-      await createOrder(payload)
-    },
+async function addProduct(productIdValue: string | number | null): Promise<void> {
+  if (productIdValue === '' || productIdValue === null) return
+  const productId = Number(productIdValue)
+  productToAdd.value = ''
+  if (!Number.isInteger(productId) || productId <= 0) return
+  const product = props.products.find((item) => Number(item.id) === productId)
+  if (!product || selectedProductIds.value.includes(productId)) return
+  const units = await loadPurchaseUnits(productId)
+  form.items.push({
+    ...createEmptyItem(),
+    product_id: productId,
+    unit_id: units[0]?.unit_id ?? '',
+    unit_cost: toNumber(product.purchase_price),
   })
 }
 
-async function createOrder(payload: CreatePurchaseOrderPayload) {
-  if (saving.value) return
-  saving.value = true
-  modalStore.setBusy(true) // ← TAMBAH
-  try {
-    const response = await purchaseOrderService.create(payload)
-    if (response.error) throw createEnvelopeError(response.message)
-    modalStore.close()
-    toast.success('Purchase Order berhasil dibuat.')
-    await loadOrders(1)
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal membuat Purchase Order.'))
-  } finally {
-    saving.value = false
-    modalStore.setBusy(false) // ← TAMBAH
-  }
+function removeItem(index: number): void {
+  if (index < 0 || index >= form.items.length) return
+  form.items.splice(index, 1)
 }
 
-async function updateOrder(id: number, payload: CreatePurchaseOrderPayload) {
-  if (saving.value) return
-  saving.value = true
-  modalStore.setBusy(true) // ← TAMBAH (sebelumnya tidak ada guard sama sekali)
-  try {
-    const response = await purchaseOrderService.update(id, payload)
-    if (response.error) throw createEnvelopeError(response.message)
-    modalStore.close()
-    toast.success('Purchase Order berhasil diperbarui.')
-    await loadOrders(pagination.value.page)
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal memperbarui Purchase Order.'))
-  } finally {
-    saving.value = false
-    modalStore.setBusy(false) // ← TAMBAH
-  }
+function getProduct(productId: number | ''): ProductOption | undefined {
+  if (productId === '') return undefined
+  return props.products.find((product) => Number(product.id) === Number(productId))
 }
 
-async function openDetail(order: PurchaseOrder) {
-  try {
-    const response = await purchaseOrderService.getById(order.id)
-    if (response.error) throw createEnvelopeError(response.message)
+function getProductName(productId: number | ''): string {
+  return getProduct(productId)?.name ?? 'Produk tidak ditemukan'
+}
 
-    modalStore.open({
-      title: `Detail Purchase Order - ${order.order_number}`,
-      component: PurchaseOrderDetailModal,
-      size: 'xl',
-      centered: true,
-      props: { order: response.data },
+function getProductSku(productId: number | ''): string {
+  return getProduct(productId)?.sku ?? '-'
+}
+
+// ==================================================
+// Purchase Order Number
+// ==================================================
+
+function useAutomaticNumber(): void {
+  numberMode.value = 'auto'
+  form.order_number = generateOrderNumber()
+}
+
+function useManualNumber(): void {
+  numberMode.value = 'manual'
+}
+
+// ==================================================
+// Item Calculations
+// ==================================================
+
+function getItemGross(item: FormItem): number {
+  return Math.max(0, toNumber(item.quantity) * toNumber(item.unit_cost))
+}
+
+function getItemDiscount(item: FormItem): number {
+  return calculateDiscount(getItemGross(item), item.discount_amount, item.discount_mode)
+}
+
+function getItemNet(item: FormItem): number {
+  return calculateNet(getItemGross(item), item.discount_amount, item.discount_mode)
+}
+
+// ==================================================
+// Purchase Order Calculations
+// ==================================================
+
+const subtotal = computed(() => form.items.reduce((total, item) => total + getItemNet(item), 0))
+
+const invalidItemDiscount = computed(() =>
+  form.items.some((item) => !isDiscountValid(getItemGross(item), item.discount_amount, item.discount_mode))
+)
+
+const invalidOrderDiscount = computed(() => {
+  const discount = toNumber(form.discount_amount)
+  return discount < 0 || discount > subtotal.value
+})
+
+const invalidTax = computed(() => toNumber(form.tax_amount) < 0)
+
+const duplicateProducts = computed(() => {
+  const selected = selectedProductIds.value
+  return selected.length !== new Set(selected).size
+})
+
+const invalidExpectedDate = computed(() => Boolean(form.expected_date) && form.expected_date < form.order_date)
+
+const invalidItems = computed(
+  () =>
+    form.items.length === 0 ||
+    form.items.some((item) => {
+      const quantity = toNumber(item.quantity)
+      const unitCost = toNumber(item.unit_cost)
+      const units = productUnits.value[Number(item.product_id)] ?? []
+
+      return (
+        item.product_id === '' ||
+        !Number.isInteger(Number(item.unit_id)) ||
+        Number(item.unit_id) <= 0 ||
+        !units.some((unit) => Number(unit.unit_id) === Number(item.unit_id)) ||
+        quantity <= 0 ||
+        unitCost < 0
+      )
     })
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil detail Purchase Order.'))
+)
+
+const total = computed(() => {
+  const discount = Math.max(0, toNumber(form.discount_amount))
+  const tax = Math.max(0, toNumber(form.tax_amount))
+  return Math.max(0, subtotal.value - discount + tax)
+})
+
+// ==================================================
+// Submit Validation
+// ==================================================
+
+const canSubmit = computed(
+  () =>
+    !isBusy.value &&
+    Boolean(form.order_number.trim()) &&
+    Boolean(form.order_number.trim()) &&
+    Boolean(form.supplier_id) &&
+    Boolean(form.order_date) &&
+    form.items.length > 0 &&
+    !invalidExpectedDate.value &&
+    !duplicateProducts.value &&
+    !invalidItemDiscount.value &&
+    !invalidOrderDiscount.value &&
+    !invalidTax.value &&
+    !invalidItems.value
+)
+
+// ==================================================
+// Submit
+// ==================================================
+
+function submit(): void {
+  if (!canSubmit.value) return
+
+  const payload: CreatePurchaseOrderPayload = {
+    order_number: form.order_number.trim(),
+    supplier_id: Number(form.supplier_id),
+    order_date: form.order_date,
+    expected_date: form.expected_date || null,
+    purchase_mode: form.purchase_mode,
+    discount_amount: toNumber(form.discount_amount),
+    tax_amount: toNumber(form.tax_amount),
+    notes: form.notes.trim() || null,
+    items: form.items.map((item) => ({
+      product_id: Number(item.product_id),
+      unit_id: Number(item.unit_id),
+      quantity: toNumber(item.quantity),
+      unit_cost: toNumber(item.unit_cost),
+      discount_amount: getItemDiscount(item),
+      notes: item.notes.trim() || null,
+    })),
   }
+
+  emit('select', payload)
 }
 
-function statusClass(status: string) {
-  const classes: Record<string, string> = {
-    draft: 'bg-light-secondary text-secondary',
-    approved: 'bg-light-info text-info',
-    ordered: 'bg-light-primary text-primary',
-    partial: 'bg-light-warning text-warning',
-    received: 'bg-light-success text-success',
-    cancelled: 'bg-light-danger text-danger',
-  }
-
-  return classes[status] ?? 'bg-light-secondary text-secondary'
+function handleClose(): void {
+  if (isBusy.value) return
+  emit('close')
 }
 
-async function openEditModal(order: PurchaseOrder) {
-  if (order.status !== 'draft') {
-    toast.warning('Hanya PO draft yang dapat diedit.')
-    return
-  }
-
-  try {
-    const response = await purchaseOrderService.getById(order.id)
-    if (response.error) throw createEnvelopeError(response.message)
-
-    modalStore.open({
-      title: `Edit Purchase Order - ${order.order_number}`,
-      component: PurchaseOrderFormModal,
-      size: 'xl',
-      centered: true,
-      props: {
-        suppliers: suppliers.value,
-        products: products.value,
-        order: response.data,
-      },
-      onSelect: async (value: unknown) => {
-        await updateOrder(order.id, value as CreatePurchaseOrderPayload)
-      },
-    })
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil data Purchase Order.'))
-  }
-}
-
-async function approveOrder(order: PurchaseOrder) {
-  if (order.status !== 'draft') return
-
-  const confirmed = await confirm({
-    title: 'Setujui Purchase Order',
-    message: `Setujui Purchase Order ${order.order_number}? Setelah disetujui, PO tidak dapat diedit atau dihapus.`,
-    confirmText: 'Ya, Setujui',
-    variant: 'primary',
-  })
-
-  if (!confirmed) return
-
-  try {
-    const response = await purchaseOrderService.approve(order.id)
-    if (response.error) throw createEnvelopeError(response.message)
-    toast.success('Purchase Order berhasil disetujui.')
-    await loadOrders(pagination.value.page)
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal menyetujui Purchase Order.'))
-  }
-}
-
-async function deleteOrder(order: PurchaseOrder) {
-  if (order.status !== 'draft') {
-    toast.warning('Hanya PO draft yang dapat dihapus.')
-    return
-  }
-
-  const confirmed = await confirm({
-    title: 'Konfirmasi Hapus',
-    message: `Hapus Purchase Order ${order.order_number}? Tindakan ini tidak dapat dibatalkan.`,
-    confirmText: 'Ya, Hapus',
-    variant: 'danger',
-  })
-
-  if (!confirmed) return
-
-  try {
-    const response = await purchaseOrderService.delete(order.id)
-    if (response.error) throw createEnvelopeError(response.message)
-
-    toast.success('Purchase Order berhasil dihapus.')
-
-    const currentPage = orders.value.length === 1 && pagination.value.page > 1 ? pagination.value.page - 1 : pagination.value.page
-
-    await loadOrders(currentPage)
-  } catch (error) {
-    console.error(error)
-    toast.error(getApiErrorMessage(error, 'Gagal menghapus Purchase Order.'))
-  }
+// Mengubah data productUnits menjadi OptionSelect[] berdasarkan product_id baris
+function getUnitOptions(productId: number | ''): { label: string; value: number }[] {
+  if (!productId) return []
+  const units = productUnits.value[Number(productId)] || []
+  return units.map((u) => ({
+    label: u.abbreviation || u.unit_name,
+    value: u.unit_id,
+  }))
 }
 
 onMounted(async () => {
-  await Promise.all([loadMasterOptions(), loadOrders()])
+  await Promise.all(
+    form.items.map(async (item) => {
+      if (item.product_id === '') return
+      const units = await loadPurchaseUnits(Number(item.product_id))
+      if (!units.some((unit) => Number(unit.unit_id) === Number(item.unit_id))) {
+        item.unit_id = units[0]?.unit_id ?? ''
+      }
+    })
+  )
 })
 </script>
+
 <template>
-  <div class="w-full">
-    <!-- Header -->
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
+  <form id="po-form" @submit.prevent="submit" class="space-y-6">
+    <!-- ============================================ -->
+    <!-- SECTION 1: INFORMASI PO                      -->
+    <!-- ============================================ -->
+    <section class="space-y-4">
+      <div class="flex items-center gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+        <Package class="h-5 w-5 text-primary-600" />
+        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Informasi Purchase Order</h3>
+      </div>
+
+      <div class="grid grid-cols-12 gap-4">
+        <!-- PO NUMBER (Gunakan BaseInput + Tombol di sebelahnya) -->
+        <div class="col-span-12">
+          <div class="flex gap-2 items-end">
+            <div class="flex-1">
+              <BaseInput
+                v-model="form.order_number"
+                label="Nomor Purchase Order"
+                placeholder="PO-20261109-123456"
+                :maxlength="50"
+                :readonly="numberMode === 'auto'"
+                required
+                :disabled="isBusy"
+              />
+            </div>
+            <div class="flex mb-0.5 rounded-lg border border-slate-300 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                class="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
+                :class="
+                  numberMode === 'auto' ? 'bg-white shadow-sm text-primary-600 dark:bg-slate-900' : 'text-slate-500 hover:text-slate-700'
+                "
+                @click="useAutomaticNumber"
+              >
+                <RefreshCw class="h-3.5 w-3.5" />
+                Otomatis
+              </button>
+              <button
+                type="button"
+                class="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
+                :class="
+                  numberMode === 'manual' ? 'bg-white shadow-sm text-primary-600 dark:bg-slate-900' : 'text-slate-500 hover:text-slate-700'
+                "
+                @click="useManualNumber"
+              >
+                <Pencil class="h-3.5 w-3.5" />
+                Manual
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUPPLIER -->
+        <div class="col-span-12 md:col-span-6">
+          <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Supplier
+            <span class="text-rose-600">*</span>
+          </label>
+          <OptionSelect
+            v-model="form.supplier_id"
+            :options="supplierOptions"
+            placeholder="Pilih supplier..."
+            search-placeholder="Cari supplier..."
+            :disabled="isBusy"
+          />
+        </div>
+
+        <!-- PURCHASE MODE (Ganti select native) -->
+        <div class="col-span-12 md:col-span-6">
+          <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Metode Pembelian</label>
+          <OptionSelect
+            v-model="form.purchase_mode"
+            :options="[
+              { label: 'Diantar Supplier', value: 'delivery' },
+              { label: 'Diambil Sendiri', value: 'pickup' },
+            ]"
+            placeholder="Pilih metode..."
+            :searchable="false"
+            :disabled="isBusy"
+          />
+        </div>
+
+        <!-- ORDER DATE -->
+        <div class="col-span-12 md:col-span-6">
+          <BaseInput v-model="form.order_date" type="date" label="Tanggal Order" required :disabled="isBusy" />
+        </div>
+
+        <!-- EXPECTED DATE -->
+        <div class="col-span-12 md:col-span-6">
+          <BaseInput
+            v-model="form.expected_date"
+            type="date"
+            label="Estimasi Kedatangan"
+            :min="form.order_date"
+            :error="invalidExpectedDate ? 'Tidak boleh sebelum tanggal order.' : undefined"
+            :disabled="isBusy"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 2: ITEM PO                           -->
+    <!-- ============================================ -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <ShoppingCart class="h-5 w-5 text-primary-600" />
+          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Item Purchase Order</h3>
+        </div>
+        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          {{ form.items.length }} item
+        </span>
+      </div>
+
+      <!-- PRODUCT SEARCH -->
       <div>
-        <h4 class="mb-1 text-lg font-semibold text-slate-800 dark:text-slate-100">Purchase Order</h4>
-        <p class="text-slate-500 mb-0">Pengelolaan pesanan pembelian kepada supplier.</p>
+        <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <Search class="mr-1 inline h-3.5 w-3.5" />
+          Cari dan Tambahkan Produk
+        </label>
+        <OptionSelect
+          v-model="productToAdd"
+          :options="availableProducts"
+          placeholder="Cari nama produk atau SKU..."
+          search-placeholder="Ketik nama produk atau SKU..."
+          empty-text="Produk tidak ditemukan atau sudah dipilih"
+          :disabled="isBusy"
+          @update:model-value="addProduct"
+        />
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        :disabled="loading"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        Buat Purchase Order
-      </button>
-    </div>
-
-    <!-- Filters -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="p-5">
-        <div class="grid grid-cols-12 gap-3 items-end">
-          <div class="col-span-12 lg:col-span-4">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Pencarian</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="Nomor PO atau nama supplier"
-              @keyup.enter="searchOrders"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-3">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Supplier</label>
-            <OptionSelect
-              v-model="filters.supplier_id"
-              :options="supplierFilterOptions"
-              placeholder="Semua Supplier"
-              search-placeholder="Cari supplier..."
-              empty-text="Supplier tidak ditemukan"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-3">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Status</label>
-            <OptionSelect
-              v-model="filters.status"
-              :options="statusFilterOptions"
-              placeholder="Semua Status"
-              search-placeholder="Cari status..."
-              empty-text="Status tidak ditemukan"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-2 flex gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 flex-1"
-              @click="searchOrders"
-            >
-              <Search class="h-4 w-4" />
-              Cari
-            </button>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              @click="resetFilters"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Table -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mt-4">
-      <div class="p-5">
-        <div class="flex justify-between items-center mb-3">
-          <h5 class="text-base font-semibold mb-0">Daftar Purchase Order</h5>
-          <span class="text-xs text-slate-500">Total {{ pagination.total }} data</span>
-        </div>
-
+      <!-- TABLE ITEMS -->
+      <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
         <div class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm align-middle">
-            <thead>
-              <tr class="border-b border-slate-200 dark:border-slate-700">
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Nomor PO
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Supplier
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Tanggal Order
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Estimasi
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-                <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total</th>
-                <th class="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Aksi</th>
+          <table class="w-full min-w-[600px] border-collapse text-xs">
+            <colgroup>
+              <col class="w-[20%]" />
+              <!-- Produk -->
+              <col class="w-[17%]" />
+              <!-- Qty -->
+              <col class="w-[15%]" />
+              <!-- Satuan -->
+              <col class="w-[18%]" />
+              <!-- Harga -->
+              <col class="w-[14%]" />
+              <!-- Diskon -->
+              <col class="w-[12%]" />
+              <!-- Subtotal -->
+            </colgroup>
+            <thead class="bg-slate-50 dark:bg-slate-800/50">
+              <tr>
+                <th class="px-3 py-2 text-left font-semibold text-slate-500">Produk</th>
+                <th class="px-3 py-2 text-center font-semibold text-slate-500">Qty</th>
+                <th class="px-3 py-2 text-center font-semibold text-slate-500">Satuan</th>
+                <th class="px-3 py-2 text-center font-semibold text-slate-500">Harga</th>
+                <th class="px-3 py-2 text-center font-semibold text-slate-500">Diskon</th>
+                <th class="px-3 py-2 text-right font-semibold text-slate-500">Subtotal</th>
+                <th class="px-1 py-2"></th>
               </tr>
             </thead>
-
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr v-if="loading">
-                <td colspan="7" class="text-center py-5 text-slate-500">
-                  <div class="inline-flex items-center gap-2">
-                    <div
-                      class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"
-                    ></div>
-                    Memuat data...
+              <tr v-if="form.items.length === 0">
+                <td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada produk. Silakan cari dan tambahkan di atas.</td>
+              </tr>
+              <tr v-for="(item, index) in form.items" :key="item._key" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                <!-- PRODUK -->
+                <td class="px-3 py-2 align-top">
+                  <div class="font-semibold text-slate-800 dark:text-slate-200" :title="getProductName(item.product_id)">
+                    {{ getProductName(item.product_id) }}
+                  </div>
+                  <div class="text-[10px] text-slate-500">SKU: {{ getProductSku(item.product_id) }}</div>
+                </td>
+                <!-- QTY -->
+                <td class="px-3 py-2 align-top">
+                  <BaseButtonSpin v-model="item.quantity" :min="0" :step="1" size="sm" :disabled="isBusy" />
+                </td>
+                <!-- SATUAN (Ganti select ke OptionSelect) -->
+                <td class="px-2 py-2 align-top">
+                  <BaseSelect
+                    v-model="item.unit_id"
+                    :options="getUnitOptions(item.product_id)"
+                    :placeholder="loadingProductUnits[Number(item.product_id)] ? 'Memuat...' : 'Pilih'"
+                    :searchable="false"
+                    size="sm"
+                    :disabled="isBusy || loadingProductUnits[Number(item.product_id)] || !productUnits[Number(item.product_id)]?.length"
+                  />
+                  <p v-if="productUnitErrors[Number(item.product_id)]" class="mt-1 text-[10px] text-rose-600">
+                    {{ productUnitErrors[Number(item.product_id)] }}
+                  </p>
+                </td>
+                <!-- HARGA -->
+                <td class="px-2 py-2 align-top">
+                  <CurrencyInput v-model="item.unit_cost" :min="0" size="sm" placeholder="0" :disabled="isBusy" />
+                </td>
+                <!-- DISKON -->
+                <td class="px-2 py-2 align-top">
+                  <DiscountInput v-model="item.discount_amount" v-model:mode="item.discount_mode" :disabled="isBusy" />
+                </td>
+                <!-- SUBTOTAL -->
+                <td class="px-3 py-2 text-right align-top">
+                  <div class="font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                    {{ formatCurrency(getItemNet(item)) }}
                   </div>
                 </td>
-              </tr>
-
-              <tr v-else-if="orders.length === 0">
-                <td colspan="7" class="text-center text-slate-500 py-5">Belum ada Purchase Order.</td>
-              </tr>
-
-              <tr v-for="order in orders" :key="order.id" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                <td class="px-3 py-3">
-                  <span class="font-semibold text-slate-800 dark:text-slate-100">{{ order.order_number }}</span>
-                </td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ order.supplier_name || '-' }}</td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ formatDate(order.order_date) }}</td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ formatDate(order.expected_date) }}</td>
-                <td class="px-3 py-3">
-                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="statusClass(order.status)">
-                    {{ order.status }}
-                  </span>
-                </td>
-                <td class="px-3 py-3 text-right font-semibold text-slate-800 dark:text-slate-100">
-                  {{ formatCurrency(order.total_amount) }}
-                </td>
-                <td class="px-3 py-3 text-center">
-                  <div class="flex justify-center gap-1">
-                    <button
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-primary-50 text-primary-700 hover:bg-primary-100"
-                      title="Detail"
-                      @click="openDetail(order)"
-                    >
-                      <Eye class="h-4 w-4" />
-                    </button>
-
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                      title="Setujui PO"
-                      @click="approveOrder(order)"
-                    >
-                      <CheckCircle2 class="h-4 w-4" />
-                    </button>
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                      title="Edit"
-                      @click="openEditModal(order)"
-                    >
-                      <Pencil class="h-4 w-4" />
-                    </button>
-
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                      title="Hapus"
-                      @click="deleteOrder(order)"
-                    >
-                      <Trash2 class="h-4 w-4" />
-                    </button>
-                  </div>
+                <!-- HAPUS -->
+                <td class="px-1 py-2 text-center align-top">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
+                    title="Hapus produk"
+                    :disabled="isBusy"
+                    @click="removeItem(index)"
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+      </div>
 
-        <!-- Pagination -->
-        <div v-if="pagination.total > 0" class="flex flex-wrap justify-between items-center gap-3 mt-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500">Tampilkan</span>
-            <select
-              v-model.number="pagination.per_page"
-              class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              @change="loadOrders(1)"
-            >
-              <option :value="10">10</option>
-              <option :value="25">25</option>
-              <option :value="50">50</option>
-              <option :value="100">100</option>
-            </select>
-            <span class="text-xs text-slate-500">data</span>
+      <!-- VALIDATION MESSAGES -->
+      <div class="space-y-2">
+        <div
+          v-if="invalidItems"
+          class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Tambahkan minimal satu produk dan periksa kuantitas serta harga satuan.</span>
+        </div>
+        <div
+          v-if="duplicateProducts"
+          class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Produk yang sama tidak boleh dimasukkan lebih dari satu kali.</span>
+        </div>
+        <div
+          v-if="invalidOrderDiscount"
+          class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Diskon PO tidak boleh melebihi subtotal.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 3: RINGKASAN & CATATAN               -->
+    <!-- ============================================ -->
+    <section class="grid grid-cols-12 gap-4">
+      <!-- NOTES (Ganti textarea ke BaseTextarea) -->
+      <div class="col-span-12 lg:col-span-7">
+        <BaseTextarea v-model="form.notes" label="Catatan PO" placeholder="Catatan tambahan untuk PO..." :rows="6" :disabled="isBusy" />
+      </div>
+
+      <!-- SUMMARY -->
+      <div class="col-span-12 lg:col-span-5 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/30">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-slate-600 dark:text-slate-400">Subtotal</span>
+            <strong class="text-slate-800 dark:text-slate-100">{{ formatCurrency(subtotal) }}</strong>
           </div>
-
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500">Halaman {{ pagination.page }} dari {{ pagination.total_pages }}</span>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              :disabled="!pagination.has_prev || loading"
-              @click="loadOrders(pagination.page - 1)"
-            >
-              <ChevronLeft class="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              :disabled="!pagination.has_next || loading"
-              @click="loadOrders(pagination.page + 1)"
-            >
-              <ChevronRight class="h-4 w-4" />
-            </button>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Diskon PO</label>
+            <CurrencyInput v-model="form.discount_amount" :min="0" size="sm" :disabled="isBusy" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Pajak</label>
+            <CurrencyInput v-model="form.tax_amount" :min="0" size="sm" :disabled="isBusy" />
+          </div>
+          <div class="border-t border-slate-200 pt-3 dark:border-slate-700 flex justify-between items-center">
+            <span class="font-semibold text-slate-800 dark:text-slate-100">Total PO</span>
+            <span class="text-xl font-bold text-primary-600 dark:text-primary-400">{{ formatCurrency(total) }}</span>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- ACTIONS (Footer)                             -->
+    <!-- ============================================ -->
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+      <BaseButton type="button" variant="secondary" :disabled="isBusy" @click="handleClose">Batal</BaseButton>
+      <BaseButton type="submit" :disabled="!canSubmit">
+        <span v-if="isBusy" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+        <Save v-else class="h-4 w-4" />
+        {{ isBusy ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Simpan Purchase Order' }}
+      </BaseButton>
     </div>
-  </div>
+  </form>
 </template>
