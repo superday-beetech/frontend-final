@@ -1,5 +1,8 @@
 export type Numeric = number | string
+
 export type InvoiceStatus = 'draft' | 'verified' | 'posted' | 'void'
+
+export type PurchaseSourceType = 'purchase_order' | 'direct'
 
 export interface ReceiptInvoiceCandidateItem {
   goods_receipt_item_id: number
@@ -23,8 +26,8 @@ export interface ReceiptInvoiceCandidate {
   received_date: string
   supplier_id: number
   supplier_name: string
-  purchase_order_id: number
-  order_number: string
+  purchase_order_id: number | null
+  order_number: string | null
   items: ReceiptInvoiceCandidateItem[]
 }
 
@@ -63,7 +66,7 @@ export interface PurchaseInvoice {
   supplier_invoice_number?: string | null
   supplier_id: number
   supplier_name?: string
-  source_type: 'purchase_order' | 'direct'
+  source_type: PurchaseSourceType
   purchase_order_id: number | null
   order_number?: string | null
   invoice_date: string
@@ -82,9 +85,25 @@ export interface PurchaseInvoice {
   items?: PurchaseInvoiceItem[]
 }
 
+export interface CreatePurchaseInvoiceItemPayload {
+  purchase_order_item_id: number | null
+  product_id: number
+  unit_id: number
+  quantity: Numeric
+  conversion_factor: Numeric
+  unit_price: Numeric
+  discount_amount: Numeric
+  tax_amount: Numeric
+  notes?: string | null
+  receipt_allocations: Array<{
+    goods_receipt_item_id: number
+    quantity_base_allocated: Numeric
+  }>
+}
+
 export interface CreatePurchaseInvoicePayload {
-  source_type: 'purchase_order'
-  purchase_order_id: number
+  source_type: PurchaseSourceType
+  purchase_order_id: number | null
   supplier_id: number
   supplier_invoice_number?: string | null
   invoice_date: string
@@ -93,20 +112,7 @@ export interface CreatePurchaseInvoicePayload {
   tax_amount: Numeric
   other_charges: Numeric
   notes?: string | null
-  items: Array<{
-    purchase_order_item_id: number
-    product_id: number
-    unit_id: number
-    quantity: Numeric
-    conversion_factor: Numeric
-    unit_price: Numeric
-    discount_amount: Numeric
-    tax_amount: Numeric
-    receipt_allocations: Array<{
-      goods_receipt_item_id: number
-      quantity_base_allocated: Numeric
-    }>
-  }>
+  items: CreatePurchaseInvoiceItemPayload[]
 }
 
 export interface SupplierPayablesSummary {
@@ -128,4 +134,48 @@ export interface AvailableSupplierPayment {
   reference_number?: string | null
   allocated_amount: Numeric
   remaining_amount: Numeric
+}
+
+export interface PurchaseInvoiceListParams {
+  search?: string
+  status?: InvoiceStatus | ''
+  supplier_id?: number
+  page?: number
+  per_page?: number
+}
+
+export interface PurchaseInvoiceListResult {
+  items: PurchaseInvoice[]
+  pagination: {
+    page: number
+    per_page: number
+    total: number
+    total_pages: number
+  }
+}
+
+export interface AllocateSupplierPaymentPayload {
+  supplier_payment_id: number
+  allocated_amount: Numeric
+  allocation_date: string
+  notes?: string | null
+}
+
+export interface InvoiceDraft {
+  supplier_id: string
+  supplier_invoice_number: string
+  invoice_date: string
+  due_date: string
+  discount_amount: string
+  tax_amount: string
+  other_charges: string
+  notes: string
+}
+
+export interface InvoiceDraftLine {
+  key: string
+  receipt: ReceiptInvoiceCandidate
+  item: ReceiptInvoiceCandidateItem
+  selected: boolean
+  quantityBase: number | null
 }
