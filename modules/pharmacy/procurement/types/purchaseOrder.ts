@@ -1,6 +1,6 @@
 export type Numeric = number | string
 
-export type PurchaseOrderStatus = 'draft' | 'pending' | 'approved' | 'ordered' | 'partial' | 'received' | 'cancelled' | 'rejected' | string
+export type PurchaseOrderStatus = 'draft' | 'pending' | 'approved' | 'ordered' | 'partial' | 'received' | 'cancelled' | 'rejected'
 
 export interface PurchaseOrderItem {
   id?: number
@@ -26,6 +26,13 @@ export interface PurchaseOrderItem {
    */
   quantity_received?: Numeric | null
   quantity_remaining?: Numeric | null
+}
+
+export interface PurchaseOrderDetailItem extends PurchaseOrderItem {
+  id: number
+  quantity_received: Numeric
+  quantity_reserved: Numeric
+  quantity_remaining: Numeric
 }
 
 export interface PurchaseOrder {
@@ -58,7 +65,8 @@ export interface PurchaseOrder {
 }
 
 export interface PurchaseOrderDetail extends PurchaseOrder {
-  items: PurchaseOrderItem[]
+  can_receive: boolean
+  items: PurchaseOrderDetailItem[]
 }
 
 export interface PurchaseOrderPagination {
