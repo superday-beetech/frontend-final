@@ -11,7 +11,19 @@ import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatCurrency } from '@/modules/sales/utils/format'
-import { toNumber } from '../utils/purchaseOrderMath'
+import { getLocalDate, toNumber } from '../utils/purchaseOrderMath'
+
+/**
+ * TODO(P0-2): Backend `GET /purchase-orders/:id` harus menyertakan
+ * `quantity_received` dan `quantity_remaining` per item. Tanpa itu,
+ * PO berstatus `partial` masih bisa over-receipt karena form tidak tahu
+ * sisa qty sebelumnya. Setelah tersedia, ganti `quantity_ordered` di
+ * `ReceiptFormItem` dengan `quantity_remaining` untuk `:max` dan clamp.
+ *
+ * TODO(P0-3): Validasi sisa qty WAJIB dilakukan transaksional di backend
+ * saat posting GR. Frontend clamp hanya mencegah salah ketik, bukan
+ * jaminan integritas data.
+ */
 
 interface PurchaseOrderOption {
   id: number
@@ -31,6 +43,14 @@ interface ReceiptFormItem {
   notes: string
 }
 
+/**
+ * TODO(P1-1): Status yang boleh menerima barang sebaiknya ditentukan
+ * backend (mis. endpoint `/purchase-orders/receivable` atau flag
+ * `can_receive` di response). Konstanta ini sementara — ubah jika
+ * kebijakan backend berubah.
+ */
+const RECEIVABLE_STATUSES = ['approved', 'ordered', 'partial'] as const
+
 const emit = defineEmits<{
   select: [payload: GoodsReceiptPayload]
   close: []
@@ -49,7 +69,6 @@ const isBusy = computed(() => modalStore.state.busy)
 
 const loadingOrders = ref(false)
 const loadingOrderDetail = ref(false)
-const submitting = ref(false)
 
 const loadOrdersError = ref('')
 const loadDetailError = ref('')
@@ -57,12 +76,10 @@ const loadDetailError = ref('')
 const purchaseOrders = ref<PurchaseOrderOption[]>([])
 const selectedOrder = ref<PurchaseOrder | null>(null)
 
-const today = new Date().toISOString().slice(0, 10)
-
 const form = reactive({
   receipt_number: '',
   purchase_order_id: 0,
-  received_date: today,
+  received_date: getLocalDate(),   // ✅ tanggal lokal (WIB), bukan UTC
   supplier_delivery_number: '',
   notes: '',
   items: [] as ReceiptFormItem[],
@@ -72,10 +89,10 @@ const form = reactive({
 // Validation
 // ==================================================
 
-/** Item dengan qty > 0 tapi melebihi qty PO. */
 const invalidItems = computed(() =>
   form.items.filter((item) => {
     const received = toNumber(item.quantity_received)
+    // TODO(P0-2): ganti quantity_ordered dengan quantity_remaining setelah backend siap.
     return received < 0 || received > item.quantity_ordered
   })
 )
@@ -87,7 +104,6 @@ const hasAnyReceipt = computed(() => form.items.some((item) => toNumber(item.qua
 const canSubmit = computed(
   () =>
     !isBusy.value &&
-    !submitting.value &&
     form.receipt_number.trim() !== '' &&
     form.purchase_order_id > 0 &&
     form.received_date !== '' &&
@@ -121,7 +137,7 @@ async function loadPurchaseOrders(): Promise<void> {
     const result = response.data
 
     purchaseOrders.value = (result?.items ?? [])
-      .filter((order: PurchaseOrder) => ['approved', 'ordered', 'partial'].includes(order.status))
+      .filter((order: PurchaseOrder) => (RECEIVABLE_STATUSES as readonly string[]).includes(order.status))
       .map((order: PurchaseOrder) => ({
         id: order.id,
         order_number: order.order_number,
@@ -189,33 +205,31 @@ async function selectPurchaseOrder(orderId?: number): Promise<void> {
 // Submit
 // ==================================================
 
+/**
+ * P0-1: `submit()` TIDAK mengelola state loading lokal. Loading dikontrol
+ * parent via `useModal().state.busy`. Parent WAJIB reset `busy` di blok
+ * `finally` setelah API selesai, agar form tidak terkunci saat API gagal.
+ */
 function submit(): void {
   if (!canSubmit.value) return
 
-  submitting.value = true
-
-  try {
-    const payload: GoodsReceiptPayload = {
-      receipt_number: form.receipt_number.trim(),
-      purchase_order_id: form.purchase_order_id,
-      received_date: form.received_date,
-      supplier_delivery_number: form.supplier_delivery_number.trim() || null,
-      notes: form.notes.trim() || null,
-      items: form.items
-        .map((item) => ({
-          purchase_order_item_id: item.purchase_order_item_id,
-          // Clamp ke [0, quantity_ordered] agar payload selalu valid.
-          quantity_received: clampReceived(item.quantity_received, item.quantity_ordered),
-          unit_cost: item.unit_cost,
-          notes: item.notes.trim() || null,
-        }))
-        .filter((item) => item.quantity_received > 0),
-    }
-
-    emit('select', payload)
-  } catch {
-    submitting.value = false
+  const payload: GoodsReceiptPayload = {
+    receipt_number: form.receipt_number.trim(),
+    purchase_order_id: form.purchase_order_id,
+    received_date: form.received_date,
+    supplier_delivery_number: form.supplier_delivery_number.trim() || null,
+    notes: form.notes.trim() || null,
+    items: form.items
+      .map((item) => ({
+        purchase_order_item_id: item.purchase_order_item_id,
+        quantity_received: clampReceived(item.quantity_received, item.quantity_ordered),
+        unit_cost: item.unit_cost,
+        notes: item.notes.trim() || null,
+      }))
+      .filter((item) => item.quantity_received > 0),
   }
+
+  emit('select', payload)
 }
 
 // ==================================================
@@ -250,7 +264,7 @@ onMounted(loadPurchaseOrders)
         v-model="form.receipt_number"
         type="text"
         maxlength="50"
-        :disabled="isBusy || submitting"
+        :disabled="isBusy"
         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         placeholder="Contoh: GR-2026-0001"
       />
@@ -266,13 +280,15 @@ onMounted(loadPurchaseOrders)
           :options="purchaseOrderOptions"
           :placeholder="loadingOrders ? 'Memuat PO...' : 'Pilih PO'"
           search-placeholder="Cari nomor PO atau supplier..."
-          :disabled="loadingOrders || loadingOrderDetail || isBusy || submitting"
+          :disabled="loadingOrders || loadingOrderDetail || isBusy"
           @update:model-value="(value) => selectPurchaseOrder(Number(value))"
         />
 
         <p v-if="loadingOrders" class="mt-1 text-xs text-slate-500">Memuat daftar PO...</p>
         <p v-else-if="loadOrdersError" class="mt-1 text-xs text-rose-600">{{ loadOrdersError }}</p>
-        <p v-else-if="purchaseOrders.length === 0" class="mt-1 text-xs text-slate-500">Tidak ada PO yang dapat menerima barang.</p>
+        <p v-else-if="purchaseOrders.length === 0" class="mt-1 text-xs text-slate-500">
+          Tidak ada PO yang dapat menerima barang.
+        </p>
       </div>
 
       <div>
@@ -283,7 +299,7 @@ onMounted(loadPurchaseOrders)
         <input
           v-model="form.received_date"
           type="date"
-          :disabled="isBusy || submitting"
+          :disabled="isBusy"
           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
       </div>
@@ -296,14 +312,17 @@ onMounted(loadPurchaseOrders)
         v-model="form.supplier_delivery_number"
         type="text"
         maxlength="100"
-        :disabled="isBusy || submitting"
+        :disabled="isBusy"
         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         placeholder="Nomor surat jalan"
       />
     </div>
 
     <!-- Selected PO summary -->
-    <div v-if="selectedOrder" class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+    <div
+      v-if="selectedOrder"
+      class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+    >
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nomor PO</p>
@@ -382,7 +401,7 @@ onMounted(loadPurchaseOrders)
                     min="0"
                     :max="item.quantity_ordered"
                     step="0.001"
-                    :disabled="isBusy || submitting"
+                    :disabled="isBusy"
                     :class="[
                       'w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-800 outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900 dark:text-slate-100',
                       toNumber(item.quantity_received) > item.quantity_ordered
@@ -390,7 +409,10 @@ onMounted(loadPurchaseOrders)
                         : 'border-slate-300 focus:border-primary-500 focus:ring-primary-500/20 dark:border-slate-700',
                     ]"
                   />
-                  <p v-if="toNumber(item.quantity_received) > item.quantity_ordered" class="mt-1 text-[10px] text-rose-600">
+                  <p
+                    v-if="toNumber(item.quantity_received) > item.quantity_ordered"
+                    class="mt-1 text-[10px] text-rose-600"
+                  >
                     Melebihi qty PO.
                   </p>
                 </td>
@@ -402,7 +424,9 @@ onMounted(loadPurchaseOrders)
           </table>
         </div>
 
-        <p class="mt-2 text-xs text-slate-500">Isi jumlah aktual yang diterima. Item dengan jumlah nol tidak akan dikirim.</p>
+        <p class="mt-2 text-xs text-slate-500">
+          Isi jumlah aktual yang diterima. Item dengan jumlah nol tidak akan dikirim.
+        </p>
       </div>
     </template>
 
@@ -420,7 +444,7 @@ onMounted(loadPurchaseOrders)
       <textarea
         v-model="form.notes"
         rows="2"
-        :disabled="isBusy || submitting"
+        :disabled="isBusy"
         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         placeholder="Catatan penerimaan..."
       />
@@ -431,7 +455,7 @@ onMounted(loadPurchaseOrders)
       <button
         type="button"
         class="inline-flex items-center rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        :disabled="isBusy || submitting"
+        :disabled="isBusy"
         @click="emit('close')"
       >
         Batal
@@ -443,7 +467,7 @@ onMounted(loadPurchaseOrders)
         :disabled="!canSubmit"
         @click="submit"
       >
-        <span v-if="isBusy || submitting" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-r-white" />
+        <span v-if="isBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-r-white" />
         Simpan Draft
       </button>
     </div>
