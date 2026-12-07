@@ -16,6 +16,7 @@ import type { PurchaseOrder, PurchaseOrderDetail, PurchaseOrderDetailItem } from
 
 import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 import { getLocalDate } from '../utils/purchaseOrderMath'
+import BaseButtonSpin from '@/shared/components/ui/form/BaseButtonSpin.vue'
 
 interface PurchaseOrderOption {
   id: number
@@ -775,15 +776,13 @@ onMounted(() => {
                 </td>
 
                 <td class="px-4 py-2.5">
-                  <input
-                    :value="item.quantity_received"
-                    type="number"
-                    min="0"
+                  <BaseButtonSpin
+                    v-model="item.quantity_received"
+                    :min="0"
                     :max="item.quantity_remaining"
-                    step="1"
+                    :step="1"
                     :disabled="isBusy || item.quantity_remaining <= 0"
-                    class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    @input="updateReceivedQuantity(item, ($event.target as HTMLInputElement).value)"
+                    @update:model-value="updateReceivedQuantity(item, String($event ?? 0))"
                   />
 
                   <p v-if="!Number.isFinite(item.quantity_received) || item.quantity_received < 0" class="mt-1 text-[10px] text-rose-600">
