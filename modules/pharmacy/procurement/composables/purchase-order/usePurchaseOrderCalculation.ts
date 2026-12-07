@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 
-import { useDiscount } from '@/shared/composables/useDiscount'
+import { useDiscount, type DiscountMode } from '@/shared/composables/useDiscount'
 
 import type { FormItem } from '../../types/purchaseOrderForm'
 import { MONEY_SCALE, roundTo, toNumber } from '../../utils/purchaseOrderMath'
@@ -8,6 +8,7 @@ import { MONEY_SCALE, roundTo, toNumber } from '../../utils/purchaseOrderMath'
 interface UsePurchaseOrderCalculationOptions {
   getItems: () => FormItem[]
   getOrderDiscount: () => number
+  getOrderDiscountMode: () => DiscountMode
   getTax: () => number
 }
 
@@ -37,11 +38,13 @@ export function usePurchaseOrderCalculation(options: UsePurchaseOrderCalculation
     )
   )
 
+  const orderDiscountAmount = computed(() =>
+    roundTo(calculateDiscount(subtotal.value, options.getOrderDiscount(), options.getOrderDiscountMode()), MONEY_SCALE)
+  )
+
   const total = computed(() => {
-    const discount = Math.max(0, toNumber(options.getOrderDiscount()))
-
+    const discount = Math.max(0, orderDiscountAmount.value)
     const tax = Math.max(0, toNumber(options.getTax()))
-
     return roundTo(Math.max(0, subtotal.value - discount + tax), MONEY_SCALE)
   })
 
@@ -52,8 +55,8 @@ export function usePurchaseOrderCalculation(options: UsePurchaseOrderCalculation
   return {
     subtotal,
     total,
+    orderDiscountAmount,
     invalidItemDiscount,
-
     getItemGross,
     getItemDiscount,
     getItemNet,
