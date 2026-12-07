@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
+import { getApiErrorMessage } from '@/core/api/errors'
 
 import goodsReceiptService from '../services/goodsReceiptService'
 import GoodsReceiptFormModal from '../components/GoodsReceiptFormModal.vue'
@@ -14,11 +15,17 @@ import type { OptionItem } from '@/shared/composables/useOption.ts'
 const toast = useToast()
 const modalStore = useModal()
 
+// ==================================================
+// State
+// ==================================================
+
 const loading = ref(false)
+const saving = ref(false)
 const receipts = ref<GoodsReceipt[]>([])
 
 const search = ref('')
 const status = ref<GoodsReceiptStatus | ''>('')
+
 const pagination = ref<GoodsReceiptPagination>({
   page: 1,
   per_page: 10,
@@ -27,27 +34,33 @@ const pagination = ref<GoodsReceiptPagination>({
   has_next: false,
   has_prev: false,
 })
+
+// TODO(P1-1): Status yang valid sebaiknya berasal dari backend
+// (mis. endpoint `/goods-receipts/statuses` atau konstanta bersama).
+// Saat ini diselaraskan dengan `GoodsReceiptStatus` di types.
 const statusOptions: OptionItem[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'posted', label: 'Posted' },
   { value: 'cancelled', label: 'Cancelled' },
 ]
+
+// ==================================================
+// Helpers
+// ==================================================
+
 const formatNumber = (value: number) => new Intl.NumberFormat('id-ID').format(Number(value) || 0)
 
 const rangeStart = computed(() => (pagination.value.page - 1) * pagination.value.per_page + 1)
 const rangeEnd = computed(() => Math.min(pagination.value.page * pagination.value.per_page, pagination.value.total))
 const totalPages = computed(() => Math.max(1, pagination.value.total_pages))
 
-function getErrorMessage(error: unknown): string {
-  const err = error as {
-    response?: { data?: { message?: string } }
-    message?: string
-  }
-  return err.response?.data?.message || err.message || 'Terjadi kesalahan.'
-}
+// ==================================================
+// Load Receipts
+// ==================================================
 
-async function loadReceipts(page = 1) {
+async function loadReceipts(page = 1): Promise<void> {
   loading.value = true
+
   try {
     const result = await goodsReceiptService.getAll({
       page,
@@ -58,29 +71,46 @@ async function loadReceipts(page = 1) {
 
     if (!result) throw new Error('Gagal memuat daftar penerimaan barang.')
 
-    receipts.value = result.items
+    receipts.value = result.items ?? []
     pagination.value = result.pagination
   } catch (error) {
-    toast.error(getErrorMessage(error))
+    // Reset state agar UI tidak menampilkan data lama dengan pagination baru.
+    receipts.value = []
+    pagination.value = {
+      ...pagination.value,
+      page: 1,
+      total: 0,
+      total_pages: 0,
+      has_next: false,
+      has_prev: false,
+    }
+    toast.error(getApiErrorMessage(error, 'Gagal memuat daftar penerimaan barang.'))
   } finally {
     loading.value = false
   }
 }
 
-function searchReceipts() {
+function searchReceipts(): void {
   loadReceipts(1)
 }
 
-function changeStatus() {
+function changeStatus(value: unknown): void {
+  status.value = (value as GoodsReceiptStatus) || ''
   loadReceipts(1)
 }
 
-function changePage(page: number) {
+function changePage(page: number): void {
   if (page < 1 || page > pagination.value.total_pages) return
   loadReceipts(page)
 }
 
-function openCreateModal() {
+// ==================================================
+// Create
+// ==================================================
+
+function openCreateModal(): void {
+  if (saving.value || loading.value) return
+
   modalStore.open({
     title: 'Buat Goods Receipt',
     component: GoodsReceiptFormModal,
@@ -92,18 +122,36 @@ function openCreateModal() {
   })
 }
 
-async function createReceipt(payload: GoodsReceiptPayload) {
+/**
+ * P0-1: `saving` + `modalStore.setBusy()` mencegah double-submit dan
+ * men-disable form selama API berjalan. `finally { setBusy(false) }`
+ * memastikan form terbuka kembali saat API gagal — tanpa ini, form
+ * akan terkunci (karena `submit()` di form hanya mengandalkan `isBusy`).
+ */
+async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
+  if (saving.value) return
+
+  saving.value = true
+  modalStore.setBusy(true)
+
   try {
     await goodsReceiptService.create(payload)
-    toast.success('Goods Receipt berhasil dibuat sebagai draft.')
-    modalStore.close()
     await loadReceipts(1)
+    modalStore.close()
+    toast.success('Goods Receipt berhasil dibuat sebagai draft.')
   } catch (error) {
-    toast.error(getErrorMessage(error))
+    toast.error(getApiErrorMessage(error, 'Gagal menyimpan Goods Receipt.'))
+  } finally {
+    saving.value = false
+    modalStore.setBusy(false)
   }
 }
 
-function openDetailModal(receipt: GoodsReceipt) {
+// ==================================================
+// Detail
+// ==================================================
+
+function openDetailModal(receipt: GoodsReceipt): void {
   modalStore.open({
     title: `Detail Goods Receipt - ${receipt.receipt_number}`,
     component: GoodsReceiptDetailModal,
@@ -116,34 +164,39 @@ function openDetailModal(receipt: GoodsReceipt) {
   })
 }
 
-/* ── Status theming (premium palette) ─────────────────────────── */
-const statusTheme: Record<string, { badge: string; dot: string; glow: string }> = {
+// ==================================================
+// Status Theming
+// ==================================================
+
+const statusTheme: Record<string, { badge: string; dot: string }> = {
   posted: {
     badge:
       'bg-gradient-to-r from-emerald-50 via-emerald-50 to-teal-50 text-emerald-700 ring-emerald-500/20 dark:from-emerald-500/10 dark:via-emerald-500/10 dark:to-teal-500/10 dark:text-emerald-300 dark:ring-emerald-400/30',
     dot: 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]',
-    glow: 'shadow-emerald-500/20',
   },
   draft: {
     badge:
       'bg-gradient-to-r from-amber-50 via-amber-50 to-orange-50 text-amber-700 ring-amber-500/20 dark:from-amber-500/10 dark:via-amber-500/10 dark:to-orange-500/10 dark:text-amber-300 dark:ring-amber-400/30',
     dot: 'bg-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.15)]',
-    glow: 'shadow-amber-500/20',
   },
   cancelled: {
     badge:
       'bg-gradient-to-r from-slate-100 via-slate-100 to-zinc-100 text-slate-600 ring-slate-400/20 dark:from-slate-500/10 dark:via-slate-500/10 dark:to-zinc-500/10 dark:text-slate-400 dark:ring-slate-400/20',
     dot: 'bg-slate-400 shadow-[0_0_0_3px_rgba(148,163,184,0.15)]',
-    glow: 'shadow-slate-500/10',
   },
 }
 
-function statusBadgeClass(value: string) {
+function statusBadgeClass(value: string): string {
   return statusTheme[value]?.badge ?? statusTheme.cancelled.badge
 }
-function statusDotClass(value: string) {
+
+function statusDotClass(value: string): string {
   return statusTheme[value]?.dot ?? statusTheme.cancelled.dot
 }
+
+// ==================================================
+// Lifecycle
+// ==================================================
 
 onMounted(() => loadReceipts())
 </script>
@@ -182,10 +235,10 @@ onMounted(() => loadReceipts())
 
       <button
         type="button"
-        class="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-600/30 ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary-600/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 active:translate-y-0 disabled:opacity-50"
+        class="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-600/30 ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary-600/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+        :disabled="saving || loading"
         @click="openCreateModal"
       >
-        <!-- shine overlay -->
         <span
           class="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
         />
@@ -386,7 +439,7 @@ onMounted(() => loadReceipts())
             <button
               type="button"
               class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
-              :disabled="!pagination.has_prev"
+              :disabled="!pagination.has_prev || loading"
               @click="changePage(pagination.page - 1)"
             >
               <i class="ti ti-chevron-left" />
@@ -402,7 +455,7 @@ onMounted(() => loadReceipts())
             <button
               type="button"
               class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
-              :disabled="!pagination.has_next"
+              :disabled="!pagination.has_next || loading"
               @click="changePage(pagination.page + 1)"
             >
               Berikutnya
