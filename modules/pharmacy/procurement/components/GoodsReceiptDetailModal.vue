@@ -71,6 +71,26 @@ const totalAmount = computed(() => {
 
 const totalProducts = computed(() => receiptItems.value.length)
 
+function itemProgressPercent(item: (typeof receiptItems.value)[number]): number {
+  const ordered = Number(item.ordered_quantity || 0)
+  const received = Number(item.quantity_received_total || 0)
+
+  if (ordered <= 0) return 0
+
+  return Math.min(100, (received / ordered) * 100)
+}
+
+function itemRemaining(item: (typeof receiptItems.value)[number]): number {
+  if (item.quantity_remaining !== undefined && item.quantity_remaining !== null) {
+    return Math.max(0, Number(item.quantity_remaining))
+  }
+
+  return Math.max(
+    0,
+    Number(item.ordered_quantity || 0) - Number(item.quantity_received_total || 0) - Number(item.quantity_reserved_total || 0)
+  )
+}
+
 const statusLabel = computed(() => {
   switch (receipt.value?.status) {
     case 'draft':
@@ -87,9 +107,9 @@ const statusLabel = computed(() => {
 const statusDescription = computed(() => {
   switch (receipt.value?.status) {
     case 'draft':
-      return 'Penerimaan belum diposting ke persediaan.'
+      return 'Penerimaan masih berupa draft dan kuantitasnya direservasi. Stok belum bertambah.'
     case 'posted':
-      return 'Penerimaan sudah diposting ke persediaan.'
+      return 'Penerimaan sudah diposting ke persediaan dan batch telah dicatat.'
     case 'cancelled':
       return 'Dokumen penerimaan ini telah dibatalkan.'
     default:
@@ -571,20 +591,26 @@ onMounted(loadDetail)
         </div>
 
         <div class="overflow-x-auto">
-          <table class="min-w-[760px] w-full text-sm">
+          <table class="min-w-[1050px] w-full text-sm">
             <thead>
               <tr class="bg-slate-50 dark:bg-slate-800/60">
                 <th class="w-12 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">No.</th>
 
                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Produk</th>
 
-                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Qty GR Ini</th>
 
-                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Harga Satuan</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Diterima</th>
 
-                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Subtotal</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-amber-700">Draft GR</th>
 
-                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Catatan</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Dipesan</th>
+
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Sisa</th>
+
+                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Progress</th>
+
+                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Batch</th>
               </tr>
             </thead>
 
@@ -592,84 +618,107 @@ onMounted(loadDetail)
               <tr
                 v-for="(item, index) in receiptItems"
                 :key="item.id"
-                class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                class="align-top transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
               >
-                <!-- NUMBER -->
                 <td class="px-4 py-3 text-center text-xs tabular-nums text-slate-400">
                   {{ index + 1 }}
                 </td>
 
-                <!-- PRODUCT -->
                 <td class="px-4 py-3">
                   <p class="font-semibold text-slate-900 dark:text-slate-100">
                     {{ item.product_name || `Produk #${item.product_id}` }}
                   </p>
 
-                  <p class="mt-1 text-xs text-slate-500">SKU: {{ item.sku || '-' }}</p>
+                  <p class="mt-1 text-xs text-slate-500">
+                    SKU: {{ item.sku || '-' }}
+                    <span v-if="item.unit_name">· {{ item.unit_name }}</span>
+                  </p>
                 </td>
 
-                <!-- QUANTITY -->
+                <!-- QTY PADA DOKUMEN GR INI -->
                 <td class="px-4 py-3 text-right">
                   <span class="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                     {{ formatNumber(Number(item.quantity_received || 0)) }}
                   </span>
                 </td>
 
-                <!-- UNIT COST -->
-                <td class="px-4 py-3 text-right tabular-nums text-slate-600 dark:text-slate-300">
-                  {{ formatCurrency(Number(item.unit_cost || 0)) }}
-                </td>
-
-                <!-- SUBTOTAL -->
+                <!-- AKUMULASI GR POSTED -->
                 <td class="px-4 py-3 text-right">
-                  <span class="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {{ formatCurrency(Number(item.quantity_received || 0) * Number(item.unit_cost || 0)) }}
+                  <span class="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {{ formatNumber(Number(item.quantity_received_total || 0)) }}
                   </span>
                 </td>
 
-                <!-- NOTES -->
-                <td class="max-w-48 px-4 py-3 text-xs text-slate-500">
-                  {{ item.notes || '-' }}
+                <!-- AKUMULASI GR DRAFT -->
+                <td class="px-4 py-3 text-right">
+                  <span class="font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                    {{ formatNumber(Number(item.quantity_reserved_total || 0)) }}
+                  </span>
+                </td>
+
+                <!-- QTY ASLI PO -->
+                <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                  {{ formatNumber(Number(item.ordered_quantity || 0)) }}
+                </td>
+
+                <!-- SISA SETELAH POSTED DAN RESERVASI -->
+                <td class="px-4 py-3 text-right">
+                  <span class="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                    {{ formatNumber(itemRemaining(item)) }}
+                  </span>
+                </td>
+
+                <!-- PROGRESS HANYA DARI GR POSTED -->
+                <td class="min-w-40 px-4 py-3">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                      {{ itemProgressPercent(item).toFixed(1) }}%
+                    </span>
+                  </div>
+
+                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${itemProgressPercent(item)}%` }" />
+                  </div>
+
+                  <p class="mt-1 text-[11px] text-slate-500">Berdasarkan GR Posted</p>
+                </td>
+
+                <!-- BATCH -->
+                <td class="min-w-48 px-4 py-3">
+                  <div v-if="item.batches?.length" class="space-y-2">
+                    <div v-for="batch in item.batches" :key="batch.id" class="rounded-lg border border-slate-200 p-2 dark:border-slate-700">
+                      <p class="font-semibold text-slate-800 dark:text-slate-100">
+                        {{ batch.batch_number }}
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-500">
+                        Masuk: {{ formatNumber(Number(batch.received_quantity || 0)) }} satuan dasar
+                      </p>
+
+                      <p class="text-xs text-slate-500">
+                        Sisa stok: {{ formatNumber(Number(batch.quantity_remaining || 0)) }} satuan dasar
+                      </p>
+
+                      <p class="text-xs text-slate-500">Kedaluwarsa: {{ formatDate(batch.expired_at) }}</p>
+                    </div>
+                  </div>
+
+                  <span v-else class="text-xs text-slate-400">
+                    {{ receipt.status === 'draft' ? 'Belum diposting' : 'Tidak ada data batch' }}
+                  </span>
                 </td>
               </tr>
 
-              <!-- EMPTY -->
               <tr v-if="!receiptItems.length">
-                <td colspan="6" class="px-4 py-12 text-center">
+                <td colspan="9" class="px-4 py-12 text-center">
                   <div class="flex flex-col items-center gap-2 text-slate-400">
                     <Package :size="28" />
-
                     <p class="text-sm font-medium">Tidak ada detail barang</p>
-
                     <p class="text-xs">Dokumen ini belum memiliki rincian produk.</p>
                   </div>
                 </td>
               </tr>
             </tbody>
-
-            <!-- TABLE TOTAL -->
-            <tfoot v-if="receiptItems.length">
-              <tr class="bg-slate-50 dark:bg-slate-800/60">
-                <td
-                  colspan="2"
-                  class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
-                >
-                  Total Penerimaan
-                </td>
-
-                <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                  {{ formatNumber(totalQuantity) }}
-                </td>
-
-                <td class="px-4 py-3" />
-
-                <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                  {{ formatCurrency(totalAmount) }}
-                </td>
-
-                <td class="px-4 py-3" />
-              </tr>
-            </tfoot>
           </table>
         </div>
       </section>
