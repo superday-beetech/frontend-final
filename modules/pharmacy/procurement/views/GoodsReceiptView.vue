@@ -12,6 +12,7 @@ import GoodsReceiptDetailModal from '../components/GoodsReceiptDetailModal.vue'
 import type { GoodsReceipt, GoodsReceiptPayload, GoodsReceiptPagination, GoodsReceiptStatus } from '../types/goodsReceipt'
 
 import type { OptionItem } from '@/shared/composables/useOption'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 
 const toast = useToast()
 const modalStore = useModal()
@@ -145,24 +146,36 @@ async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
   saving.value = true
   modalStore.setBusy(true)
 
-  let created = false
-
   try {
-    await goodsReceiptService.create(payload)
-    created = true
+    const createdReceipt = await goodsReceiptService.create(payload)
 
-    modalStore.close()
+    if (!createdReceipt) {
+      throw new Error('Goods Receipt gagal dibuat atau respons server kosong.')
+    }
+
+    const receiptId = Number(createdReceipt.id)
+
+    if (!Number.isInteger(receiptId) || receiptId <= 0) {
+      throw new Error('Goods Receipt berhasil diproses, tetapi ID penerimaan tidak valid.')
+    }
 
     toast.success('Goods Receipt berhasil dibuat sebagai draft.')
+
+    modalStore.open({
+      title: `Detail Goods Receipt - ${createdReceipt.receipt_number}`,
+      component: GoodsReceiptDetailModal,
+      props: { receiptId },
+      size: 'xl',
+      centered: true,
+      onSelect: async () => {
+        await loadReceipts(pagination.value.page)
+      },
+    })
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal menyimpan Goods Receipt.'))
   } finally {
     saving.value = false
     modalStore.setBusy(false)
-  }
-
-  if (created) {
-    await loadReceipts(1)
   }
 }
 
@@ -294,7 +307,7 @@ onMounted(() => {
           </div>
 
           <div class="w-full lg:w-48">
-            <OptionSelect
+            <BaseSelect
               v-model="status"
               :options="statusOptions"
               placeholder="Semua Status"
