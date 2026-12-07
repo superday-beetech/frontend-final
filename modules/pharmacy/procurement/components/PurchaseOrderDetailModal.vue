@@ -1,41 +1,100 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
-import type { PurchaseOrder } from '../types/purchaseOrder'
+import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
 
-defineProps<{
-  order: PurchaseOrder
+const props = defineProps<{
+  order: PurchaseOrderDetail
 }>()
 
 const emit = defineEmits<{
   close: []
 }>()
+
+const statusLabels: Record<PurchaseOrderStatus, string> = {
+  draft: 'Draft',
+  pending: 'Menunggu Persetujuan',
+  approved: 'Disetujui',
+  ordered: 'Dipesan',
+  partial: 'Diterima Sebagian',
+  received: 'Diterima Lengkap',
+  cancelled: 'Dibatalkan',
+  rejected: 'Ditolak',
+}
+
+const statusClasses = computed(() => {
+  switch (props.order.status) {
+    case 'received':
+      return 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+    case 'partial':
+      return 'bg-amber-50 text-amber-700 ring-amber-600/20'
+    case 'cancelled':
+    case 'rejected':
+      return 'bg-rose-50 text-rose-700 ring-rose-600/20'
+    case 'draft':
+      return 'bg-slate-100 text-slate-700 ring-slate-500/20'
+    default:
+      return 'bg-primary-50 text-primary-700 ring-primary-600/20'
+  }
+})
+
+function number(value: unknown): number {
+  const result = Number(value ?? 0)
+  return Number.isFinite(result) ? result : 0
+}
+
+function formatQuantity(value: unknown): string {
+  return number(value).toLocaleString('id-ID', {
+    maximumFractionDigits: 4,
+  })
+}
+
+function progress(item: PurchaseOrderDetail['items'][number]): number {
+  const ordered = number(item.quantity)
+  if (ordered <= 0) return 0
+
+  return Math.min(100, (number(item.quantity_received) / ordered) * 100)
+}
+
+function remaining(item: PurchaseOrderDetail['items'][number]): number {
+  // Gunakan nilai dari backend sebagai sumber utama.
+  // Fallback hanya untuk response lama yang belum memiliki field tersebut.
+  if (item.quantity_remaining !== undefined && item.quantity_remaining !== null) {
+    return number(item.quantity_remaining)
+  }
+
+  return Math.max(0, number(item.quantity) - number(item.quantity_received) - number(item.quantity_reserved))
+}
 </script>
 
 <template>
   <div class="space-y-6">
-    <!-- Header info -->
+    <!-- HEADER -->
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <div>
         <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nomor PO</p>
-        <p class="mt-1 text-sm font-semibold text-slate-900">{{ order.order_number }}</p>
+        <p class="mt-1 text-sm font-semibold text-slate-900">
+          {{ order.order_number }}
+        </p>
       </div>
 
       <div>
         <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Status</p>
         <div class="mt-1">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/20"
-          >
-            <span class="h-1.5 w-1.5 rounded-full bg-primary-500" />
-            {{ order.status }}
+          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset" :class="statusClasses">
+            {{ statusLabels[order.status] || order.status }}
           </span>
         </div>
       </div>
 
       <div>
         <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Supplier</p>
-        <p class="mt-1 text-sm font-semibold text-slate-900">{{ order.supplier_name || '-' }}</p>
-        <p v-if="order.supplier_phone" class="text-xs text-slate-500">{{ order.supplier_phone }}</p>
+        <p class="mt-1 text-sm font-semibold text-slate-900">
+          {{ order.supplier_name || '-' }}
+        </p>
+        <p v-if="order.supplier_phone" class="text-xs text-slate-500">
+          {{ order.supplier_phone }}
+        </p>
       </div>
 
       <div class="space-y-3">
@@ -43,6 +102,7 @@ const emit = defineEmits<{
           <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tanggal Order</p>
           <p class="mt-1 text-sm text-slate-900">{{ formatDateTime(order.order_date) }}</p>
         </div>
+
         <div>
           <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Estimasi Kedatangan</p>
           <p class="mt-1 text-sm text-slate-900">{{ formatDateTime(order.expected_date) }}</p>
@@ -55,67 +115,115 @@ const emit = defineEmits<{
       </div>
     </div>
 
-    <!-- Items -->
-    <div>
-      <h3 class="mb-3 text-sm font-semibold text-slate-900">Daftar Produk</h3>
+    <!-- ITEM PROGRESS -->
+    <section>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Progres Penerimaan Barang</h3>
+          <p class="mt-1 text-xs text-slate-500">
+            Penerimaan dihitung dari GR yang sudah diposting. Draft GR ditampilkan sebagai reservasi.
+          </p>
+        </div>
+      </div>
 
       <div class="overflow-x-auto rounded-lg ring-1 ring-slate-200">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <table class="min-w-[1050px] w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50">
             <tr>
               <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Produk</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Qty</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Dipesan</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-700">Diterima</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-amber-700">Draft GR</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Sisa</th>
+              <th class="min-w-40 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Progress</th>
               <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Harga</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Diskon</th>
               <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Subtotal</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100 bg-white">
-            <tr v-for="item in order.items || []" :key="item.id" class="hover:bg-slate-50/60">
+            <tr v-for="item in order.items || []" :key="item.id" class="align-top hover:bg-slate-50/60">
               <td class="px-4 py-3">
                 <p class="font-medium text-slate-900">
                   {{ item.product_name || `Produk #${item.product_id}` }}
                 </p>
-                <p v-if="item.sku" class="text-xs text-slate-500">{{ item.sku }}</p>
+                <p class="mt-1 text-xs text-slate-500">
+                  {{ item.sku || '-' }}
+                  <span v-if="item.unit_name">· {{ item.unit_name }}</span>
+                  <span v-if="item.unit_abbreviation">({{ item.unit_abbreviation }})</span>
+                </p>
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-slate-700">
-                {{ Number(item.quantity).toLocaleString('id-ID') }}
+
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-800">
+                {{ formatQuantity(item.quantity) }}
               </td>
+
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                {{ formatQuantity(item.quantity_received) }}
+              </td>
+
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-amber-700">
+                {{ formatQuantity(item.quantity_reserved) }}
+              </td>
+
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                {{ formatQuantity(remaining(item)) }}
+              </td>
+
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-medium tabular-nums text-slate-700">{{ progress(item).toFixed(1) }}%</span>
+                  <span class="text-slate-500">{{ formatQuantity(item.quantity_received) }}/{{ formatQuantity(item.quantity) }}</span>
+                </div>
+
+                <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${progress(item)}%` }" />
+                </div>
+
+                <p class="mt-1 text-[11px] text-slate-500">Tidak termasuk Draft GR</p>
+              </td>
+
               <td class="px-4 py-3 text-right tabular-nums text-slate-700">
                 {{ formatCurrency(item.unit_cost) }}
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-slate-700">
-                {{ formatCurrency(item.discount_amount) }}
-              </td>
+
               <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-900">
                 {{ formatCurrency(item.subtotal) }}
               </td>
             </tr>
 
             <tr v-if="!order.items?.length">
-              <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">Tidak ada item Purchase Order.</td>
+              <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">Tidak ada item Purchase Order.</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
 
-    <!-- Summary -->
+    <!-- SUMMARY -->
     <div class="flex justify-end">
       <dl class="w-full space-y-2 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200 sm:max-w-sm">
         <div class="flex items-center justify-between text-sm">
           <dt class="text-slate-600">Subtotal</dt>
-          <dd class="font-medium tabular-nums text-slate-900">{{ formatCurrency(order.subtotal) }}</dd>
+          <dd class="font-medium tabular-nums text-slate-900">
+            {{ formatCurrency(order.subtotal) }}
+          </dd>
         </div>
+
         <div class="flex items-center justify-between text-sm">
           <dt class="text-slate-600">Diskon</dt>
-          <dd class="font-medium tabular-nums text-slate-900">{{ formatCurrency(order.discount_amount) }}</dd>
+          <dd class="font-medium tabular-nums text-slate-900">
+            {{ formatCurrency(order.discount_amount) }}
+          </dd>
         </div>
+
         <div class="flex items-center justify-between text-sm">
           <dt class="text-slate-600">Pajak</dt>
-          <dd class="font-medium tabular-nums text-slate-900">{{ formatCurrency(order.tax_amount) }}</dd>
+          <dd class="font-medium tabular-nums text-slate-900">
+            {{ formatCurrency(order.tax_amount) }}
+          </dd>
         </div>
+
         <div class="flex items-center justify-between border-t border-slate-200 pt-3">
           <dt class="text-sm font-semibold text-slate-900">Total</dt>
           <dd class="text-base font-bold tabular-nums text-primary-600">
@@ -125,17 +233,17 @@ const emit = defineEmits<{
       </dl>
     </div>
 
-    <!-- Notes -->
+    <!-- NOTES -->
     <div v-if="order.notes" class="rounded-lg border border-slate-200 bg-white p-4">
       <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Catatan</p>
-      <p class="mt-1 text-sm text-slate-700">{{ order.notes }}</p>
+      <p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ order.notes }}</p>
     </div>
 
-    <!-- Actions -->
+    <!-- ACTIONS -->
     <div class="flex justify-end border-t border-slate-200 pt-4">
       <button
         type="button"
-        class="inline-flex items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:opacity-50"
+        class="inline-flex items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
         @click="emit('close')"
       >
         Tutup
