@@ -1,4 +1,6 @@
-type Numeric = number | string
+export type Numeric = number | string
+
+export type PurchaseOrderStatus = 'draft' | 'pending' | 'approved' | 'ordered' | 'partial' | 'received' | 'cancelled' | 'rejected' | string
 
 export interface PurchaseOrderItem {
   id?: number
@@ -11,11 +13,19 @@ export interface PurchaseOrderItem {
   sku?: string
   product_name?: string
   barcode?: string
+
   quantity: Numeric
   unit_cost: Numeric
   discount_amount: Numeric
   subtotal: Numeric
   notes?: string | null
+
+  /**
+   * Progres penerimaan kumulatif dari Goods Receipt berstatus posted.
+   * Wajib tersedia pada response detail PO yang digunakan untuk membuat GR.
+   */
+  quantity_received?: Numeric | null
+  quantity_remaining?: Numeric | null
 }
 
 export interface PurchaseOrder {
@@ -29,7 +39,14 @@ export interface PurchaseOrder {
   supplier_address?: string
   order_date: string
   expected_date?: string | null
-  status: string
+  status: PurchaseOrderStatus
+
+  /**
+   * Dikirim backend berdasarkan status dan kebijakan penerimaan.
+   * Frontend hanya menampilkan PO yang bernilai true.
+   */
+  can_receive?: boolean
+
   subtotal: Numeric
   discount_amount: Numeric
   tax_amount: Numeric
@@ -43,6 +60,7 @@ export interface PurchaseOrder {
 export interface PurchaseOrderDetail extends PurchaseOrder {
   items: PurchaseOrderItem[]
 }
+
 export interface PurchaseOrderPagination {
   page: number
   per_page: number
@@ -82,8 +100,4 @@ export interface CreatePurchaseOrderPayload {
     discount_amount: number
     notes?: string | null
   }>
-}
-
-export interface PurchaseOrderDetail extends PurchaseOrder {
-  items: PurchaseOrderItem[]
 }
