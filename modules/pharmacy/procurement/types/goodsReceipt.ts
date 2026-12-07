@@ -33,6 +33,7 @@ export interface GoodsReceipt {
 }
 
 export interface GoodsReceiptPayload {
+  number_mode: string
   receipt_number: string
   purchase_order_id: number
   received_date: string
