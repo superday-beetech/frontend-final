@@ -7,7 +7,7 @@ import { getApiErrorMessage } from '@/core/api/errors'
 
 import goodsReceiptService from '../services/goodsReceiptService'
 import GoodsReceiptFormModal from '../components/GoodsReceiptFormModal.vue'
-import GoodsReceiptDetailModal from '../components/GoodsReceiptDetailModal.vue'
+import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDetailModal.vue'
 
 import type { GoodsReceipt, GoodsReceiptPayload, GoodsReceiptPagination, GoodsReceiptStatus } from '../types/goodsReceipt'
 

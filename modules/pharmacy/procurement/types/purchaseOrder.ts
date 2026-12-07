@@ -14,17 +14,17 @@ export interface PurchaseOrderItem {
   product_name?: string
   barcode?: string
 
+  // Kuantitas asli yang dipesan. Jangan ditimpa oleh jumlah GR.
   quantity: Numeric
+
   unit_cost: Numeric
   discount_amount: Numeric
   subtotal: Numeric
   notes?: string | null
 
-  /**
-   * Progres penerimaan kumulatif dari Goods Receipt berstatus posted.
-   * Wajib tersedia pada response detail PO yang digunakan untuk membuat GR.
-   */
+  // Progres penerimaan kumulatif dari GR.
   quantity_received?: Numeric | null
+  quantity_reserved?: Numeric | null
   quantity_remaining?: Numeric | null
 }
 
@@ -48,10 +48,7 @@ export interface PurchaseOrder {
   expected_date?: string | null
   status: PurchaseOrderStatus
 
-  /**
-   * Dikirim backend berdasarkan status dan kebijakan penerimaan.
-   * Frontend hanya menampilkan PO yang bernilai true.
-   */
+  // Dikirim backend berdasarkan status dan kebijakan penerimaan.
   can_receive?: boolean
 
   subtotal: Numeric

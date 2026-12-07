@@ -1,5 +1,16 @@
 export type GoodsReceiptStatus = 'draft' | 'posted' | 'cancelled'
 
+export interface GoodsReceiptBatch {
+  id: number
+  goods_receipt_item_id: number
+  batch_number: string
+  expired_at: string | null
+  received_quantity: number
+  quantity_remaining: number
+  unit_cost: number
+  status: string
+}
+
 export interface GoodsReceiptItem {
   id: number
   goods_receipt_id: number
@@ -8,10 +19,28 @@ export interface GoodsReceiptItem {
   product_name?: string
   sku?: string
   barcode?: string
+
+  // Kuantitas pada dokumen GR, memakai satuan item GR.
   quantity_received: number
+  unit_id?: number
+  unit_name?: string
+  unit_abbreviation?: string
+  conversion_factor?: number
+  quantity_base?: number
   unit_cost: number
   notes?: string | null
+
+  // Kuantitas asli pada item PO.
   ordered_quantity?: number
+  ordered_quantity_base?: number
+
+  // Akumulasi progres PO.
+  quantity_received_total?: number
+  quantity_reserved_total?: number
+  quantity_remaining?: number
+
+  // Batch tersimpan dalam satuan dasar produk.
+  batches?: GoodsReceiptBatch[]
 }
 
 export interface GoodsReceipt {
