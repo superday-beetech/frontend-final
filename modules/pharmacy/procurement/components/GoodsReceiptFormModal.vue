@@ -14,15 +14,19 @@ import { formatCurrency } from '@/modules/sales/utils/format'
 import { getLocalDate, toNumber } from '../utils/purchaseOrderMath'
 
 /**
- * TODO(P0-2): Backend `GET /purchase-orders/:id` harus menyertakan
- * `quantity_received` dan `quantity_remaining` per item. Tanpa itu,
- * PO berstatus `partial` masih bisa over-receipt karena form tidak tahu
- * sisa qty sebelumnya. Setelah tersedia, ganti `quantity_ordered` di
- * `ReceiptFormItem` dengan `quantity_remaining` untuk `:max` dan clamp.
+ * P0-2 (frontend siap, backend pending):
+ * Form ini MEMBACA `quantity_received` dan `quantity_remaining` dari
+ * `GET /purchase-orders/:id`. Jika backend belum mengirimnya, dipakai
+ * fallback:
+ *   quantity_received_total = 0
+ *   quantity_remaining      = quantity_ordered
+ * sehingga perilaku lama tetap sama sampai backend siap — begitu backend
+ * mengirim field tersebut, form otomatis membatasi sisa qty.
  *
- * TODO(P0-3): Validasi sisa qty WAJIB dilakukan transaksional di backend
- * saat posting GR. Frontend clamp hanya mencegah salah ketik, bukan
- * jaminan integritas data.
+ * P0-3 (backend wajib):
+ * Validasi sisa qty tetap harus transaksional di backend saat posting GR.
+ * Clamp frontend di sini hanya mencegah salah ketik, bukan jaminan
+ * integritas data.
  */
 
 interface PurchaseOrderOption {
@@ -37,17 +41,21 @@ interface ReceiptFormItem {
   product_id: number
   product_name: string
   sku: string
+  /** Total qty yang dipesan di PO. */
   quantity_ordered: number
+  /** Total qty yang sudah diterima sebelumnya (dari GR posted). */
+  quantity_received_total: number
+  /** Sisa qty yang masih bisa diterima. */
+  quantity_remaining: number
+  /** Input user untuk penerimaan ini. */
   quantity_received: number
   unit_cost: number
   notes: string
 }
 
 /**
- * TODO(P1-1): Status yang boleh menerima barang sebaiknya ditentukan
- * backend (mis. endpoint `/purchase-orders/receivable` atau flag
- * `can_receive` di response). Konstanta ini sementara — ubah jika
- * kebijakan backend berubah.
+ * P1-1: Status yang boleh menerima barang sebaiknya ditentukan backend
+ * (mis. endpoint `/purchase-orders/receivable` atau flag `can_receive`).
  */
 const RECEIVABLE_STATUSES = ['approved', 'ordered', 'partial'] as const
 
@@ -79,7 +87,7 @@ const selectedOrder = ref<PurchaseOrder | null>(null)
 const form = reactive({
   receipt_number: '',
   purchase_order_id: 0,
-  received_date: getLocalDate(),   // ✅ tanggal lokal (WIB), bukan UTC
+  received_date: getLocalDate(),
   supplier_delivery_number: '',
   notes: '',
   items: [] as ReceiptFormItem[],
@@ -92,14 +100,15 @@ const form = reactive({
 const invalidItems = computed(() =>
   form.items.filter((item) => {
     const received = toNumber(item.quantity_received)
-    // TODO(P0-2): ganti quantity_ordered dengan quantity_remaining setelah backend siap.
-    return received < 0 || received > item.quantity_ordered
+    return received < 0 || received > item.quantity_remaining
   })
 )
 
 const hasInvalidItems = computed(() => invalidItems.value.length > 0)
-
 const hasAnyReceipt = computed(() => form.items.some((item) => toNumber(item.quantity_received) > 0))
+
+/** Total sisa qty semua item — untuk pesan jika PO tidak punya sisa sama sekali. */
+const totalRemaining = computed(() => form.items.reduce((sum, item) => sum + Math.max(0, item.quantity_remaining), 0))
 
 const canSubmit = computed(
   () =>
@@ -121,7 +130,27 @@ const formatNumber = (value: number) => new Intl.NumberFormat('id-ID').format(va
 function clampReceived(value: number, max: number): number {
   const n = toNumber(value)
   if (!Number.isFinite(n)) return 0
-  return Math.min(Math.max(0, n), max)
+  return Math.min(Math.max(0, n), Math.max(0, max))
+}
+
+/**
+ * Ambil `quantity_received` dan `quantity_remaining` dari item PO.
+ * Fallback: jika backend belum mengirim, anggap belum ada penerimaan.
+ */
+function resolveQuantityProgress(item: {
+  quantity: number | string
+  quantity_received?: number | string | null
+  quantity_remaining?: number | string | null
+}): { receivedTotal: number; remaining: number } {
+  const ordered = toNumber(item.quantity)
+  const receivedTotal = Math.max(0, toNumber(item.quantity_received ?? 0))
+
+  const remaining =
+    item.quantity_remaining !== undefined && item.quantity_remaining !== null
+      ? Math.max(0, toNumber(item.quantity_remaining))
+      : Math.max(0, ordered - receivedTotal)
+
+  return { receivedTotal, remaining }
 }
 
 // ==================================================
@@ -180,16 +209,22 @@ async function selectPurchaseOrder(orderId?: number): Promise<void> {
     }
 
     selectedOrder.value = order
-    form.items = (order.items ?? []).map((item) => ({
-      purchase_order_item_id: Number(item.id),
-      product_id: Number(item.product_id),
-      product_name: item.product_name ?? '-',
-      sku: item.sku ?? '-',
-      quantity_ordered: Number(item.quantity),
-      quantity_received: 0,
-      unit_cost: Number(item.unit_cost),
-      notes: '',
-    }))
+    form.items = (order.items ?? []).map((item) => {
+      const { receivedTotal, remaining } = resolveQuantityProgress(item)
+
+      return {
+        purchase_order_item_id: Number(item.id),
+        product_id: Number(item.product_id),
+        product_name: item.product_name ?? '-',
+        sku: item.sku ?? '-',
+        quantity_ordered: toNumber(item.quantity),
+        quantity_received_total: receivedTotal,
+        quantity_remaining: remaining,
+        quantity_received: 0,
+        unit_cost: Number(item.unit_cost),
+        notes: '',
+      }
+    })
   } catch (error) {
     if (form.purchase_order_id === requestedId) {
       loadDetailError.value = getApiErrorMessage(error, 'Gagal memuat detail Purchase Order.')
@@ -222,7 +257,8 @@ function submit(): void {
     items: form.items
       .map((item) => ({
         purchase_order_item_id: item.purchase_order_item_id,
-        quantity_received: clampReceived(item.quantity_received, item.quantity_ordered),
+        // Clamp ke sisa qty — bukan ke qty ordered.
+        quantity_received: clampReceived(item.quantity_received, item.quantity_remaining),
         unit_cost: item.unit_cost,
         notes: item.notes.trim() || null,
       }))
@@ -286,9 +322,7 @@ onMounted(loadPurchaseOrders)
 
         <p v-if="loadingOrders" class="mt-1 text-xs text-slate-500">Memuat daftar PO...</p>
         <p v-else-if="loadOrdersError" class="mt-1 text-xs text-rose-600">{{ loadOrdersError }}</p>
-        <p v-else-if="purchaseOrders.length === 0" class="mt-1 text-xs text-slate-500">
-          Tidak ada PO yang dapat menerima barang.
-        </p>
+        <p v-else-if="purchaseOrders.length === 0" class="mt-1 text-xs text-slate-500">Tidak ada PO yang dapat menerima barang.</p>
       </div>
 
       <div>
@@ -319,10 +353,7 @@ onMounted(loadPurchaseOrders)
     </div>
 
     <!-- Selected PO summary -->
-    <div
-      v-if="selectedOrder"
-      class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40"
-    >
+    <div v-if="selectedOrder" class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nomor PO</p>
@@ -361,6 +392,14 @@ onMounted(loadPurchaseOrders)
       <div>
         <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Item Penerimaan</h3>
 
+        <!-- Banner: PO tidak punya sisa -->
+        <div
+          v-if="totalRemaining <= 0"
+          class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-200"
+        >
+          Semua item pada Purchase Order ini sudah diterima penuh.
+        </div>
+
         <div class="overflow-x-auto rounded-lg ring-1 ring-slate-200 dark:ring-slate-800">
           <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
             <thead class="bg-slate-50 dark:bg-slate-800/60">
@@ -368,8 +407,14 @@ onMounted(loadPurchaseOrders)
                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Produk
                 </th>
-                <th class="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Qty PO
+                </th>
+                <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Sudah Diterima
+                </th>
+                <th class="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Sisa
                 </th>
                 <th class="w-32 px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Qty Diterima
@@ -384,6 +429,7 @@ onMounted(loadPurchaseOrders)
                 v-for="item in form.items"
                 :key="item.purchase_order_item_id"
                 class="transition hover:bg-slate-50/60 dark:hover:bg-slate-800/50"
+                :class="item.quantity_remaining <= 0 ? 'bg-slate-50/40 dark:bg-slate-800/20' : ''"
               >
                 <td class="px-4 py-2.5">
                   <p class="font-medium text-slate-900 dark:text-slate-100">
@@ -391,30 +437,37 @@ onMounted(loadPurchaseOrders)
                   </p>
                   <p class="text-xs text-slate-500">{{ item.sku }}</p>
                 </td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                <td class="px-3 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
                   {{ formatNumber(item.quantity_ordered) }}
+                </td>
+                <td class="px-3 py-2.5 text-right tabular-nums text-slate-600 dark:text-slate-400">
+                  {{ formatNumber(item.quantity_received_total) }}
+                </td>
+                <td
+                  class="px-3 py-2.5 text-right tabular-nums font-semibold"
+                  :class="item.quantity_remaining > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'"
+                >
+                  {{ formatNumber(item.quantity_remaining) }}
                 </td>
                 <td class="px-4 py-2.5">
                   <input
                     v-model.number="item.quantity_received"
                     type="number"
                     min="0"
-                    :max="item.quantity_ordered"
+                    :max="item.quantity_remaining"
                     step="0.001"
-                    :disabled="isBusy"
+                    :disabled="isBusy || item.quantity_remaining <= 0"
                     :class="[
-                      'w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-800 outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900 dark:text-slate-100',
-                      toNumber(item.quantity_received) > item.quantity_ordered
+                      'w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-slate-800 outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800',
+                      toNumber(item.quantity_received) > item.quantity_remaining
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500'
                         : 'border-slate-300 focus:border-primary-500 focus:ring-primary-500/20 dark:border-slate-700',
                     ]"
                   />
-                  <p
-                    v-if="toNumber(item.quantity_received) > item.quantity_ordered"
-                    class="mt-1 text-[10px] text-rose-600"
-                  >
-                    Melebihi qty PO.
+                  <p v-if="toNumber(item.quantity_received) > item.quantity_remaining" class="mt-1 text-[10px] text-rose-600">
+                    Melebihi sisa qty ({{ formatNumber(item.quantity_remaining) }}).
                   </p>
+                  <p v-else-if="item.quantity_remaining <= 0" class="mt-1 text-[10px] text-slate-400">Sudah diterima penuh.</p>
                 </td>
                 <td class="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
                   {{ formatCurrency(item.unit_cost) }}
@@ -424,9 +477,7 @@ onMounted(loadPurchaseOrders)
           </table>
         </div>
 
-        <p class="mt-2 text-xs text-slate-500">
-          Isi jumlah aktual yang diterima. Item dengan jumlah nol tidak akan dikirim.
-        </p>
+        <p class="mt-2 text-xs text-slate-500">Isi jumlah aktual yang diterima. Item dengan jumlah nol tidak akan dikirim.</p>
       </div>
     </template>
 
