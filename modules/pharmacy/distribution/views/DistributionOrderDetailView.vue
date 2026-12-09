@@ -159,7 +159,7 @@ onMounted(loadDetail)
     <!-- Loading -->
     <div
       v-if="loading"
-      class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none"
     >
       <div class="p-5 text-center py-5">
         <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"></div>
@@ -169,10 +169,10 @@ onMounted(loadDetail)
 
     <template v-else-if="detail">
       <!-- Header -->
-      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div class="flex flex-wrap items-center gap-2 mb-1">
-            <h4 class="mb-0">
+            <h4 class="mb-0 text-slate-900 dark:text-slate-100">
               {{ detail.order.order_number }}
             </h4>
 
@@ -190,7 +190,7 @@ onMounted(loadDetail)
         <div class="flex gap-2">
           <button
             type="button"
-            class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goBack"
           >
             <i class="ti ti-arrow-left me-1"></i>
@@ -199,7 +199,7 @@ onMounted(loadDetail)
 
           <button
             type="button"
-            class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-primary-600/20 transition hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="!canCreateDelivery"
             @click="createDelivery"
           >
@@ -210,15 +210,15 @@ onMounted(loadDetail)
       </div>
 
       <!-- Summary -->
-      <div class="grid grid-cols-12 g-3 mb-4">
+      <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div class="col-sm-6 col-xl-3">
           <div
-            class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full"
+            class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full"
           >
-            <div class="p-5">
-              <p class="text-slate-500 mb-1">Total Pesanan</p>
+            <div class="p-5 sm:p-6">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Total Pesanan</p>
 
-              <h4 class="mb-0">
+              <h4 class="mb-0 text-slate-900 dark:text-slate-100">
                 {{ formatNumber(totalOrderedQuantity) }}
               </h4>
             </div>
@@ -227,10 +227,10 @@ onMounted(loadDetail)
 
         <div class="col-sm-6 col-xl-3">
           <div
-            class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full"
+            class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full"
           >
-            <div class="p-5">
-              <p class="text-slate-500 mb-1">Total Terkirim</p>
+            <div class="p-5 sm:p-6">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Total Terkirim</p>
 
               <h4 class="mb-0 text-emerald-600">
                 {{ formatNumber(totalDeliveredQuantity) }}
@@ -241,10 +241,10 @@ onMounted(loadDetail)
 
         <div class="col-sm-6 col-xl-3">
           <div
-            class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full"
+            class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full"
           >
-            <div class="p-5">
-              <p class="text-slate-500 mb-1">Sisa Pengiriman</p>
+            <div class="p-5 sm:p-6">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sisa Pengiriman</p>
 
               <h4 class="mb-0 text-warning">
                 {{ formatNumber(remainingQuantity) }}
@@ -255,12 +255,12 @@ onMounted(loadDetail)
 
         <div class="col-sm-6 col-xl-3">
           <div
-            class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full"
+            class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full"
           >
-            <div class="p-5">
-              <p class="text-slate-500 mb-1">Nilai Pesanan</p>
+            <div class="p-5 sm:p-6">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Nilai Pesanan</p>
 
-              <h5 class="mb-0">
+              <h5 class="mb-0 text-slate-900 dark:text-slate-100">
                 {{ formatCurrency(detail.order.total_amount) }}
               </h5>
             </div>
@@ -269,13 +269,13 @@ onMounted(loadDetail)
       </div>
 
       <!-- Order Information -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Informasi Pesanan</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Informasi Pesanan</h5>
         </div>
 
-        <div class="p-5">
-          <div class="grid grid-cols-12 g-3">
+        <div class="p-5 sm:p-6">
+          <div class="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
             <div class="col-span-12 md:col-span-6">
               <label class="text-slate-500 small">Nomor Pesanan</label>
 
@@ -320,15 +320,15 @@ onMounted(loadDetail)
       </div>
 
       <!-- Product Items -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Detail Produk Pesanan</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Detail Produk Pesanan</h5>
         </div>
 
-        <div class="p-5">
+        <div class="p-5 sm:p-6">
           <div class="w-full overflow-x-auto">
             <table
-              class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle"
+              class="w-full min-w-[720px] border-separate border-spacing-0 text-sm align-middle [&_thead_th]:border-b [&_thead_th]:border-slate-200 [&_thead_th]:bg-slate-50 [&_thead_th]:px-4 [&_thead_th]:py-3 [&_thead_th]:text-left [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wide [&_thead_th]:text-slate-500 [&_tbody_td]:border-b [&_tbody_td]:border-slate-100 [&_tbody_td]:px-4 [&_tbody_td]:py-3.5 [&_tbody_tr:hover]:bg-slate-50/80 dark:[&_thead_th]:border-slate-800 dark:[&_thead_th]:bg-slate-800/50 dark:[&_tbody_td]:border-slate-800 dark:[&_tbody_tr:hover]:bg-slate-800/50"
             >
               <thead>
                 <tr>
@@ -377,7 +377,7 @@ onMounted(loadDetail)
           </div>
 
           <!-- Order Totals -->
-          <div class="grid grid-cols-12 justify-end">
+          <div class="mt-5 grid grid-cols-1 justify-end sm:grid-cols-2">
             <div class="col-span-12 md:col-span-6 lg:col-span-4">
               <div class="flex justify-between mb-2">
                 <span class="text-slate-500">Subtotal</span>
@@ -418,16 +418,16 @@ onMounted(loadDetail)
       </div>
 
       <!-- Delivery History -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header flex justify-between items-center">
-          <h5 class="mb-0">Riwayat Pengiriman</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Riwayat Pengiriman</h5>
 
           <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-secondary">
             {{ deliveries.length }} Dokumen
           </span>
         </div>
 
-        <div class="p-5">
+        <div class="p-5 sm:p-6">
           <div v-if="deliveries.length === 0" class="text-center py-4">
             <i class="ti ti-truck-off fs-1 text-slate-500"></i>
 
@@ -436,7 +436,7 @@ onMounted(loadDetail)
 
           <div v-else class="w-full overflow-x-auto">
             <table
-              class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle"
+              class="w-full min-w-[720px] border-separate border-spacing-0 text-sm align-middle [&_thead_th]:border-b [&_thead_th]:border-slate-200 [&_thead_th]:bg-slate-50 [&_thead_th]:px-4 [&_thead_th]:py-3 [&_thead_th]:text-left [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wide [&_thead_th]:text-slate-500 [&_tbody_td]:border-b [&_tbody_td]:border-slate-100 [&_tbody_td]:px-4 [&_tbody_td]:py-3.5 [&_tbody_tr:hover]:bg-slate-50/80 dark:[&_thead_th]:border-slate-800 dark:[&_thead_th]:bg-slate-800/50 dark:[&_tbody_td]:border-slate-800 dark:[&_tbody_tr:hover]:bg-slate-800/50"
             >
               <thead>
                 <tr>
@@ -474,7 +474,7 @@ onMounted(loadDetail)
                   <td class="text-center">
                     <button
                       type="button"
-                      class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       @click="openDelivery(delivery)"
                     >
                       <i class="ti ti-eye me-1"></i>
@@ -490,7 +490,7 @@ onMounted(loadDetail)
     </template>
 
     <!-- Empty State -->
-    <div v-else class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div v-else class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
       <div class="p-5 text-center py-5">
         <i class="ti ti-file-off fs-1 text-slate-500"></i>
 
