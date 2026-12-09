@@ -10,6 +10,9 @@ import { env } from '@/core/config/env'
 
 import { registerDynamicRoutes, resetDynamicRoutes } from './dynamic-routes'
 
+// Dipakai untuk mendeteksi pergantian tenant saat navigasi berikutnya.
+let lastOrganizationId: number | null = null
+
 export function installRouterGuards(router: Router): void {
   router.beforeEach(async (to) => {
     const auth = useAuthStore()
@@ -30,6 +33,7 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
+      lastOrganizationId = null
 
       if (to.meta.guestOnly) return true
 
@@ -57,6 +61,7 @@ export function installRouterGuards(router: Router): void {
         resetDynamicRoutes(router)
         navigation.clear()
         useSettingsStore().reset()
+        lastOrganizationId = null
         return { name: 'Login', query: { redirect: to.fullPath } }
       }
 
@@ -69,13 +74,28 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
+      lastOrganizationId = null
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
     if (!organization.hasContext) {
+      // Jangan biarkan menu/settings organisasi sebelumnya bertahan di halaman pemilihan.
+      navigation.clear()
+      resetDynamicRoutes(router)
+      useSettingsStore().reset()
+      lastOrganizationId = null
       if (!isOrganizationSelection) return { name: 'OrganizationSelection' }
       return true
     }
+
+    const currentOrganizationId = organization.activeOrganization?.id ?? null
+    if (lastOrganizationId !== null && currentOrganizationId !== lastOrganizationId) {
+      // Navigasi dan pengaturan dapat memiliki scope organisasi.
+      navigation.clear()
+      resetDynamicRoutes(router)
+      useSettingsStore().reset()
+    }
+    lastOrganizationId = currentOrganizationId
 
     if (!navigation.isLoaded) {
       try {
