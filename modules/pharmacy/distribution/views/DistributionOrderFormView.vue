@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -10,6 +9,11 @@ import type { DistributionOrderItemPayload, DistributionOrderPayload } from '../
 import { formatCurrency } from '@/modules/sales/utils/format'
 
 const toast = useToast()
+
+const emit = defineEmits<{
+  close: []
+  select: [id: number]
+}>()
 
 function generateOrderNumber(date: string): string {
   const now = new Date()
@@ -53,8 +57,6 @@ interface OrderItemForm {
   discount_amount: number
   notes: string
 }
-
-const router = useRouter()
 
 const loadingMaster = ref(false)
 const saving = ref(false)
@@ -246,11 +248,7 @@ async function saveOrder() {
     const id = await distributionService.createOrder(payload)
 
     toast.success('Pesanan distribusi berhasil dibuat.')
-
-    router.push({
-      path: '/pharmacy/distribution/distribution-order-detail',
-      query: { id: String(id) },
-    })
+    emit('select', Number(id))
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal membuat pesanan distribusi.')
   } finally {
@@ -259,7 +257,7 @@ async function saveOrder() {
 }
 
 function cancel() {
-  router.push('/pharmacy/distribution/distribution-order')
+  emit('close')
 }
 
 onMounted(loadMasterData)
