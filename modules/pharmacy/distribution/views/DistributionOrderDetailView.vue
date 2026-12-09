@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrderDetail, Delivery, DeliveryItem } from '../types/distribution'
 
 import { useToast } from '@/shared/composables/useToast'
+import { useModal } from '@/shared/composables/useModal'
+import DeliveryDetailView from './DeliveryDetailView.vue'
+import DeliveryFormView from './DeliveryFormView.vue'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
@@ -23,7 +25,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const router = useRouter()
+const { open: openModal, close: closeModal } = useModal()
 const loading = ref(false)
 const detail = ref<DistributionOrderDetail | null>(null)
 
@@ -122,28 +124,48 @@ async function loadDetail() {
   }
 }
 
-function createDelivery() {
+async function createDelivery() {
   if (!detail.value || !canCreateDelivery.value) return
 
+  const currentOrderId = Number(detail.value.order.id)
   emit('close')
-  router.push({
-    path: '/pharmacy/distribution/delivery-form',
-    query: {
-      order_id: String(detail.value.order.id),
+
+  await openModal({
+    title: 'Buat Dokumen Pengiriman',
+    description: detail.value.order.order_number,
+    component: DeliveryFormView,
+    props: { orderId: currentOrderId },
+    size: 'xl',
+    scrollable: true,
+    onSelect: async (value) => {
+      const deliveryId = Number(value)
+      closeModal()
+      if (!Number.isInteger(deliveryId) || deliveryId <= 0) return
+
+      await openModal({
+        title: 'Detail Pengiriman',
+        component: DeliveryDetailView,
+        props: { deliveryId, orderId: currentOrderId },
+        size: 'full',
+        scrollable: true,
+      })
     },
   })
 }
 
-function openDelivery(delivery: Delivery) {
+async function openDelivery(delivery: Delivery) {
   if (!detail.value) return
 
-  emit('close')
-  router.push({
-    path: '/pharmacy/distribution/delivery-detail',
-    query: {
-      id: String(delivery.id),
-      order_id: String(detail.value.order.id),
+  await openModal({
+    title: 'Detail Pengiriman',
+    description: delivery.delivery_number,
+    component: DeliveryDetailView,
+    props: {
+      deliveryId: Number(delivery.id),
+      orderId: Number(detail.value.order.id),
     },
+    size: 'full',
+    scrollable: true,
   })
 }
 
