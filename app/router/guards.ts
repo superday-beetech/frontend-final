@@ -1,5 +1,4 @@
 import type { Router } from 'vue-router'
-import { isAxiosError } from 'axios'
 
 import { useAuthStore } from '@/modules/auth'
 import { useNavigationStore } from '@/modules/navigation'
@@ -16,23 +15,17 @@ export function installRouterGuards(router: Router): void {
     const auth = useAuthStore()
     const navigation = useNavigationStore()
 
-    // 1. Guest boleh membuka halaman publik.
-    if (to.meta.guestOnly && !auth.isAuthenticated) {
-      return true
-    }
+    if (to.meta.guestOnly && !auth.isAuthenticated) return true
 
-    // 2. Restore session.
     if (!auth.isSessionChecked) {
       try {
         await auth.restoreSession()
       } catch {
         useToast().error('Gagal memuat sesi', 'Periksa koneksi server dan coba kembali.')
-
         return false
       }
     }
 
-    // 3. Authentication.
     if (!auth.isAuthenticated) {
       resetDynamicRoutes(router)
       navigation.clear()
@@ -45,12 +38,8 @@ export function installRouterGuards(router: Router): void {
       }
     }
 
-    if (to.meta.guestOnly) {
-      return { name: 'Dashboard' }
-    }
+    if (to.meta.guestOnly) return { name: 'Dashboard' }
 
-    // 4. Organization context harus diinisialisasi
-    //    sebelum memuat navigasi yang mungkin membutuhkan konteks.
     const organization = useOrganizationStore()
     const isOrganizationSelection = to.name === 'OrganizationSelection'
 
@@ -61,71 +50,75 @@ export function installRouterGuards(router: Router): void {
     } catch (error) {
       console.error('[Organization Context] Initialization failed:', error)
 
-      if (isAxiosError(error) && error.response?.status === 401) {
-        await auth.logout()
+      // 401 dari endpoint organisasi sudah ditangani HTTP interceptor.
+      // Tidak perlu mengirim request logout kedua.
+      if (!auth.isAuthenticated) {
         resetDynamicRoutes(router)
         navigation.clear()
-
-        useToast().error('Sesi Berakhir', 'Silakan login kembali.')
-
-        return { name: 'Login' }
+        return { name: 'Login', query: { redirect: to.fullPath } }
       }
 
-      if (!isOrganizationSelection) {
-        return { name: 'OrganizationSelection' }
-      }
-
+      if (!isOrganizationSelection) return { name: 'OrganizationSelection' }
       return true
     }
 
-    // 5. Wajib memiliki organisasi aktif sebelum masuk layanan ERP.
+    // Session dapat habis ketika initialize() masih menunggu respons API.
+    if (!auth.isAuthenticated) {
+      resetDynamicRoutes(router)
+      navigation.clear()
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+
     if (!organization.hasContext) {
-      if (!isOrganizationSelection) {
-        return { name: 'OrganizationSelection' }
-      }
-
-      // Halaman pemilihan organisasi tidak membutuhkan navigasi ERP.
+      if (!isOrganizationSelection) return { name: 'OrganizationSelection' }
       return true
     }
 
-    // 6. Load navigation setelah konteks organisasi tersedia.
     if (!navigation.isLoaded) {
       try {
         await navigation.fetchNavigation()
       } catch {
-        useToast().error('Gagal memuat navigasi', 'Periksa endpoint navigasi dan koneksi server.')
+        if (!auth.isAuthenticated) {
+          resetDynamicRoutes(router)
+          navigation.clear()
+          return { name: 'Login', query: { redirect: to.fullPath } }
+        }
 
+        useToast().error('Gagal memuat navigasi', 'Periksa endpoint navigasi dan koneksi server.')
         return false
       }
     }
 
-    // 7. Register dynamic routes.
+    // Jangan register route dari respons navigation milik sesi yang sudah berakhir.
+    if (!auth.isAuthenticated) {
+      resetDynamicRoutes(router)
+      navigation.clear()
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+
     if (!navigation.isRoutesLoaded) {
       registerDynamicRoutes(router, navigation.sidebar)
       navigation.setRoutesLoaded(true)
-
       return to.fullPath
     }
 
-    // 8. Permission.
     const required = to.meta.permissions
-
     if (required?.length && !auth.hasPermission(required)) {
       useToast().warning('Akses ditolak', 'Anda tidak memiliki izin untuk membuka halaman tersebut.')
-
       return { name: 'Dashboard' }
     }
 
-    // 9. Initialize Settings setelah autentikasi
-    //    dan konteks organisasi tersedia.
     const settings = useSettingsStore()
-
     if (!settings.initialized) {
       try {
         await settings.initialize()
       } catch (error) {
         console.error('[App Settings] Initialization failed:', error)
       }
+    }
+
+    if (!auth.isAuthenticated) {
+      return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
     return true
