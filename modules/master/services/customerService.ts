@@ -32,6 +32,16 @@ export interface CustomerPayload {
   is_active?: number
 }
 
+export interface CustomerType {
+  id: number
+  organization_id: number | null
+  code: string
+  name: string
+  description: string | null
+  is_system: number
+  is_active: number
+}
+
 export interface CustomerPagination {
   current_page: number
   per_page: number
@@ -71,6 +81,24 @@ const customerService = {
 
   update(id: number, payload: CustomerPayload) {
     return api.put<ApiResponse<Customer>>(`${BASE_URL}/update/${id}`, payload)
+  },
+
+  getTypes(includeInactive = false) {
+    return api.get<ApiResponse<CustomerType[]>>('/master/customer-type-api', {
+      params: includeInactive ? { include_inactive: 1 } : undefined,
+    })
+  },
+
+  createType(payload: { code?: string; name: string; description?: string | null }) {
+    return api.post<ApiResponse<CustomerType>>('/master/customer-type-api/create', payload)
+  },
+
+  updateType(id: number, payload: { name?: string; description?: string | null; is_active?: number }) {
+    return api.put<ApiResponse<CustomerType>>(`/master/customer-type-api/update/${id}`, payload)
+  },
+
+  deleteType(id: number) {
+    return api.delete<ApiResponse<null>>(`/master/customer-type-api/delete/${id}`)
   },
 
   delete(id: number) {
