@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import supplierService, { type Supplier, type SupplierPayload } from '../services/supplierService'
 import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
@@ -17,6 +17,11 @@ const emit = defineEmits<{
 
 const isEdit = computed(() => Boolean(props.supplier?.id))
 const loading = reactive({ value: false })
+const codeAuto = ref(true)
+
+function markCodeManual() {
+  codeAuto.value = false
+}
 
 const form = reactive<SupplierPayload>({
   code: '',
@@ -40,11 +45,12 @@ watch(
   () => props.supplier,
   async (supplier) => {
     fillForm(supplier)
+    codeAuto.value = !supplier?.id
 
     if (!supplier?.id) {
       try {
-        const generatedCode = await masterCodeService.next('supplier')
-        if (!form.code.trim()) form.code = generatedCode
+        const generatedCode = await masterCodeService.preview('supplier')
+        if (codeAuto.value && !form.code.trim()) form.code = generatedCode
       } catch (error: unknown) {
         toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
       }
@@ -66,6 +72,7 @@ async function submitForm() {
   try {
     const payload: SupplierPayload = {
       code: form.code.trim().toUpperCase(),
+      code_auto: codeAuto.value,
       name: form.name.trim(),
       phone: form.phone?.trim() || null,
       email: form.email?.trim() || null,
@@ -104,6 +111,7 @@ async function submitForm() {
           </label>
           <input
             v-model="form.code"
+            @input="markCodeManual"
             type="text"
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             maxlength="30"
