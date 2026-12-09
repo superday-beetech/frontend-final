@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import customerService, { type Customer, type CustomerPayload } from '../services/customerService'
 import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
@@ -23,6 +23,11 @@ const emit = defineEmits<{
 
 const isEdit = computed(() => Boolean(props.customer?.id))
 const loading = reactive({ value: false })
+const codeAuto = ref(true)
+
+function markCodeManual() {
+  codeAuto.value = false
+}
 
 const form = reactive<CustomerPayload>({
   code: '',
@@ -60,11 +65,12 @@ watch(
   () => props.customer,
   async (customer) => {
     fillForm(customer)
+    codeAuto.value = !customer?.id
 
     if (!customer?.id) {
       try {
-        const generatedCode = await masterCodeService.next('customer')
-        if (!form.code.trim()) form.code = generatedCode
+        const generatedCode = await masterCodeService.preview('customer')
+        if (codeAuto.value && !form.code.trim()) form.code = generatedCode
       } catch (error: unknown) {
         toast.error(getApiErrorMessage(error, 'Gagal mengambil kode customer otomatis.'))
       }
@@ -96,6 +102,7 @@ async function submitForm() {
   try {
     const payload: CustomerPayload = {
       code: (form.code ?? '').trim().toUpperCase(),
+      code_auto: codeAuto.value,
       name: form.name.trim(),
       customer_type: form.customer_type?.trim() || null,
       phone: form.phone?.trim() || null,
@@ -135,6 +142,7 @@ async function submitForm() {
       <div class="md:col-span-4">
         <BaseInput
           v-model="form.code"
+          @input="markCodeManual"
           label="Kode Customer"
           placeholder="Kode otomatis / isi manual"
           maxlength="50"
