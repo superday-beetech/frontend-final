@@ -11,7 +11,7 @@ import { env } from '@/core/config/env'
 import { registerDynamicRoutes, resetDynamicRoutes } from './dynamic-routes'
 
 // Dipakai untuk mendeteksi pergantian tenant saat navigasi berikutnya.
-let lastOrganizationId: number | null = null
+let lastOrganizationContextKey: string | null = null
 
 export function installRouterGuards(router: Router): void {
   router.beforeEach(async (to) => {
@@ -33,7 +33,7 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
-      lastOrganizationId = null
+      lastOrganizationContextKey = null
 
       if (to.meta.guestOnly) return true
 
@@ -61,7 +61,7 @@ export function installRouterGuards(router: Router): void {
         resetDynamicRoutes(router)
         navigation.clear()
         useSettingsStore().reset()
-        lastOrganizationId = null
+        lastOrganizationContextKey = null
         return { name: 'Login', query: { redirect: to.fullPath } }
       }
 
@@ -74,7 +74,7 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
-      lastOrganizationId = null
+      lastOrganizationContextKey = null
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
@@ -83,19 +83,26 @@ export function installRouterGuards(router: Router): void {
       navigation.clear()
       resetDynamicRoutes(router)
       useSettingsStore().reset()
-      lastOrganizationId = null
+      lastOrganizationContextKey = null
       if (!isOrganizationSelection) return { name: 'OrganizationSelection' }
       return true
     }
 
     const currentOrganizationId = organization.activeOrganization?.id ?? null
-    if (lastOrganizationId !== null && currentOrganizationId !== lastOrganizationId) {
-      // Navigasi dan pengaturan dapat memiliki scope organisasi.
+    const currentUnitId = organization.activeUnit?.id ?? null
+    const currentOrganizationContextKey =
+      currentOrganizationId === null ? null : `${currentOrganizationId}:${currentUnitId ?? 'none'}`
+
+    if (
+      lastOrganizationContextKey !== null &&
+      currentOrganizationContextKey !== lastOrganizationContextKey
+    ) {
+      // Navigasi dan pengaturan dapat memiliki scope organisasi maupun unit.
       navigation.clear()
       resetDynamicRoutes(router)
       useSettingsStore().reset()
     }
-    lastOrganizationId = currentOrganizationId
+    lastOrganizationContextKey = currentOrganizationContextKey
 
     if (!navigation.isLoaded) {
       try {
@@ -105,7 +112,7 @@ export function installRouterGuards(router: Router): void {
           resetDynamicRoutes(router)
           navigation.clear()
           useSettingsStore().reset()
-          lastOrganizationId = null
+          lastOrganizationContextKey = null
           return { name: 'Login', query: { redirect: to.fullPath } }
         }
 
@@ -119,7 +126,7 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
-      lastOrganizationId = null
+      lastOrganizationContextKey = null
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
@@ -133,7 +140,7 @@ export function installRouterGuards(router: Router): void {
           resetDynamicRoutes(router)
           navigation.clear()
           useSettingsStore().reset()
-          lastOrganizationId = null
+          lastOrganizationContextKey = null
           return { name: 'Login', query: { redirect: to.fullPath } }
         }
 
@@ -172,7 +179,7 @@ export function installRouterGuards(router: Router): void {
       resetDynamicRoutes(router)
       navigation.clear()
       useSettingsStore().reset()
-      lastOrganizationId = null
+      lastOrganizationContextKey = null
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
