@@ -426,7 +426,7 @@ onMounted(loadDetail)
   <div class="w-full">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Detail Pengiriman</h4>
+        <h4 class="mb-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Detail Pengiriman</h4>
         <p class="text-slate-500 mb-0">Alokasi batch dan kuantitas pengiriman.</p>
       </div>
 
@@ -462,7 +462,7 @@ onMounted(loadDetail)
         </div>
 
         <div class="p-5 sm:p-6">
-          <div class="grid grid-cols-12 g-3">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div class="col-span-12 md:col-span-4">
               <label class="text-slate-500 small">Nomor Pengiriman</label>
               <div class="font-semibold">
@@ -558,8 +558,8 @@ onMounted(loadDetail)
                 </div>
               </div>
 
-              <div class="grid grid-cols-12 g-2 items-end">
-                <div class="col-md-5">
+              <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+                <div class="col-span-12 md:col-span-5">
                   <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300 small">Batch</label>
                 </div>
 
@@ -571,11 +571,11 @@ onMounted(loadDetail)
                   <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300 small">Stok Tersedia</label>
                 </div>
 
-                <div class="col-md-1"></div>
+                <div class="col-span-12 md:col-span-1"></div>
               </div>
 
-              <div v-for="(row, index) in allocations[Number(item.id)]" :key="index" class="grid grid-cols-12 g-2 items-end mb-2">
-                <div class="col-md-5">
+              <div v-for="(row, index) in allocations[Number(item.id)]" :key="index" class="mb-3 grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+                <div class="col-span-12 md:col-span-5">
                   <select
                     v-model.number="row.batch_id"
                     class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
@@ -626,7 +626,7 @@ onMounted(loadDetail)
                   />
                 </div>
 
-                <div class="col-md-1">
+                <div class="col-span-12 md:col-span-1">
                   <button
                     type="button"
                     class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200 w-full"
