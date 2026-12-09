@@ -10,7 +10,7 @@ interface MasterCodeData {
 const BASE_URL = '/master/master-code-api'
 
 const masterCodeService = {
-  async next(entity: MasterCodeEntity): Promise<string> {
+  async preview(entity: MasterCodeEntity): Promise<string> {
     const response = await api.get<ApiResponse<MasterCodeData>>(
       `${BASE_URL}/next/${entity}`
     )
