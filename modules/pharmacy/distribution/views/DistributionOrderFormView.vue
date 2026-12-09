@@ -16,25 +16,6 @@ const toast = useToast()
 const emit = defineEmits<{ close: []; select: [id: number] }>()
 
 // ── Helper ──
-function generateOrderNumber(date: string): string {
-  const now = new Date()
-  const [year, month, day] = (date || '').split('-').map(Number)
-
-  const datePart =
-    year && month && day
-      ? `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`
-      : `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
-
-  const timePart = [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
-  ].join('')
-
-  const randomPart = String(Math.floor(1000 + Math.random() * 9000))
-  return `DO-${datePart}-${timePart}-${randomPart}`
-}
-
 function getTodayDate(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -89,14 +70,6 @@ const form = ref({
 
 const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price: 0, discount_amount: 0, notes: '' }])
 
-watch(
-  () => form.value.order_date,
-  (date) => {
-    if (date) form.value.order_number = generateOrderNumber(date)
-  },
-  { immediate: true }
-)
-
 // ── Computed ──
 const subtotal = computed(() => items.value.reduce((total, item) => total + item.quantity * item.unit_price, 0))
 const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + Number(item.discount_amount || 0), 0))
@@ -141,10 +114,6 @@ function lineSubtotal(item: OrderItemForm): number {
 }
 
 function validateForm(): boolean {
-  if (!form.value.order_number.trim()) {
-    toast.warning('Nomor pesanan wajib diisi.')
-    return false
-  }
   if (!form.value.customer_id) {
     toast.warning('Pilih pelanggan terlebih dahulu.')
     return false
@@ -190,7 +159,6 @@ async function saveOrder() {
   if (!validateForm()) return
 
   const payload: DistributionOrderPayload = {
-    order_number: form.value.order_number.trim(),
     customer_id: Number(form.value.customer_id),
     order_date: form.value.order_date,
     requested_delivery_date: form.value.requested_delivery_date || null,
@@ -208,9 +176,9 @@ async function saveOrder() {
 
   saving.value = true
   try {
-    const id = await distributionService.createOrder(payload)
-    toast.success('Pesanan distribusi berhasil dibuat.')
-    emit('select', Number(id))
+    const result = await distributionService.createOrder(payload)
+    toast.success(`Pesanan distribusi ${result.order_number} berhasil dibuat.`)
+    emit('select', Number(result.id))
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal membuat pesanan distribusi.')
   } finally {
@@ -249,7 +217,7 @@ onMounted(loadMasterData)
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Identitas pelanggan dan tanggal pemesanan.</p>
         </div>
         <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 sm:p-6">
-          <BaseInput v-model="form.order_number" label="Nomor Pesanan" required placeholder="DO-..." />
+          <BaseInput :model-value="form.order_number || 'Dibuat otomatis saat disimpan'" label="Nomor Pesanan" readonly />
           <BaseSelect
             v-model="form.customer_id"
             label="Pelanggan"
