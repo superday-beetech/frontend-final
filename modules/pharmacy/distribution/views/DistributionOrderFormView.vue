@@ -59,6 +59,8 @@ const products = ref<ProductOption[]>([])
 const today = getTodayDate()
 
 const form = ref({
+  number_mode: 'automatic' as 'automatic' | 'manual',
+  order_number: '',
   customer_id: null as number | null,
   order_date: today,
   requested_delivery_date: today,
@@ -76,6 +78,21 @@ const totalDiscount = computed(() => itemDiscountTotal.value + Number(form.value
 const totalAmount = computed(() => subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0))
 
 // ── Actions ──
+async function refreshPreviewNumber() {
+  try {
+    form.value.order_number = await distributionService.previewOrderNumber()
+  } catch (error: any) {
+    form.value.order_number = ''
+    toast.error(error?.response?.data?.message || error?.message || 'Gagal mengambil nomor pesanan otomatis.')
+  }
+}
+
+async function handleNumberModeChange(mode: 'automatic' | 'manual') {
+  if (mode === 'automatic') {
+    await refreshPreviewNumber()
+  }
+}
+
 async function loadMasterData() {
   loadingMaster.value = true
   try {
@@ -87,6 +104,8 @@ async function loadMasterData() {
   } finally {
     loadingMaster.value = false
   }
+
+  await refreshPreviewNumber()
 }
 
 function addItem() {
@@ -119,6 +138,10 @@ function validateForm(): boolean {
   }
   if (!form.value.order_date) {
     toast.warning('Tanggal pesanan wajib diisi.')
+    return false
+  }
+  if (form.value.number_mode === 'manual' && !form.value.order_number.trim()) {
+    toast.warning('Nomor pesanan manual wajib diisi.')
     return false
   }
   if (items.value.length === 0) {
@@ -158,6 +181,8 @@ async function saveOrder() {
   if (!validateForm()) return
 
   const payload: DistributionOrderPayload = {
+    number_mode: form.value.number_mode,
+    ...(form.value.number_mode === 'manual' ? { order_number: form.value.order_number.trim() } : {}),
     customer_id: Number(form.value.customer_id),
     order_date: form.value.order_date,
     requested_delivery_date: form.value.requested_delivery_date || null,
@@ -176,6 +201,7 @@ async function saveOrder() {
   saving.value = true
   try {
     const result = await distributionService.createOrder(payload)
+    form.value.order_number = result.order_number
     toast.success(`Pesanan distribusi ${result.order_number} berhasil dibuat.`)
     emit('select', Number(result.id))
   } catch (error: any) {
@@ -216,7 +242,21 @@ onMounted(loadMasterData)
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Identitas pelanggan dan tanggal pemesanan.</p>
         </div>
         <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 sm:p-6">
-          <BaseInput :model-value="'Dibuat otomatis saat disimpan'" label="Nomor Pesanan" readonly />
+          <BaseSelect
+            v-model="form.number_mode"
+            label="Mode Nomor Pesanan"
+            :options="[
+              { label: 'Otomatis (default)', value: 'automatic' },
+              { label: 'Manual', value: 'manual' },
+            ]"
+            @update:model-value="handleNumberModeChange"
+          />
+          <BaseInput
+            v-model="form.order_number"
+            label="Nomor Pesanan"
+            :readonly="form.number_mode === 'automatic'"
+            :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
+          />
           <BaseSelect
             v-model="form.customer_id"
             label="Pelanggan"
