@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Pencil, Plus, Ban, X } from 'lucide-vue-next'
+import { Pencil, Plus, Ban, X, CheckCircle2 } from 'lucide-vue-next'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
@@ -22,19 +22,19 @@ const editingId = ref<number | null>(null)
 const code = ref('')
 const name = ref('')
 const description = ref('')
-const sortOrder = ref(100)
+const sortOrder = ref('100')
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const customTypes = computed(() => props.types.filter((item) => !item.is_system && item.status === 'active'))
+const customTypes = computed(() => props.types.filter((item) => !item.is_system))
 
 function reset(): void {
   editingId.value = null
   code.value = ''
   name.value = ''
   description.value = ''
-  sortOrder.value = 100
+  sortOrder.value = '100'
   errorMessage.value = ''
 }
 
@@ -92,6 +92,22 @@ async function save(): Promise<void> {
   }
 }
 
+async function activate(item: OrganizationUnitType): Promise<void> {
+  if (!props.organizationId || item.is_system) return
+
+  saving.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await organizationUnitTypesApi.activate(props.organizationId, item.id)
+    successMessage.value = 'Jenis unit berhasil diaktifkan kembali.'
+    emit('changed')
+  } catch (error) {
+    errorMessage.value = getError(error)
+  } finally {
+    saving.value = false
+  }
+}
 async function deactivate(item: OrganizationUnitType): Promise<void> {
   if (!props.organizationId || item.is_system) return
   if (!window.confirm(`Nonaktifkan jenis unit "${item.name}"?`)) return
@@ -140,7 +156,7 @@ watch(() => props.modelValue, (opened) => {
             <p class="-mt-2 text-xs text-slate-500">Gunakan huruf kecil, angka, dan underscore.</p>
             <BaseInput v-model="name" label="Nama" placeholder="Unit Produksi" maxlength="100" required />
             <BaseInput v-model="description" label="Deskripsi" placeholder="Keterangan jenis unit" maxlength="255" />
-            <BaseInput v-model="sortOrder" label="Urutan" input-type="number" />
+            <BaseInput v-model="sortOrder" label="Urutan" type="number" />
             <div class="flex flex-wrap gap-2 pt-2">
               <BaseButton type="submit" :loading="saving"><Plus v-if="editingId === null" class="h-4 w-4" />Simpan</BaseButton>
               <BaseButton v-if="editingId !== null" type="button" variant="secondary" :disabled="saving" @click="reset">Batal edit</BaseButton>
@@ -154,11 +170,12 @@ watch(() => props.modelValue, (opened) => {
               <article v-for="item in customTypes" :key="item.id" class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                 <div class="min-w-0">
                   <p class="font-medium text-slate-800 dark:text-white">{{ item.name }}</p>
-                  <p class="text-xs text-slate-500">{{ item.code }} · {{ item.description || 'Tanpa deskripsi' }}</p>
+                  <p class="text-xs text-slate-500">{{ item.code }} · {{ item.description || 'Tanpa deskripsi' }} · {{ item.status }}</p>
                 </div>
                 <div class="flex shrink-0 gap-1">
                   <BaseButton size="sm" variant="ghost" title="Edit" @click="edit(item)"><Pencil class="h-4 w-4" /></BaseButton>
-                  <BaseButton size="sm" variant="danger" title="Nonaktifkan" :disabled="saving" @click="deactivate(item)"><Ban class="h-4 w-4" /></BaseButton>
+                  <BaseButton v-if="item.status === 'active'" size="sm" variant="danger" title="Nonaktifkan" :disabled="saving" @click="deactivate(item)"><Ban class="h-4 w-4" /></BaseButton>
+                  <BaseButton v-else size="sm" variant="ghost" title="Aktifkan kembali" :disabled="saving" @click="activate(item)"><CheckCircle2 class="h-4 w-4" /></BaseButton>
                 </div>
               </article>
             </div>
