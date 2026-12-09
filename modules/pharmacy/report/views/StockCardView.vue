@@ -49,21 +49,32 @@ function buildFilters(page = 1): StockCardFilter {
   return params
 }
 
-async function loadReport(page = 1): Promise<void> {
+/** Filter ekspor mengabaikan pagination tabel; backend mengambil seluruh hasil sampai batas 5.000 transaksi. */
+function buildExportFilters(): StockCardFilter {
+  const params = buildFilters(1)
+  delete params.page
+  delete params.per_page
+  return params
+}
+
+function validateFilters(): boolean {
   if (!hasProduct.value) {
     toast.warning('Masukkan ID produk terlebih dahulu.')
-    return
+    return false
   }
-
   if (filters.batch_id.trim() && (!Number.isInteger(Number(filters.batch_id)) || Number(filters.batch_id) <= 0)) {
     toast.warning('ID batch harus berupa angka positif.')
-    return
+    return false
   }
-
   if (filters.date_from && filters.date_to && filters.date_from > filters.date_to) {
     toast.warning('Tanggal awal tidak boleh melebihi tanggal akhir.')
-    return
+    return false
   }
+  return true
+}
+
+async function loadReport(page = 1): Promise<void> {
+  if (!validateFilters()) return
 
   loading.value = true
 
@@ -88,15 +99,12 @@ function resetFilters(): void {
 }
 
 async function downloadFile(type: 'csv' | 'excel' | 'pdf'): Promise<void> {
-  if (!hasProduct.value) {
-    toast.warning('Pilih produk terlebih dahulu.')
-    return
-  }
+  if (!validateFilters()) return
 
   exporting.value = true
 
   try {
-    const params = buildFilters(1)
+    const params = buildExportFilters()
 
     let blob: Blob
 
@@ -128,6 +136,33 @@ async function downloadFile(type: 'csv' | 'excel' | 'pdf'): Promise<void> {
     toast.success('Laporan berhasil diunduh.')
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal mengunduh laporan.')
+  } finally {
+    exporting.value = false
+  }
+}
+
+/** Membuka PDF laporan untuk dicetak; popup dibuat sebelum request async. */
+async function printReport(): Promise<void> {
+  if (exporting.value || loading.value || !validateFilters()) return
+
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini.')
+    return
+  }
+
+  printWindow.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Menyiapkan laporan</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan PDF laporan kartu stok...</body></html>')
+  printWindow.document.close()
+  exporting.value = true
+
+  try {
+    const blob = await reportService.downloadStockCardPdf(buildExportFilters())
+    const pdfUrl = URL.createObjectURL(blob)
+    printWindow.location.replace(pdfUrl)
+    window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000)
+  } catch (error: any) {
+    printWindow.close()
+    toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF untuk dicetak.')
   } finally {
     exporting.value = false
   }
@@ -350,6 +385,14 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-wrap gap-2">
+            <button
+              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
+              :disabled="exporting || loading"
+              @click="printReport"
+            >
+              <i class="ti ti-printer me-1"></i>
+              Cetak / PDF
+            </button>
             <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 btn-outline-success"
               :disabled="exporting"
