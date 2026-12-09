@@ -4,11 +4,13 @@ import { useRouter } from 'vue-router'
 import { User, KeyRound, Settings, LogOut, ChevronDown } from 'lucide-vue-next'
 import { useAuthStore } from '@/modules/auth'
 import { useNavigationStore } from '@/modules/navigation'
+import { useSettingsStore } from '@/shared/stores/settings.store'
 import { resetDynamicRoutes } from '@/app/router/dynamic-routes'
 import { useConfirm } from '@/shared/composables/useConfirm'
 
 const auth = useAuthStore()
 const navigation = useNavigationStore()
+const settings = useSettingsStore()
 const router = useRouter()
 const { confirm } = useConfirm()
 
@@ -28,6 +30,7 @@ async function handleLogout() {
   if (ok) {
     await auth.logout()
     navigation.clear()
+    settings.reset()
     resetDynamicRoutes(router)
     await router.replace({ name: 'Login' })
   }
