@@ -11,6 +11,22 @@ import type {
 const BASE_URL = '/procurement/purchase-api'
 
 export const purchaseOrderService = {
+
+  async exportCsv(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-csv`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportExcel(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-excel`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportPdf(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-pdf`, { params, responseType: 'blob' })
+    return response.data
+  },
+
   async getAll(params: PurchaseOrderListParams = {}): Promise<ApiResponse<PurchaseOrderListResult>> {
     const response = await api.get<ApiResponse<PurchaseOrderListResult>>(`${BASE_URL}`, { params })
 
