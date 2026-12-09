@@ -28,6 +28,12 @@ export const organizationUnitTypesApi = {
     })
   },
 
+  activate(organizationId: number, id: number): Promise<{ id: number; status: string }> {
+    return apiPut<{ id: number; status: string }>(`${BASE_URL}/${id}/activate`, {
+      organization_id: organizationId,
+    })
+  },
+
   deactivate(organizationId: number, id: number): Promise<{ id: number; status: string }> {
     return apiPut<{ id: number; status: string }>(`${BASE_URL}/${id}/deactivate`, {
       organization_id: organizationId,
