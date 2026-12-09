@@ -2,15 +2,51 @@
 import { useOrganizationSelection } from '../mocks/useOrganizationSelection'
 import { Building2, Check, Network, LoaderCircle, AlertCircle, ArrowRight } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import { useNavigationStore } from '@/modules/navigation'
+import { useSettingsStore } from '@/shared/stores/settings.store'
+import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
+import { syncOrganizationContextKey } from '@/app/router/guards'
+import { useToast } from '@/shared/composables/useToast'
 
 const router = useRouter()
+const navigationStore = useNavigationStore()
+const settingsStore = useSettingsStore()
+const toast = useToast()
 
 const props = defineProps<{
   onSelected?: () => void
 }>()
 
+async function handleOrganizationSelected(): Promise<void> {
+  navigationStore.clear()
+  settingsStore.reset()
+  resetDynamicRoutes(router)
+
+  syncOrganizationContextKey(
+    organizationStore.activeOrganization?.id ?? null,
+    organizationStore.activeUnit?.id ?? null,
+  )
+
+  try {
+    // Load sidebar now; selecting the already-open workspace page may not trigger
+    // another router navigation, so the guard cannot be the only loader.
+    await navigationStore.fetchNavigation(true)
+    registerDynamicRoutes(router, navigationStore.sidebar)
+    navigationStore.setRoutesLoaded(true)
+    await settingsStore.initialize()
+  } catch (error) {
+    toast.error(
+      'Organisasi berhasil dipilih, tetapi sidebar gagal dimuat.',
+      error instanceof Error ? error.message : 'Periksa endpoint navigasi.',
+    )
+    return
+  }
+
+  props.onSelected?.()
+}
+
 const { organizationStore, activeOrganizationId, selectOrganization, initialize } =
-  useOrganizationSelection(() => props.onSelected?.())
+  useOrganizationSelection(handleOrganizationSelected)
 
 async function continueToDashboard(): Promise<void> {
   if (!activeOrganizationId.value) return
