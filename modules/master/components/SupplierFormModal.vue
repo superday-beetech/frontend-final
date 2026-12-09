@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import supplierService, { type Supplier, type SupplierPayload } from '../services/supplierService'
+import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 const toast = useToast()
@@ -95,7 +96,7 @@ async function submitForm() {
             type="text"
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             maxlength="30"
-            placeholder="Contoh: SUP-001"
+            placeholder="Kode otomatis / isi manual"
             required
           />
         </div>
