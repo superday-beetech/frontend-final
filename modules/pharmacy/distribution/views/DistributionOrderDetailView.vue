@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrderDetail, Delivery, DeliveryItem } from '../types/distribution'
@@ -15,13 +15,19 @@ interface DeliveryWithItems extends Delivery {
   items?: DeliveryItem[]
 }
 
-const route = useRoute()
-const router = useRouter()
+const props = defineProps<{
+  orderId: number
+}>()
 
+const emit = defineEmits<{
+  close: []
+}>()
+
+const router = useRouter()
 const loading = ref(false)
 const detail = ref<DistributionOrderDetail | null>(null)
 
-const orderId = computed(() => Number(route.query.id))
+const orderId = computed(() => Number(props.orderId))
 
 const deliveries = computed<DeliveryWithItems[]>(() => {
   return (detail.value?.deliveries ?? []) as DeliveryWithItems[]
@@ -99,7 +105,7 @@ async function loadDetail() {
   if (!Number.isInteger(orderId.value) || orderId.value <= 0) {
     detail.value = null
     toast.error('ID pesanan tidak valid.')
-    router.replace('/pharmacy/distribution/distribution-order')
+    emit('close')
     return
   }
 
@@ -119,6 +125,7 @@ async function loadDetail() {
 function createDelivery() {
   if (!detail.value || !canCreateDelivery.value) return
 
+  emit('close')
   router.push({
     path: '/pharmacy/distribution/delivery-form',
     query: {
@@ -130,6 +137,7 @@ function createDelivery() {
 function openDelivery(delivery: Delivery) {
   if (!detail.value) return
 
+  emit('close')
   router.push({
     path: '/pharmacy/distribution/delivery-detail',
     query: {
@@ -140,17 +148,8 @@ function openDelivery(delivery: Delivery) {
 }
 
 function goBack() {
-  router.push('/pharmacy/distribution/distribution-order')
+  emit('close')
 }
-
-watch(
-  () => route.query.id,
-  (newId, oldId) => {
-    if (newId !== oldId) {
-      loadDetail()
-    }
-  }
-)
 
 onMounted(loadDetail)
 </script>
