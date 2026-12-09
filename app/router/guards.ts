@@ -124,9 +124,27 @@ export function installRouterGuards(router: Router): void {
     }
 
     // Request lama bisa dibatalkan oleh pergantian organisasi ketika masih berjalan.
-    // Ulangi navigasi agar guard berikutnya menunggu request menu yang baru.
+    // Coba lagi di guard yang sama; fetchNavigation akan menunggu request baru bila sudah berjalan.
     if (!navigation.isLoaded) {
-      return { name: 'Dashboard' }
+      try {
+        await navigation.fetchNavigation()
+      } catch {
+        if (!auth.isAuthenticated) {
+          resetDynamicRoutes(router)
+          navigation.clear()
+          useSettingsStore().reset()
+          lastOrganizationId = null
+          return { name: 'Login', query: { redirect: to.fullPath } }
+        }
+
+        useToast().error('Gagal memuat navigasi', 'Periksa endpoint navigasi dan koneksi server.')
+        return false
+      }
+    }
+
+    if (!navigation.isLoaded) {
+      useToast().warning('Konteks organisasi berubah', 'Silakan ulangi navigasi.')
+      return false
     }
 
     if (!navigation.isRoutesLoaded) {
