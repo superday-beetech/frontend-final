@@ -105,6 +105,9 @@ async function submitForm() {
   if (!form.name.trim()) {
     formErrors.name = 'Nama customer wajib diisi.'
   }
+  if (!form.customer_type_id) {
+    formErrors.customer_type_id = 'Jenis customer wajib dipilih.'
+  }
 
   if (Object.keys(formErrors).length > 0) {
     toast.warning('Mohon periksa kembali form input.')
