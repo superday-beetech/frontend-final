@@ -105,6 +105,7 @@ export function installRouterGuards(router: Router): void {
           resetDynamicRoutes(router)
           navigation.clear()
           useSettingsStore().reset()
+          lastOrganizationId = null
           return { name: 'Login', query: { redirect: to.fullPath } }
         }
 
@@ -117,6 +118,8 @@ export function installRouterGuards(router: Router): void {
     if (!auth.isAuthenticated) {
       resetDynamicRoutes(router)
       navigation.clear()
+      useSettingsStore().reset()
+      lastOrganizationId = null
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
