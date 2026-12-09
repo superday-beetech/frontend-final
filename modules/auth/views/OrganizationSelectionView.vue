@@ -1,31 +1,29 @@
 <script setup lang="ts">
 import { useOrganizationSelection } from '../mocks/useOrganizationSelection'
-
 import { Building2, Check, Network, LoaderCircle, AlertCircle, ArrowRight } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const continueToDashboard = async () => {
-  if (!activeOrganizationId.value) return
-
-  await router.replace('/dashboard')
-}
 const props = defineProps<{
   onSelected?: () => void
 }>()
 
-const { organizationStore, activeOrganizationId, selectOrganization, initialize } = useOrganizationSelection(() => props.onSelected?.())
+const { organizationStore, activeOrganizationId, selectOrganization, initialize } =
+  useOrganizationSelection(() => props.onSelected?.())
+
+async function continueToDashboard(): Promise<void> {
+  if (!activeOrganizationId.value) return
+  await router.replace({ name: 'Dashboard' })
+}
 </script>
 
 <template>
-  <!-- LOADING STATE -->
   <div v-if="organizationStore.loading" class="flex flex-col items-center justify-center py-16">
     <LoaderCircle class="size-8 animate-spin text-primary-600" />
     <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Memuat daftar Ruang Kerja...</p>
   </div>
 
-  <!-- ERROR STATE -->
   <div
     v-else-if="organizationStore.errorMessage"
     class="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
@@ -43,7 +41,6 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
     </button>
   </div>
 
-  <!-- EMPTY STATE -->
   <div
     v-else-if="!organizationStore.hasOrganizations"
     class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -53,7 +50,6 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
     <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Akun Anda belum memiliki membership Workspace yang aktif.</p>
   </div>
 
-  <!-- ORGANIZATIONS LIST -->
   <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
     <div
       v-for="org in organizationStore.availableOrganizations"
@@ -67,13 +63,11 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
     >
       <div class="flex-1 p-5">
         <div class="flex items-start gap-4">
-          <!-- ICON -->
           <div class="rounded-xl bg-sky-50 p-3 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
             <Building2 class="size-7" />
           </div>
 
           <div class="min-w-0 flex-1">
-            <!-- NAME & ACTIVE BADGE -->
             <div class="flex items-start justify-between gap-2">
               <h5 class="truncate text-base font-semibold text-slate-800 dark:text-slate-100">
                 {{ org.organization_name }}
@@ -87,16 +81,12 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
               </span>
             </div>
 
-            <!-- CODE -->
             <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {{ org.organization_code }}
             </div>
 
-            <!-- MEMBERSHIP -->
             <div class="mt-3 flex flex-wrap items-center gap-1.5">
-              <span
-                class="rounded-full bg-primary-50 px-2.5 py-0.5 text-[10px] font-semibold text-primary-700 dark:bg-primary-950/50 dark:text-primary-400"
-              >
+              <span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-[10px] font-semibold text-primary-700 dark:bg-primary-950/50 dark:text-primary-400">
                 {{ org.membership_role }}
               </span>
               <span
@@ -107,7 +97,6 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
               </span>
             </div>
 
-            <!-- UNIT -->
             <div v-if="org.unit_name" class="mt-3 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               <Network class="size-3.5 shrink-0" />
               <span class="truncate">{{ org.unit_name }}</span>
@@ -116,7 +105,6 @@ const { organizationStore, activeOrganizationId, selectOrganization, initialize 
         </div>
       </div>
 
-      <!-- ACTION BUTTON -->
       <div class="border-t border-slate-100 p-3 dark:border-slate-800">
         <template v-if="org.organization_id === activeOrganizationId">
           <div class="mb-3 flex items-center justify-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
