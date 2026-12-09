@@ -5,7 +5,8 @@ import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from 'luci
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useNavigationStore } from '@/modules/navigation'
 import { useSettingsStore } from '@/shared/stores/settings.store'
-import { resetDynamicRoutes } from '@/app/router/dynamic-routes'
+import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
+import { syncOrganizationContextKey } from '@/app/router/guards'
 import { useToast } from '@/shared/composables/useToast'
 
 const router = useRouter()
@@ -39,8 +40,21 @@ async function switchOrganization(organizationId: number): Promise<void> {
     navigationStore.clear()
     settingsStore.reset()
     resetDynamicRoutes(router)
-    isOpen.value = false
 
+    // Tandai konteks baru sebelum memuat menu agar guard tidak menghapusnya lagi.
+    syncOrganizationContextKey(
+      organizationStore.activeOrganization?.id ?? null,
+      organizationStore.activeUnit?.id ?? null,
+    )
+
+    // Jangan bergantung pada router guard: router.replace ke URL yang sama
+    // dapat menjadi duplicated navigation sehingga guard tidak dipanggil.
+    await navigationStore.fetchNavigation(true)
+    registerDynamicRoutes(router, navigationStore.sidebar)
+    navigationStore.setRoutesLoaded(true)
+    await settingsStore.initialize()
+
+    isOpen.value = false
     toast.success('Organisasi aktif berhasil diganti.')
     await router.replace(returnTo)
   } catch (error) {
