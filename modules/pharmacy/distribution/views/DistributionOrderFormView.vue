@@ -91,7 +91,7 @@ function itemGross(item: OrderItemForm): number {
 }
 
 function itemDiscountAmount(item: OrderItemForm): number {
-  return calculateDiscount(itemGross(item), item.discount_value, item.discount_mode)
+  return Math.round(calculateDiscount(itemGross(item), item.discount_value, item.discount_mode))
 }
 
 // ── Actions ──
@@ -338,10 +338,10 @@ onMounted(loadMasterData)
 
             <!-- Tanggal -->
             <div class="md:col-span-4">
-              <BaseDatePicker v-model="form.order_date" label="Tanggal Pesanan" placeholder="Pilih tanggal pesanan" required />
+              <BaseDatePicker :model-value="form.order_date" label="Tanggal Pesanan" placeholder="Pilih tanggal pesanan" @update:model-value="(value) => { form.order_date = typeof value === 'string' ? value : '' }" />
             </div>
             <div class="md:col-span-4">
-              <BaseDatePicker v-model="form.requested_delivery_date" label="Rencana Pengiriman" placeholder="Pilih tanggal pengiriman" :min="form.order_date" />
+              <BaseDatePicker :model-value="form.requested_delivery_date" label="Rencana Pengiriman" placeholder="Pilih tanggal pengiriman" :min="form.order_date" @update:model-value="(value) => { form.requested_delivery_date = typeof value === 'string' ? value : '' }" />
             </div>
 
             <!-- Catatan -->
