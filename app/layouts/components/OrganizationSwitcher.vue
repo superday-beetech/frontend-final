@@ -34,32 +34,46 @@ async function switchOrganization(organizationId: number): Promise<void> {
 
   try {
     await organizationStore.switchOrganization(organizationId)
+  } catch (error) {
+    toast.error('Gagal mengganti organisasi', error instanceof Error ? error.message : 'Terjadi kesalahan.')
+    return
+  }
 
-    // Menu dan route dinamis bisa berbeda untuk setiap organisasi.
-    // Router guard akan memuat ulang navigasi dan memvalidasi akses ke returnTo.
-    navigationStore.clear()
-    settingsStore.reset()
-    resetDynamicRoutes(router)
+  navigationStore.clear()
+  settingsStore.reset()
+  resetDynamicRoutes(router)
 
-    // Tandai konteks baru sebelum memuat menu agar guard tidak menghapusnya lagi.
-    syncOrganizationContextKey(
-      organizationStore.activeOrganization?.id ?? null,
-      organizationStore.activeUnit?.id ?? null,
-    )
+  // Sinkronkan penanda guard sebelum memuat menu konteks baru.
+  syncOrganizationContextKey(
+    organizationStore.activeOrganization?.id ?? null,
+    organizationStore.activeUnit?.id ?? null,
+  )
 
-    // Jangan bergantung pada router guard: router.replace ke URL yang sama
-    // dapat menjadi duplicated navigation sehingga guard tidak dipanggil.
+  try {
+    // Guard tidak selalu berjalan lagi jika tujuan sama dengan URL aktif.
     await navigationStore.fetchNavigation(true)
     registerDynamicRoutes(router, navigationStore.sidebar)
     navigationStore.setRoutesLoaded(true)
-    await settingsStore.initialize()
-
-    isOpen.value = false
-    toast.success('Organisasi aktif berhasil diganti.')
-    await router.replace(returnTo)
   } catch (error) {
-    toast.error('Gagal mengganti organisasi', error instanceof Error ? error.message : 'Terjadi kesalahan.')
+    toast.error(
+      'Organisasi berhasil diganti, tetapi sidebar gagal dimuat.',
+      error instanceof Error ? error.message : 'Periksa endpoint navigasi.',
+    )
   }
+
+  try {
+    await settingsStore.initialize()
+  } catch (error) {
+    toast.warning(
+      'Organisasi berhasil diganti, tetapi pengaturan belum termuat.',
+      error instanceof Error ? error.message : 'Pengaturan akan dicoba kembali saat navigasi berikutnya.',
+    )
+  }
+
+  isOpen.value = false
+  toast.success('Organisasi aktif berhasil diganti.')
+  await router.replace(returnTo)
+}
 }
 
 function openOrganizationSelection(): void {
