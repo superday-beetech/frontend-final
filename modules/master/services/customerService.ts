@@ -42,6 +42,7 @@ export interface CustomerType {
   description: string | null
   is_system: number
   is_active: number
+  can_manage?: boolean
 }
 
 export interface CustomerPagination {
