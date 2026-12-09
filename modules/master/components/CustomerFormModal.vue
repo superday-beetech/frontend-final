@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import customerService, { type Customer, type CustomerPayload } from '../services/customerService'
+import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
 
 // ── IMPORT KOMPONEN UI KUSTOM KAMU ──
@@ -124,7 +125,7 @@ async function submitForm() {
         <BaseInput
           v-model="form.code"
           label="Kode Customer"
-          placeholder="Contoh: CUS-001"
+          placeholder="Kode otomatis / isi manual"
           maxlength="50"
           required
           :disabled="loading.value"
