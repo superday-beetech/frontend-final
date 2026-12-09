@@ -150,7 +150,7 @@ onMounted(loadOrder)
   <div class="w-full">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Buat Dokumen Pengiriman</h4>
+        <h4 class="mb-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Buat Dokumen Pengiriman</h4>
         <p class="text-slate-500 mb-0">Buat delivery berdasarkan pesanan distribusi.</p>
       </div>
 
@@ -186,7 +186,7 @@ onMounted(loadOrder)
         </div>
 
         <div class="p-5 sm:p-6">
-          <div class="grid grid-cols-12 g-3">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div class="col-span-12 md:col-span-4">
               <label class="text-slate-500 small">Nomor Pesanan</label>
               <div class="font-semibold">
@@ -270,7 +270,7 @@ onMounted(loadOrder)
 
         <div class="p-5 sm:p-6">
           <form @submit.prevent="submit">
-            <div class="grid grid-cols-12 g-3">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
               <div class="col-span-12 md:col-span-6">
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   Nomor Pengiriman
