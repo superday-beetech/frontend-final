@@ -29,6 +29,7 @@ const toast = useToast()
 const { confirm } = useConfirm()
 const loading = ref(false)
 const saving = ref(false)
+const exporting = ref(false)
 const loadingReceipts = ref(false)
 const loadingPayments = ref(false)
 
@@ -465,6 +466,57 @@ async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
   }
 }
 
+
+async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value) return
+  exporting.value = true
+  try {
+    const params = { search: search.value.trim() || undefined, status: statusFilter.value || undefined }
+    const blob = format === 'csv'
+      ? await purchaseInvoiceService.exportCsv(params)
+      : await purchaseInvoiceService.exportExcel(params)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `purchase-invoice.${format === 'csv' ? 'csv' : 'xlsx'}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    toast.success(`Ekspor invoice pembelian ${format.toUpperCase()} berhasil disiapkan.`)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mengekspor invoice pembelian.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printReport(): Promise<void> {
+  if (loading.value || exporting.value) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan invoice pembelian...</body></html>')
+    printWindow.document.close()
+    const blob = await purchaseInvoiceService.exportPdf({
+      search: search.value.trim() || undefined,
+      status: statusFilter.value || undefined,
+    })
+    const url = URL.createObjectURL(blob)
+    printWindow.location.href = url
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+  } catch (error) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error, 'Gagal menyiapkan PDF invoice pembelian.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
 onMounted(async () => {
   await Promise.all([loadSuppliers(), loadInvoices(1)])
 })
@@ -478,12 +530,18 @@ onMounted(async () => {
         <p class="mt-1 text-sm text-slate-500">Pencatatan tagihan supplier berdasarkan Goods Receipt.</p>
       </div>
 
-      <button
-        class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
-        @click="openCreateForm"
-      >
-        Buat Invoice
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
+        <button
+          class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+          :disabled="loading || exporting || saving"
+          @click="openCreateForm"
+        >
+          Buat Invoice
+        </button>
+      </div>
     </div>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
