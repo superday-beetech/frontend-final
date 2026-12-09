@@ -31,6 +31,7 @@ const masterOptions = useMasterOptions()
 // ── State ──
 const products = ref<Product[]>([])
 const loading = ref(false)
+const exporting = ref(false)
 
 const search = ref('')
 const currentPage = ref(1)
@@ -101,6 +102,64 @@ async function loadProducts(page = currentPage.value): Promise<void> {
     if (requestVersion === productListRequestVersion) {
       loading.value = false
     }
+  }
+}
+
+
+function getExportFilters() {
+  return {
+    search: search.value.trim() || undefined,
+    is_active: status.value === '' ? undefined : Number(status.value) as 0 | 1,
+    category_id: categoryId.value === '' ? undefined : Number(categoryId.value),
+  }
+}
+
+function saveExportBlob(blob: Blob, extension: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `master-produk.${extension}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function exportProducts(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value) return
+  exporting.value = true
+  try {
+    const blob = format === 'csv'
+      ? await productService.downloadCsv(getExportFilters())
+      : await productService.downloadExcel(getExportFilters())
+    saveExportBlob(blob, format === 'csv' ? 'csv' : 'xlsx')
+    toast.success(`Ekspor ${format.toUpperCase()} produk berhasil disiapkan.`)
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printProducts(): Promise<void> {
+  if (loading.value || exporting.value) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan produk...</body></html>')
+    printWindow.document.close()
+    const blob = await productService.downloadPdf(getExportFilters())
+    printWindow.location.href = URL.createObjectURL(blob)
+  } catch (error: unknown) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -227,7 +286,10 @@ onMounted(async () => {
         <p class="text-sm text-slate-500">Kelola data produk.</p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="printProducts">Cetak / PDF</button>
+        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('csv')">CSV</button>
+        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('excel')">Excel</button>
         <!-- Tombol Reload di Header -->
         <button
           @click="reloadData"
@@ -238,7 +300,7 @@ onMounted(async () => {
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </button>
 
-        <BaseButton @click="openCreateForm">
+        <BaseButton :disabled="exporting" @click="openCreateForm">
           <Plus class="w-4 h-4" />
           Tambah Produk
         </BaseButton>
