@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router'
 import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from 'lucide-vue-next'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useNavigationStore } from '@/modules/navigation'
+import { useSettingsStore } from '@/shared/stores/settings.store'
 import { resetDynamicRoutes } from '@/app/router/dynamic-routes'
 import { useToast } from '@/shared/composables/useToast'
 
 const router = useRouter()
 const organizationStore = useOrganizationStore()
 const navigationStore = useNavigationStore()
+const settingsStore = useSettingsStore()
 const toast = useToast()
 
 const isOpen = ref(false)
@@ -27,6 +29,7 @@ async function switchOrganization(organizationId: number): Promise<void> {
     // Menu dan route dinamis bisa berbeda untuk setiap organisasi.
     // Bersihkan cache lama; router guard akan memuat menu organisasi baru.
     navigationStore.clear()
+    settingsStore.reset()
     resetDynamicRoutes(router)
     isOpen.value = false
 
