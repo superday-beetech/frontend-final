@@ -8,6 +8,7 @@ export interface Customer {
   barcode: string | null
   name: string
   customer_type: string | null
+  customer_type_id: number | null
   phone: string | null
   email: string | null
   address: string | null
@@ -25,7 +26,8 @@ export interface CustomerPayload {
   member_number?: string | null
   barcode?: string | null
   name: string
-  customer_type: string | null
+  customer_type_id: number | null
+  customer_type?: string | null
   phone: string | null
   email: string | null
   address: string | null
@@ -59,6 +61,7 @@ export interface CustomerSearchParams {
   per_page?: number
   search?: string
   customer_type?: string
+  customer_type_id?: number
   is_active?: number
 }
 
