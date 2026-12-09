@@ -38,7 +38,18 @@ function fillForm(supplier?: Supplier | null) {
 
 watch(
   () => props.supplier,
-  (supplier) => fillForm(supplier),
+  async (supplier) => {
+    fillForm(supplier)
+
+    if (!supplier?.id) {
+      try {
+        const generatedCode = await masterCodeService.next('supplier')
+        if (!form.code.trim()) form.code = generatedCode
+      } catch (error: unknown) {
+        toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
+      }
+    }
+  },
   { immediate: true }
 )
 
