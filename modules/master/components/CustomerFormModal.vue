@@ -58,7 +58,18 @@ function fillForm(customer?: Customer | null) {
 
 watch(
   () => props.customer,
-  (customer) => fillForm(customer),
+  async (customer) => {
+    fillForm(customer)
+
+    if (!customer?.id) {
+      try {
+        const generatedCode = await masterCodeService.next('customer')
+        if (!form.code.trim()) form.code = generatedCode
+      } catch (error: unknown) {
+        toast.error(getApiErrorMessage(error, 'Gagal mengambil kode customer otomatis.'))
+      }
+    }
+  },
   { immediate: true }
 )
 
