@@ -8,7 +8,7 @@ import type {
   DistributionOrderPayload,
 } from "../types/distribution";
 
-const BASE_URL = "/pharmacy/distribution-api";
+const BASE_URL = "/distribution/distribution-api";
 
 interface ApiResponse<T> {
   status: boolean;
@@ -20,11 +20,11 @@ export const distributionService = {
   /**
    * Preview nomor pesanan berikutnya dari backend.
    *
-   * GET /pharmacy/distribution-api/previewNumber
+   * GET /distribution/distribution-api/preview-number
    */
   async previewOrderNumber(): Promise<string> {
     const response = await api.get<ApiResponse<{ order_number: string }>>(
-      `${BASE_URL}/previewNumber`,
+      `${BASE_URL}/preview-number`,
     );
 
     const orderNumber = String(response.data.data?.order_number || '').trim();
@@ -38,7 +38,7 @@ export const distributionService = {
   /**
    * Mengambil daftar pesanan distribusi.
    *
-   * GET /pharmacy/distribution-api
+   * GET /distribution/distribution-api
    */
   async getOrders(
     filters: DistributionFilters = {},
@@ -61,7 +61,7 @@ export const distributionService = {
    * Mengambil detail pesanan, pelanggan, item produk,
    * dan riwayat pengiriman.
    *
-   * GET /pharmacy/distribution-api/show/{id}
+   * GET /distribution/distribution-api/show/{id}
    */
   async getOrderDetail(
     id: number,
@@ -80,7 +80,7 @@ export const distributionService = {
   /**
    * Membuat pesanan distribusi baru.
    *
-   * POST /pharmacy/distribution-api/create
+   * POST /distribution/distribution-api/create
    */
   async createOrder(
     payload: DistributionOrderPayload,
