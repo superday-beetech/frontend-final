@@ -19,6 +19,8 @@ export interface Customer {
 }
 
 export interface CustomerPayload {
+  code_auto?: boolean
+
   code: string
   member_number?: string | null
   barcode?: string | null
