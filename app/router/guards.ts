@@ -13,6 +13,15 @@ import { registerDynamicRoutes, resetDynamicRoutes } from './dynamic-routes'
 // Dipakai untuk mendeteksi pergantian tenant saat navigasi berikutnya.
 let lastOrganizationContextKey: string | null = null
 
+/**
+ * Sinkronkan penanda guard setelah konteks organisasi diganti secara eksplisit.
+ * Mencegah guard menganggap navigasi baru berasal dari tenant sebelumnya.
+ */
+export function syncOrganizationContextKey(organizationId: number | null, unitId: number | null): void {
+  lastOrganizationContextKey =
+    organizationId === null ? null : `${organizationId}:${unitId ?? 'none'}`
+}
+
 export function installRouterGuards(router: Router): void {
   router.beforeEach(async (to) => {
     const auth = useAuthStore()
