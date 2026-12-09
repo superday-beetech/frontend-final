@@ -2,6 +2,7 @@ import type { Router } from 'vue-router'
 import { setUnauthorizedHandler } from '@/core/api/client'
 import { useAuthStore } from '@/modules/auth'
 import { useNavigationStore } from '@/modules/navigation'
+import { useSettingsStore } from '@/shared/stores/settings.store'
 import { useToast } from '@/shared/composables/useToast'
 import { resetDynamicRoutes } from '../router/dynamic-routes'
 
@@ -12,15 +13,12 @@ import { resetDynamicRoutes } from '../router/dynamic-routes'
 export function setupHttp(router: Router): void {
   setUnauthorizedHandler(() => {
     const auth = useAuthStore()
-
-    // Beberapa request paralel bisa sama-sama menerima 401.
-    // Hanya request pertama yang melakukan invalidasi dan redirect.
     if (!auth.isAuthenticated) return
 
     const current = router.currentRoute.value
-
     auth.clearSession()
     useNavigationStore().clear()
+    useSettingsStore().reset()
     resetDynamicRoutes(router)
 
     if (current.name !== 'Login') {
