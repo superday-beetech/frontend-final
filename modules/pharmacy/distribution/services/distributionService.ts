@@ -66,8 +66,8 @@ export const distributionService = {
    */
   async createOrder(
     payload: DistributionOrderPayload,
-  ): Promise<number> {
-    const response = await api.post<ApiResponse<{ id: number }>>(
+  ): Promise<{ id: number; order_number: string }> {
+    const response = await api.post<ApiResponse<{ id: number; order_number: string }>>(
       `${BASE_URL}/create`,
       payload,
     );
@@ -78,7 +78,13 @@ export const distributionService = {
       throw new Error("ID pesanan tidak valid dari respons server.");
     }
 
-    return id;
+    const orderNumber = String(response.data.data.order_number || '').trim();
+
+    if (!orderNumber) {
+      throw new Error('Nomor pesanan tidak valid dari respons server.');
+    }
+
+    return { id, order_number: orderNumber };
   },
 };
 
