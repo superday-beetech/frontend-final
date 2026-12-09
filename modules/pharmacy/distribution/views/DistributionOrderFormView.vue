@@ -11,8 +11,13 @@ import { formatCurrency } from '@/modules/sales/utils/format'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
+import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
+import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
+import { useDiscount, type DiscountMode } from '@/shared/composables/useDiscount'
 
 const toast = useToast()
+const { calculateDiscount, isDiscountValid } = useDiscount()
 const emit = defineEmits<{ close: []; select: [id: number] }>()
 
 // ── Helper ──
@@ -47,7 +52,8 @@ interface OrderItemForm {
   product_id: number | null
   quantity: number
   unit_price: number
-  discount_amount: number
+  discount_value: number
+  discount_mode: DiscountMode
   notes: string
 }
 
@@ -64,18 +70,29 @@ const form = ref({
   customer_id: null as number | null,
   order_date: today,
   requested_delivery_date: today,
-  discount_amount: 0,
+  discount_value: 0,
+  discount_mode: 'amount' as DiscountMode,
   tax_amount: 0,
   notes: '',
 })
 
-const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price: 0, discount_amount: 0, notes: '' }])
+const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' }])
 
 // ── Computed ──
-const subtotal = computed(() => items.value.reduce((total, item) => total + item.quantity * item.unit_price, 0))
-const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + Number(item.discount_amount || 0), 0))
-const totalDiscount = computed(() => itemDiscountTotal.value + Number(form.value.discount_amount || 0))
-const totalAmount = computed(() => subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0))
+const subtotal = computed(() => items.value.reduce((total, item) => total + Number(item.quantity || 0) * Number(item.unit_price || 0), 0))
+const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + itemDiscountAmount(item), 0))
+const orderDiscountBase = computed(() => Math.max(0, subtotal.value - itemDiscountTotal.value))
+const orderDiscountAmount = computed(() => calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode))
+const totalDiscount = computed(() => itemDiscountTotal.value + orderDiscountAmount.value)
+const totalAmount = computed(() => Math.max(0, subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0)))
+
+function itemGross(item: OrderItemForm): number {
+  return Math.max(0, Number(item.quantity || 0) * Number(item.unit_price || 0))
+}
+
+function itemDiscountAmount(item: OrderItemForm): number {
+  return calculateDiscount(itemGross(item), item.discount_value, item.discount_mode)
+}
 
 // ── Actions ──
 async function refreshPreviewNumber() {
@@ -114,7 +131,7 @@ async function loadMasterData() {
 }
 
 function addItem() {
-  items.value.push({ product_id: null, quantity: 1, unit_price: 0, discount_amount: 0, notes: '' })
+  items.value.push({ product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' })
 }
 
 function removeItem(index: number) {
@@ -133,7 +150,7 @@ function onProductChange(item: OrderItemForm) {
 }
 
 function lineSubtotal(item: OrderItemForm): number {
-  return Number(item.quantity || 0) * Number(item.unit_price || 0) - Number(item.discount_amount || 0)
+  return Math.max(0, itemGross(item) - itemDiscountAmount(item))
 }
 
 function validateForm(): boolean {
@@ -168,14 +185,14 @@ function validateForm(): boolean {
       toast.warning(`Harga baris ${index + 1} tidak valid.`)
       return false
     }
-    if (!Number.isFinite(item.discount_amount) || item.discount_amount < 0 || item.discount_amount > item.quantity * item.unit_price) {
+    if (!isDiscountValid(itemGross(item), item.discount_value, item.discount_mode)) {
       toast.warning(`Diskon baris ${index + 1} tidak valid.`)
       return false
     }
   }
 
-  if (form.value.discount_amount < 0 || form.value.tax_amount < 0 || totalAmount.value < 0) {
-    toast.warning('Periksa kembali diskon, pajak, dan total pesanan.')
+  if (!isDiscountValid(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode) || form.value.tax_amount < 0 || totalAmount.value < 0) {
+    toast.warning('Periksa kembali diskon pesanan, pajak, dan total akhir.')
     return false
   }
 
@@ -191,14 +208,14 @@ async function saveOrder() {
     customer_id: Number(form.value.customer_id),
     order_date: form.value.order_date,
     requested_delivery_date: form.value.requested_delivery_date || null,
-    discount_amount: Number(form.value.discount_amount || 0),
+    discount_amount: Math.round(orderDiscountAmount.value),
     tax_amount: Number(form.value.tax_amount || 0),
     notes: form.value.notes || null,
     items: items.value.map((item): DistributionOrderItemPayload => ({
       product_id: Number(item.product_id),
       quantity: Number(item.quantity),
       unit_price: Number(item.unit_price),
-      discount_amount: Number(item.discount_amount || 0),
+      discount_amount: Math.round(itemDiscountAmount(item)),
       notes: item.notes || null,
     })),
   }
@@ -321,10 +338,10 @@ onMounted(loadMasterData)
 
             <!-- Tanggal -->
             <div class="md:col-span-4">
-              <BaseInput v-model="form.order_date" type="date" label="Tanggal Pesanan" required />
+              <BaseDatePicker v-model="form.order_date" label="Tanggal Pesanan" placeholder="Pilih tanggal pesanan" required />
             </div>
             <div class="md:col-span-4">
-              <BaseInput v-model="form.requested_delivery_date" type="date" label="Rencana Pengiriman" />
+              <BaseDatePicker v-model="form.requested_delivery_date" label="Rencana Pengiriman" placeholder="Pilih tanggal pengiriman" :min="form.order_date" />
             </div>
 
             <!-- Catatan -->
@@ -369,23 +386,27 @@ onMounted(loadMasterData)
                 />
               </div>
               <div class="sm:col-span-2">
-                <BaseInput v-model.number="item.quantity" type="number" label="Qty" min="1" />
+                <BaseInput v-model.number="item.quantity" type="number" label="Kuantitas" min="0.001" step="0.001" inputmode="decimal" />
               </div>
               <div class="sm:col-span-2">
-                <BaseInput v-model.number="item.unit_price" type="number" label="Harga" />
+                <CurrencyInput v-model="item.unit_price" label="Harga Satuan" prefix="Rp" size="md" />
               </div>
               <div class="sm:col-span-3">
-                <BaseInput v-model.number="item.discount_amount" type="number" label="Diskon" />
+                <DiscountInput
+                  v-model="item.discount_value"
+                  v-model:mode="item.discount_mode"
+                  :base="itemGross(item)"
+                  label="Diskon Produk"
+                  size="md"
+                />
               </div>
             </div>
 
             <!-- Subtotal & Hapus (Kanan) -->
             <div class="flex items-end gap-2 shrink-0 sm:pb-0.5">
-              <div class="w-full sm:w-32">
-                <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal</label>
-                <div
-                  class="flex h-10 items-center justify-end rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                >
+              <div class="w-full sm:w-36">
+                <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal Bersih</label>
+                <div class="flex h-10 items-center justify-end rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   {{ formatCurrency(lineSubtotal(item)) }}
                 </div>
               </div>
@@ -410,9 +431,18 @@ onMounted(loadMasterData)
           >
             <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Penyesuaian Biaya</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <BaseInput v-model.number="form.discount_amount" type="number" label="Diskon Pesanan" />
-              <BaseInput v-model.number="form.tax_amount" type="number" label="Pajak" />
+              <DiscountInput
+                v-model="form.discount_value"
+                v-model:mode="form.discount_mode"
+                :base="orderDiscountBase"
+                label="Diskon Pesanan"
+                size="lg"
+              />
+              <CurrencyInput v-model="form.tax_amount" label="Pajak (Nominal)" prefix="Rp" size="md" />
             </div>
+            <p class="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Diskon pesanan dihitung setelah diskon produk. Pajak dimasukkan sebagai nominal rupiah sesuai ketentuan transaksi.
+            </p>
           </div>
 
           <!-- Ringkasan Kanan -->
