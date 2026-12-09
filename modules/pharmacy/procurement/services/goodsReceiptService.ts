@@ -24,6 +24,21 @@ export interface GoodsReceiptPostResult {
 }
 
 const goodsReceiptService = {
+  async exportCsv(params: { search?: string; status?: string } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-csv`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportExcel(params: { search?: string; status?: string } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-excel`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportPdf(params: { search?: string; status?: string } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-pdf`, { params, responseType: 'blob' })
+    return response.data
+  },
+
   async getAll(params: GoodsReceiptListParams = {}) {
     const response = await api.get<ApiResponse<GoodsReceiptListResult>>(`${BASE_URL}`, {
       params,
