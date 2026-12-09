@@ -225,8 +225,8 @@ function openRegistryImport() {
   })
 }
 
-async function changePosition(value: string | number) {
-  if (value === store.position) return
+async function changePosition(value: string | number | null) {
+  if (value === null || value === store.position) return
   try {
     await store.loadNavigation(value as MenuPosition, store.section)
     savePreferences()
@@ -235,8 +235,8 @@ async function changePosition(value: string | number) {
   }
 }
 
-async function changeSection(value: string | number) {
-  if (value === store.section) return
+async function changeSection(value: string | number | null) {
+  if (value === null || value === store.section) return
   try {
     await store.loadNavigation(store.position, value as MenuSection)
     savePreferences()
