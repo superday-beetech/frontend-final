@@ -247,34 +247,63 @@ onMounted(loadMasterData)
       <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
         <div class="p-4 sm:p-5">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
-            <!-- Nomor Pesanan (Toggle switch) -->
+            <!-- Nomor Pesanan -->
             <div class="md:col-span-8">
-              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor Pesanan</label>
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div class="flex-1">
+              <div class="mb-1.5 flex items-center justify-between gap-3">
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor Pesanan</label>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                  :class="form.number_mode === 'automatic'
+                    ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
+                    : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full" :class="form.number_mode === 'automatic' ? 'bg-primary-500' : 'bg-amber-500'"></span>
+                  {{ form.number_mode === 'automatic' ? 'Nomor sistem' : 'Nomor manual' }}
+                </span>
+              </div>
+
+              <div
+                class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800/40 sm:flex-row sm:items-center"
+                :class="form.number_mode === 'automatic' ? 'focus-within:border-primary-300 dark:focus-within:border-primary-700' : 'focus-within:border-amber-300 dark:focus-within:border-amber-700'"
+              >
+                <div class="min-w-0 flex-1">
                   <BaseInput
                     v-model="form.order_number"
                     :readonly="form.number_mode === 'automatic'"
                     :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
                   />
+                  <p class="mt-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {{ form.number_mode === 'automatic'
+                      ? 'Nomor unik dibuat otomatis oleh sistem.'
+                      : 'Gunakan nomor internal yang belum pernah dipakai.' }}
+                  </p>
                 </div>
+
                 <button
                   type="button"
                   role="switch"
                   :aria-checked="form.number_mode === 'automatic'"
-                  class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  :aria-label="form.number_mode === 'automatic' ? 'Nonaktifkan nomor otomatis' : 'Aktifkan nomor otomatis'"
+                  class="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 active:translate-y-0 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-600 dark:focus-visible:ring-offset-slate-900"
                   @click="toggleNumberMode"
                 >
+                  <span class="flex flex-col">
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {{ form.number_mode === 'automatic' ? 'Otomatis' : 'Manual' }}
+                    </span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">
+                      {{ form.number_mode === 'automatic' ? 'Beralih ke manual' : 'Beralih ke otomatis' }}
+                    </span>
+                  </span>
                   <span
-                    class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
+                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200"
                     :class="form.number_mode === 'automatic' ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'"
                   >
                     <span
-                      class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
-                      :class="form.number_mode === 'automatic' ? 'translate-x-4' : 'translate-x-0.5'"
+                      class="h-5 w-5 rounded-full bg-white shadow-md ring-1 ring-black/5 transition-transform duration-200"
+                      :class="form.number_mode === 'automatic' ? 'translate-x-5' : 'translate-x-0'"
                     ></span>
                   </span>
-                  <span class="w-16 text-left">{{ form.number_mode === 'automatic' ? 'Otomatis' : 'Manual' }}</span>
                 </button>
               </div>
             </div>
