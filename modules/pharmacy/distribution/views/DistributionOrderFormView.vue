@@ -224,10 +224,11 @@ onMounted(loadMasterData)
 <template>
   <div class="w-full space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div class="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Buat Pesanan Distribusi</h1>
-        <p class="text-sm text-slate-500 mt-1">Masukkan informasi pelanggan dan produk yang dipesan.</p>
+        <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 dark:bg-primary-500/10 dark:text-primary-300"><span class="h-1.5 w-1.5 rounded-full bg-primary-500"></span>DISTRIBUTION MANAGEMENT</div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Buat Pesanan Distribusi</h1>
+        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Catat pelanggan, jadwal pemenuhan, dan rincian produk dalam satu dokumen pesanan.</p>
       </div>
       <BaseButton variant="secondary" @click="emit('close')">
         <ArrowLeft class="w-4 h-4 mr-1.5" />
@@ -242,9 +243,12 @@ onMounted(loadMasterData)
 
     <template v-else>
       <!-- Informasi Pesanan -->
-      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 p-5">
-        <h2 class="text-lg font-semibold mb-4 dark:text-white">Informasi Pesanan</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+        <div class="border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h2 class="text-sm font-bold tracking-wide text-slate-900 dark:text-white">Informasi Pesanan</h2>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Identitas pelanggan dan tanggal pemesanan.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 sm:p-6">
           <BaseInput v-model="form.order_number" label="Nomor Pesanan" required placeholder="DO-..." />
           <BaseSelect
             v-model="form.customer_id"
@@ -263,23 +267,32 @@ onMounted(loadMasterData)
 
       <!-- Detail Produk -->
       <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-          <h2 class="text-lg font-semibold dark:text-white">Detail Produk</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <div>
+            <h2 class="text-sm font-bold tracking-wide text-slate-900 dark:text-white">Detail Produk</h2>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Tambahkan produk dan tentukan kuantitas serta harga.</p>
+          </div>
           <BaseButton variant="secondary" size="sm" @click="addItem">
             <Plus class="w-4 h-4 mr-1" />
             Tambah
           </BaseButton>
         </div>
 
-        <div class="p-5 space-y-4">
+        <div class="space-y-4 p-5 sm:p-6">
           <div
             v-for="(item, index) in items"
             :key="index"
-            class="relative rounded-xl border border-slate-200 p-4 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30"
+            class="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-slate-600 sm:p-5"
           >
-            <div class="flex justify-between items-center mb-3">
-              <h3 class="text-sm font-semibold dark:text-slate-200">Produk {{ index + 1 }}</h3>
-              <BaseButton variant="secondary" size="sm" class="text-rose-600 hover:bg-rose-50" @click="removeItem(index)">
+            <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">{{ String(index + 1).padStart(2, '0') }}</span>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Item Pesanan {{ index + 1 }}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Rincian produk dan nilai transaksi</p>
+                </div>
+              </div>
+              <BaseButton variant="secondary" size="sm" class="!rounded-lg !text-rose-600 hover:!bg-rose-50 dark:hover:!bg-rose-500/10" @click="removeItem(index)">
                 <Trash2 class="w-4 h-4" />
               </BaseButton>
             </div>
@@ -303,8 +316,8 @@ onMounted(loadMasterData)
                 <BaseInput v-model.number="item.discount_amount" type="number" label="Diskon" />
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-slate-500 mb-1.5">Subtotal</label>
-                <div class="h-10 flex items-center px-3 rounded-lg border bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Subtotal Baris</label>
+                <div class="flex h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                   {{ formatCurrency(lineSubtotal(item)) }}
                 </div>
               </div>
@@ -314,17 +327,20 @@ onMounted(loadMasterData)
       </div>
 
       <!-- Ringkasan -->
-      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 p-5">
-        <div class="flex flex-col md:flex-row gap-6 justify-between items-start">
-          <div class="w-full md:w-1/2 space-y-4">
-            <h2 class="text-lg font-semibold dark:text-white">Ringkasan Pembayaran</h2>
-            <div class="grid grid-cols-2 gap-4">
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+        <div class="border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h2 class="text-sm font-bold tracking-wide text-slate-900 dark:text-white">Ringkasan Pembayaran</h2>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Periksa diskon, pajak, dan nilai akhir pesanan.</p>
+        </div>
+        <div class="flex flex-col items-start justify-between gap-6 p-5 md:flex-row sm:p-6">
+          <div class="w-full space-y-4 md:w-1/2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <BaseInput v-model.number="form.discount_amount" type="number" label="Diskon Pesanan" />
               <BaseInput v-model.number="form.tax_amount" type="number" label="Pajak" />
             </div>
           </div>
 
-          <div class="w-full md:w-1/2 lg:w-1/3 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl space-y-3 text-sm">
+          <div class="w-full space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm dark:border-slate-700 dark:bg-slate-800/60 md:w-1/2 lg:w-2/5">
             <div class="flex justify-between text-slate-600 dark:text-slate-400">
               <span>Subtotal</span>
               <span class="font-medium">{{ formatCurrency(subtotal) }}</span>
@@ -337,16 +353,16 @@ onMounted(loadMasterData)
               <span>Pajak</span>
               <span class="font-medium">{{ formatCurrency(form.tax_amount) }}</span>
             </div>
-            <div class="border-t pt-3 flex justify-between items-center dark:border-slate-700">
+            <div class="flex items-center justify-between border-t border-slate-200 pt-4 dark:border-slate-700">
               <span class="font-bold text-base dark:text-white">Total</span>
-              <span class="font-bold text-lg text-primary-600">{{ formatCurrency(totalAmount) }}</span>
+              <span class="text-xl font-extrabold tracking-tight text-primary-600 dark:text-primary-400">{{ formatCurrency(totalAmount) }}</span>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Action -->
-      <div class="flex justify-end gap-3">
+      <div class="sticky bottom-0 z-10 -mx-1 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur sm:mx-0 sm:flex-row sm:justify-end sm:rounded-2xl sm:border sm:px-5 dark:border-slate-800 dark:bg-slate-950/90 dark:shadow-none">
         <BaseButton variant="secondary" :disabled="saving" @click="emit('close')">Batal</BaseButton>
         <BaseButton variant="primary" :loading="saving" @click="saveOrder">
           <Save class="w-4 h-4 mr-2" />
