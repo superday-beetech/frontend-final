@@ -4,6 +4,29 @@ import type { InventoryListParams, PaginatedData, ProductBatch, StockMovement, S
 
 const BASE_URL = "/pharmacy/inventory-api";
 
+type MovementExportParams = Pick<InventoryListParams, 'search' | 'movement_type' | 'date_from' | 'date_to'>
+
+async function downloadMovementExport(endpoint: string, params: MovementExportParams = {}): Promise<Blob> {
+  const response = await api.get<Blob>(`${BASE_URL}/${endpoint}`, {
+    params,
+    responseType: 'blob',
+  })
+  const blob = response.data
+
+  if (blob.type.includes('application/json')) {
+    const raw = await blob.text()
+    let payload: { message?: string }
+    try {
+      payload = JSON.parse(raw) as { message?: string }
+    } catch {
+      throw new Error('Respons ekspor mutasi stok tidak valid.')
+    }
+    throw new Error(payload.message || 'Gagal mengekspor mutasi stok.')
+  }
+
+  return blob
+}
+
 function requireData<T>(data: T | null | undefined, message: string): T {
   if (data == null) {
     throw new Error(message);
@@ -13,6 +36,19 @@ function requireData<T>(data: T | null | undefined, message: string): T {
 }
 
 export const inventoryService = {
+  downloadMovementsCsv(params: MovementExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('movements-csv', params)
+  },
+
+  downloadMovementsExcel(params: MovementExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('movements-excel', params)
+  },
+
+  downloadMovementsPdf(params: MovementExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('movements-pdf', params)
+  },
+
+
   async getStockOverview(params: InventoryListParams = {}): Promise<PaginatedData<StockOverview>> {
     const response = await api.get<ApiResponse<PaginatedData<StockOverview>>>(`${BASE_URL}/stock-overview`, { params });
 
