@@ -8,7 +8,6 @@ import CustomerDetailModal from '../components/CustomerDetailModal.vue'
 
 // Komponen UI
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue' // ✨ Baru
