@@ -7,13 +7,15 @@ import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 
 import OrganizationUnitModal from '../components/OrganizationUnitModal.vue'
+import OrganizationUnitTypeManager from '../components/OrganizationUnitTypeManager.vue'
 
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useConfirm } from '@/shared/composables/useConfirm'
 
 import { organizationUnitsApi } from '../api/organization-unit.api'
+import { organizationUnitTypesApi } from '../api/organization-unit-type.api'
 
-import type { OrganizationUnit, OrganizationUnitPayload } from '../types/organization.types'
+import type { OrganizationUnit, OrganizationUnitPayload, OrganizationUnitType } from '../types/organization.types'
 
 const organizationStore = useOrganizationStore()
 const { confirm } = useConfirm()
@@ -29,6 +31,8 @@ const organizationId = computed(() => Number(organizationStore.activeOrganizatio
 // ======================================================
 
 const units = ref<OrganizationUnit[]>([])
+const unitTypes = ref<OrganizationUnitType[]>([])
+const showTypeManager = ref(false)
 
 const loading = ref(false)
 const saving = ref(false)
@@ -66,6 +70,10 @@ const visibleUnits = computed(() => units.value)
 // ======================================================
 // HELPERS
 // ======================================================
+
+function getUnitTypeName(code: string): string {
+  return unitTypes.value.find((item) => item.code === code)?.name ?? code
+}
 
 function getParentName(parentId: number | null): string {
   if (!parentId) return 'Unit utama'
@@ -117,7 +125,12 @@ async function loadUnits(): Promise<void> {
   errorMessage.value = ''
 
   try {
-    units.value = await organizationUnitsApi.index(organizationId.value, showInactive.value)
+    const [unitResult, typeResult] = await Promise.all([
+      organizationUnitsApi.index(organizationId.value, showInactive.value),
+      organizationUnitTypesApi.index(organizationId.value, true),
+    ])
+    units.value = unitResult
+    unitTypes.value = typeResult
   } catch (error) {
     errorMessage.value = getError(error)
   } finally {
@@ -289,6 +302,10 @@ onMounted(async () => {
       :breadcrumbs="[{ label: 'Core' }, { label: 'Organization', to: '/core/organizations' }, { label: 'Units' }]"
     >
       <template #actions>
+        <BaseButton variant="secondary" @click="showTypeManager = true">
+          Kelola Jenis Unit
+        </BaseButton>
+
         <BaseButton variant="secondary" :loading="loading" @click="loadUnits">
           <RefreshCw class="h-4 w-4" />
           Refresh
@@ -317,11 +334,19 @@ onMounted(async () => {
     </div>
 
     <!-- Unit Modal -->
+    <OrganizationUnitTypeManager
+      v-model="showTypeManager"
+      :organization-id="organizationId"
+      :types="unitTypes"
+      @changed="loadUnits"
+    />
+
     <OrganizationUnitModal
       v-model="showForm"
       :editing-id="editingId"
       :form="form"
       :units="units"
+      :unit-types="unitTypes"
       :saving="saving"
       :error-message="errorMessage"
       @update:form="updateModalForm"
@@ -380,7 +405,7 @@ onMounted(async () => {
               </td>
 
               <td class="px-4 py-3 text-slate-500">
-                {{ unit.unit_type }}
+                {{ getUnitTypeName(unit.unit_type) }}
               </td>
 
               <td class="px-4 py-3">
