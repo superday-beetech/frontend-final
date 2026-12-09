@@ -159,7 +159,6 @@ async function printReport(): Promise<void> {
     const blob = await reportService.downloadStockCardPdf(buildExportFilters())
     const pdfUrl = URL.createObjectURL(blob)
     printWindow.location.replace(pdfUrl)
-    window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000)
   } catch (error: any) {
     printWindow.close()
     toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF untuk dicetak.')
