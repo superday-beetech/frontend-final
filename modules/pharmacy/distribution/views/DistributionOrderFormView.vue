@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, Plus, Trash2, Save } from 'lucide-vue-next'
 
 import { http as api } from '@/core/api/client'
@@ -59,7 +59,6 @@ const products = ref<ProductOption[]>([])
 const today = getTodayDate()
 
 const form = ref({
-  order_number: '',
   customer_id: null as number | null,
   order_date: today,
   requested_delivery_date: today,
@@ -217,7 +216,7 @@ onMounted(loadMasterData)
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Identitas pelanggan dan tanggal pemesanan.</p>
         </div>
         <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 sm:p-6">
-          <BaseInput :model-value="form.order_number || 'Dibuat otomatis saat disimpan'" label="Nomor Pesanan" readonly />
+          <BaseInput :model-value="'Dibuat otomatis saat disimpan'" label="Nomor Pesanan" readonly />
           <BaseSelect
             v-model="form.customer_id"
             label="Pelanggan"
