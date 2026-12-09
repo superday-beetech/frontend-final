@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
-import { Plus, Search, Eye, Pencil, Trash2, RotateCcw } from 'lucide-vue-next'
+import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from 'lucide-vue-next'
 
 import customerService, { type Customer, type CustomerPagination, type CustomerType } from '../services/customerService.ts'
 import CustomerFormModal from '../components/CustomerFormModal.vue'
 import CustomerDetailModal from '../components/CustomerDetailModal.vue'
+import CustomerTypeManagerModal from '../components/CustomerTypeManagerModal.vue'
 
 // Komponen UI
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
@@ -85,6 +86,15 @@ async function loadCustomers(page = currentPage.value) {
 }
 
 // ── Actions ──
+function openCustomerTypeManager() {
+  modalStore.open({
+    title: 'Kelola Jenis Customer',
+    component: CustomerTypeManagerModal,
+    size: 'lg',
+    centered: true,
+  })
+}
+
 function openCreateForm() {
   modalStore.open({
     title: 'Tambah Customer',
@@ -175,7 +185,12 @@ onMounted(async () => {
         <p class="text-sm text-slate-500">Pengelolaan data pelanggan dan penerima distribusi.</p>
       </div>
 
-      <BaseButton variant="primary" @click="openCreateForm">
+      <div class="flex gap-2">
+        <BaseButton variant="secondary" @click="openCustomerTypeManager">
+          <Settings2 class="w-4 h-4" />
+          Kelola Jenis
+        </BaseButton>
+        <BaseButton variant="primary" @click="openCreateForm">
         <Plus class="w-4 h-4" />
         Tambah Customer
       </BaseButton>
