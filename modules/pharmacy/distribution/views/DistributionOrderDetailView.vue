@@ -148,6 +148,9 @@ async function createDelivery() {
         props: { deliveryId, orderId: currentOrderId },
         size: 'full',
         scrollable: true,
+        onSelect: async () => {
+          closeModal()
+        },
       })
     },
   })
@@ -166,6 +169,9 @@ async function openDelivery(delivery: Delivery) {
     },
     size: 'full',
     scrollable: true,
+    onSelect: async () => {
+      closeModal()
+    },
   })
 }
 
