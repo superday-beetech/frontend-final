@@ -87,14 +87,15 @@ async function refreshPreviewNumber() {
   }
 }
 
-async function handleNumberModeChange(value: string | number | null) {
-  // BaseSelect mendukung opsi umum dan clearable; validasi nilai sebelum
-  // memperlakukannya sebagai mode nomor pesanan.
-  if (value !== 'automatic' && value !== 'manual') return
-
-  if (value === 'automatic') {
-    await refreshPreviewNumber()
+async function toggleNumberMode() {
+  if (form.value.number_mode === 'automatic') {
+    form.value.number_mode = 'manual'
+    form.value.order_number = ''
+    return
   }
+
+  form.value.number_mode = 'automatic'
+  await refreshPreviewNumber()
 }
 
 async function loadMasterData() {
@@ -246,21 +247,42 @@ onMounted(loadMasterData)
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Identitas pelanggan dan tanggal pemesanan.</p>
         </div>
         <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 sm:p-6">
-          <BaseSelect
-            v-model="form.number_mode"
-            label="Mode Nomor Pesanan"
-            :options="[
-              { label: 'Otomatis (default)', value: 'automatic' },
-              { label: 'Manual', value: 'manual' },
-            ]"
-            @update:model-value="handleNumberModeChange"
-          />
-          <BaseInput
-            v-model="form.order_number"
-            label="Nomor Pesanan"
-            :readonly="form.number_mode === 'automatic'"
-            :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
-          />
+          <div class="md:col-span-2">
+            <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Nomor Pesanan
+            </label>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <BaseInput
+                  v-model="form.order_number"
+                  :readonly="form.number_mode === 'automatic'"
+                  :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
+                />
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="form.number_mode === 'automatic'"
+                :aria-label="form.number_mode === 'automatic' ? 'Gunakan nomor otomatis' : 'Gunakan nomor manual'"
+                class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 sm:self-auto"
+                @click="toggleNumberMode"
+              >
+                <span class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
+                  :class="form.number_mode === 'automatic' ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'">
+                  <span
+                    class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                    :class="form.number_mode === 'automatic' ? 'translate-x-4' : 'translate-x-0.5'"
+                  ></span>
+                </span>
+                <span>{{ form.number_mode === 'automatic' ? 'Otomatis' : 'Manual' }}</span>
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              {{ form.number_mode === 'automatic'
+                ? 'Nomor dibuat oleh server dan tidak dapat diedit.'
+                : 'Masukkan nomor pesanan sendiri.' }}
+            </p>
+          </div>
           <BaseSelect
             v-model="form.customer_id"
             label="Pelanggan"
