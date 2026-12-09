@@ -5,11 +5,13 @@ import type { InventoryPagination, StockMovement } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
+import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
 
 const rows = ref<StockMovement[]>([])
 const loading = ref(false)
+const exporting = ref(false)
 
 const search = ref('')
 const movementType = ref('')
@@ -48,6 +50,72 @@ async function loadData(): Promise<void> {
     toast.error('Gagal memuat riwayat mutasi stok.')
   } finally {
     loading.value = false
+  }
+}
+
+
+function getExportFilters() {
+  return {
+    search: search.value.trim() || undefined,
+    movement_type: movementType.value || undefined,
+    date_from: dateFrom.value || undefined,
+    date_to: dateTo.value || undefined,
+  }
+}
+
+function validateExportFilters(): boolean {
+  if (dateFrom.value && dateTo.value && dateFrom.value > dateTo.value) {
+    toast.error('Tanggal mulai tidak boleh melebihi tanggal akhir.')
+    return false
+  }
+  return true
+}
+
+function saveExportBlob(blob: Blob, extension: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `mutasi-stok.${extension}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function exportMovements(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value || !validateExportFilters()) return
+  exporting.value = true
+  try {
+    const blob = format === 'csv'
+      ? await inventoryService.downloadMovementsCsv(getExportFilters())
+      : await inventoryService.downloadMovementsExcel(getExportFilters())
+    saveExportBlob(blob, format === 'csv' ? 'csv' : 'xlsx')
+    toast.success(`Ekspor mutasi ${format.toUpperCase()} berhasil disiapkan.`)
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printMovements(): Promise<void> {
+  if (loading.value || exporting.value || !validateExportFilters()) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan mutasi stok...</body></html>')
+    printWindow.document.close()
+    const blob = await inventoryService.downloadMovementsPdf(getExportFilters())
+    printWindow.location.href = URL.createObjectURL(blob)
+  } catch (error: unknown) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -107,14 +175,15 @@ onMounted(loadData)
         <p class="text-slate-500 mb-0">Riwayat seluruh transaksi stok masuk dan keluar.</p>
       </div>
 
-      <button
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 mt-3 mt-md-0"
-        :disabled="loading"
-        @click="loadData"
-      >
-        <i class="ti ti-refresh me-1"></i>
-        Refresh
-      </button>
+      <div class="flex flex-wrap gap-2 mt-3 mt-md-0">
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="printMovements">Cetak / PDF</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('csv')">CSV</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('excel')">Excel</button>
+        <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
+          <i class="ti ti-refresh me-1"></i>
+          Refresh
+        </button>
+      </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
