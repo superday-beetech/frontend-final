@@ -82,7 +82,7 @@ const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price:
 const subtotal = computed(() => items.value.reduce((total, item) => total + Number(item.quantity || 0) * Number(item.unit_price || 0), 0))
 const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + itemDiscountAmount(item), 0))
 const orderDiscountBase = computed(() => Math.max(0, subtotal.value - itemDiscountTotal.value))
-const orderDiscountAmount = computed(() => calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode))
+const orderDiscountAmount = computed(() => Math.round(calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode)))
 const totalDiscount = computed(() => itemDiscountTotal.value + orderDiscountAmount.value)
 const totalAmount = computed(() => Math.max(0, subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0)))
 
