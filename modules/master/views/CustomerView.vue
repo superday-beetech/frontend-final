@@ -31,6 +31,7 @@ const search = ref('')
 const status = ref<string | number>('')
 const customerType = ref<string | number>('')
 const customerTypes = ref<CustomerType[]>([])
+const canManageCustomerTypes = computed(() => customerTypes.value.some((item) => item.can_manage))
 const customerTypeOptions = computed(() => [
   { label: 'Semua Jenis', value: '' },
   ...customerTypes.value.map((item) => ({ label: item.name, value: item.id })),
@@ -186,7 +187,7 @@ onMounted(async () => {
       </div>
 
       <div class="flex gap-2">
-        <BaseButton variant="secondary" @click="openCustomerTypeManager">
+        <BaseButton v-if="canManageCustomerTypes" variant="secondary" @click="openCustomerTypeManager">
           <Settings2 class="w-4 h-4" />
           Kelola Jenis
         </BaseButton>
