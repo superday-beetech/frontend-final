@@ -74,7 +74,6 @@ async function switchOrganization(organizationId: number): Promise<void> {
   toast.success('Organisasi aktif berhasil diganti.')
   await router.replace(returnTo)
 }
-}
 
 function openOrganizationSelection(): void {
   isOpen.value = false
