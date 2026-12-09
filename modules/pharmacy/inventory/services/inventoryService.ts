@@ -7,7 +7,7 @@ const BASE_URL = "/pharmacy/inventory-api";
 type StockOverviewExportParams = Pick<InventoryListParams, 'search'>
 type BatchExportParams = Pick<InventoryListParams, 'search' | 'status'>;
 
-type MovementExportParams = Pick<InventoryListParams, 'search' | 'movement_type' | 'date_from' | 'date_to'>
+type MovementExportParams = Pick<InventoryListParams, 'search' | 'movement_type' | 'date_from' | 'date_to' | 'status'>
 
 async function downloadMovementExport(endpoint: string, params: MovementExportParams = {}): Promise<Blob> {
   const response = await api.get<Blob>(`${BASE_URL}/${endpoint}`, {
