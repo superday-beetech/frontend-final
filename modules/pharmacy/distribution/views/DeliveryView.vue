@@ -3,6 +3,9 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { useToast } from "@/shared/composables/useToast";
+import { useModal } from "@/shared/composables/useModal";
+import DeliveryDetailView from "./DeliveryDetailView.vue";
+import DistributionOrderDetailView from "./DistributionOrderDetailView.vue";
 
 import distributionService from "../services/distributionService";
 import deliveryService from "../services/deliveryService";
@@ -18,6 +21,7 @@ interface DeliveryRow extends Delivery {
 }
 
 const router = useRouter();
+const { open: openModal, close: closeModal } = useModal();
 
 const loading = ref(false);
 
@@ -124,22 +128,28 @@ async function loadDeliveries() {
   }
 }
 
-function openDetail(delivery: DeliveryRow) {
-  router.push({
-    path: "/pharmacy/distribution/delivery-detail",
-    query: {
-      id: String(delivery.id),
-      order_id: String(delivery.distribution_order_id),
+async function openDetail(delivery: DeliveryRow) {
+  await openModal({
+    title: "Detail Pengiriman",
+    description: delivery.delivery_number,
+    component: DeliveryDetailView,
+    props: { deliveryId: Number(delivery.id), orderId: Number(delivery.distribution_order_id) },
+    size: "full",
+    scrollable: true,
+    onSelect: async () => {
+      closeModal();
+      await loadDeliveries();
     },
   });
 }
 
-function openOrder(delivery: DeliveryRow) {
-  router.push({
-    path: "/pharmacy/distribution/order-detail",
-    query: {
-      id: String(delivery.distribution_order_id),
-    },
+async function openOrder(delivery: DeliveryRow) {
+  await openModal({
+    title: "Detail Pesanan Distribusi",
+    component: DistributionOrderDetailView,
+    props: { orderId: Number(delivery.distribution_order_id) },
+    size: "xl",
+    scrollable: true,
   });
 }
 
@@ -153,13 +163,13 @@ onMounted(loadDeliveries);
 <template>
   <div class="w-full">
     <!-- Header -->
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h4 class="mb-1">Dokumen Pengiriman</h4>
         <p class="text-slate-500 mb-0">Daftar delivery dari pesanan distribusi.</p>
       </div>
 
-      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" @click="goToOrders">
+      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700" @click="goToOrders">
         <i class="ti ti-shopping-cart me-1"></i>
         Daftar Pesanan
       </button>
@@ -169,17 +179,17 @@ onMounted(loadDeliveries);
     <div class="grid grid-cols-12 g-3 mb-4">
       <div class="col-sm-6 col-xl-3">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <p class="text-slate-500 mb-1">Total Dokumen</p>
-            <h4 class="mb-0">{{ summary.total }}</h4>
+          <div class="p-5 sm:p-6">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Total Dokumen</p>
+            <h4 class="mb-0 text-slate-900 dark:text-slate-100">{{ summary.total }}</h4>
           </div>
         </div>
       </div>
 
       <div class="col-sm-6 col-xl-3">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <p class="text-slate-500 mb-1">Draft</p>
+          <div class="p-5 sm:p-6">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Draft</p>
             <h4 class="mb-0 text-secondary">
               {{ summary.draft }}
             </h4>
@@ -189,8 +199,8 @@ onMounted(loadDeliveries);
 
       <div class="col-sm-6 col-xl-3">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <p class="text-slate-500 mb-1">Sudah Diposting</p>
+          <div class="p-5 sm:p-6">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sudah Diposting</p>
             <h4 class="mb-0 text-emerald-600">
               {{ summary.posted }}
             </h4>
@@ -200,8 +210,8 @@ onMounted(loadDeliveries);
 
       <div class="col-sm-6 col-xl-3">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <p class="text-slate-500 mb-1">Dibatalkan</p>
+          <div class="p-5 sm:p-6">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Dibatalkan</p>
             <h4 class="mb-0 text-rose-600">
               {{ summary.cancelled }}
             </h4>
@@ -211,20 +221,20 @@ onMounted(loadDeliveries);
     </div>
 
     <!-- Delivery Table -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="card-header">
-        <h5 class="mb-0">Daftar Pengiriman</h5>
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+        <h5 class="mb-0 text-slate-900 dark:text-slate-100">Daftar Pengiriman</h5>
       </div>
 
-      <div class="p-5">
+      <div class="p-5 sm:p-6">
         <!-- Filters -->
         <div class="grid grid-cols-12 g-3 mb-4">
           <div class="col-span-12 md:col-span-8">
-            <input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Cari nomor delivery, nomor pesanan, atau penerima..." />
+            <input v-model="search" type="search" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none" placeholder="Cari nomor delivery, nomor pesanan, atau penerima..." />
           </div>
 
           <div class="col-span-12 md:col-span-4">
-            <select v-model="statusFilter" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            <select v-model="statusFilter" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none">
               <option value="">Semua Status</option>
               <option value="draft">Draft</option>
               <option value="posted">Sudah Diposting</option>
@@ -240,7 +250,7 @@ onMounted(loadDeliveries);
         </div>
 
         <div v-else class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle">
+          <table class="w-full min-w-[760px] border-separate border-spacing-0 text-sm align-middle [&_thead_th]:border-b [&_thead_th]:border-slate-200 [&_thead_th]:bg-slate-50 [&_thead_th]:px-4 [&_thead_th]:py-3 [&_thead_th]:text-left [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wide [&_thead_th]:text-slate-500 [&_tbody_td]:border-b [&_tbody_td]:border-slate-100 [&_tbody_td]:px-4 [&_tbody_td]:py-3.5 [&_tbody_tr:hover]:bg-slate-50/80 dark:[&_thead_th]:border-slate-800 dark:[&_thead_th]:bg-slate-800/50 dark:[&_tbody_td]:border-slate-800 dark:[&_tbody_tr:hover]:bg-slate-800/50">
             <thead>
               <tr>
                 <th>Nomor Pengiriman</th>
