@@ -115,15 +115,15 @@ onMounted(loadOrders)
 <template>
   <div class="w-full">
     <!-- Page Header -->
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Pesanan Distribusi</h4>
-        <p class="text-slate-500 mb-0">Pengelolaan pesanan penjualan dan distribusi produk.</p>
+        <h4 class="mb-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Pesanan Distribusi</h4>
+        <p class="text-slate-500 mb-0">Pantau pesanan, pelanggan, nilai transaksi, dan progres pengiriman dalam satu tempat.</p>
       </div>
 
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-primary-600/20 transition hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
         @click="createOrder"
       >
         <i class="ti ti-plus me-1"></i>
@@ -132,16 +132,16 @@ onMounted(loadOrders)
     </div>
 
     <!-- Summary -->
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
+        <div class="h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+          <div class="p-5 sm:p-6">
             <div class="flex justify-between items-center">
               <div>
-                <p class="text-slate-500 mb-1">Total Pesanan</p>
-                <h4 class="mb-0">{{ totalOrders }}</h4>
+                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Total Pesanan</p>
+                <h4 class="mb-0 text-slate-900 dark:text-slate-100">{{ totalOrders }}</h4>
               </div>
-              <div class="rounded-circle bg-primary-subtle p-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
                 <i class="ti ti-clipboard-list text-primary-600 fs-5"></i>
               </div>
             </div>
@@ -150,14 +150,14 @@ onMounted(loadOrders)
       </div>
 
       <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
+        <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full">
+          <div class="p-5 sm:p-6">
             <div class="flex justify-between items-center">
               <div>
-                <p class="text-slate-500 mb-1">Draft</p>
-                <h4 class="mb-0">{{ draftCount }}</h4>
+                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Draft</p>
+                <h4 class="mb-0 text-slate-900 dark:text-slate-100">{{ draftCount }}</h4>
               </div>
-              <div class="rounded-circle bg-secondary-subtle p-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 <i class="ti ti-file-text text-secondary fs-5"></i>
               </div>
             </div>
@@ -166,14 +166,14 @@ onMounted(loadOrders)
       </div>
 
       <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
+        <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full">
+          <div class="p-5 sm:p-6">
             <div class="flex justify-between items-center">
               <div>
-                <p class="text-slate-500 mb-1">Sebagian Terkirim</p>
-                <h4 class="mb-0">{{ partialCount }}</h4>
+                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sebagian Terkirim</p>
+                <h4 class="mb-0 text-slate-900 dark:text-slate-100">{{ partialCount }}</h4>
               </div>
-              <div class="rounded-circle bg-warning-subtle p-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                 <i class="ti ti-truck text-warning fs-5"></i>
               </div>
             </div>
@@ -182,14 +182,14 @@ onMounted(loadOrders)
       </div>
 
       <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
+        <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none h-full">
+          <div class="p-5 sm:p-6">
             <div class="flex justify-between items-center">
               <div>
-                <p class="text-slate-500 mb-1">Selesai</p>
-                <h4 class="mb-0">{{ completedCount }}</h4>
+                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Selesai</p>
+                <h4 class="mb-0 text-slate-900 dark:text-slate-100">{{ completedCount }}</h4>
               </div>
-              <div class="rounded-circle bg-success-subtle p-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <i class="ti ti-circle-check text-emerald-600 fs-5"></i>
               </div>
             </div>
@@ -199,9 +199,9 @@ onMounted(loadOrders)
     </div>
 
     <!-- Order Table -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
       <div class="card-header flex flex-wrap justify-between items-center gap-3">
-        <h5 class="mb-0">Daftar Pesanan</h5>
+        <h5 class="mb-0 text-slate-900 dark:text-slate-100">Daftar Pesanan</h5>
 
         <button
           type="button"
@@ -214,22 +214,22 @@ onMounted(loadOrders)
         </button>
       </div>
 
-      <div class="p-5">
+      <div class="p-5 sm:p-6">
         <!-- Filters -->
-        <div class="grid grid-cols-12 g-3 mb-4">
+        <div class="mb-5 grid grid-cols-1 gap-3 md:grid-cols-12">
           <div class="col-md-7 col-lg-8">
             <input
               v-model="search"
               type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="Cari nomor pesanan atau ID pelanggan..."
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
+              placeholder="Cari nomor pesanan, pelanggan, atau ID..."
             />
           </div>
 
           <div class="col-md-5 col-span-12 lg:col-span-4">
             <select
               v-model="statusFilter"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
             >
               <option v-for="option in statusOptions" :key="option.value" :value="option.value">
                 {{ option.label }}
@@ -253,7 +253,7 @@ onMounted(loadOrders)
         </div>
 
         <div v-else class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle">
+          <table class="w-full min-w-[720px] border-separate border-spacing-0 text-sm align-middle [&_thead_th]:border-b [&_thead_th]:border-slate-200 [&_thead_th]:bg-slate-50 [&_thead_th]:px-4 [&_thead_th]:py-3 [&_thead_th]:text-left [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wide [&_thead_th]:text-slate-500 [&_tbody_td]:border-b [&_tbody_td]:border-slate-100 [&_tbody_td]:px-4 [&_tbody_td]:py-3.5 [&_tbody_tr:hover]:bg-slate-50/80 dark:[&_thead_th]:border-slate-800 dark:[&_thead_th]:bg-slate-800/50 dark:[&_tbody_td]:border-slate-800 dark:[&_tbody_tr:hover]:bg-slate-800/50">
             <thead>
               <tr>
                 <th>Nomor Pesanan</th>
@@ -297,7 +297,7 @@ onMounted(loadOrders)
                 <td class="text-center">
                   <button
                     type="button"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     title="Lihat detail"
                     @click="openDetail(order.id)"
                   >
@@ -310,7 +310,7 @@ onMounted(loadOrders)
           </table>
         </div>
 
-        <div v-if="!loading && filteredOrders.length > 0" class="text-slate-500 small mt-3">
+        <div v-if="!loading && filteredOrders.length > 0" class="mt-4 text-xs font-medium text-slate-500">
           Menampilkan {{ filteredOrders.length }} dari {{ totalOrders }} pesanan.
         </div>
       </div>
