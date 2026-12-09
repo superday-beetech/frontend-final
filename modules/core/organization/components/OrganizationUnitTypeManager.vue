@@ -4,8 +4,11 @@ import { Pencil, Plus, Ban, X, CheckCircle2 } from 'lucide-vue-next'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import { useConfirm } from '@/shared/composables/useConfirm'
 import type { OrganizationUnitType } from '../types/organization.types'
 import { organizationUnitTypesApi } from '../api/organization-unit-type.api'
+
+const { confirm } = useConfirm()
 
 const props = defineProps<{
   modelValue: boolean
