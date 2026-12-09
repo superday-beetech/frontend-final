@@ -165,7 +165,7 @@ onMounted(loadDeliveries);
     <!-- Header -->
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Dokumen Pengiriman</h4>
+        <h4 class="mb-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Dokumen Pengiriman</h4>
         <p class="text-slate-500 mb-0">Daftar delivery dari pesanan distribusi.</p>
       </div>
 
@@ -176,8 +176,8 @@ onMounted(loadDeliveries);
     </div>
 
     <!-- Summary -->
-    <div class="grid grid-cols-12 g-3 mb-4">
-      <div class="col-sm-6 col-xl-3">
+    <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="min-w-0">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5 sm:p-6">
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Total Dokumen</p>
@@ -186,7 +186,7 @@ onMounted(loadDeliveries);
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
+      <div class="min-w-0">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5 sm:p-6">
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Draft</p>
@@ -197,7 +197,7 @@ onMounted(loadDeliveries);
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
+      <div class="min-w-0">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5 sm:p-6">
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sudah Diposting</p>
@@ -208,7 +208,7 @@ onMounted(loadDeliveries);
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
+      <div class="min-w-0">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5 sm:p-6">
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Dibatalkan</p>
@@ -228,7 +228,7 @@ onMounted(loadDeliveries);
 
       <div class="p-5 sm:p-6">
         <!-- Filters -->
-        <div class="grid grid-cols-12 g-3 mb-4">
+        <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div class="col-span-12 md:col-span-8">
             <input v-model="search" type="search" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none" placeholder="Cari nomor delivery, nomor pesanan, atau penerima..." />
           </div>
