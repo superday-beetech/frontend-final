@@ -6,6 +6,7 @@ const BASE_URL = "/pharmacy/inventory-api";
 
 type StockOverviewExportParams = Pick<InventoryListParams, 'search'>
 type BatchExportParams = Pick<InventoryListParams, 'search' | 'status'>;
+type StockOpnameExportParams = Pick<InventoryListParams, 'search' | 'status'>;
 
 type MovementExportParams = Pick<InventoryListParams, 'search' | 'movement_type' | 'date_from' | 'date_to' | 'status'>
 
@@ -39,6 +40,19 @@ function requireData<T>(data: T | null | undefined, message: string): T {
 }
 
 export const inventoryService = {
+  downloadStockOpnamesCsv(params: StockOpnameExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('stock-opnames-csv', params)
+  },
+
+  downloadStockOpnamesExcel(params: StockOpnameExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('stock-opnames-excel', params)
+  },
+
+  downloadStockOpnamesPdf(params: StockOpnameExportParams = {}): Promise<Blob> {
+    return downloadMovementExport('stock-opnames-pdf', params)
+  },
+
+
   downloadBatchesCsv(params: BatchExportParams = {}): Promise<Blob> {
     return downloadMovementExport('batches-csv', params)
   },
