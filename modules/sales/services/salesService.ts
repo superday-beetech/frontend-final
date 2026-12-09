@@ -1,4 +1,3 @@
-import { http as api } from '@/core/api/client'
 import { apiGet, apiPost } from '@/core/api/request'
 import type { CreateSalePayload, PostSalePayload, Sale, SalesListResponse } from '../types/sales'
 
@@ -31,20 +30,6 @@ export interface SaleNumberReservationResponse {
 // =============================================================
 
 export const salesService = {
-
-  exportCsv(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
-    return api.get<Blob>(`${BASE_URL}/export-csv`, { params: filters, responseType: 'blob' }).then((response) => response.data)
-  },
-
-  exportExcel(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
-    return api.get<Blob>(`${BASE_URL}/export-excel`, { params: filters, responseType: 'blob' }).then((response) => response.data)
-  },
-
-  exportPdf(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
-    return api.get<Blob>(`${BASE_URL}/export-pdf`, { params: filters, responseType: 'blob' }).then((response) => response.data)
-  },
-
-
   // LIST
   getSales(filters: SalesFilters = {}): Promise<SalesListResponse> {
     return apiGet<SalesListResponse>(BASE_URL, {
