@@ -23,18 +23,26 @@ async function switchOrganization(organizationId: number): Promise<void> {
     return
   }
 
+  // Simpan tujuan sebelum konteks berubah dan route dinamis dibersihkan.
+  // Halaman pemilihan organisasi sendiri tidak perlu dibuka ulang.
+  const currentRoute = router.currentRoute.value
+  const returnTo =
+    currentRoute.name && currentRoute.name !== 'OrganizationSelection'
+      ? currentRoute.fullPath
+      : { name: 'Dashboard' as const }
+
   try {
     await organizationStore.switchOrganization(organizationId)
 
     // Menu dan route dinamis bisa berbeda untuk setiap organisasi.
-    // Bersihkan cache lama; router guard akan memuat menu organisasi baru.
+    // Router guard akan memuat ulang navigasi dan memvalidasi akses ke returnTo.
     navigationStore.clear()
     settingsStore.reset()
     resetDynamicRoutes(router)
     isOpen.value = false
 
     toast.success('Organisasi aktif berhasil diganti.')
-    await router.replace({ name: 'Dashboard' })
+    await router.replace(returnTo)
   } catch (error) {
     toast.error('Gagal mengganti organisasi', error instanceof Error ? error.message : 'Terjadi kesalahan.')
   }
