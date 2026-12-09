@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrder } from '../types/distribution'
@@ -8,10 +7,13 @@ import type { DistributionOrder } from '../types/distribution'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
+import { useModal } from '@/shared/composables/useModal'
+import DistributionOrderDetailView from './DistributionOrderDetailView.vue'
+import DistributionOrderFormView from './DistributionOrderFormView.vue'
 
 const toast = useToast()
 
-const router = useRouter()
+const { open: openModal, close: closeModal } = useModal()
 
 const orders = ref<DistributionOrder[]>([])
 const loading = ref(false)
@@ -84,15 +86,27 @@ async function loadOrders() {
   }
 }
 
-function openDetail(id: number | string) {
-  router.push({
-    path: '/pharmacy/distribution/distribution-order-detail',
-    query: { id: String(id) },
+async function openDetail(id: number | string) {
+  await openModal({
+    title: 'Detail Pesanan Distribusi',
+    component: DistributionOrderDetailView,
+    props: { orderId: Number(id) },
+    size: 'xl',
+    scrollable: true,
   })
 }
 
-function createOrder() {
-  router.push('/pharmacy/distribution/distribution-order-form')
+async function createOrder() {
+  await openModal({
+    title: 'Buat Pesanan Distribusi',
+    component: DistributionOrderFormView,
+    size: 'full',
+    scrollable: true,
+    onSelect: async () => {
+      closeModal()
+      await loadOrders()
+    },
+  })
 }
 
 onMounted(loadOrders)
