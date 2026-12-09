@@ -87,8 +87,12 @@ async function refreshPreviewNumber() {
   }
 }
 
-async function handleNumberModeChange(mode: 'automatic' | 'manual') {
-  if (mode === 'automatic') {
+async function handleNumberModeChange(value: string | number | null) {
+  // BaseSelect mendukung opsi umum dan clearable; validasi nilai sebelum
+  // memperlakukannya sebagai mode nomor pesanan.
+  if (value !== 'automatic' && value !== 'manual') return
+
+  if (value === 'automatic') {
     await refreshPreviewNumber()
   }
 }
