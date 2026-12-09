@@ -265,15 +265,15 @@ onMounted(loadMasterData)
 
 <template>
   <div class="w-full">
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Buat Pesanan Distribusi</h4>
+        <h4 class="mb-1 text-xl font-bold tracking-tight text-slate-900 dark:text-white">Buat Pesanan Distribusi</h4>
         <p class="text-slate-500 mb-0">Masukkan informasi pelanggan dan produk yang dipesan.</p>
       </div>
 
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+        class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         @click="cancel"
       >
         <i class="ti ti-arrow-left me-1"></i>
@@ -283,7 +283,7 @@ onMounted(loadMasterData)
 
     <div
       v-if="loadingMaster"
-      class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none"
     >
       <div class="p-5 text-center py-5">
         <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"></div>
@@ -293,34 +293,34 @@ onMounted(loadMasterData)
 
     <template v-else>
       <!-- Header -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Informasi Pesanan</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Informasi Pesanan</h5>
         </div>
 
-        <div class="p-5">
+        <div class="p-5 sm:p-6">
           <div class="grid grid-cols-12 g-3">
             <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 Nomor Pesanan
                 <span class="text-rose-600">*</span>
               </label>
               <input
                 v-model="form.order_number"
                 type="text"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 placeholder="Contoh: DO-2026-001"
               />
             </div>
 
             <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 Pelanggan
                 <span class="text-rose-600">*</span>
               </label>
               <select
                 v-model.number="form.customer_id"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
               >
                 <option :value="null">Pilih pelanggan</option>
                 <option v-for="customer in customers" :key="customer.id" :value="customer.id">
@@ -333,31 +333,31 @@ onMounted(loadMasterData)
             </div>
 
             <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 Tanggal Pesanan
                 <span class="text-rose-600">*</span>
               </label>
               <input
                 v-model="form.order_date"
                 type="date"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
               />
             </div>
 
             <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Rencana Pengiriman</label>
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Rencana Pengiriman</label>
               <input
                 v-model="form.requested_delivery_date"
                 type="date"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
               />
             </div>
 
             <div class="col-span-12">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan</label>
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Catatan</label>
               <textarea
                 v-model="form.notes"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 rows="2"
                 placeholder="Catatan pesanan..."
               ></textarea>
@@ -367,9 +367,9 @@ onMounted(loadMasterData)
       </div>
 
       <!-- Items -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header flex justify-between items-center">
-          <h5 class="mb-0">Detail Produk</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Detail Produk</h5>
 
           <button
             type="button"
@@ -381,10 +381,10 @@ onMounted(loadMasterData)
           </button>
         </div>
 
-        <div class="p-5">
-          <div v-for="(item, index) in items" :key="index" class="border rounded p-3 mb-3">
-            <div class="flex justify-between items-center mb-3">
-              <h6 class="mb-0">Produk {{ index + 1 }}</h6>
+        <div class="p-5 sm:p-6">
+          <div v-for="(item, index) in items" :key="index" class="mb-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h6 class="mb-0 text-slate-900 dark:text-slate-100">Produk {{ index + 1 }}</h6>
 
               <button
                 type="button"
@@ -398,10 +398,10 @@ onMounted(loadMasterData)
 
             <div class="grid grid-cols-12 g-3">
               <div class="col-span-12 lg:col-span-4">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Produk</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Produk</label>
                 <select
                   v-model.number="item.product_id"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                   @change="onProductChange(item)"
                 >
                   <option :value="null">Pilih produk</option>
@@ -413,53 +413,53 @@ onMounted(loadMasterData)
               </div>
 
               <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Kuantitas</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Kuantitas</label>
                 <input
                   v-model.number="item.quantity"
                   type="number"
                   min="0.001"
                   step="0.001"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 />
               </div>
 
               <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Harga Satuan</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Harga Satuan</label>
                 <input
                   v-model.number="item.unit_price"
                   type="number"
                   min="0"
                   step="0.01"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 />
               </div>
 
               <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Diskon</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Diskon</label>
                 <input
                   v-model.number="item.discount_amount"
                   type="number"
                   min="0"
                   step="0.01"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 />
               </div>
 
               <div class="col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Subtotal</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Subtotal</label>
                 <div
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                 >
                   {{ formatCurrency(lineSubtotal(item)) }}
                 </div>
               </div>
 
               <div class="col-span-12">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan Item</label>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Catatan Item</label>
                 <input
                   v-model="item.notes"
                   type="text"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                   placeholder="Catatan produk..."
                 />
               </div>
@@ -473,37 +473,37 @@ onMounted(loadMasterData)
       </div>
 
       <!-- Summary -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Ringkasan Pembayaran</h5>
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:shadow-none mb-4">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Ringkasan Pembayaran</h5>
         </div>
 
-        <div class="p-5">
+        <div class="p-5 sm:p-6">
           <div class="grid grid-cols-12 g-3 justify-end">
             <div class="col-span-12 md:col-span-6 lg:col-span-4">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Diskon Pesanan</label>
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Diskon Pesanan</label>
               <input
                 v-model.number="form.discount_amount"
                 type="number"
                 min="0"
                 step="0.01"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
               />
             </div>
 
             <div class="col-span-12 md:col-span-6 lg:col-span-4">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Pajak</label>
+              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Pajak</label>
               <input
                 v-model.number="form.tax_amount"
                 type="number"
                 min="0"
                 step="0.01"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
               />
             </div>
 
             <div class="col-span-12 col-lg-8">
-              <div class="border rounded p-3">
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
                 <div class="flex justify-between mb-2">
                   <span class="text-slate-500">Subtotal</span>
                   <span>{{ formatCurrency(subtotal) }}</span>
@@ -534,10 +534,10 @@ onMounted(loadMasterData)
       </div>
 
       <!-- Actions -->
-      <div class="flex justify-end gap-2 mb-4">
+      <div class="sticky bottom-0 z-10 -mx-1 flex justify-end gap-2 border-t border-slate-200 bg-white/95 px-1 py-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+          class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           :disabled="saving"
           @click="cancel"
         >
@@ -546,7 +546,7 @@ onMounted(loadMasterData)
 
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-primary-600/20 transition hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="saving || loadingMaster"
           @click="saveOrder"
         >
