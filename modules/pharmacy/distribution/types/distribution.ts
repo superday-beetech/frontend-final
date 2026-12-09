@@ -72,6 +72,8 @@ export interface DistributionOrderDetail {
 }
 
 export interface DistributionOrderPayload {
+  number_mode?: 'automatic' | 'manual'
+  order_number?: string
   customer_id: number
   order_date: string
   requested_delivery_date?: string | null
