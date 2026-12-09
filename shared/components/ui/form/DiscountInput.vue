@@ -11,6 +11,7 @@ import type { DiscountMode } from '@/shared/composables/useDiscount'
  *     • diskon Rp dibatasi maksimal `base`
  *     • ganti mode mengonversi nilai (10% dari 50.000 → Rp 5.000, dan sebaliknya)
  *   Jika tidak diisi, ganti mode mereset nilai ke 0 supaya "5000" tidak berubah jadi 5000%.
+ * - `size` (opsional): 'xs' | 'sm' | 'md' | 'lg' (default 'sm').
  *
  * Shortcut di input: ↑/↓ = ±1% / ±1.000 (Shift = ×10), "%" = mode persen, "R" = mode rupiah.
  */
@@ -21,12 +22,16 @@ const props = withDefaults(
     base?: number
     disabled?: boolean
     placeholder?: string
+    label?: string
+    size?: 'xs' | 'sm' | 'md' | 'lg'
   }>(),
   {
     mode: 'percent',
     base: undefined,
     disabled: false,
     placeholder: '0',
+    size: 'md',
+    label: 'Diskon',
   }
 )
 
@@ -49,6 +54,46 @@ const modes: { value: DiscountMode; symbol: string; label: string }[] = [
 
 const idFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
+// ============================================
+// SIZE CLASSES
+// ============================================
+const sizeClasses = computed(() => {
+  switch (props.size) {
+    case 'xs':
+      return {
+        trigger: 'px-0.5 py-0.5 text-[9px] gap-0.5',
+        symbol: 'min-w-[0.875rem]',
+        chevron: 'h-2 w-2',
+        input: 'px-1 py-0.5 text-[10px]',
+      }
+    case 'md':
+      return {
+        trigger: 'px-1.5 py-1.5 text-[11px] gap-1',
+        symbol: 'min-w-[1.125rem]',
+        chevron: 'h-3 w-3',
+        input: 'px-2 py-1.5 text-xs',
+      }
+    case 'lg':
+      return {
+        trigger: 'px-2 py-2 text-xs gap-1',
+        symbol: 'min-w-[1.25rem]',
+        chevron: 'h-3.5 w-3.5',
+        input: 'px-2.5 py-2 text-sm',
+      }
+    case 'sm':
+    default:
+      return {
+        trigger: 'px-1 py-1 text-[10px] gap-0.5',
+        symbol: 'min-w-[1rem]',
+        chevron: 'h-2.5 w-2.5',
+        input: 'px-1.5 py-1 text-[11px]',
+      }
+  }
+})
+
+// ============================================
+// MODE & NILAI
+// ============================================
 const currentMode = computed(() => modes.find((m) => m.value === props.mode) ?? modes[0])
 
 const maxValue = computed(() => {
@@ -340,114 +385,119 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    class="group relative isolate flex w-full items-stretch overflow-visible rounded-md border border-slate-300 bg-white transition-all duration-200 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900"
-    :class="disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-slate-400 dark:hover:border-slate-600'"
-    @keydown="onRootKeydown"
-  >
-    <!-- Trigger: Diringkas agar tidak memakan ruang -->
-    <button
-      ref="triggerRef"
-      type="button"
-      :disabled="disabled"
-      :title="`Mode diskon: ${currentMode.label} (ketik % atau R di kolom angka)`"
-      :aria-label="`Mode diskon: ${currentMode.label}`"
-      :aria-expanded="isOpen"
-      :aria-controls="`discount-menu-${uid}`"
-      aria-haspopup="listbox"
-      class="flex shrink-0 items-center gap-0.5 border-r border-slate-200 bg-slate-50 px-1 py-1 text-[10px] font-bold text-slate-600 transition-all duration-150 hover:bg-slate-100 focus:outline-none focus-visible:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-      :class="isOpen ? 'bg-slate-100 dark:bg-slate-700' : ''"
-      @mousedown.prevent
-      @click="toggleDropdown"
+  <div class="space-y-1.5">
+    <!-- ✅ Label -->
+    <label v-if="label" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+      {{ label }}
+    </label>
+    <div
+      class="group relative isolate flex w-full items-stretch overflow-visible rounded border border-slate-300 bg-white transition-all duration-200 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900"
+      :class="disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-slate-400 dark:hover:border-slate-600'"
+      @keydown="onRootKeydown"
     >
-      <!-- Symbol: lebih kecil -->
-      <span class="min-w-[1rem] text-center tabular-nums">{{ currentMode.symbol }}</span>
-      <!-- Chevron: lebih kecil -->
-      <svg
-        class="h-2.5 w-2.5 text-slate-400 transition-transform duration-200"
-        :class="isOpen ? 'rotate-180' : ''"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </button>
-
-    <!-- Input: Lebih lebar & padding dikurangi -->
-    <input
-      ref="inputRef"
-      type="text"
-      :inputmode="mode === 'percent' ? 'decimal' : 'numeric'"
-      autocomplete="off"
-      :value="text"
-      :disabled="disabled"
-      :placeholder="placeholder"
-      :aria-label="`Nilai diskon (${currentMode.label})`"
-      class="w-full min-w-0 flex-1 rounded-r-md border-0 bg-transparent px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
-      @input="onInput"
-      @focus="onFocus"
-      @blur="onBlur"
-      @keydown="onInputKeydown"
-    />
-  </div>
-  <!-- Teleport ke body: lepas total dari tabel -->
-  <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-150 ease-out"
-      enter-from-class="opacity-0 translate-y-1 scale-95"
-      enter-to-class="opacity-100 translate-y-0 scale-100"
-      leave-active-class="transition duration-100 ease-in"
-      leave-from-class="opacity-100 translate-y-0 scale-100"
-      leave-to-class="opacity-0 translate-y-1 scale-95"
-    >
-      <div
-        v-if="isOpen"
-        :id="`discount-menu-${uid}`"
-        ref="menuRef"
-        role="listbox"
-        :aria-activedescendant="`discount-opt-${uid}-${activeIndex}`"
-        class="z-9999 overflow-hidden rounded-md border border-slate-200 bg-white p-1 shadow-xl shadow-slate-900/20 ring-1 ring-black/5 dark:border-slate-700 dark:bg-slate-800 dark:shadow-black/60"
-        :style="menuStyle"
+      <!-- Trigger -->
+      <button
+        ref="triggerRef"
+        type="button"
+        :disabled="disabled"
+        :title="`Mode diskon: ${currentMode.label} (ketik % atau R di kolom angka)`"
+        :aria-label="`Mode diskon: ${currentMode.label}`"
+        :aria-expanded="isOpen"
+        :aria-controls="`discount-menu-${uid}`"
+        aria-haspopup="listbox"
+        class="flex shrink-0 items-center border-r border-slate-200 bg-slate-50 font-bold text-slate-600 transition-all duration-150 hover:bg-slate-100 focus:outline-none focus-visible:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        :class="[sizeClasses.trigger, isOpen ? 'bg-slate-100 dark:bg-slate-700' : '']"
         @mousedown.prevent
+        @click="toggleDropdown"
       >
-        <button
-          v-for="(m, idx) in modes"
-          :id="`discount-opt-${uid}-${idx}`"
-          :key="m.value"
-          type="button"
-          role="option"
-          tabindex="-1"
-          :aria-selected="m.value === props.mode"
-          class="flex w-full items-center justify-between rounded px-2 py-1.5 text-xs transition-colors"
-          :class="[
-            m.value === props.mode
-              ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
-              : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60',
-            idx === activeIndex ? 'ring-1 ring-inset ring-primary-500/30' : '',
-          ]"
-          @click="selectMode(m.value)"
-          @mouseenter="activeIndex = idx"
+        <span class="text-center tabular-nums" :class="sizeClasses.symbol">{{ currentMode.symbol }}</span>
+        <svg
+          class="text-slate-400 transition-transform duration-200"
+          :class="[sizeClasses.chevron, isOpen ? 'rotate-180' : '']"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
         >
-          <span class="flex items-baseline gap-1.5">
-            <span class="w-4 font-semibold">{{ m.symbol }}</span>
-            <span class="text-[10px] text-slate-400">{{ m.label }}</span>
-          </span>
-          <svg
-            v-if="m.value === props.mode"
-            class="h-3.5 w-3.5 text-primary-600 dark:text-primary-400"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            aria-hidden="true"
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+
+      <!-- Input -->
+      <input
+        ref="inputRef"
+        type="text"
+        :inputmode="mode === 'percent' ? 'decimal' : 'numeric'"
+        autocomplete="off"
+        :value="text"
+        :disabled="disabled"
+        :placeholder="placeholder"
+        :aria-label="`Nilai diskon (${currentMode.label})`"
+        class="w-full min-w-0 flex-1 rounded-r-md border-0 bg-transparent text-right font-semibold tabular-nums text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
+        :class="sizeClasses.input"
+        @input="onInput"
+        @focus="onFocus"
+        @blur="onBlur"
+        @keydown="onInputKeydown"
+      />
+    </div>
+    <!-- Teleport ke body: lepas total dari tabel -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-150 ease-out"
+        enter-from-class="opacity-0 translate-y-1 scale-95"
+        enter-to-class="opacity-100 translate-y-0 scale-100"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="opacity-100 translate-y-0 scale-100"
+        leave-to-class="opacity-0 translate-y-1 scale-95"
+      >
+        <div
+          v-if="isOpen"
+          :id="`discount-menu-${uid}`"
+          ref="menuRef"
+          role="listbox"
+          :aria-activedescendant="`discount-opt-${uid}-${activeIndex}`"
+          class="z-9999 overflow-hidden rounded-md border border-slate-200 bg-white p-1 shadow-xl shadow-slate-900/20 ring-1 ring-black/5 dark:border-slate-700 dark:bg-slate-800 dark:shadow-black/60"
+          :style="menuStyle"
+          @mousedown.prevent
+        >
+          <button
+            v-for="(m, idx) in modes"
+            :id="`discount-opt-${uid}-${idx}`"
+            :key="m.value"
+            type="button"
+            role="option"
+            tabindex="-1"
+            :aria-selected="m.value === props.mode"
+            class="flex w-full items-center justify-between rounded px-2 py-1.5 text-xs transition-colors"
+            :class="[
+              m.value === props.mode
+                ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
+                : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60',
+              idx === activeIndex ? 'ring-1 ring-inset ring-primary-500/30' : '',
+            ]"
+            @click="selectMode(m.value)"
+            @mouseenter="activeIndex = idx"
           >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        </button>
-      </div>
-    </Transition>
-  </Teleport>
+            <span class="flex items-baseline gap-1.5">
+              <span class="w-4 font-semibold">{{ m.symbol }}</span>
+              <span class="text-[10px] text-slate-400">{{ m.label }}</span>
+            </span>
+            <svg
+              v-if="m.value === props.mode"
+              class="h-3.5 w-3.5 text-primary-600 dark:text-primary-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        </div>
+      </Transition>
+    </Teleport>
+  </div>
 </template>

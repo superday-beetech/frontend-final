@@ -1,11 +1,10 @@
-<!--shared/components/ui/form/BaseInput.vue-->
+<!-- shared/components/ui/form/BaseInput.vue -->
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue'
-import type { Component } from 'vue'
+import { computed, ref, useAttrs, useId } from 'vue'
+import type { Component, StyleValue } from 'vue'
+import { CircleX, Eye, EyeOff } from 'lucide-vue-next'
 
-defineOptions({
-  inheritAttrs: false,
-})
+defineOptions({ inheritAttrs: false })
 
 type InputSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
@@ -15,7 +14,12 @@ const props = withDefaults(
     label?: string
     placeholder?: string
     type?: string
+    hint?: string
     error?: string
+    success?: boolean
+    /** Toggle lihat/sembunyikan. Hanya berlaku untuk type="password". */
+    revealable?: boolean
+    clearable?: boolean
     required?: boolean
     disabled?: boolean
     readonly?: boolean
@@ -36,241 +40,212 @@ const props = withDefaults(
   }
 )
 
-defineEmits<{
+const emit = defineEmits<{
   'update:modelValue': [value: string]
-  'click:icon': []
   'click:icon-right': []
+  clear: []
 }>()
 
 const attrs = useAttrs()
 
-const hasValue = computed(() => {
-  return props.modelValue !== null && props.modelValue !== undefined && String(props.modelValue).trim() !== ''
+// ==================================================
+// Ukuran (statis, di luar komponen)
+// ==================================================
+interface SizeConfig {
+  box: string // padding horizontal + jarak antar elemen
+  input: string // padding vertikal + ukuran teks isi
+  icon: string
+  text: string // prefix, suffix, label standar
+  message: string // hint & error
+}
+
+const SIZES: Record<InputSize, SizeConfig> = {
+  xs: { box: 'gap-2 px-2.5', input: 'py-1.5 text-xs', icon: 'size-3.5', text: 'text-[11px]', message: 'text-[11px]' },
+  sm: { box: 'gap-2 px-3', input: 'py-2 text-xs', icon: 'size-4', text: 'text-xs', message: 'text-xs' },
+  md: { box: 'gap-2.5 px-3.5', input: 'py-2.5 text-sm', icon: 'size-[18px]', text: 'text-xs', message: 'text-xs' },
+  lg: { box: 'gap-3 px-4', input: 'py-3 text-sm', icon: 'size-5', text: 'text-sm', message: 'text-xs' },
+  xl: { box: 'gap-3.5 px-5', input: 'py-3.5 text-base', icon: 'size-[22px]', text: 'text-base', message: 'text-sm' },
+}
+
+const s = computed(() => SIZES[props.size])
+
+// ==================================================
+// ID & aksesibilitas
+// ==================================================
+const uid = useId()
+const inputId = `input-${uid}`
+const errorId = `${inputId}-error`
+const hintId = `${inputId}-hint`
+
+const describedBy = computed(() => {
+  if (props.error) return errorId
+  if (props.hint) return hintId
+  return undefined
 })
 
-/* =========================================================
- * SIZE CONFIG
- * ========================================================= */
-const sizeConfig = computed(() => {
-  const map: Record<
-    InputSize,
-    {
-      input: string // padding & text-size input
-      icon: string // ukuran icon kiri/kanan
-      iconPos: string // posisi icon kiri
-      iconRightPos: string // posisi icon kanan
-      labelPad: string // padding kiri label (saat ada icon)
-      labelPos: string // posisi label default (non-floating)
-      prefixPos: string // posisi prefix text
-      floatLabelLeft: string // posisi kiri floating label (dengan icon)
-      floatLabelLeftPlain: string // posisi kiri floating label (tanpa icon)
-      floatLabelTop: string // posisi top saat floating aktif
-      errorText: string // text-size pesan error
-    }
-  > = {
-    xs: {
-      input: 'px-2.5 py-1.5 text-xs',
-      icon: 'w-3.5 h-3.5',
-      iconPos: 'left-2.5',
-      iconRightPos: 'right-2',
-      labelPad: 'pl-8',
-      labelPos: 'text-[11px]',
-      prefixPos: 'left-2.5 text-[11px]',
-      floatLabelLeft: 'left-8',
-      floatLabelLeftPlain: 'left-2.5',
-      floatLabelTop: '-top-1.5 text-[9px]',
-      errorText: 'text-[11px]',
-    },
-    sm: {
-      input: 'px-3 py-2 text-xs',
-      icon: 'w-4 h-4',
-      iconPos: 'left-3',
-      iconRightPos: 'right-2.5',
-      labelPad: 'pl-9',
-      labelPos: 'text-xs',
-      prefixPos: 'left-3 text-xs',
-      floatLabelLeft: 'left-9',
-      floatLabelLeftPlain: 'left-3',
-      floatLabelTop: '-top-2 text-[10px]',
-      errorText: 'text-xs',
-    },
-    md: {
-      input: 'px-3.5 py-2.5 text-sm',
-      icon: 'w-4.5 h-4.5',
-      iconPos: 'left-3.5',
-      iconRightPos: 'right-3',
-      labelPad: 'pl-10',
-      labelPos: 'text-xs',
-      prefixPos: 'left-3.5 text-xs',
-      floatLabelLeft: 'left-10',
-      floatLabelLeftPlain: 'left-3.5',
-      floatLabelTop: '-top-2 text-[11px]',
-      errorText: 'text-xs',
-    },
-    lg: {
-      input: 'px-4 py-3 text-sm',
-      icon: 'w-5 h-5',
-      iconPos: 'left-4',
-      iconRightPos: 'right-3.5',
-      labelPad: 'pl-11',
-      labelPos: 'text-sm',
-      prefixPos: 'left-4 text-sm',
-      floatLabelLeft: 'left-11',
-      floatLabelLeftPlain: 'left-4',
-      floatLabelTop: '-top-2.5 text-[11px]',
-      errorText: 'text-xs',
-    },
-    xl: {
-      input: 'px-5 py-3.5 text-base',
-      icon: 'w-5.5 h-5.5',
-      iconPos: 'left-5',
-      iconRightPos: 'right-4',
-      labelPad: 'pl-12',
-      labelPos: 'text-base',
-      prefixPos: 'left-5 text-base',
-      floatLabelLeft: 'left-12',
-      floatLabelLeftPlain: 'left-5',
-      floatLabelTop: '-top-3 text-xs',
-      errorText: 'text-sm',
-    },
-  }
-  return map[props.size]
+// ==================================================
+// State & nilai
+// ==================================================
+const inputRef = ref<HTMLInputElement | null>(null)
+const focused = ref(false)
+const revealed = ref(false)
+
+const rawString = computed(() => (props.modelValue == null ? '' : String(props.modelValue)))
+const hasValue = computed(() => rawString.value.length > 0)
+
+// Label mengambang saat ada isi atau sedang fokus
+const floated = computed(() => hasValue.value || focused.value)
+
+const showClear = computed(() => props.clearable && rawString.value.trim().length > 0 && !props.disabled && !props.readonly)
+const toggleable = computed(() => props.revealable && props.type === 'password' && !props.disabled)
+const actualType = computed(() => (toggleable.value && revealed.value ? 'text' : props.type))
+
+const showPrefix = computed(() => !!props.prefixText && (!props.floating || floated.value))
+const hasRight = computed(() => showClear.value || toggleable.value || !!props.iconRight || !!props.suffixText)
+
+// ==================================================
+// Handlers
+// ==================================================
+function onInput(e: Event) {
+  emit('update:modelValue', (e.target as HTMLInputElement).value)
+}
+
+function onClear() {
+  emit('update:modelValue', '')
+  emit('clear')
+  inputRef.value?.focus()
+}
+
+// class & style dari parent ke root; sisanya (name, autocomplete, dll.) ke <input>
+const inputAttrs = computed(() => {
+  const { class: _c, style: _s, ...rest } = attrs as Record<string, unknown>
+  return rest
 })
+
+defineExpose({
+  focus: () => inputRef.value?.focus(),
+  blur: () => inputRef.value?.blur(),
+  el: inputRef,
+})
+
+// ==================================================
+// Kelas tampilan
+// ==================================================
+const surfaceBg = computed(() => (props.disabled ? 'bg-slate-100 dark:bg-slate-800' : 'bg-white dark:bg-slate-900'))
+
+const borderClass = computed(() => {
+  if (props.error) return 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20'
+  if (props.success) return 'border-emerald-400 focus-within:border-emerald-500 focus-within:ring-emerald-500/20'
+  return 'border-slate-300 dark:border-slate-700 focus-within:border-primary-500 focus-within:ring-primary-500/20'
+})
+
+const iconColor = computed(() =>
+  props.disabled ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 group-focus-within:text-primary-500'
+)
+
+const affixColor = computed(() =>
+  props.disabled ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400 group-focus-within:text-primary-600'
+)
+
+const labelColor = computed(() => {
+  if (props.disabled) return 'text-slate-400'
+  if (props.error) return 'text-rose-600'
+  if (focused.value) return props.success ? 'text-emerald-600' : 'text-primary-600 dark:text-primary-400'
+  return 'text-slate-500 dark:text-slate-400'
+})
+
+const adornBtn =
+  'rounded-md p-0.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:pointer-events-none disabled:text-slate-300 dark:hover:text-slate-200'
 </script>
 
 <template>
-  <div class="w-full">
-    <!-- ========================================================= -->
-    <!-- 1. MODE FLOATING LABEL                                    -->
-    <!-- ========================================================= -->
-    <div v-if="floating" class="relative">
-      <div class="relative flex items-center">
-        <!-- Left Icon -->
-        <component
-          v-if="icon"
-          :is="icon"
-          class="absolute pointer-events-none transition-colors"
-          :class="[sizeConfig.icon, sizeConfig.iconPos, hasValue ? 'text-primary-500' : 'text-slate-400 peer-focus:text-primary-500']"
-        />
+  <div class="w-full" :class="attrs.class as string | undefined" :style="attrs.style as StyleValue">
+    <!-- Label standar -->
+    <label
+      v-if="label && !floating"
+      :for="inputId"
+      class="mb-1.5 block font-medium"
+      :class="[s.text, disabled ? 'text-slate-400' : 'text-slate-700 dark:text-slate-300']"
+    >
+      {{ label }}
+      <span v-if="required" class="text-rose-500">*</span>
+    </label>
 
+    <!-- Kotak input: [icon] [prefix] [input + label mengambang] [adornment kanan] -->
+    <div class="group flex items-center rounded-xl border transition-colors focus-within:ring-2" :class="[s.box, borderClass, surfaceBg]">
+      <component :is="icon" v-if="icon" class="shrink-0 transition-colors" :class="[s.icon, iconColor]" aria-hidden="true" />
+
+      <span v-if="showPrefix" class="shrink-0 select-none font-bold transition-colors" :class="[s.text, affixColor]">
+        {{ prefixText }}
+      </span>
+
+      <div class="relative min-w-0 flex-1">
         <input
-          v-bind="attrs"
-          :type="type"
-          :value="modelValue"
+          v-bind="inputAttrs"
+          :id="inputId"
+          ref="inputRef"
+          :type="actualType"
+          :value="modelValue ?? ''"
           :maxlength="maxlength"
-          :placeholder="placeholder || ' '"
+          :placeholder="floating && !floated ? undefined : placeholder"
           :disabled="disabled"
           :readonly="readonly"
-          @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-          class="peer w-full rounded-xl border bg-white transition-all placeholder:text-transparent focus:outline-none focus:ring-3 disabled:bg-slate-100 disabled:text-slate-500"
-          :class="[
-            sizeConfig.input,
-            icon ? sizeConfig.labelPad : '',
-            iconRight || suffixText ? 'pr-10' : '',
-            error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-              : 'border-slate-300 focus:border-primary-500 focus:ring-primary-500/20',
-          ]"
+          :aria-invalid="!!error"
+          :aria-describedby="describedBy"
+          :aria-required="required || undefined"
+          class="block w-full bg-transparent text-slate-800 outline-none placeholder:text-slate-400 disabled:text-slate-500 dark:text-slate-100"
+          :class="s.input"
+          @input="onInput"
+          @focus="focused = true"
+          @blur="focused = false"
         />
 
-        <!-- Floating Label -->
+        <!-- Label mengambang: posisi vertikal relatif terhadap tinggi input, jadi tidak tergantung ukuran -->
         <label
-          class="absolute text-slate-500 transition-all pointer-events-none"
+          v-if="floating && label"
+          :for="inputId"
+          class="pointer-events-none absolute left-0 z-10 -ml-1 origin-left whitespace-nowrap px-1 transition-all duration-200 ease-out"
           :class="[
-            icon ? sizeConfig.floatLabelLeft : sizeConfig.floatLabelLeftPlain,
-            hasValue
-              ? `${sizeConfig.floatLabelTop} px-1 font-semibold text-primary-600 bg-white rounded-md`
-              : `peer-focus:${sizeConfig.floatLabelTop} peer-focus:px-1 peer-focus:font-semibold peer-focus:text-primary-600 peer-focus:bg-white peer-focus:rounded-md top-3.5 ${sizeConfig.labelPos} text-slate-500`,
+            labelColor,
+            floated
+              ? ['-top-px -translate-y-1/2 scale-75 font-semibold', surfaceBg]
+              : ['top-1/2 -translate-y-1/2 scale-100', s.input.split(' ')[1]],
           ]"
         >
           {{ label }}
           <span v-if="required" class="text-rose-500">*</span>
         </label>
+      </div>
 
-        <!-- Right Icon / Suffix -->
-        <div v-if="iconRight || suffixText" class="absolute flex items-center gap-1.5" :class="sizeConfig.iconRightPos">
-          <component
-            v-if="iconRight"
-            :is="iconRight"
-            @click="$emit('click:icon-right')"
-            class="cursor-pointer transition-colors"
-            :class="[
-              sizeConfig.icon,
-              hasValue ? 'text-primary-500 hover:text-primary-600' : 'text-slate-400 hover:text-slate-600 peer-focus:text-primary-500',
-            ]"
-          />
-          <span
-            v-if="suffixText"
-            class="font-semibold transition-colors"
-            :class="[sizeConfig.labelPos, hasValue ? 'text-primary-500' : 'text-slate-400']"
-          >
-            {{ suffixText }}
-          </span>
-        </div>
+      <!-- Adornment kanan -->
+      <div v-if="hasRight" class="flex shrink-0 items-center gap-1.5">
+        <button v-if="showClear" type="button" :class="adornBtn" aria-label="Hapus isi kolom" @click="onClear">
+          <CircleX :class="s.icon" aria-hidden="true" />
+        </button>
+
+        <button
+          v-if="toggleable"
+          type="button"
+          :class="adornBtn"
+          :aria-label="revealed ? 'Sembunyikan isi' : 'Tampilkan isi'"
+          :aria-pressed="revealed"
+          @click="revealed = !revealed"
+        >
+          <component :is="revealed ? EyeOff : Eye" :class="s.icon" aria-hidden="true" />
+        </button>
+
+        <button v-if="iconRight" type="button" :class="adornBtn" :disabled="disabled" @click="emit('click:icon-right')">
+          <component :is="iconRight" :class="s.icon" aria-hidden="true" />
+        </button>
+
+        <span v-if="suffixText" class="font-semibold" :class="[s.text, affixColor]">{{ suffixText }}</span>
       </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- 2. MODE STANDAR (Non-Floating)                            -->
-    <!-- ========================================================= -->
-    <div v-else>
-      <label v-if="label" class="block font-medium text-slate-700 mb-1.5" :class="sizeConfig.labelPos">
-        {{ label }}
-        <span v-if="required" class="text-rose-500">*</span>
-      </label>
-
-      <div class="relative flex items-center">
-        <!-- Left Icon -->
-        <component
-          v-if="icon"
-          :is="icon"
-          class="absolute text-slate-400 pointer-events-none"
-          :class="[sizeConfig.icon, sizeConfig.iconPos]"
-        />
-
-        <!-- Prefix Text (Cth: Rp) -->
-        <div v-if="prefixText" class="absolute font-bold text-slate-500 select-none" :class="sizeConfig.prefixPos">
-          {{ prefixText }}
-        </div>
-
-        <input
-          v-bind="attrs"
-          :type="type"
-          :value="modelValue"
-          :maxlength="maxlength"
-          :placeholder="placeholder"
-          :disabled="disabled"
-          :readonly="readonly"
-          @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-          class="w-full rounded-xl border bg-white text-slate-800 transition-colors placeholder:text-slate-400 focus:outline-none focus:ring-3 disabled:bg-slate-100 disabled:text-slate-500"
-          :class="[
-            sizeConfig.input,
-            icon ? sizeConfig.labelPad : prefixText ? sizeConfig.labelPad : '',
-            iconRight || suffixText ? 'pr-10' : '',
-            error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-              : 'border-slate-300 focus:border-primary-500 focus:ring-primary-500/20',
-          ]"
-        />
-
-        <!-- Right Icon / Suffix Text -->
-        <div v-if="iconRight || suffixText" class="absolute flex items-center gap-1.5 text-slate-400" :class="sizeConfig.iconRightPos">
-          <component
-            v-if="iconRight"
-            :is="iconRight"
-            @click="$emit('click:icon-right')"
-            class="cursor-pointer hover:text-slate-600 transition-colors"
-            :class="sizeConfig.icon"
-          />
-          <span v-if="suffixText" class="font-semibold text-slate-500" :class="sizeConfig.labelPos">
-            {{ suffixText }}
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pesan Error Validasi -->
-    <p v-if="error" class="mt-1.5 text-rose-600 font-medium" :class="sizeConfig.errorText">
+    <p v-if="hint && !error" :id="hintId" class="mt-1.5 text-slate-500 dark:text-slate-400" :class="s.message">
+      {{ hint }}
+    </p>
+    <p v-if="error" :id="errorId" role="alert" class="mt-1.5 font-medium text-rose-600" :class="s.message">
       {{ error }}
     </p>
   </div>
