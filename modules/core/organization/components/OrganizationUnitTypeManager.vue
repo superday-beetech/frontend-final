@@ -48,7 +48,7 @@ function edit(item: OrganizationUnitType): void {
   code.value = item.code
   name.value = item.name
   description.value = item.description ?? ''
-  sortOrder.value = item.sort_order
+  sortOrder.value = String(item.sort_order)
   errorMessage.value = ''
 }
 
