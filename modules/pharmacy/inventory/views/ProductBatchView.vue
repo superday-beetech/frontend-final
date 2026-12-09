@@ -5,11 +5,13 @@ import type { InventoryPagination, ProductBatch } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
+import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
 
 const rows = ref<ProductBatch[]>([])
 const loading = ref(false)
+const exporting = ref(false)
 const detailLoading = ref(false)
 
 const search = ref('')
@@ -46,6 +48,62 @@ async function loadData(): Promise<void> {
     toast.error('Gagal memuat data batch.')
   } finally {
     loading.value = false
+  }
+}
+
+
+function getExportFilters() {
+  return {
+    search: search.value.trim() || undefined,
+    status: status.value || undefined,
+  }
+}
+
+function saveExportBlob(blob: Blob, extension: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `product-batch.${extension}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function exportBatches(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value) return
+  exporting.value = true
+  try {
+    const blob = format === 'csv'
+      ? await inventoryService.downloadBatchesCsv(getExportFilters())
+      : await inventoryService.downloadBatchesExcel(getExportFilters())
+    saveExportBlob(blob, format === 'csv' ? 'csv' : 'xlsx')
+    toast.success(`Ekspor batch ${format.toUpperCase()} berhasil disiapkan.`)
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printBatches(): Promise<void> {
+  if (loading.value || exporting.value) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan batch...</body></html>')
+    printWindow.document.close()
+    const blob = await inventoryService.downloadBatchesPdf(getExportFilters())
+    printWindow.location.href = URL.createObjectURL(blob)
+  } catch (error: unknown) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -108,14 +166,15 @@ onMounted(loadData)
         <p class="text-slate-500 mb-0">Daftar batch, tanggal kedaluwarsa, dan sisa persediaan.</p>
       </div>
 
-      <button
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 mt-3 mt-md-0"
-        :disabled="loading"
-        @click="loadData"
-      >
-        <i class="ti ti-refresh me-1"></i>
-        Refresh
-      </button>
+      <div class="flex flex-wrap gap-2 mt-3 mt-md-0">
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="printBatches">Cetak / PDF</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportBatches('csv')">CSV</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportBatches('excel')">Excel</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
+          <i class="ti ti-refresh me-1"></i>
+          Refresh
+        </button>
+      </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -159,7 +218,7 @@ onMounted(loadData)
           <div class="col-span-12 md:col-span-2">
             <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 w-full"
-              :disabled="loading"
+              :disabled="loading || exporting"
               @click="searchData"
             >
               <i class="ti ti-search me-1"></i>
