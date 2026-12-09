@@ -26,6 +26,14 @@ export const useNavigationStore = defineStore('navigation', () => {
   const visibleQuickLinks = computed(() => filterMenus(positions.value.quick_links, auth.hasPermission))
 
   async function fetchNavigation(force = false): Promise<void> {
+    // A forced refresh must never join an in-flight request from the previous
+    // organization/workspace context. Invalidate that request and start a new one.
+    if (force) {
+      generation += 1
+      loadPromise = null
+      isLoading.value = false
+    }
+
     if (isLoaded.value && !force) return
     if (loadPromise) return loadPromise
 
