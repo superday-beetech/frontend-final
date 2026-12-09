@@ -114,12 +114,6 @@ export function installRouterGuards(router: Router): void {
       }
     }
 
-    // Request lama bisa dibatalkan oleh pergantian organisasi ketika masih berjalan.
-    // Ulangi navigasi agar guard berikutnya menunggu request menu yang baru.
-    if (!navigation.isLoaded) {
-      return { name: 'Dashboard' }
-    }
-
     // Jangan register route dari respons navigation milik sesi yang sudah berakhir.
     if (!auth.isAuthenticated) {
       resetDynamicRoutes(router)
@@ -127,6 +121,12 @@ export function installRouterGuards(router: Router): void {
       useSettingsStore().reset()
       lastOrganizationId = null
       return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+
+    // Request lama bisa dibatalkan oleh pergantian organisasi ketika masih berjalan.
+    // Ulangi navigasi agar guard berikutnya menunggu request menu yang baru.
+    if (!navigation.isLoaded) {
+      return { name: 'Dashboard' }
     }
 
     if (!navigation.isRoutesLoaded) {
