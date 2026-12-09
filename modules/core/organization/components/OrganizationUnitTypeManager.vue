@@ -113,7 +113,15 @@ async function activate(item: OrganizationUnitType): Promise<void> {
 }
 async function deactivate(item: OrganizationUnitType): Promise<void> {
   if (!props.organizationId || item.is_system) return
-  if (!window.confirm(`Nonaktifkan jenis unit "${item.name}"?`)) return
+  const approved = await confirm({
+    title: 'Nonaktifkan Jenis Unit',
+    message: `Yakin ingin menonaktifkan jenis unit "${item.name}"?`,
+    confirmText: 'Ya, Nonaktifkan',
+    cancelText: 'Batal',
+    variant: 'danger',
+  })
+
+  if (!approved) return
 
   saving.value = true
   errorMessage.value = ''
