@@ -29,6 +29,7 @@ export function installRouterGuards(router: Router): void {
     if (!auth.isAuthenticated) {
       resetDynamicRoutes(router)
       navigation.clear()
+      useSettingsStore().reset()
 
       if (to.meta.guestOnly) return true
 
@@ -55,6 +56,7 @@ export function installRouterGuards(router: Router): void {
       if (!auth.isAuthenticated) {
         resetDynamicRoutes(router)
         navigation.clear()
+        useSettingsStore().reset()
         return { name: 'Login', query: { redirect: to.fullPath } }
       }
 
@@ -66,6 +68,7 @@ export function installRouterGuards(router: Router): void {
     if (!auth.isAuthenticated) {
       resetDynamicRoutes(router)
       navigation.clear()
+      useSettingsStore().reset()
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
@@ -81,6 +84,7 @@ export function installRouterGuards(router: Router): void {
         if (!auth.isAuthenticated) {
           resetDynamicRoutes(router)
           navigation.clear()
+          useSettingsStore().reset()
           return { name: 'Login', query: { redirect: to.fullPath } }
         }
 
