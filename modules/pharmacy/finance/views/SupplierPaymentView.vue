@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus, RefreshCw } from 'lucide-vue-next';
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from "vue";
@@ -176,12 +177,12 @@ onMounted(async () => {
 
       <div class="flex gap-2">
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" :disabled="loading" @click="loadPayments">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
           Refresh
         </button>
 
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="supplierLoading || saving" @click="openCreateModal">
-          <i class="ti ti-plus me-1"></i>
+          <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
           Pembayaran Baru
         </button>
       </div>
