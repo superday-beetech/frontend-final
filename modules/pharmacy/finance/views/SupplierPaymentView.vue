@@ -159,7 +159,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{ search }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{}" /></div>
     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
       <div>
         <h4 class="mb-1">Pembayaran Supplier</h4>
