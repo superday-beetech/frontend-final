@@ -31,7 +31,7 @@ const modalStore = useModal()
 const expenses = ref<ExpenseRow[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<(string | number)[]>([])
+const selectedIds = ref<number[]>([])
 const expenseOptions = computed(() => expenses.value.map(item => ({ id: item.id, label: item.expense_number + ' · ' + formatDate(item.expense_date) })))
 
 const categoryLabels: Record<string, string> = {
