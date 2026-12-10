@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
@@ -171,7 +172,7 @@ onMounted(loadData)
 
 <template>
   <div class="w-full">
-    <div class="d-md-flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between mb-4">
       <div>
         <h4 class="mb-1">Product Batches</h4>
         <p class="text-slate-500 mb-0">Daftar batch, tanggal kedaluwarsa, dan sisa persediaan.</p>
@@ -182,7 +183,7 @@ onMounted(loadData)
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportBatches('csv')">CSV</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportBatches('excel')">Excel</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="mr-1 h-4 w-4" />
           Refresh
         </button>
       </div>
@@ -192,12 +193,12 @@ onMounted(loadData)
       <div class="p-5">
         <div class="grid grid-cols-12 gap-3 items-end mb-3">
           <div class="col-span-12 md:col-span-4"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
-          <div class="col-md-5">
+          <div class="col-span-12 md:col-span-5">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Batch / Produk</label>
             <input
               v-model="search"
               type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               placeholder="Nomor batch, SKU, atau nama produk..."
               @keyup.enter="searchData"
             />
@@ -207,7 +208,7 @@ onMounted(loadData)
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Status</label>
             <select
               v-model="status"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="">Semua Status</option>
               <option value="available">Available</option>
@@ -217,7 +218,7 @@ onMounted(loadData)
           <div class="col-span-12 md:col-span-2">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Per Halaman</label>
             <select
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               :value="perPage"
               @change="changePerPage(($event.target as HTMLSelectElement).value)"
             >
@@ -233,7 +234,7 @@ onMounted(loadData)
               :disabled="loading || exporting"
               @click="searchData"
             >
-              <i class="ti ti-search me-1"></i>
+              <Search class="mr-1 h-4 w-4" />
               Cari
             </button>
           </div>
@@ -260,7 +261,7 @@ onMounted(loadData)
               <tr v-if="loading">
                 <td colspan="10" class="text-center py-5">
                   <div
-                    class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
+                    class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-2"
                   ></div>
                   Memuat batch...
                 </td>
@@ -291,7 +292,7 @@ onMounted(loadData)
                 </td>
 
                 <td>
-                  <span :class="isExpired(item.expired_at) ? 'text-danger fw-semibold' : ''">
+                  <span :class="isExpired(item.expired_at) ? 'text-rose-600 font-semibold' : ''">
                     {{ formatDate(item.expired_at) }}
                   </span>
                 </td>
@@ -311,7 +312,7 @@ onMounted(loadData)
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="item.status === 'available' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                    :class="item.status === 'available' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600' : 'bg-slate-100 dark:bg-slate-800 text-secondary'"
                   >
                     {{ item.status }}
                   </span>
@@ -336,7 +337,7 @@ onMounted(loadData)
             Total {{ pagination.total }} batch · Halaman {{ pagination.page }} dari {{ pagination.total_pages }}
           </small>
 
-          <div class="btn-group">
+          <div class="flex items-center gap-2">
             <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
               :disabled="!pagination.has_prev || loading"
@@ -360,7 +361,7 @@ onMounted(loadData)
       v-if="detailLoading || selectedBatch"
       class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mt-4"
     >
-      <div class="card-header flex items-center justify-between">
+      <div class="border-b border-slate-200 px-5 py-3 dark:border-slate-800 flex items-center justify-between">
         <h5 class="mb-0">Detail Product Batch</h5>
 
         <button
@@ -373,13 +374,13 @@ onMounted(loadData)
 
       <div v-if="detailLoading" class="p-5 text-center py-4">
         <div
-          class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
+          class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-2"
         ></div>
         Memuat detail batch...
       </div>
 
       <div v-else-if="selectedBatch" class="p-5">
-        <div class="grid grid-cols-12 g-3">
+        <div class="grid grid-cols-12 gap-3">
           <div class="col-span-12 md:col-span-4">
             <small class="text-slate-500 block">Produk</small>
             <strong>{{ selectedBatch.product_name }}</strong>

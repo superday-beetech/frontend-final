@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from "../services/inventoryService";
 import type { InventoryPagination, StockOverview } from "../types/inventory";
 import InventoryLocationSelect from "../components/InventoryLocationSelect.vue";
@@ -136,7 +137,7 @@ onMounted(loadData);
 
 <template>
   <div class="w-full">
-    <div class="d-md-flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between mb-4">
       <div>
         <h4 class="mb-1">Stock Overview</h4>
         <p class="text-slate-500 mb-0">Ringkasan persediaan produk berdasarkan batch.</p>
@@ -147,7 +148,7 @@ onMounted(loadData);
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportStockOverview('csv')">CSV</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportStockOverview('excel')">Excel</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="mr-1 h-4 w-4" />
           Refresh
         </button>
       </div>
@@ -159,12 +160,12 @@ onMounted(loadData);
           <div class="col-span-12 md:col-span-4"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
           <div class="col-span-12 md:col-span-6">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Produk</label>
-            <input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="SKU, barcode, atau nama produk..." @keyup.enter="searchData" />
+            <input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="SKU, barcode, atau nama produk..." @keyup.enter="searchData" />
           </div>
 
           <div class="col-span-12 md:col-span-2">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Per Halaman</label>
-            <select class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" :value="perPage" @change="changePerPage(($event.target as HTMLSelectElement).value)">
+            <select class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" :value="perPage" @change="changePerPage(($event.target as HTMLSelectElement).value)">
               <option :value="10">10</option>
               <option :value="25">25</option>
               <option :value="50">50</option>
@@ -173,7 +174,7 @@ onMounted(loadData);
 
           <div class="col-span-12 md:col-span-2">
             <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 w-full" :disabled="loading || exporting" @click="searchData">
-              <i class="ti ti-search me-1"></i>
+              <Search class="mr-1 h-4 w-4" />
               Cari
             </button>
           </div>
@@ -209,7 +210,7 @@ onMounted(loadData);
             <tbody>
               <tr v-if="loading">
                 <td colspan="6" class="text-center py-5">
-                  <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"></div>
+                  <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-2"></div>
                   Memuat data stok...
                 </td>
               </tr>
@@ -233,7 +234,7 @@ onMounted(loadData);
                   {{ formatNumber(item.available_stock) }}
                 </td>
                 <td class="text-right">
-                  <span :class="Number(item.expired_stock) > 0 ? 'text-danger fw-semibold' : 'text-muted'">
+                  <span :class="Number(item.expired_stock) > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'">
                     {{ formatNumber(item.expired_stock) }}
                   </span>
                 </td>
@@ -248,7 +249,7 @@ onMounted(loadData);
         <div v-if="pagination.total > 0" class="flex flex-wrap items-center justify-between gap-3 mt-3">
           <small class="text-slate-500"> Total {{ pagination.total }} produk · Halaman {{ pagination.page }} dari {{ pagination.total_pages }} </small>
 
-          <div class="btn-group">
+          <div class="flex items-center gap-2">
             <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50 px-2.5 py-1.5 text-xs" :disabled="!pagination.has_prev || loading" @click="changePage(page - 1)">Sebelumnya</button>
             <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50 px-2.5 py-1.5 text-xs" :disabled="!pagination.has_next || loading" @click="changePage(page + 1)">Berikutnya</button>
           </div>
