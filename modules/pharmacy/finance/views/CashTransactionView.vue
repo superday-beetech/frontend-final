@@ -24,7 +24,7 @@ interface CashTransaction {
 const transactions = ref<CashTransaction[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<(string | number)[]>([])
+const selectedIds = ref<number[]>([])
 const transactionOptions = computed(() => transactions.value.map(item => ({ id: item.id, label: (item.transaction_number || '#' + item.id) + ' · ' + formatDate(item.transaction_date) })))
 
 const filters = reactive({
