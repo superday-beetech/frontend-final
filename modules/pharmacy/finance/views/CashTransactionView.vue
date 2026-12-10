@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinanceExportActions from "./FinanceExportActions.vue"
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
@@ -130,6 +131,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Arus Kas</h4>
