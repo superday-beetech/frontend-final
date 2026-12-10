@@ -197,6 +197,8 @@ onMounted(async () => {
       </BaseButton>
     </div>
 
+    </div>
+
     <!-- Main Table Card -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <!-- Filters -->
