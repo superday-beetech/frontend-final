@@ -1,6 +1,6 @@
 import { http as api } from "@/core/api/client";
 import type { ApiResponse } from "@/core/api/types";
-import type { InventoryListParams, PaginatedData, ProductBatch, StockMovement, StockOpname, StockOpnameDetail, StockOverview, CreateStockOpnamePayload, StockOpnameResult, SaveStockOpnameCountsPayload } from "../types/inventory";
+import type { InventoryListParams, PaginatedData, ProductBatch, StockMovement, StockOpname, StockOpnameDetail, StockOverview, CreateStockOpnamePayload, StockOpnameResult, SaveStockOpnameCountsPayload, InventoryLocation, InventoryTransfer } from "../types/inventory";
 
 const BASE_URL = "/inventory/inventory-api";
 
@@ -40,6 +40,30 @@ function requireData<T>(data: T | null | undefined, message: string): T {
 }
 
 export const inventoryService = {
+  async getLocations(params: { active_only?: boolean } = {}): Promise<InventoryLocation[]> {
+    const response = await api.get<ApiResponse<InventoryLocation[]>>(`${BASE_URL}/locations`, { params });
+    return requireData(response.data.data, 'Daftar lokasi inventory tidak tersedia.');
+  },
+
+  async createLocation(payload: { location_code: string; location_name: string; location_type?: string; is_default?: boolean }): Promise<{ id: number }> {
+    const response = await api.post<ApiResponse<{ id: number }>>(`${BASE_URL}/create-location`, payload);
+    return requireData(response.data.data, 'Lokasi inventory gagal dibuat.');
+  },
+
+  async getTransfers(params: InventoryListParams = {}): Promise<PaginatedData<InventoryTransfer>> {
+    const response = await api.get<ApiResponse<PaginatedData<InventoryTransfer>>>(`${BASE_URL}/transfers`, { params });
+    return requireData(response.data.data, 'Daftar transfer inventory tidak tersedia.');
+  },
+
+  async createTransfer(payload: { from_location_id: number; to_location_id: number; notes?: string | null; items: Array<{ batch_id: number; quantity: number; notes?: string | null }> }): Promise<{ id: number }> {
+    const response = await api.post<ApiResponse<{ id: number }>>(`${BASE_URL}/create-transfer`, payload);
+    return requireData(response.data.data, 'Draft transfer inventory gagal dibuat.');
+  },
+
+  async postTransfer(id: number): Promise<unknown> {
+    const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/post-transfer/${id}`);
+    return response.data.data;
+  },
   downloadStockOpnamesCsv(params: StockOpnameExportParams = {}): Promise<Blob> {
     return downloadMovementExport('stock-opnames-csv', params)
   },
