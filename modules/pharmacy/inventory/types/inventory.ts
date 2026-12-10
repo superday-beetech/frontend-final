@@ -90,6 +90,29 @@ export interface StockOpnameDetail {
   items: StockOpnameItem[];
 }
 
+export interface InventoryLocation {
+  id: number;
+  location_code: string;
+  location_name: string;
+  location_type: string;
+  is_default: boolean | number;
+  is_active: boolean | number;
+}
+
+export interface InventoryTransfer {
+  id: number;
+  transfer_number: string;
+  from_location_id: number;
+  to_location_id: number;
+  from_location_code?: string;
+  from_location_name?: string;
+  to_location_code?: string;
+  to_location_name?: string;
+  status: 'draft' | 'posted' | 'cancelled';
+  transfer_date: string;
+  notes?: string | null;
+}
+
 export interface InventoryListParams {
   page?: NumericValue;
   per_page?: NumericValue;
@@ -101,9 +124,11 @@ export interface InventoryListParams {
   reference_id?: NumericValue;
   date_from?: string;
   date_to?: string;
+  location_id?: NumericValue;
 }
 
 export interface CreateStockOpnamePayload {
+  location_id?: number;
   opname_number: string;
   opname_date: string;
   notes?: string | null;
