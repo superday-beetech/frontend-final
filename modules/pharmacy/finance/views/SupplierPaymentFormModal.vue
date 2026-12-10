@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Save } from "lucide-vue-next";
 import { computed, reactive } from "vue";
 import type { SupplierPaymentPayload } from "../types/finance";
 
@@ -172,7 +173,7 @@ const submit = () => {
       <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" @click="emit('close')">Batal</button>
 
       <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700">
-        <i class="ti ti-device-floppy me-1"></i>
+        <Save class="mr-1 h-4 w-4" aria-hidden="true" />
         Simpan Pembayaran
       </button>
     </div>
