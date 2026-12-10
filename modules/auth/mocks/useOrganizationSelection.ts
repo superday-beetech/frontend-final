@@ -14,9 +14,7 @@ export function useOrganizationSelection(onSelected?: () => void) {
 
     try {
       await organizationStore.switchOrganization(organizationId)
-
       toast.success('Organisasi berhasil dipilih.')
-
       onSelected?.()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal memilih organisasi.')
@@ -32,9 +30,7 @@ export function useOrganizationSelection(onSelected?: () => void) {
   }
 
   onMounted(() => {
-    if (!organizationStore.initialized) {
-      void initialize()
-    }
+    if (!organizationStore.initialized) void initialize()
   })
 
   return {

@@ -5,6 +5,7 @@ import { X } from 'lucide-vue-next'
 const props = withDefaults(
   defineProps<{
     modelValue: string | number | null
+    type?: 'number' | 'text'
     min?: number
     max?: number
     placeholder?: string
@@ -31,7 +32,7 @@ const props = withDefaults(
   }
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: number | string | null] }>()
 
 const isFocused = ref(false)
 const localValue = ref('')
@@ -105,6 +106,11 @@ function clampValue(num: number | null): number | null {
 watch(
   () => props.modelValue,
   (newVal) => {
+    if (props.type === 'text') {
+      localValue.value = newVal == null ? '' : String(newVal)
+      return
+    }
+
     const numericVal = toNullableNumber(newVal)
 
     if (!isFocused.value) {
@@ -122,6 +128,8 @@ watch(
 
 // Blokir karakter selain angka & pemisah desimal
 function onKeypress(event: KeyboardEvent) {
+  if (props.type === 'text') return
+
   const char = event.key
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (char.length > 1) return
@@ -136,6 +144,7 @@ function onKeypress(event: KeyboardEvent) {
 // Bersihkan paste
 function onPaste(event: ClipboardEvent) {
   event.preventDefault()
+  if (props.type === 'text') return
   const pasted = event.clipboardData?.getData('text') || ''
   const raw = parseRaw(pasted)
   if (!raw) return
@@ -153,6 +162,13 @@ function onPaste(event: ClipboardEvent) {
 
 async function onInput(event: Event) {
   const el = event.target as HTMLInputElement
+
+  if (props.type === 'text') {
+    localValue.value = el.value
+    emit('update:modelValue', el.value === '' ? null : el.value)
+    return
+  }
+
   const raw = parseRaw(el.value)
   const num = clampValue(raw ? Number(raw) : null)
 
@@ -171,6 +187,7 @@ async function onInput(event: Event) {
 
 function onFocus() {
   isFocused.value = true
+  if (props.type === 'text') return
   const numericVal = toNullableNumber(props.modelValue)
 
   if (numericVal === null || numericVal === 0) {
@@ -186,6 +203,7 @@ function onFocus() {
 
 function onBlur() {
   isFocused.value = false
+  if (props.type === 'text') return
   localValue.value = formatDisplay(toNullableNumber(props.modelValue))
 }
 
@@ -214,8 +232,9 @@ function onClear() {
       :value="localValue"
       :placeholder="placeholder"
       :disabled="disabled"
-      :inputmode="allowDecimal ? 'decimal' : 'numeric'"
-      class="w-full min-w-0 flex-1 border-0 bg-transparent px-2 text-right font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-slate-100"
+      :inputmode="type === 'text' ? 'text' : allowDecimal ? 'decimal' : 'numeric'"
+      class="w-full min-w-0 flex-1 border-0 bg-transparent px-2 font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-slate-100"
+      :class="type === 'text' ? 'text-left' : 'text-right'"
       @keypress="onKeypress"
       @paste="onPaste"
       @input="onInput"

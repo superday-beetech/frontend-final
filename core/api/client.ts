@@ -12,11 +12,11 @@ let csrfToken: string | null = null
 let csrfRequest: Promise<string> | null = null
 
 type UnauthorizedHandler = () => void
-
 let unauthorizedHandler: UnauthorizedHandler | null = null
 
-const AUTH_PROBE_PATHS = ['/auth/login', '/auth/me']
-
+// 401 dari login/me/logout merupakan bagian dari alur autentikasi,
+// bukan alasan untuk menjalankan invalidasi global dari interceptor.
+const AUTH_PROBE_PATHS = ['/auth/login', '/auth/me', '/auth/logout']
 const DEFAULT_ERROR_MESSAGE = 'Terjadi kesalahan pada server. Silakan coba kembali.'
 
 function readMetaCsrfToken(): string | null {
@@ -53,11 +53,9 @@ async function getCsrfToken(): Promise<string> {
       })
       .then((response) => {
         const token = response.data?.csrf_token
-
         if (typeof token !== 'string' || !token) {
           throw new Error('CSRF token tidak ditemukan pada respons backend.')
         }
-
         csrfToken = token
         return token
       })
@@ -85,7 +83,6 @@ http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
     const token = await getCsrfToken()
     config.headers.set('X-CSRF-TOKEN', token)
   }
-
   return config
 })
 
@@ -98,17 +95,12 @@ http.interceptors.response.use(
     if (response.config.url?.includes('/auth/login')) {
       csrfToken = null
     }
-
     return response
   },
   (error: unknown) => {
-    if (!axios.isAxiosError(error)) {
-      return Promise.reject(error)
-    }
+    if (!axios.isAxiosError(error)) return Promise.reject(error)
 
-    const axiosError = error as AxiosError & {
-      userMessage?: string | null
-    }
+    const axiosError = error as AxiosError & { userMessage?: string | null }
 
     if (axiosError.response) {
       const status = axiosError.response.status
@@ -118,13 +110,11 @@ http.interceptors.response.use(
         unauthorizedHandler?.()
       }
 
-      if (status === 419) {
-        csrfToken = null
-      }
+      if (status === 419) csrfToken = null
 
-      axiosError.userMessage = status >= 500 ? DEFAULT_ERROR_MESSAGE : normalizeError(axiosError.response).message
+      axiosError.userMessage =
+        status >= 500 ? DEFAULT_ERROR_MESSAGE : normalizeError(axiosError.response).message
     } else {
-      // Network error, timeout, atau server tidak dapat dijangkau.
       axiosError.userMessage =
         axiosError.code === 'ECONNABORTED'
           ? 'Permintaan membutuhkan waktu terlalu lama. Silakan coba kembali.'

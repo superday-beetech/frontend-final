@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "@/shared/composables/useToast";
+import { getApiErrorMessage } from "@/core/api/errors";
 import { inventoryService } from "../services/inventoryService";
 import type { StockOpname, InventoryPagination, CreateStockOpnamePayload } from "../types/inventory";
 
@@ -10,6 +11,7 @@ const toast = useToast();
 const router = useRouter();
 
 const loading = ref(false);
+const exporting = ref(false);
 const saving = ref(false);
 const items = ref<StockOpname[]>([]);
 const pagination = ref<InventoryPagination | null>(null);
@@ -40,6 +42,62 @@ async function loadData() {
     toast.error(error?.response?.data?.message ?? "Gagal memuat stock opname.");
   } finally {
     loading.value = false;
+  }
+}
+
+
+function getExportFilters() {
+  return {
+    search: filters.value.search.trim() || undefined,
+    status: filters.value.status || undefined,
+  };
+}
+
+function saveExportBlob(blob: Blob, extension: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `stock-opname.${extension}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportOpnames(format: "csv" | "excel"): Promise<void> {
+  if (loading.value || exporting.value) return;
+  exporting.value = true;
+  try {
+    const blob = format === "csv"
+      ? await inventoryService.downloadStockOpnamesCsv(getExportFilters())
+      : await inventoryService.downloadStockOpnamesExcel(getExportFilters());
+    saveExportBlob(blob, format === "csv" ? "csv" : "xlsx");
+    toast.success(`Ekspor stock opname ${format.toUpperCase()} berhasil disiapkan.`);
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error));
+  } finally {
+    exporting.value = false;
+  }
+}
+
+async function printOpnames(): Promise<void> {
+  if (loading.value || exporting.value) return;
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    toast.error("Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.");
+    return;
+  }
+  exporting.value = true;
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan stock opname...</body></html>');
+    printWindow.document.close();
+    const blob = await inventoryService.downloadStockOpnamesPdf(getExportFilters());
+    printWindow.location.href = URL.createObjectURL(blob);
+  } catch (error: unknown) {
+    printWindow.close();
+    toast.error(getApiErrorMessage(error));
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -116,10 +174,15 @@ onMounted(loadData);
         <p class="text-slate-500 mb-0">Penghitungan dan penyesuaian stok fisik.</p>
       </div>
 
-      <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" type="button" @click="showForm = !showForm">
-        <i class="ti ti-plus me-1"></i>
-        Buat Stock Opname
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="printOpnames">Cetak / PDF</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportOpnames('csv')">CSV</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportOpnames('excel')">Excel</button>
+        <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" type="button" :disabled="loading || exporting" @click="showForm = !showForm">
+          <i class="ti ti-plus me-1"></i>
+          Buat Stock Opname
+        </button>
+      </div>
     </div>
 
     <div v-if="showForm" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">

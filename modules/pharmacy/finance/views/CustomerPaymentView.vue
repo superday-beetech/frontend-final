@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Plus } from 'lucide-vue-next'
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -31,6 +34,8 @@ const payments = ref<CustomerPaymentRow[]>([])
 const customers = ref<CustomerOption[]>([])
 const loading = ref(false)
 const search = ref('')
+const selectedIds = ref<Array<string | number>>([])
+const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
 
 const customerNames = computed(() => {
   return new Map(customers.value.map((customer) => [customer.id, customer.name]))
@@ -39,16 +44,18 @@ const customerNames = computed(() => {
 const filteredPayments = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
-  if (!keyword) return payments.value
-
   return payments.value.filter((payment) => {
+    if (selectedIds.value.length && !selectedIds.value.some(id => Number(id) === payment.id)) return false
+    if (!keyword) return true
     const customerName = customerNames.value.get(payment.customer_id) ?? ''
 
     return (
       payment.payment_number.toLowerCase().includes(keyword) ||
       customerName.toLowerCase().includes(keyword) ||
       payment.payment_method.toLowerCase().includes(keyword) ||
-      String(payment.distribution_order_id ?? '').includes(keyword)
+      String(payment.distribution_order_id ?? '').includes(keyword) ||
+      String(payment.reference_number ?? '').toLowerCase().includes(keyword) ||
+      String(payment.notes ?? '').toLowerCase().includes(keyword)
     )
   })
 })
@@ -168,6 +175,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pembayaran Pelanggan</h4>
@@ -179,13 +187,13 @@ onMounted(async () => {
         class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
         @click="openCreateModal"
       >
-        <i class="ti ti-plus me-1"></i>
+        <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
         Tambah Pembayaran
       </button>
     </div>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Total Pembayaran</div>
@@ -194,7 +202,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Jumlah Transaksi</div>
@@ -211,7 +219,7 @@ onMounted(async () => {
             <h5 class="mb-0">Riwayat Pembayaran</h5>
           </div>
 
-          <div class="col-span-12 md:col-span-6 mt-3 mt-md-0">
+          <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
             <input
               v-model="search"
               type="search"
@@ -221,6 +229,8 @@ onMounted(async () => {
           </div>
         </div>
 
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>
         <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"

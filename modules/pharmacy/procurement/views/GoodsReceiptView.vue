@@ -19,6 +19,7 @@ const modalStore = useModal()
 
 const loading = ref(false)
 const saving = ref(false)
+const exporting = ref(false)
 
 const receipts = ref<GoodsReceipt[]>([])
 const search = ref('')
@@ -230,6 +231,55 @@ function statusDotClass(value: string): string {
   return statusTheme[value]?.dot ?? statusTheme.cancelled.dot
 }
 
+
+async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value) return
+  exporting.value = true
+  try {
+    const params = { search: search.value.trim() || undefined, status: status.value || undefined }
+    const blob = format === 'csv'
+      ? await goodsReceiptService.exportCsv(params)
+      : await goodsReceiptService.exportExcel(params)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `goods-receipt.${format === 'csv' ? 'csv' : 'xlsx'}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    toast.success(`Ekspor Goods Receipt ${format.toUpperCase()} berhasil disiapkan.`)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mengekspor Goods Receipt.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printReport(): Promise<void> {
+  if (loading.value || exporting.value) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan Goods Receipt...</body></html>')
+    printWindow.document.close()
+    const blob = await goodsReceiptService.exportPdf({
+      search: search.value.trim() || undefined,
+      status: status.value || undefined,
+    })
+    printWindow.location.href = URL.createObjectURL(blob)
+  } catch (error) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error, 'Gagal menyiapkan PDF Goods Receipt.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
 onMounted(() => {
   void loadReceipts(1)
 })
@@ -263,15 +313,20 @@ onMounted(() => {
         </div>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-600/30 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
-        :disabled="saving || loading"
-        @click="openCreateModal"
-      >
-        <i class="ti ti-plus text-base" />
-        Buat Penerimaan
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
+        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
+        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-600/30 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="saving || loading || exporting"
+          @click="openCreateModal"
+        >
+          <i class="ti ti-plus text-base" />
+          Buat Penerimaan
+        </button>
+      </div>
     </div>
 
     <!-- Main card -->

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
-import customerService, { type Customer, type CustomerPayload } from '../services/customerService'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import customerService, { type Customer, type CustomerPayload, type CustomerType } from '../services/customerService'
+import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
 
 // ── IMPORT KOMPONEN UI KUSTOM KAMU ──
@@ -22,11 +23,17 @@ const emit = defineEmits<{
 
 const isEdit = computed(() => Boolean(props.customer?.id))
 const loading = reactive({ value: false })
+const codeAuto = ref(true)
+
+function markCodeManual() {
+  codeAuto.value = false
+}
 
 const form = reactive<CustomerPayload>({
   code: '',
   name: '',
   customer_type: null,
+  customer_type_id: null,
   phone: null,
   email: null,
   address: null,
@@ -35,6 +42,8 @@ const form = reactive<CustomerPayload>({
 
 // State untuk error validasi (jika kamu ingin menampilkan error per field)
 const formErrors = reactive<Record<string, string>>({})
+const customerTypes = ref<CustomerType[]>([])
+const customerTypeOptions = computed(() => customerTypes.value.map((item) => ({ label: item.name, value: item.id })))
 
 // Opsi untuk BaseSelect status
 const statusOptions = [
@@ -46,6 +55,7 @@ function fillForm(customer?: Customer | null) {
   form.code = customer?.code ?? ''
   form.name = customer?.name ?? ''
   form.customer_type = customer?.customer_type ?? null
+  form.customer_type_id = customer?.customer_type_id ?? null
   form.phone = customer?.phone ?? null
   form.email = customer?.email ?? null
   form.address = customer?.address ?? null
@@ -55,9 +65,31 @@ function fillForm(customer?: Customer | null) {
   Object.keys(formErrors).forEach((key) => delete formErrors[key])
 }
 
+onMounted(async () => {
+  try {
+    const response = await customerService.getTypes()
+    if (response.data.error || !response.data.data) throw new Error(response.data.message || 'Gagal memuat jenis customer.')
+    customerTypes.value = response.data.data
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.'))
+  }
+})
+
 watch(
   () => props.customer,
-  (customer) => fillForm(customer),
+  async (customer) => {
+    fillForm(customer)
+    codeAuto.value = !customer?.id
+
+    if (!customer?.id) {
+      try {
+        const generatedCode = await masterCodeService.preview('customer')
+        if (codeAuto.value && !form.code.trim()) form.code = generatedCode
+      } catch (error: unknown) {
+        toast.error(getApiErrorMessage(error, 'Gagal mengambil kode customer otomatis.'))
+      }
+    }
+  },
   { immediate: true }
 )
 
@@ -73,6 +105,9 @@ async function submitForm() {
   if (!form.name.trim()) {
     formErrors.name = 'Nama customer wajib diisi.'
   }
+  if (!form.customer_type_id) {
+    formErrors.customer_type_id = 'Jenis customer wajib dipilih.'
+  }
 
   if (Object.keys(formErrors).length > 0) {
     toast.warning('Mohon periksa kembali form input.')
@@ -84,8 +119,9 @@ async function submitForm() {
   try {
     const payload: CustomerPayload = {
       code: (form.code ?? '').trim().toUpperCase(),
+      code_auto: codeAuto.value,
       name: form.name.trim(),
-      customer_type: form.customer_type?.trim() || null,
+      customer_type_id: form.customer_type_id,
       phone: form.phone?.trim() || null,
       email: form.email?.trim() || null,
       address: form.address?.trim() || null,
@@ -123,8 +159,9 @@ async function submitForm() {
       <div class="md:col-span-4">
         <BaseInput
           v-model="form.code"
+          @input="markCodeManual"
           label="Kode Customer"
-          placeholder="Contoh: CUS-001"
+          placeholder="Kode otomatis / isi manual"
           maxlength="50"
           required
           :disabled="loading.value"
@@ -147,11 +184,11 @@ async function submitForm() {
 
       <!-- Jenis Customer -->
       <div class="md:col-span-6">
-        <BaseInput
-          v-model="form.customer_type"
+        <BaseSelect
+          v-model.number="form.customer_type_id"
+          :options="customerTypeOptions"
           label="Jenis Customer"
-          placeholder="Contoh: retail, grosir, instansi"
-          maxlength="30"
+          placeholder="Pilih jenis customer"
           :disabled="loading.value"
         />
       </div>

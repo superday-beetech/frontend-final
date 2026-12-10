@@ -3,10 +3,16 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from 'lucide-vue-next'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
+import { useNavigationStore } from '@/modules/navigation'
+import { useSettingsStore } from '@/shared/stores/settings.store'
+import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
+import { syncOrganizationContextKey } from '@/app/router/guards'
 import { useToast } from '@/shared/composables/useToast'
 
 const router = useRouter()
 const organizationStore = useOrganizationStore()
+const navigationStore = useNavigationStore()
+const settingsStore = useSettingsStore()
 const toast = useToast()
 
 const isOpen = ref(false)
@@ -18,14 +24,55 @@ async function switchOrganization(organizationId: number): Promise<void> {
     return
   }
 
+  // Simpan tujuan sebelum konteks berubah dan route dinamis dibersihkan.
+  // Halaman pemilihan organisasi sendiri tidak perlu dibuka ulang.
+  const currentRoute = router.currentRoute.value
+  const returnTo =
+    currentRoute.name && currentRoute.name !== 'OrganizationSelection'
+      ? currentRoute.fullPath
+      : { name: 'Dashboard' as const }
+
   try {
     await organizationStore.switchOrganization(organizationId)
-    isOpen.value = false
-    toast.success('Organisasi aktif berhasil diganti.')
-    await router.replace({ name: 'Dashboard' })
   } catch (error) {
     toast.error('Gagal mengganti organisasi', error instanceof Error ? error.message : 'Terjadi kesalahan.')
+    return
   }
+
+  navigationStore.clear()
+  settingsStore.reset()
+  resetDynamicRoutes(router)
+
+  // Sinkronkan penanda guard sebelum memuat menu konteks baru.
+  syncOrganizationContextKey(
+    organizationStore.activeOrganization?.id ?? null,
+    organizationStore.activeUnit?.id ?? null,
+  )
+
+  try {
+    // Guard tidak selalu berjalan lagi jika tujuan sama dengan URL aktif.
+    await navigationStore.fetchNavigation(true)
+    registerDynamicRoutes(router, navigationStore.sidebar)
+    navigationStore.setRoutesLoaded(true)
+  } catch (error) {
+    toast.error(
+      'Organisasi berhasil diganti, tetapi sidebar gagal dimuat.',
+      error instanceof Error ? error.message : 'Periksa endpoint navigasi.',
+    )
+  }
+
+  try {
+    await settingsStore.initialize()
+  } catch (error) {
+    toast.warning(
+      'Organisasi berhasil diganti, tetapi pengaturan belum termuat.',
+      error instanceof Error ? error.message : 'Pengaturan akan dicoba kembali saat navigasi berikutnya.',
+    )
+  }
+
+  isOpen.value = false
+  toast.success('Organisasi aktif berhasil diganti.')
+  await router.replace(returnTo)
 }
 
 function openOrganizationSelection(): void {
@@ -57,7 +104,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="organizationStore.hasOrganizations" data-organization-switcher class="relative">
-    <!-- ================= TRIGGER BUTTON ================= -->
     <button
       type="button"
       class="flex max-w-64 items-center gap-2 rounded-full px-2.5 py-1.5 text-left transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-gray-800"
@@ -67,13 +113,10 @@ onBeforeUnmount(() => {
       aria-label="Ganti organisasi"
       @click="isOpen = !isOpen"
     >
-      <span
-        class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400"
-      >
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
         <Building2 class="size-5" />
       </span>
 
-      <!-- Info Organisasi (Desktop) -->
       <span class="hidden min-w-0 flex-col text-left xl:flex">
         <span class="max-w-36 truncate text-[13px] font-semibold text-gray-800 dark:text-gray-100">
           {{ organizationStore.activeOrganization?.name ?? 'Pilih Organisasi' }}
@@ -83,12 +126,10 @@ onBeforeUnmount(() => {
         </span>
       </span>
 
-      <!-- Loader / Icon Chevron -->
       <LoaderCircle v-if="organizationStore.switching" class="size-4 shrink-0 animate-spin text-primary-600" />
       <ChevronDown v-else class="hidden size-4 shrink-0 text-gray-500 transition-transform xl:block" :class="{ 'rotate-180': isOpen }" />
     </button>
 
-    <!-- ================= DROPDOWN MENU ================= -->
     <Transition
       enter-active-class="transition duration-150 ease-out"
       enter-from-class="translate-y-1 opacity-0"
@@ -101,7 +142,6 @@ onBeforeUnmount(() => {
         v-if="isOpen"
         class="fixed left-1/2 top-16 z-50 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900 xl:absolute xl:left-auto xl:right-0 xl:top-auto xl:mt-2 xl:w-80 xl:translate-x-0"
       >
-        <!-- Header Dropdown -->
         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-gray-800">
           <div>
             <h6 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Workspace</h6>
@@ -117,7 +157,6 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <!-- List Organisasi -->
         <div class="max-h-72 overflow-y-auto p-2">
           <button
             v-for="org in organizationStore.availableOrganizations"
@@ -131,9 +170,7 @@ onBeforeUnmount(() => {
             :disabled="organizationStore.switching"
             @click="switchOrganization(org.organization_id)"
           >
-            <span
-              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400"
-            >
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
               <Building2 class="size-5" />
             </span>
 
@@ -154,7 +191,6 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <!-- Footer Dropdown -->
         <div class="border-t border-gray-100 p-2 dark:border-gray-800">
           <button
             type="button"

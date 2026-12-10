@@ -15,6 +15,23 @@ import type {
 const BASE_URL = '/procurement/purchase-invoice-api'
 
 const purchaseInvoiceService = {
+
+  async exportCsv(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-csv`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportExcel(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-excel`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+  async exportPdf(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE_URL}/export-pdf`, { params, responseType: 'blob' })
+    return response.data
+  },
+
+
   async getAll(params: PurchaseInvoiceListParams = {}) {
     const response = await api.get<ApiResponse<PurchaseInvoiceListResult>>(BASE_URL, { params })
 

@@ -1,12 +1,19 @@
 import { reactive, ref } from 'vue'
 
+export type ConfirmVariant = 'danger' | 'primary' | 'warning' | 'success'
+export type ConfirmPosition = 'center' | 'top' | 'bottom'
+export type ConfirmSize = 'sm' | 'md' | 'lg'
+
 export interface ConfirmOptions {
   title: string
   message: string
   confirmText?: string
   cancelText?: string
-  variant?: 'danger' | 'primary'
+  variant?: ConfirmVariant
+  position?: ConfirmPosition
+  size?: ConfirmSize
   closeOnBackdrop?: boolean
+  hideCancel?: boolean
 }
 
 interface ConfirmState extends Required<ConfirmOptions> {
@@ -21,7 +28,10 @@ const options = reactive<ConfirmState>({
   confirmText: 'Ya, Lanjutkan',
   cancelText: 'Batal',
   variant: 'danger',
+  position: 'center',
+  size: 'md',
   closeOnBackdrop: true,
+  hideCancel: false,
   loading: false,
 })
 
@@ -29,19 +39,23 @@ let resolver: ((value: boolean) => void) | null = null
 
 export function useConfirm() {
   function confirm(opts: ConfirmOptions): Promise<boolean> {
-    // Jika masih ada dialog terbuka, batalkan yang lama agar promise tidak menggantung.
+    // Jika masih ada dialog terbuka, selesaikan promise lama
     if (resolver) {
       resolver(false)
       resolver = null
     }
 
+    // ✅ Perbaikan: Hapus `title: ''` dan `message: ''` karena akan ditimpa oleh `...opts`
     Object.assign(options, {
       confirmText: 'Ya, Lanjutkan',
       cancelText: 'Batal',
       variant: 'danger',
+      position: 'center',
+      size: 'md',
       closeOnBackdrop: true,
+      hideCancel: false,
       loading: false,
-      ...opts,
+      ...opts, // <- opts selalu berisi title dan message (wajib)
     })
 
     isOpen.value = true
@@ -57,10 +71,20 @@ export function useConfirm() {
       message: `Apakah Anda yakin ingin menghapus ${itemName}? Tindakan ini tidak dapat dibatalkan.`,
       confirmText: 'Ya, Hapus',
       variant: 'danger',
+      position: 'center',
+      size: 'sm',
     })
   }
 
-  /** Set loading state — untuk mencegah double-submit & disable tombol. */
+  function confirmAction(title: string, message: string, variant: ConfirmVariant = 'primary'): Promise<boolean> {
+    return confirm({
+      title,
+      message,
+      variant,
+      confirmText: 'Ya, Lanjutkan',
+    })
+  }
+
   function setBusy(loading: boolean): void {
     options.loading = loading
   }
@@ -72,8 +96,20 @@ export function useConfirm() {
 
     const resolve = resolver
     resolver = null
-    resolve?.(result)
+
+    // Jeda agar animasi tutup (leave transition) selesai dulu
+    setTimeout(() => {
+      resolve?.(result)
+    }, 200)
   }
 
-  return { isOpen, options, confirm, confirmDelete, setBusy, resolveConfirm }
+  return {
+    isOpen,
+    options,
+    confirm,
+    confirmDelete,
+    confirmAction,
+    setBusy,
+    resolveConfirm,
+  }
 }

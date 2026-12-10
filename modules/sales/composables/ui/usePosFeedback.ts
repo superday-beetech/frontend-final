@@ -62,7 +62,7 @@ export function usePosFeedback() {
 
     const text = getErrorMessage(error)
 
-    toast.error(text, undefined, duration)
+    toast.error(text, undefined, { duration })
     errorMessage.value = text
     message.value = ''
   }

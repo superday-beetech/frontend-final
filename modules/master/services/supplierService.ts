@@ -16,6 +16,8 @@ export interface Supplier {
 }
 
 export interface SupplierPayload {
+  code_auto?: boolean
+
   code: string
   name: string
   phone: string | null

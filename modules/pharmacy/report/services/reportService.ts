@@ -257,6 +257,18 @@ const reportService = {
     ): Promise<BatchExpiryReport> {
         return getReport("batch-expiry", filters);
     },
+
+    downloadBatchExpiryCsv(filters: BatchExpiryFilter = {}): Promise<Blob> {
+        return downloadReport("batch-expiry-csv", filters);
+    },
+
+    downloadBatchExpiryExcel(filters: BatchExpiryFilter = {}): Promise<Blob> {
+        return downloadReport("batch-expiry-excel", filters);
+    },
+
+    downloadBatchExpiryPdf(filters: BatchExpiryFilter = {}): Promise<Blob> {
+        return downloadReport("batch-expiry-pdf", filters);
+    },
 };
 
 export default reportService;

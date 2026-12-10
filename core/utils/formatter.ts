@@ -97,6 +97,15 @@ export function formatDateTime(value?: string | null): string {
 // Helper tanggal hari ini
 // -----------------------------------------------------------------------------
 
+/** Konversi Date ke YYYY-MM-DD berdasarkan zona waktu lokal, bukan UTC. */
+export function toLocalISO(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 /** Tanggal lokal hari ini dalam format YYYY-MM-DD (bukan UTC, agar tidak mundur sehari di WIB). */
 export function getToday(): string {
   const date = new Date()

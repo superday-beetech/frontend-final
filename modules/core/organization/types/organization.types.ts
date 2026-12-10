@@ -80,6 +80,24 @@ export interface OrganizationUnitPayload {
   metadata?: Record<string, unknown> | null
 }
 
+export interface OrganizationUnitType {
+  id: number
+  organization_id: number | null
+  code: string
+  name: string
+  description: string | null
+  is_system: boolean | number
+  status: 'active' | 'inactive'
+  sort_order: number
+}
+
+export interface OrganizationUnitTypePayload {
+  code: string
+  name: string
+  description?: string | null
+  sort_order?: number
+}
+
 export interface OrganizationUnitQuery {
   organization_id: number
   include_inactive?: boolean

@@ -3,11 +3,13 @@ import { onMounted, ref } from "vue";
 import { inventoryService } from "../services/inventoryService";
 import type { InventoryPagination, StockOverview } from "../types/inventory";
 import { useToast } from "@/shared/composables/useToast";
+import { getApiErrorMessage } from "@/core/api/errors";
 
 const toast = useToast();
 
 const rows = ref<StockOverview[]>([]);
 const loading = ref(false);
+const exporting = ref(false);
 const search = ref("");
 const page = ref(1);
 const perPage = ref(10);
@@ -38,6 +40,59 @@ async function loadData(): Promise<void> {
     toast.error("Gagal memuat ringkasan stok.");
   } finally {
     loading.value = false;
+  }
+}
+
+
+function getExportFilters() {
+  return { search: search.value.trim() || undefined };
+}
+
+function saveExportBlob(blob: Blob, extension: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ringkasan-stok.${extension}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportStockOverview(format: "csv" | "excel"): Promise<void> {
+  if (loading.value || exporting.value) return;
+  exporting.value = true;
+  try {
+    const blob = format === "csv"
+      ? await inventoryService.downloadStockOverviewCsv(getExportFilters())
+      : await inventoryService.downloadStockOverviewExcel(getExportFilters());
+    saveExportBlob(blob, format === "csv" ? "csv" : "xlsx");
+    toast.success(`Ekspor ringkasan stok ${format.toUpperCase()} berhasil disiapkan.`);
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error));
+  } finally {
+    exporting.value = false;
+  }
+}
+
+async function printStockOverview(): Promise<void> {
+  if (loading.value || exporting.value) return;
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    toast.error("Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.");
+    return;
+  }
+  exporting.value = true;
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan ringkasan stok...</body></html>');
+    printWindow.document.close();
+    const blob = await inventoryService.downloadStockOverviewPdf(getExportFilters());
+    printWindow.location.href = URL.createObjectURL(blob);
+  } catch (error: unknown) {
+    printWindow.close();
+    toast.error(getApiErrorMessage(error));
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -78,10 +133,15 @@ onMounted(loadData);
         <p class="text-slate-500 mb-0">Ringkasan persediaan produk berdasarkan batch.</p>
       </div>
 
-      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 mt-3 mt-md-0" :disabled="loading" @click="loadData">
-        <i class="ti ti-refresh me-1"></i>
-        Refresh
-      </button>
+      <div class="flex flex-wrap gap-2 mt-3 mt-md-0">
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="printStockOverview">Cetak / PDF</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportStockOverview('csv')">CSV</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportStockOverview('excel')">Excel</button>
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
+          <i class="ti ti-refresh me-1"></i>
+          Refresh
+        </button>
+      </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -102,7 +162,7 @@ onMounted(loadData);
           </div>
 
           <div class="col-span-12 md:col-span-2">
-            <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 w-full" :disabled="loading" @click="searchData">
+            <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 w-full" :disabled="loading || exporting" @click="searchData">
               <i class="ti ti-search me-1"></i>
               Cari
             </button>
@@ -112,7 +172,7 @@ onMounted(loadData);
             <button
               type="button"
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200 w-full"
-              :disabled="loading"
+              :disabled="loading || exporting"
               @click="
                 search = '';
                 searchData();

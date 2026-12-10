@@ -141,6 +141,29 @@ export interface ProductListParams {
   category_id?: number
 }
 
+export type ProductExportParams = Pick<ProductListParams, 'search' | 'is_active' | 'category_id'>
+
+async function downloadProductExport(endpoint: string, params: ProductExportParams = {}): Promise<Blob> {
+  const response = await api.get<Blob>(`${BASE_URL}/${endpoint}`, {
+    params,
+    responseType: 'blob',
+  })
+
+  const blob = response.data
+  if (blob.type.includes('application/json')) {
+    const raw = await blob.text()
+    let payload: { message?: string }
+    try {
+      payload = JSON.parse(raw) as { message?: string }
+    } catch {
+      throw new Error('Respons ekspor produk tidak valid.')
+    }
+    throw new Error(payload.message || 'Gagal mengekspor data produk.')
+  }
+
+  return blob
+}
+
 export interface ProductPriceList {
   product_id: number
   items: ProductPrice[]
@@ -166,6 +189,19 @@ function parseJsonValue(value: unknown): Record<string, unknown> | null {
 const BASE_URL = '/master/product-api'
 
 const productService = {
+
+  downloadCsv(params: ProductExportParams = {}) {
+    return downloadProductExport('products-csv', params)
+  },
+
+  downloadExcel(params: ProductExportParams = {}) {
+    return downloadProductExport('products-excel', params)
+  },
+
+  downloadPdf(params: ProductExportParams = {}) {
+    return downloadProductExport('products-pdf', params)
+  },
+
   getAll(params?: ProductListParams) {
     return api.get<ApiResponse<ProductListData>>(BASE_URL, { params })
   },

@@ -43,10 +43,10 @@ function onKeydown(e: KeyboardEvent): void {
   <label
     class="group inline-flex select-none items-start gap-3 transition-opacity duration-200"
     :class="disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+    @click.prevent="toggle"
   >
     <!-- Hidden native checkbox (untuk form submission & keyboard) -->
-    <input type="checkbox" class="sr-only" :checked="isChecked" :disabled="disabled" tabindex="-1" @keydown="onKeydown" />
-
+    <input type="checkbox" class="sr-only" :checked="isChecked" :disabled="disabled" tabindex="0" @keydown="onKeydown" />
     <!-- VARIAN 1: DEFAULT -->
     <template v-if="variant === 'default'">
       <div

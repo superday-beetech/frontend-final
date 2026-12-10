@@ -43,6 +43,7 @@ const products = ref<ProductOption[]>([])
 
 const loading = ref(false)
 const saving = ref(false)
+const exporting = ref(false)
 
 const filters = reactive({
   search: '',
@@ -323,6 +324,60 @@ async function deleteOrder(order: PurchaseOrder) {
   }
 }
 
+
+async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
+  if (loading.value || exporting.value) return
+  exporting.value = true
+  try {
+    const params = {
+      search: filters.search.trim() || undefined,
+      status: filters.status || undefined,
+      supplier_id: filters.supplier_id ? Number(filters.supplier_id) : undefined,
+    }
+    const blob = format === 'csv'
+      ? await purchaseOrderService.exportCsv(params)
+      : await purchaseOrderService.exportExcel(params)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `purchase-order.${format === 'csv' ? 'csv' : 'xlsx'}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    toast.success(`Ekspor Purchase Order ${format.toUpperCase()} berhasil disiapkan.`)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mengekspor Purchase Order.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function printReport(): Promise<void> {
+  if (loading.value || exporting.value) return
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
+    return
+  }
+  exporting.value = true
+  try {
+    printWindow.document.write('<!doctype html><html><head><title>Menyiapkan PDF</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan laporan Purchase Order...</body></html>')
+    printWindow.document.close()
+    const blob = await purchaseOrderService.exportPdf({
+      search: filters.search.trim() || undefined,
+      status: filters.status || undefined,
+      supplier_id: filters.supplier_id ? Number(filters.supplier_id) : undefined,
+    })
+    printWindow.location.href = URL.createObjectURL(blob)
+  } catch (error) {
+    printWindow.close()
+    toast.error(getApiErrorMessage(error, 'Gagal menyiapkan PDF Purchase Order.'))
+  } finally {
+    exporting.value = false
+  }
+}
+
 onMounted(async () => {
   await Promise.all([loadMasterOptions(), loadOrders()])
 })
@@ -337,15 +392,20 @@ onMounted(async () => {
         <p class="text-slate-500 mb-0">Pengelolaan pesanan pembelian kepada supplier.</p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        :disabled="loading"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        Buat Purchase Order
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+          :disabled="loading || exporting || saving"
+          @click="openCreateModal"
+        >
+          <Plus class="h-4 w-4" />
+          Buat Purchase Order
+        </button>
+      </div>
     </div>
 
     <!-- Filters -->

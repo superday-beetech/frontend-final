@@ -8,7 +8,7 @@ import type {
   DistributionOrderPayload,
 } from "../types/distribution";
 
-const BASE_URL = "/pharmacy/distribution-api";
+const BASE_URL = "/distribution/distribution-api";
 
 interface ApiResponse<T> {
   status: boolean;
@@ -18,9 +18,27 @@ interface ApiResponse<T> {
 
 export const distributionService = {
   /**
+   * Preview nomor pesanan berikutnya dari backend.
+   *
+   * GET /distribution/distribution-api/preview-number
+   */
+  async previewOrderNumber(): Promise<string> {
+    const response = await api.get<ApiResponse<{ order_number: string }>>(
+      `${BASE_URL}/preview-number`,
+    );
+
+    const orderNumber = String(response.data.data?.order_number || '').trim();
+
+    if (!orderNumber) {
+      throw new Error('Preview nomor pesanan tidak valid dari server.');
+    }
+
+    return orderNumber;
+  },
+  /**
    * Mengambil daftar pesanan distribusi.
    *
-   * GET /pharmacy/distribution-api
+   * GET /distribution/distribution-api
    */
   async getOrders(
     filters: DistributionFilters = {},
@@ -43,7 +61,7 @@ export const distributionService = {
    * Mengambil detail pesanan, pelanggan, item produk,
    * dan riwayat pengiriman.
    *
-   * GET /pharmacy/distribution-api/show/{id}
+   * GET /distribution/distribution-api/show/{id}
    */
   async getOrderDetail(
     id: number,
@@ -62,12 +80,12 @@ export const distributionService = {
   /**
    * Membuat pesanan distribusi baru.
    *
-   * POST /pharmacy/distribution-api/create
+   * POST /distribution/distribution-api/create
    */
   async createOrder(
     payload: DistributionOrderPayload,
-  ): Promise<number> {
-    const response = await api.post<ApiResponse<{ id: number }>>(
+  ): Promise<{ id: number; order_number: string }> {
+    const response = await api.post<ApiResponse<{ id: number; order_number: string }>>(
       `${BASE_URL}/create`,
       payload,
     );
@@ -78,7 +96,13 @@ export const distributionService = {
       throw new Error("ID pesanan tidak valid dari respons server.");
     }
 
-    return id;
+    const orderNumber = String(response.data.data.order_number || '').trim();
+
+    if (!orderNumber) {
+      throw new Error('Nomor pesanan tidak valid dari respons server.');
+    }
+
+    return { id, order_number: orderNumber };
   },
 };
 

@@ -26,7 +26,7 @@ const shortcuts = [
     title: 'Laporan Penjualan',
     description: 'Lihat laporan penjualan.',
     icon: 'chart-line',
-    path: '/pharmacy/reports/sales',
+    path: '/sales/history?mode=report',
     tone: 'warning',
   },
 ]

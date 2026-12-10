@@ -85,6 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     permissions.value = []
     isSuperadmin.value = false
+    isSessionChecked.value = true
 
     useOrganizationStore().reset()
   }

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Plus, RefreshCw } from 'lucide-vue-next';
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from "vue";
 import { http as api } from "@/core/api/client";
 import { useModal } from "@/shared/composables/useModal";
@@ -37,8 +40,16 @@ const suppliers = ref<Supplier[]>([]);
 const loading = ref(false);
 const supplierLoading = ref(false);
 const saving = ref(false);
+const search = ref('');
+const selectedIds = ref<Array<string | number>>([]);
 
-const totalPayment = computed(() => payments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
+const filteredPayments = computed(() => payments.value.filter(item => {
+  const keyword = search.value.trim().toLowerCase();
+  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes, item.purchase_order_id].some(value => String(value ?? '').toLowerCase().includes(keyword));
+  return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
+}));
+const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
+const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
 
 const supplierName = (supplierId: number) => {
   return suppliers.value.find((supplier) => supplier.id === supplierId)?.name ?? `Supplier #${supplierId}`;
@@ -76,9 +87,8 @@ const loadPayments = async () => {
 
   try {
     const response = await financeService.getSupplierPayments();
-    const result = response.data?.data;
-
-    payments.value = Array.isArray(result) ? result : [];
+    const result = response.data?.data ?? response.data;
+    payments.value = Array.isArray(result) ? result : Array.isArray(result?.items) ? result.items : [];
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error");
   } finally {
@@ -158,6 +168,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
       <div>
         <h4 class="mb-1">Pembayaran Supplier</h4>
@@ -166,23 +177,23 @@ onMounted(async () => {
 
       <div class="flex gap-2">
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" :disabled="loading" @click="loadPayments">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
           Refresh
         </button>
 
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="supplierLoading || saving" @click="openCreateModal">
-          <i class="ti ti-plus me-1"></i>
+          <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
           Pembayaran Baru
         </button>
       </div>
     </div>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-6">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-0">
           <div class="p-5">
-            <div class="text-slate-500 small mb-1">Jumlah Transaksi</div>
-            <h4 class="mb-0">{{ payments.length }}</h4>
+            <div class="text-slate-500 text-sm mb-1">Jumlah Transaksi</div>
+            <h4 class="mb-0">{{ filteredPayments.length }}</h4>
           </div>
         </div>
       </div>
@@ -190,7 +201,7 @@ onMounted(async () => {
       <div class="col-span-12 md:col-span-6">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-0">
           <div class="p-5">
-            <div class="text-slate-500 small mb-1">Total Pembayaran</div>
+            <div class="text-slate-500 text-sm mb-1">Total Pembayaran</div>
             <h4 class="mb-0">
               {{ formatCurrency(totalPayment) }}
             </h4>
@@ -200,14 +211,19 @@ onMounted(async () => {
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="card-header">
+      <div class="border-b border-slate-200 p-5 dark:border-slate-800">
         <h5 class="mb-0">Riwayat Pembayaran Supplier</h5>
       </div>
 
-      <div class="p-5 p-0">
+      <div class="p-5">
+        <div class="grid grid-cols-12 items-center mb-3 gap-3">
+          <div class="col-span-12 md:col-span-6"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
+          <div class="col-span-12 md:col-span-6"><input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Cari nomor, supplier, atau metode..." /></div>
+        </div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }} · {{ filteredPayments.length }} baris</div>
         <div class="w-full overflow-x-auto">
           <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0">
-            <thead class="table-light">
+            <thead class="bg-slate-50 dark:bg-slate-800">
               <tr>
                 <th>Nomor Pembayaran</th>
                 <th>Tanggal</th>
@@ -224,11 +240,11 @@ onMounted(async () => {
                 <td colspan="7" class="text-center py-4">Memuat data pembayaran...</td>
               </tr>
 
-              <tr v-else-if="payments.length === 0">
+              <tr v-else-if="filteredPayments.length === 0">
                 <td colspan="7" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
               </tr>
 
-              <tr v-for="item in payments" :key="item.id">
+              <tr v-for="item in filteredPayments" :key="item.id">
                 <td>
                   <strong>{{ item.payment_number }}</strong>
                 </td>
@@ -242,7 +258,7 @@ onMounted(async () => {
                 </td>
 
                 <td>
-                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-dark">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 dark:text-slate-100">
                     {{ item.payment_method }}
                   </span>
                 </td>

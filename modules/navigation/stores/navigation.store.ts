@@ -18,22 +18,34 @@ export const useNavigationStore = defineStore('navigation', () => {
   const isLoading = ref(false)
   const isRoutesLoaded = ref(false)
   let loadPromise: Promise<void> | null = null
+  let generation = 0
 
   const auth = useAuthStore()
   const visibleSidebar = computed(() => filterMenus(positions.value.sidebar, auth.hasPermission))
   const visibleApps = computed(() => filterMenus(positions.value.apps, auth.hasPermission))
   const visibleQuickLinks = computed(() => filterMenus(positions.value.quick_links, auth.hasPermission))
+
   async function fetchNavigation(force = false): Promise<void> {
+    // A forced refresh must never join an in-flight request from the previous
+    // organization/workspace context. Invalidate that request and start a new one.
+    if (force) {
+      generation += 1
+      loadPromise = null
+      isLoading.value = false
+    }
+
     if (isLoaded.value && !force) return
     if (loadPromise) return loadPromise
 
-    loadPromise = (async () => {
-      isLoading.value = true
+    const requestGeneration = generation
+    isLoading.value = true
 
+    loadPromise = (async () => {
       try {
         const response = await navigationApi.getNavigation()
-        const menus = response?.menus
+        if (requestGeneration !== generation) return
 
+        const menus = response?.menus
         positions.value = {
           sidebar: Array.isArray(menus?.sidebar) ? menus.sidebar : [],
           apps: Array.isArray(menus?.apps) ? menus.apps : [],
@@ -42,12 +54,16 @@ export const useNavigationStore = defineStore('navigation', () => {
         }
         isLoaded.value = true
       } catch (error) {
-        positions.value = { ...EMPTY_NAVIGATION }
-        isLoaded.value = false
+        if (requestGeneration === generation) {
+          positions.value = { ...EMPTY_NAVIGATION }
+          isLoaded.value = false
+        }
         throw error
       } finally {
-        isLoading.value = false
-        loadPromise = null
+        if (requestGeneration === generation) {
+          isLoading.value = false
+          loadPromise = null
+        }
       }
     })()
 
@@ -59,6 +75,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   }
 
   function clear(): void {
+    generation += 1
     positions.value = { ...EMPTY_NAVIGATION }
     isLoaded.value = false
     isLoading.value = false

@@ -1,37 +1,39 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { ArrowLeft, Plus, Trash2, Save } from 'lucide-vue-next'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
-
 import distributionService from '../services/distributionService'
 import type { DistributionOrderItemPayload, DistributionOrderPayload } from '../types/distribution'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
+import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
+import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
+import { useDiscount, type DiscountMode } from '@/shared/composables/useDiscount'
+
 const toast = useToast()
+const { calculateDiscount, isDiscountValid } = useDiscount()
+const emit = defineEmits<{ close: []; select: [id: number] }>()
 
-function generateOrderNumber(date: string): string {
+// ── Helper ──
+function getTodayDate(): string {
   const now = new Date()
-
-  const [year, month, day] = (date || '').split('-').map(Number)
-
-  const datePart =
-    year && month && day
-      ? `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`
-      : `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
-
-  const timePart = [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
-  ].join('')
-
-  const randomPart = String(Math.floor(1000 + Math.random() * 9000))
-
-  return `DO-${datePart}-${timePart}-${randomPart}`
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+function normalizeList<T>(response: any): T[] {
+  const data = response?.data?.data
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  return []
+}
+
+// ── Tipe Data ──
 interface CustomerOption {
   id: number
   code?: string
@@ -50,100 +52,86 @@ interface OrderItemForm {
   product_id: number | null
   quantity: number
   unit_price: number
-  discount_amount: number
+  discount_value: number
+  discount_mode: DiscountMode
   notes: string
 }
 
-const router = useRouter()
-
+// ── State ──
 const loadingMaster = ref(false)
 const saving = ref(false)
-
 const customers = ref<CustomerOption[]>([])
 const products = ref<ProductOption[]>([])
-
 const today = getTodayDate()
 
 const form = ref({
+  number_mode: 'automatic' as 'automatic' | 'manual',
   order_number: '',
   customer_id: null as number | null,
   order_date: today,
   requested_delivery_date: today,
-  discount_amount: 0,
+  discount_value: 0,
+  discount_mode: 'amount' as DiscountMode,
   tax_amount: 0,
   notes: '',
 })
 
-watch(
-  () => form.value.order_date,
-  (date) => {
-    if (date) {
-      form.value.order_number = generateOrderNumber(date)
-    }
-  },
-  { immediate: true }
-)
+const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' }])
 
-const items = ref<OrderItemForm[]>([
-  {
-    product_id: null,
-    quantity: 1,
-    unit_price: 0,
-    discount_amount: 0,
-    notes: '',
-  },
-])
+// ── Computed ──
+const subtotal = computed(() => items.value.reduce((total, item) => total + Number(item.quantity || 0) * Number(item.unit_price || 0), 0))
+const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + itemDiscountAmount(item), 0))
+const orderDiscountBase = computed(() => Math.max(0, subtotal.value - itemDiscountTotal.value))
+const orderDiscountAmount = computed(() => Math.round(calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode)))
+const totalDiscount = computed(() => itemDiscountTotal.value + orderDiscountAmount.value)
+const totalAmount = computed(() => Math.max(0, subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0)))
 
-function getTodayDate(): string {
-  const now = new Date()
-
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
+function itemGross(item: OrderItemForm): number {
+  return Math.max(0, Number(item.quantity || 0) * Number(item.unit_price || 0))
 }
 
-function normalizeList<T>(response: any): T[] {
-  const data = response?.data?.data
-
-  if (Array.isArray(data)) return data
-  if (Array.isArray(data?.items)) return data.items
-
-  return []
+function itemDiscountAmount(item: OrderItemForm): number {
+  return Math.round(calculateDiscount(itemGross(item), item.discount_value, item.discount_mode))
 }
 
-const subtotal = computed(() => items.value.reduce((total, item) => total + item.quantity * item.unit_price, 0))
-
-const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + Number(item.discount_amount || 0), 0))
-
-const totalDiscount = computed(() => itemDiscountTotal.value + Number(form.value.discount_amount || 0))
-
-const totalAmount = computed(() => subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0))
-
-async function loadMasterData() {
-  loadingMaster.value = true
-
+// ── Actions ──
+async function refreshPreviewNumber() {
   try {
-    const [customerResponse, productResponse] = await Promise.all([api.get('/pharmacy/customer-api'), api.get('/pharmacy/product-api')])
-
-    customers.value = normalizeList<CustomerOption>(customerResponse)
-    products.value = normalizeList<ProductOption>(productResponse)
+    form.value.order_number = await distributionService.previewOrderNumber()
   } catch (error: any) {
-    toast.error(error?.response?.data?.message || error?.message || 'Gagal memuat data pelanggan dan produk.')
-  } finally {
-    loadingMaster.value = false
+    form.value.order_number = ''
+    toast.error(error?.response?.data?.message || error?.message || 'Gagal mengambil nomor pesanan otomatis.')
   }
 }
 
+async function toggleNumberMode() {
+  if (form.value.number_mode === 'automatic') {
+    form.value.number_mode = 'manual'
+    form.value.order_number = ''
+    return
+  }
+
+  form.value.number_mode = 'automatic'
+  await refreshPreviewNumber()
+}
+
+async function loadMasterData() {
+  loadingMaster.value = true
+  try {
+    const [customerResponse, productResponse] = await Promise.all([api.get('/pharmacy/customer-api'), api.get('/pharmacy/product-api')])
+    customers.value = normalizeList<CustomerOption>(customerResponse)
+    products.value = normalizeList<ProductOption>(productResponse)
+  } catch (error: any) {
+    toast.error(error?.message || 'Gagal memuat data pelanggan dan produk.')
+  } finally {
+    loadingMaster.value = false
+  }
+
+  await refreshPreviewNumber()
+}
+
 function addItem() {
-  items.value.push({
-    product_id: null,
-    quantity: 1,
-    unit_price: 0,
-    discount_amount: 0,
-    notes: '',
-  })
+  items.value.push({ product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' })
 }
 
 function removeItem(index: number) {
@@ -151,38 +139,33 @@ function removeItem(index: number) {
     toast.warning('Pesanan minimal harus memiliki satu produk.')
     return
   }
-
   items.value.splice(index, 1)
 }
 
 function onProductChange(item: OrderItemForm) {
-  const product = products.value.find((product) => product.id === Number(item.product_id))
-
+  const product = products.value.find((p) => p.id === Number(item.product_id))
   if (product) {
     item.unit_price = Number(product.selling_price || 0)
   }
 }
 
 function lineSubtotal(item: OrderItemForm): number {
-  return Number(item.quantity || 0) * Number(item.unit_price || 0) - Number(item.discount_amount || 0)
+  return Math.max(0, itemGross(item) - itemDiscountAmount(item))
 }
 
 function validateForm(): boolean {
-  if (!form.value.order_number.trim()) {
-    toast.warning('Nomor pesanan wajib diisi.')
-    return false
-  }
-
   if (!form.value.customer_id) {
     toast.warning('Pilih pelanggan terlebih dahulu.')
     return false
   }
-
   if (!form.value.order_date) {
     toast.warning('Tanggal pesanan wajib diisi.')
     return false
   }
-
+  if (form.value.number_mode === 'manual' && !form.value.order_number.trim()) {
+    toast.warning('Nomor pesanan manual wajib diisi.')
+    return false
+  }
   if (items.value.length === 0) {
     toast.warning('Tambahkan minimal satu produk.')
     return false
@@ -190,30 +173,26 @@ function validateForm(): boolean {
 
   for (let index = 0; index < items.value.length; index++) {
     const item = items.value[index]
-
     if (!item.product_id) {
       toast.warning(`Pilih produk pada baris ${index + 1}.`)
       return false
     }
-
     if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
       toast.warning(`Kuantitas baris ${index + 1} tidak valid.`)
       return false
     }
-
     if (!Number.isFinite(item.unit_price) || item.unit_price < 0) {
       toast.warning(`Harga baris ${index + 1} tidak valid.`)
       return false
     }
-
-    if (!Number.isFinite(item.discount_amount) || item.discount_amount < 0 || item.discount_amount > item.quantity * item.unit_price) {
+    if (!isDiscountValid(itemGross(item), item.discount_value, item.discount_mode)) {
       toast.warning(`Diskon baris ${index + 1} tidak valid.`)
       return false
     }
   }
 
-  if (form.value.discount_amount < 0 || form.value.tax_amount < 0 || totalAmount.value < 0) {
-    toast.warning('Periksa kembali diskon, pajak, dan total pesanan.')
+  if (!isDiscountValid(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode) || form.value.tax_amount < 0 || totalAmount.value < 0) {
+    toast.warning('Periksa kembali diskon pesanan, pajak, dan total akhir.')
     return false
   }
 
@@ -224,33 +203,29 @@ async function saveOrder() {
   if (!validateForm()) return
 
   const payload: DistributionOrderPayload = {
-    order_number: form.value.order_number.trim(),
+    number_mode: form.value.number_mode,
+    ...(form.value.number_mode === 'manual' ? { order_number: form.value.order_number.trim() } : {}),
     customer_id: Number(form.value.customer_id),
     order_date: form.value.order_date,
     requested_delivery_date: form.value.requested_delivery_date || null,
-    discount_amount: Number(form.value.discount_amount || 0),
+    discount_amount: Math.round(orderDiscountAmount.value),
     tax_amount: Number(form.value.tax_amount || 0),
     notes: form.value.notes || null,
     items: items.value.map((item): DistributionOrderItemPayload => ({
       product_id: Number(item.product_id),
       quantity: Number(item.quantity),
       unit_price: Number(item.unit_price),
-      discount_amount: Number(item.discount_amount || 0),
+      discount_amount: Math.round(itemDiscountAmount(item)),
       notes: item.notes || null,
     })),
   }
 
   saving.value = true
-
   try {
-    const id = await distributionService.createOrder(payload)
-
-    toast.success('Pesanan distribusi berhasil dibuat.')
-
-    router.push({
-      path: '/pharmacy/distribution/distribution-order-detail',
-      query: { id: String(id) },
-    })
+    const result = await distributionService.createOrder(payload)
+    form.value.order_number = result.order_number
+    toast.success(`Pesanan distribusi ${result.order_number} berhasil dibuat.`)
+    emit('select', Number(result.id))
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal membuat pesanan distribusi.')
   } finally {
@@ -258,307 +233,254 @@ async function saveOrder() {
   }
 }
 
-function cancel() {
-  router.push('/pharmacy/distribution/distribution-order')
-}
-
 onMounted(loadMasterData)
 </script>
-
 <template>
-  <div class="w-full">
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+  <div class="w-full max-w-6xl mx-auto space-y-4 pb-20">
+    <!-- Header (Compact) -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h4 class="mb-1">Buat Pesanan Distribusi</h4>
-        <p class="text-slate-500 mb-0">Masukkan informasi pelanggan dan produk yang dipesan.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Buat Pesanan Distribusi</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Lengkapi data pelanggan dan produk yang akan didistribusikan.</p>
       </div>
-
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-        @click="cancel"
-      >
-        <i class="ti ti-arrow-left me-1"></i>
+      <BaseButton variant="secondary" @click="emit('close')">
+        <ArrowLeft class="w-4 h-4 mr-1.5" />
         Kembali
-      </button>
+      </BaseButton>
     </div>
 
     <div
       v-if="loadingMaster"
-      class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 dark:border-slate-800 dark:bg-slate-900"
     >
-      <div class="p-5 text-center py-5">
-        <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"></div>
-        <p class="text-slate-500 mt-2 mb-0">Memuat data master...</p>
-      </div>
+      <div
+        class="h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-r-primary-600 dark:border-slate-700 dark:border-r-primary-500"
+      ></div>
+      <p class="mt-3 text-sm text-slate-500">Memuat data master...</p>
     </div>
 
     <template v-else>
-      <!-- Header -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Informasi Pesanan</h5>
-        </div>
+      <!-- Informasi Pesanan -->
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+        <div class="p-4 sm:p-5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+            <!-- Nomor Pesanan -->
+            <div class="md:col-span-8">
+              <div class="mb-1.5 flex items-center justify-between gap-3">
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor Pesanan</label>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                  :class="form.number_mode === 'automatic'
+                    ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
+                    : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full" :class="form.number_mode === 'automatic' ? 'bg-primary-500' : 'bg-amber-500'"></span>
+                  {{ form.number_mode === 'automatic' ? 'Nomor sistem' : 'Nomor manual' }}
+                </span>
+              </div>
 
-        <div class="p-5">
-          <div class="grid grid-cols-12 g-3">
-            <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Nomor Pesanan
-                <span class="text-rose-600">*</span>
-              </label>
-              <input
-                v-model="form.order_number"
-                type="text"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                placeholder="Contoh: DO-2026-001"
-              />
-            </div>
-
-            <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Pelanggan
-                <span class="text-rose-600">*</span>
-              </label>
-              <select
-                v-model.number="form.customer_id"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              <div
+                class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800/40 sm:flex-row sm:items-center"
+                :class="form.number_mode === 'automatic' ? 'focus-within:border-primary-300 dark:focus-within:border-primary-700' : 'focus-within:border-amber-300 dark:focus-within:border-amber-700'"
               >
-                <option :value="null">Pilih pelanggan</option>
-                <option v-for="customer in customers" :key="customer.id" :value="customer.id">
-                  {{ customer.code ? `${customer.code} - ` : '' }}
-                  {{ customer.name }}
-                </option>
-              </select>
+                <div class="min-w-0 flex-1">
+                  <BaseInput
+                    v-model="form.order_number"
+                    :readonly="form.number_mode === 'automatic'"
+                    :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
+                  />
+                  <p class="mt-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {{ form.number_mode === 'automatic'
+                      ? 'Nomor unik dibuat otomatis oleh sistem.'
+                      : 'Gunakan nomor internal yang belum pernah dipakai.' }}
+                  </p>
+                </div>
 
-              <small v-if="customers.length === 0" class="text-slate-500">Belum ada data pelanggan aktif.</small>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="form.number_mode === 'automatic'"
+                  :aria-label="form.number_mode === 'automatic' ? 'Nonaktifkan nomor otomatis' : 'Aktifkan nomor otomatis'"
+                  class="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 active:translate-y-0 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-600 dark:focus-visible:ring-offset-slate-900"
+                  @click="toggleNumberMode"
+                >
+                  <span class="flex flex-col">
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {{ form.number_mode === 'automatic' ? 'Otomatis' : 'Manual' }}
+                    </span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">
+                      {{ form.number_mode === 'automatic' ? 'Beralih ke manual' : 'Beralih ke otomatis' }}
+                    </span>
+                  </span>
+                  <span
+                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200"
+                    :class="form.number_mode === 'automatic' ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'"
+                  >
+                    <span
+                      class="h-5 w-5 rounded-full bg-white shadow-md ring-1 ring-black/5 transition-transform duration-200"
+                      :class="form.number_mode === 'automatic' ? 'translate-x-5' : 'translate-x-0'"
+                    ></span>
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Tanggal Pesanan
-                <span class="text-rose-600">*</span>
-              </label>
-              <input
-                v-model="form.order_date"
-                type="date"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            <!-- Pelanggan -->
+            <div class="md:col-span-4">
+              <BaseSelect
+                v-model="form.customer_id"
+                label="Pelanggan"
+                required
+                :options="customers.map((c) => ({ label: c.name, value: c.id }))"
+                placeholder="Pilih pelanggan"
               />
             </div>
 
-            <div class="col-span-12 md:col-span-6">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Rencana Pengiriman</label>
-              <input
-                v-model="form.requested_delivery_date"
-                type="date"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
+            <!-- Tanggal -->
+            <div class="md:col-span-4">
+              <BaseDatePicker :model-value="form.order_date" label="Tanggal Pesanan" placeholder="Pilih tanggal pesanan" @update:model-value="(value) => { form.order_date = typeof value === 'string' ? value : '' }" />
+            </div>
+            <div class="md:col-span-4">
+              <BaseDatePicker :model-value="form.requested_delivery_date" label="Rencana Pengiriman" placeholder="Pilih tanggal pengiriman" :min="form.order_date" @update:model-value="(value) => { form.requested_delivery_date = typeof value === 'string' ? value : '' }" />
             </div>
 
-            <div class="col-span-12">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan</label>
-              <textarea
-                v-model="form.notes"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                rows="2"
-                placeholder="Catatan pesanan..."
-              ></textarea>
+            <!-- Catatan -->
+            <div class="md:col-span-4">
+              <BaseInput v-model="form.notes" label="Catatan" placeholder="Opsional..." />
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Items -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header flex justify-between items-center">
-          <h5 class="mb-0">Detail Produk</h5>
-
-          <button
-            type="button"
-            class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-primary-600 text-primary-700 hover:bg-primary-50"
-            @click="addItem"
-          >
-            <i class="ti ti-plus me-1"></i>
+      <!-- Detail Produk -->
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Detail Produk</h2>
+          <BaseButton variant="secondary" size="sm" @click="addItem" class="!h-8 !px-3 !text-xs">
+            <Plus class="w-3.5 h-3.5 mr-1" />
             Tambah Produk
-          </button>
+          </BaseButton>
         </div>
 
-        <div class="p-5">
-          <div v-for="(item, index) in items" :key="index" class="border rounded p-3 mb-3">
-            <div class="flex justify-between items-center mb-3">
-              <h6 class="mb-0">Produk {{ index + 1 }}</h6>
-
-              <button
-                type="button"
-                class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 btn-outline-danger"
-                @click="removeItem(index)"
-              >
-                <i class="ti ti-trash me-1"></i>
-                Hapus
-              </button>
+        <div class="p-4 sm:p-5 space-y-3">
+          <div
+            v-for="(item, index) in items"
+            :key="index"
+            class="group relative flex flex-col sm:flex-row gap-4 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:items-end dark:border-slate-700 dark:bg-slate-800/30 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60"
+          >
+            <!-- Indikator Nomor (Kiri) -->
+            <div
+              class="hidden sm:flex h-10 w-8 items-center justify-center font-bold text-slate-400 dark:text-slate-500 border-r border-slate-200 dark:border-slate-700 pr-2"
+            >
+              #{{ index + 1 }}
             </div>
 
-            <div class="grid grid-cols-12 g-3">
-              <div class="col-span-12 lg:col-span-4">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Produk</label>
-                <select
-                  v-model.number="item.product_id"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  @change="onProductChange(item)"
-                >
-                  <option :value="null">Pilih produk</option>
-                  <option v-for="product in products" :key="product.id" :value="product.id">
-                    {{ product.sku ? `${product.sku} - ` : '' }}
-                    {{ product.name }}
-                  </option>
-                </select>
-              </div>
-
-              <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Kuantitas</label>
-                <input
-                  v-model.number="item.quantity"
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            <!-- Fields (Grid) -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 flex-1">
+              <div class="sm:col-span-5">
+                <BaseSelect
+                  v-model="item.product_id"
+                  label="Produk"
+                  :options="products.map((p) => ({ label: p.name, value: p.id }))"
+                  @update:model-value="onProductChange(item)"
                 />
               </div>
-
-              <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Harga Satuan</label>
-                <input
-                  v-model.number="item.unit_price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              <div class="sm:col-span-2">
+                <BaseInput v-model.number="item.quantity" type="number" label="Kuantitas" min="0.001" step="0.001" inputmode="decimal" />
+              </div>
+              <div class="sm:col-span-2">
+                <CurrencyInput v-model="item.unit_price" label="Harga Satuan" prefix="Rp" size="md" />
+              </div>
+              <div class="sm:col-span-3">
+                <DiscountInput
+                  v-model="item.discount_value"
+                  v-model:mode="item.discount_mode"
+                  :base="itemGross(item)"
+                  label="Diskon Produk"
+                  size="md"
                 />
               </div>
+            </div>
 
-              <div class="col-sm-4 col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Diskon</label>
-                <input
-                  v-model.number="item.discount_amount"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-              </div>
-
-              <div class="col-lg-2">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Subtotal</label>
-                <div
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                >
+            <!-- Subtotal & Hapus (Kanan) -->
+            <div class="flex items-end gap-2 shrink-0 sm:pb-0.5">
+              <div class="w-full sm:w-36">
+                <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal Bersih</label>
+                <div class="flex h-10 items-center justify-end rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   {{ formatCurrency(lineSubtotal(item)) }}
                 </div>
               </div>
-
-              <div class="col-span-12">
-                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan Item</label>
-                <input
-                  v-model="item.notes"
-                  type="text"
-                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  placeholder="Catatan produk..."
-                />
-              </div>
-            </div>
-          </div>
-
-          <div v-if="products.length === 0" class="rounded-lg border px-4 py-3 text-sm border-amber-200 bg-amber-50 text-amber-800 mb-0">
-            Data produk belum tersedia. Pastikan produk sudah dibuat dan berstatus aktif.
-          </div>
-        </div>
-      </div>
-
-      <!-- Summary -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">Ringkasan Pembayaran</h5>
-        </div>
-
-        <div class="p-5">
-          <div class="grid grid-cols-12 g-3 justify-end">
-            <div class="col-span-12 md:col-span-6 lg:col-span-4">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Diskon Pesanan</label>
-              <input
-                v-model.number="form.discount_amount"
-                type="number"
-                min="0"
-                step="0.01"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-            </div>
-
-            <div class="col-span-12 md:col-span-6 lg:col-span-4">
-              <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Pajak</label>
-              <input
-                v-model.number="form.tax_amount"
-                type="number"
-                min="0"
-                step="0.01"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-            </div>
-
-            <div class="col-span-12 col-lg-8">
-              <div class="border rounded p-3">
-                <div class="flex justify-between mb-2">
-                  <span class="text-slate-500">Subtotal</span>
-                  <span>{{ formatCurrency(subtotal) }}</span>
-                </div>
-
-                <div class="flex justify-between mb-2">
-                  <span class="text-slate-500">Total Diskon</span>
-                  <span>{{ formatCurrency(totalDiscount) }}</span>
-                </div>
-
-                <div class="flex justify-between mb-2">
-                  <span class="text-slate-500">Pajak</span>
-                  <span>{{ formatCurrency(form.tax_amount) }}</span>
-                </div>
-
-                <hr />
-
-                <div class="flex justify-between">
-                  <strong>Total Pesanan</strong>
-                  <strong class="text-primary-600 fs-5">
-                    {{ formatCurrency(totalAmount) }}
-                  </strong>
-                </div>
-              </div>
+              <BaseButton
+                variant="secondary"
+                class="!h-10 !w-10 !p-0 !text-rose-600 hover:!bg-rose-50 dark:hover:!bg-rose-500/10 shrink-0"
+                @click="removeItem(index)"
+              >
+                <Trash2 class="w-4 h-4" />
+              </BaseButton>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Actions -->
-      <div class="flex justify-end gap-2 mb-4">
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-          :disabled="saving"
-          @click="cancel"
-        >
-          Batal
-        </button>
+      <!-- Ringkasan & Action (Digabung) -->
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+        <div class="flex flex-col md:flex-row">
+          <!-- Input Kiri -->
+          <div
+            class="flex-1 p-5 border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/10"
+          >
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Penyesuaian Biaya</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DiscountInput
+                v-model="form.discount_value"
+                v-model:mode="form.discount_mode"
+                :base="orderDiscountBase"
+                label="Diskon Pesanan"
+                size="lg"
+              />
+              <CurrencyInput v-model="form.tax_amount" label="Pajak (Nominal)" prefix="Rp" size="md" />
+            </div>
+            <p class="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Diskon pesanan dihitung setelah diskon produk. Pajak dimasukkan sebagai nominal rupiah sesuai ketentuan transaksi.
+            </p>
+          </div>
 
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-          :disabled="saving || loadingMaster"
-          @click="saveOrder"
-        >
-          <span
-            v-if="saving"
-            class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"
-          ></span>
-          <i v-else class="ti ti-device-floppy me-1"></i>
+          <!-- Ringkasan Kanan -->
+          <div class="w-full md:w-[400px] p-5 flex flex-col justify-between bg-white dark:bg-slate-900">
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                <span>Subtotal</span>
+                <span class="font-medium">{{ formatCurrency(subtotal) }}</span>
+              </div>
+              <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                <span>Total Diskon</span>
+                <span class="font-medium text-rose-600">- {{ formatCurrency(totalDiscount) }}</span>
+              </div>
+              <div class="flex justify-between text-slate-600 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <span>Pajak</span>
+                <span class="font-medium">{{ formatCurrency(form.tax_amount) }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-end justify-between mt-4">
+              <span class="font-bold text-slate-900 dark:text-white">Total Akhir</span>
+              <span class="text-2xl font-extrabold tracking-tight text-primary-600 dark:text-primary-400">
+                {{ formatCurrency(totalAmount) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Sticky Bottom -->
+      <div
+        class="sticky bottom-4 z-10 flex flex-col-reverse sm:flex-row justify-end gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-lg shadow-slate-200/50 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none"
+      >
+        <BaseButton variant="secondary" :disabled="saving" @click="emit('close')">Batal</BaseButton>
+        <BaseButton variant="primary" :loading="saving" @click="saveOrder">
+          <Save class="w-4 h-4 mr-2" />
           Simpan Pesanan
-        </button>
+        </BaseButton>
       </div>
     </template>
   </div>

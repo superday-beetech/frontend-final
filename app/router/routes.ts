@@ -101,6 +101,16 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Pilih Organisasi',
         },
       },
+      {
+        path: '/core/organization/organization-unit-type',
+        alias: ['/core/organization/OrganizationUnitType'],
+        name: 'OrganizationUnitType',
+        component: resolveView('core/organization/views/OrganizationUnitTypeView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Jenis Unit Organisasi',
+        },
+      },
     ],
   },
   {

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { Plus, Search, Eye, Pencil, Trash2, RotateCcw } from 'lucide-vue-next'
+import { ref, watch, onMounted, computed } from 'vue'
+import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from 'lucide-vue-next'
 
-import customerService, { type Customer, type CustomerPagination } from '../services/customerService.ts'
+import customerService, { type Customer, type CustomerPagination, type CustomerType } from '../services/customerService.ts'
 import CustomerFormModal from '../components/CustomerFormModal.vue'
 import CustomerDetailModal from '../components/CustomerDetailModal.vue'
+import CustomerTypeManagerModal from '../components/CustomerTypeManagerModal.vue'
 
 // Komponen UI
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue' // ✨ Baru
@@ -29,7 +29,13 @@ const loading = ref(false)
 
 const search = ref('')
 const status = ref<string | number>('')
-const customerType = ref('')
+const customerType = ref<string | number>('')
+const customerTypes = ref<CustomerType[]>([])
+const canManageCustomerTypes = computed(() => customerTypes.value.some((item) => item.can_manage))
+const customerTypeOptions = computed(() => [
+  { label: 'Semua Jenis', value: '' },
+  ...customerTypes.value.map((item) => ({ label: item.name, value: item.id })),
+])
 
 const currentPage = ref(1)
 const perPage = ref(10)
@@ -61,7 +67,7 @@ async function loadCustomers(page = currentPage.value) {
       page,
       per_page: perPage.value,
       search: search.value.trim(),
-      customer_type: customerType.value || undefined,
+      customer_type_id: customerType.value === '' ? undefined : Number(customerType.value),
       is_active: status.value === '' ? undefined : Number(status.value),
     })
 
@@ -81,6 +87,15 @@ async function loadCustomers(page = currentPage.value) {
 }
 
 // ── Actions ──
+function openCustomerTypeManager() {
+  modalStore.open({
+    title: 'Kelola Jenis Customer',
+    component: CustomerTypeManagerModal,
+    size: 'lg',
+    centered: true,
+  })
+}
+
 function openCreateForm() {
   modalStore.open({
     title: 'Tambah Customer',
@@ -155,7 +170,11 @@ watch([search, status, customerType], () => {
 
 watch(perPage, () => loadCustomers(1))
 
-onMounted(() => loadCustomers(1))
+onMounted(async () => {
+  await Promise.all([loadCustomers(1), customerService.getTypes().then((response) => {
+    if (!response.data.error && response.data.data) customerTypes.value = response.data.data
+  }).catch((error: unknown) => toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.')))])
+})
 </script>
 
 <template>
@@ -167,10 +186,17 @@ onMounted(() => loadCustomers(1))
         <p class="text-sm text-slate-500">Pengelolaan data pelanggan dan penerima distribusi.</p>
       </div>
 
-      <BaseButton variant="primary" @click="openCreateForm">
+      <div class="flex gap-2">
+        <BaseButton v-if="canManageCustomerTypes" variant="secondary" @click="openCustomerTypeManager">
+          <Settings2 class="w-4 h-4" />
+          Kelola Jenis
+        </BaseButton>
+        <BaseButton variant="primary" @click="openCreateForm">
         <Plus class="w-4 h-4" />
         Tambah Customer
       </BaseButton>
+    </div>
+
     </div>
 
     <!-- Main Table Card -->
@@ -185,7 +211,7 @@ onMounted(() => loadCustomers(1))
 
           <!-- Jenis Customer -->
           <div class="md:col-span-3">
-            <BaseInput v-model="customerType" label="Jenis Customer" placeholder="Contoh: retail" />
+            <BaseSelect v-model="customerType" :options="customerTypeOptions" label="Jenis Customer" />
           </div>
 
           <!-- Status -->

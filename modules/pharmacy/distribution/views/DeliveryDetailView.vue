@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -38,8 +37,15 @@ interface AllocationRow {
   quantity: number | null
 }
 
-const route = useRoute()
-const router = useRouter()
+const props = defineProps<{
+  deliveryId: number
+  orderId: number
+}>()
+
+const emit = defineEmits<{
+  close: []
+  select: [deliveryId: number]
+}>()
 
 const loading = ref(false)
 const posting = ref(false)
@@ -50,8 +56,8 @@ const batches = ref<ProductBatch[]>([])
 
 const allocations = reactive<Record<number, AllocationRow[]>>({})
 
-const deliveryId = computed(() => Number(route.query.id))
-const orderId = computed(() => Number(route.query.order_id))
+const deliveryId = computed(() => Number(props.deliveryId))
+const orderId = computed(() => Number(props.orderId))
 
 const order = computed(() => orderDetail.value?.order ?? null)
 const orderItems = computed(() => deliveryDetail.value?.order_items ?? [])
@@ -400,15 +406,8 @@ async function postDelivery() {
 
   try {
     await deliveryService.postDelivery(deliveryId.value, payload)
-
     toast.success('Pengiriman berhasil diposting.')
-
-    router.push({
-      path: '/pharmacy/distribution/distribution-order-detail',
-      query: {
-        id: String(orderId.value),
-      },
-    })
+    emit('select', deliveryId.value)
   } catch (e: unknown) {
     toast.error(getApiErrorMessage(e, 'Terjadi kesalahan saat Transaksi Data.'))
   } finally {
@@ -417,18 +416,7 @@ async function postDelivery() {
 }
 
 function goBack() {
-  if (orderId.value > 0) {
-    router.push({
-      path: '/pharmacy/distribution/distribution-order-detail',
-      query: {
-        id: String(orderId.value),
-      },
-    })
-
-    return
-  }
-
-  router.push('/pharmacy/distribution/distribution-orders')
+  emit('close')
 }
 
 onMounted(loadDetail)
@@ -436,15 +424,15 @@ onMounted(loadDetail)
 
 <template>
   <div class="w-full">
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 class="mb-1">Detail Pengiriman</h4>
+        <h4 class="mb-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Detail Pengiriman</h4>
         <p class="text-slate-500 mb-0">Alokasi batch dan kuantitas pengiriman.</p>
       </div>
 
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+        class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         @click="goBack"
       >
         <i class="ti ti-arrow-left me-1"></i>
@@ -454,7 +442,7 @@ onMounted(loadDetail)
 
     <div
       v-if="loading"
-      class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none"
     >
       <div class="p-5 text-center py-5">
         <div class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"></div>
@@ -464,17 +452,17 @@ onMounted(loadDetail)
 
     <template v-else-if="delivery && order">
       <!-- Delivery Information -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header flex flex-wrap justify-between items-center gap-2">
-          <h5 class="mb-0">Informasi Dokumen Pengiriman</h5>
+      <div class="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <h5 class="mb-0 text-slate-900 dark:text-slate-100">Informasi Dokumen Pengiriman</h5>
 
           <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="deliveryStatusClass(delivery.status)">
             {{ deliveryStatusLabel(delivery.status) }}
           </span>
         </div>
 
-        <div class="p-5">
-          <div class="grid grid-cols-12 g-3">
+        <div class="p-5 sm:p-6">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div class="col-span-12 md:col-span-4">
               <label class="text-slate-500 small">Nomor Pengiriman</label>
               <div class="font-semibold">
@@ -528,10 +516,10 @@ onMounted(loadDetail)
       </div>
 
       <!-- Allocation -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
-        <div class="card-header flex flex-wrap justify-between items-center gap-2">
+      <div class="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
           <div>
-            <h5 class="mb-0">Alokasi Batch</h5>
+            <h5 class="mb-0 text-slate-900 dark:text-slate-100">Alokasi Batch</h5>
             <small class="text-slate-500">Pilih batch untuk setiap produk yang akan dikirim.</small>
           </div>
 
@@ -540,13 +528,13 @@ onMounted(loadDetail)
           </span>
         </div>
 
-        <div class="p-5">
+        <div class="p-5 sm:p-6">
           <div v-if="delivery.status !== 'draft'" class="rounded-lg border px-4 py-3 text-sm alert-info mb-0">
             Dokumen ini sudah diproses. Alokasi batch tidak dapat diubah.
           </div>
 
           <template v-else>
-            <div v-for="item in orderItems" :key="String(item.id)" class="border rounded p-3 mb-3">
+            <div v-for="item in orderItems" :key="String(item.id)" class="mb-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40">
               <div class="flex flex-wrap justify-between gap-2 mb-3">
                 <div>
                   <h6 class="mb-1">
@@ -570,8 +558,8 @@ onMounted(loadDetail)
                 </div>
               </div>
 
-              <div class="grid grid-cols-12 g-2 items-end">
-                <div class="col-md-5">
+              <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+                <div class="col-span-12 md:col-span-5">
                   <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300 small">Batch</label>
                 </div>
 
@@ -583,14 +571,14 @@ onMounted(loadDetail)
                   <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300 small">Stok Tersedia</label>
                 </div>
 
-                <div class="col-md-1"></div>
+                <div class="col-span-12 md:col-span-1"></div>
               </div>
 
-              <div v-for="(row, index) in allocations[Number(item.id)]" :key="index" class="grid grid-cols-12 g-2 items-end mb-2">
-                <div class="col-md-5">
+              <div v-for="(row, index) in allocations[Number(item.id)]" :key="index" class="mb-3 grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+                <div class="col-span-12 md:col-span-5">
                   <select
                     v-model.number="row.batch_id"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                     :disabled="posting"
                   >
                     <option :value="null">Pilih batch</option>
@@ -614,7 +602,7 @@ onMounted(loadDetail)
                   <input
                     v-model.number="row.quantity"
                     type="number"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                     min="0.001"
                     step="0.001"
                     placeholder="0"
@@ -628,7 +616,7 @@ onMounted(loadDetail)
                 <div class="col-span-12 md:col-span-3">
                   <input
                     type="text"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
                     readonly
                     :value="
                       row.batch_id && getBatch(Number(row.batch_id))
@@ -638,7 +626,7 @@ onMounted(loadDetail)
                   />
                 </div>
 
-                <div class="col-md-1">
+                <div class="col-span-12 md:col-span-1">
                   <button
                     type="button"
                     class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200 w-full"
@@ -654,7 +642,7 @@ onMounted(loadDetail)
               <div class="flex flex-wrap justify-between items-center mt-3">
                 <button
                   type="button"
-                  class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   :disabled="posting"
                   @click="addAllocation(Number(item.id))"
                 >
@@ -690,11 +678,11 @@ onMounted(loadDetail)
       </div>
 
       <!-- Footer Actions -->
-      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
         <div class="p-5 flex flex-wrap justify-between items-center gap-3">
           <div>
             <div class="text-slate-500 small">Total kuantitas yang dialokasikan</div>
-            <h5 class="mb-0">
+            <h5 class="mb-0 text-slate-900 dark:text-slate-100">
               {{ formatNumber(totalAllocated) }}
             </h5>
           </div>
@@ -702,7 +690,7 @@ onMounted(loadDetail)
           <div class="flex gap-2">
             <button
               type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="goBack"
             >
               Kembali
@@ -711,7 +699,7 @@ onMounted(loadDetail)
             <button
               v-if="delivery.status === 'draft'"
               type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-primary-600/20 transition hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="posting || !canPost"
               @click="postDelivery"
             >
@@ -727,7 +715,7 @@ onMounted(loadDetail)
       </div>
     </template>
 
-    <div v-else class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div v-else class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
       <div class="p-5 text-center py-5">
         <i class="ti ti-file-off fs-1 text-slate-500"></i>
         <h6 class="mt-3">Dokumen pengiriman tidak ditemukan</h6>

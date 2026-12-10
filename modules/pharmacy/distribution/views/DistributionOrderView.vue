@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { Plus, RefreshCw, Eye, Search, ClipboardList } from 'lucide-vue-next'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrder } from '../types/distribution'
@@ -8,10 +8,17 @@ import type { DistributionOrder } from '../types/distribution'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
+import { useModal } from '@/shared/composables/useModal'
+
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+
+import DistributionOrderDetailView from './DistributionOrderDetailView.vue'
+import DistributionOrderFormView from './DistributionOrderFormView.vue'
 
 const toast = useToast()
-
-const router = useRouter()
+const { open: openModal, close: closeModal } = useModal()
 
 const orders = ref<DistributionOrder[]>([])
 const loading = ref(false)
@@ -28,26 +35,20 @@ const statusOptions = [
 
 const filteredOrders = computed(() => {
   const keyword = search.value.trim().toLowerCase()
-
   return orders.value.filter((order) => {
     const matchesSearch =
       !keyword ||
       order.order_number.toLowerCase().includes(keyword) ||
       String(order.customer_id).includes(keyword) ||
       (order.customer_name ?? '').toLowerCase().includes(keyword)
-
     const matchesStatus = !statusFilter.value || order.status === statusFilter.value
-
     return matchesSearch && matchesStatus
   })
 })
 
 const totalOrders = computed(() => orders.value.length)
-
 const draftCount = computed(() => orders.value.filter((item) => item.status === 'draft').length)
-
 const partialCount = computed(() => orders.value.filter((item) => item.status === 'partially_delivered').length)
-
 const completedCount = computed(() => orders.value.filter((item) => item.status === 'completed').length)
 
 function statusLabel(status: string): string {
@@ -57,24 +58,21 @@ function statusLabel(status: string): string {
     completed: 'Selesai',
     cancelled: 'Dibatalkan',
   }
-
   return labels[status] ?? status
 }
 
 function statusClass(status: string): string {
   const classes: Record<string, string> = {
-    draft: 'bg-light text-secondary',
-    partially_delivered: 'bg-warning-subtle text-warning',
-    completed: 'bg-success-subtle text-success',
-    cancelled: 'bg-danger-subtle text-danger',
+    draft: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    partially_delivered: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    completed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+    cancelled: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
   }
-
-  return classes[status] ?? 'bg-light text-secondary'
+  return classes[status] ?? 'bg-slate-100 text-slate-700'
 }
 
 async function loadOrders() {
   loading.value = true
-
   try {
     orders.value = await distributionService.getOrders()
   } catch (error: any) {
@@ -84,221 +82,171 @@ async function loadOrders() {
   }
 }
 
-function openDetail(id: number | string) {
-  router.push({
-    path: '/pharmacy/distribution/distribution-order-detail',
-    query: { id: String(id) },
+async function openDetail(id: number | string) {
+  await openModal({
+    title: 'Detail Pesanan Distribusi',
+    component: DistributionOrderDetailView,
+    props: { orderId: Number(id) },
+    size: 'xl',
+    scrollable: true,
   })
 }
 
-function createOrder() {
-  router.push('/pharmacy/distribution/distribution-order-form')
+async function createOrder() {
+  await openModal({
+    title: 'Buat Pesanan Distribusi',
+    component: DistributionOrderFormView,
+    size: 'full',
+    scrollable: true,
+    onSelect: async () => {
+      closeModal()
+      await loadOrders()
+    },
+  })
 }
 
 onMounted(loadOrders)
 </script>
 
 <template>
-  <div class="w-full">
+  <div class="w-full space-y-6">
     <!-- Page Header -->
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
-        <h4 class="mb-1">Pesanan Distribusi</h4>
-        <p class="text-slate-500 mb-0">Pengelolaan pesanan penjualan dan distribusi produk.</p>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Pesanan Distribusi</h1>
+        <p class="text-sm text-slate-500 mt-1">Pengelolaan pesanan penjualan dan distribusi produk.</p>
       </div>
-
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        @click="createOrder"
-      >
-        <i class="ti ti-plus me-1"></i>
+      <BaseButton variant="primary" @click="createOrder">
+        <Plus class="w-4 h-4 mr-1.5" />
         Buat Pesanan
-      </button>
+      </BaseButton>
     </div>
 
-    <!-- Summary -->
-    <div class="grid grid-cols-12 g-3 mb-4">
-      <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="flex justify-between items-center">
-              <div>
-                <p class="text-slate-500 mb-1">Total Pesanan</p>
-                <h4 class="mb-0">{{ totalOrders }}</h4>
-              </div>
-              <div class="rounded-circle bg-primary-subtle p-3">
-                <i class="ti ti-clipboard-list text-primary-600 fs-5"></i>
-              </div>
-            </div>
-          </div>
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 flex justify-between items-center"
+      >
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase">Total Pesanan</p>
+          <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ totalOrders }}</p>
+        </div>
+        <div class="p-3 bg-primary-50 dark:bg-primary-900/30 text-primary-600 rounded-xl">
+          <ClipboardList class="w-6 h-6" />
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="flex justify-between items-center">
-              <div>
-                <p class="text-slate-500 mb-1">Draft</p>
-                <h4 class="mb-0">{{ draftCount }}</h4>
-              </div>
-              <div class="rounded-circle bg-secondary-subtle p-3">
-                <i class="ti ti-file-text text-secondary fs-5"></i>
-              </div>
-            </div>
-          </div>
+      <div
+        class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 flex justify-between items-center"
+      >
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase">Draft</p>
+          <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ draftCount }}</p>
+        </div>
+        <div class="p-3 bg-slate-100 dark:bg-slate-800 text-slate-600 rounded-xl">
+          <ClipboardList class="w-6 h-6" />
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="flex justify-between items-center">
-              <div>
-                <p class="text-slate-500 mb-1">Sebagian Terkirim</p>
-                <h4 class="mb-0">{{ partialCount }}</h4>
-              </div>
-              <div class="rounded-circle bg-warning-subtle p-3">
-                <i class="ti ti-truck text-warning fs-5"></i>
-              </div>
-            </div>
-          </div>
+      <div
+        class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 flex justify-between items-center"
+      >
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase">Sebagian Terkirim</p>
+          <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ partialCount }}</p>
+        </div>
+        <div class="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-xl">
+          <ClipboardList class="w-6 h-6" />
         </div>
       </div>
 
-      <div class="col-sm-6 col-xl-3">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="flex justify-between items-center">
-              <div>
-                <p class="text-slate-500 mb-1">Selesai</p>
-                <h4 class="mb-0">{{ completedCount }}</h4>
-              </div>
-              <div class="rounded-circle bg-success-subtle p-3">
-                <i class="ti ti-circle-check text-emerald-600 fs-5"></i>
-              </div>
-            </div>
-          </div>
+      <div
+        class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 flex justify-between items-center"
+      >
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase">Selesai</p>
+          <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ completedCount }}</p>
+        </div>
+        <div class="p-3 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-xl">
+          <ClipboardList class="w-6 h-6" />
         </div>
       </div>
     </div>
 
-    <!-- Order Table -->
+    <!-- Order Table Card -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="card-header flex flex-wrap justify-between items-center gap-3">
-        <h5 class="mb-0">Daftar Pesanan</h5>
+      <div
+        class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+      >
+        <h2 class="text-lg font-semibold text-slate-800 dark:text-white">Daftar Pesanan</h2>
 
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
-          :disabled="loading"
-          @click="loadOrders"
-        >
-          <i class="ti ti-refresh me-1"></i>
-          Muat Ulang
-        </button>
+        <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <div class="w-full sm:w-64">
+            <BaseInputClearable v-model="search" placeholder="Cari pesanan / pelanggan..." :icon="Search" />
+          </div>
+          <div class="w-full sm:w-48">
+            <BaseSelect v-model="statusFilter" :options="statusOptions" :searchable="false" />
+          </div>
+          <BaseButton variant="secondary" :disabled="loading" @click="loadOrders">
+            <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
+          </BaseButton>
+        </div>
       </div>
 
-      <div class="p-5">
-        <!-- Filters -->
-        <div class="grid grid-cols-12 g-3 mb-4">
-          <div class="col-md-7 col-lg-8">
-            <input
-              v-model="search"
-              type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="Cari nomor pesanan atau ID pelanggan..."
-            />
-          </div>
-
-          <div class="col-md-5 col-span-12 lg:col-span-4">
-            <select
-              v-model="statusFilter"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+          <thead
+            class="bg-slate-50 text-xs uppercase font-semibold text-slate-700 dark:bg-slate-800/50 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"
+          >
+            <tr>
+              <th class="px-4 py-3">Nomor Pesanan</th>
+              <th class="px-4 py-3">Pelanggan</th>
+              <th class="px-4 py-3">Tgl Pesanan</th>
+              <th class="px-4 py-3">Rencana Kirim</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="loading">
+              <td colspan="7" class="px-4 py-8 text-center text-slate-500">
+                <div class="flex items-center justify-center gap-2">
+                  <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-r-transparent"></span>
+                  Memuat data...
+                </div>
+              </td>
+            </tr>
+            <tr v-else-if="filteredOrders.length === 0">
+              <td colspan="7" class="px-4 py-8 text-center text-slate-500">Tidak ada pesanan yang sesuai.</td>
+            </tr>
+            <tr
+              v-for="order in filteredOrders"
+              :key="String(order.id)"
+              class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
             >
-              <option v-for="option in statusOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-        </div>
-
-        <div v-if="loading" class="text-center py-5">
-          <div
-            class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"
-            role="status"
-          ></div>
-          <p class="text-slate-500 mt-2 mb-0">Memuat pesanan distribusi...</p>
-        </div>
-
-        <div v-else-if="filteredOrders.length === 0" class="text-center py-5">
-          <i class="ti ti-clipboard-off fs-1 text-slate-500"></i>
-          <h6 class="mt-3">Belum Ada Pesanan</h6>
-          <p class="text-slate-500 mb-0">Tidak ada pesanan yang sesuai dengan pencarian atau filter.</p>
-        </div>
-
-        <div v-else class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle">
-            <thead>
-              <tr>
-                <th>Nomor Pesanan</th>
-                <th>Pelanggan</th>
-                <th>Tanggal Pesanan</th>
-                <th>Rencana Pengiriman</th>
-                <th class="text-right">Total</th>
-                <th>Status</th>
-                <th class="text-center">Aksi</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr v-for="order in filteredOrders" :key="String(order.id)">
-                <td>
-                  <span class="font-semibold">
-                    {{ order.order_number }}
-                  </span>
-                </td>
-
-                <td>
-                  {{ order.customer_name || `Pelanggan #${order.customer_id}` }}
-                </td>
-
-                <td>{{ formatDate(order.order_date) }}</td>
-
-                <td>
-                  {{ formatDate(order.requested_delivery_date) }}
-                </td>
-
-                <td class="text-right font-semibold">
-                  {{ formatCurrency(order.total_amount) }}
-                </td>
-
-                <td>
-                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="statusClass(order.status)">
-                    {{ statusLabel(order.status) }}
-                  </span>
-                </td>
-
-                <td class="text-center">
-                  <button
-                    type="button"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    title="Lihat detail"
-                    @click="openDetail(order.id)"
-                  >
-                    <i class="ti ti-eye"></i>
-                    Detail
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div v-if="!loading && filteredOrders.length > 0" class="text-slate-500 small mt-3">
-          Menampilkan {{ filteredOrders.length }} dari {{ totalOrders }} pesanan.
-        </div>
+              <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ order.order_number }}</td>
+              <td class="px-4 py-3">{{ order.customer_name || `Pelanggan #${order.customer_id}` }}</td>
+              <td class="px-4 py-3">{{ formatDate(order.order_date) }}</td>
+              <td class="px-4 py-3">{{ formatDate(order.requested_delivery_date) }}</td>
+              <td class="px-4 py-3 text-right font-semibold">{{ formatCurrency(order.total_amount) }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="statusClass(order.status)">
+                  {{ statusLabel(order.status) }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <button
+                  class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-primary-600 dark:hover:bg-slate-800 transition-colors"
+                  title="Detail"
+                  @click="openDetail(order.id)"
+                >
+                  <Eye class="w-5 h-5" />
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

@@ -6,7 +6,7 @@ import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 
-import type { OrganizationUnit } from '../types/organization.types'
+import type { OrganizationUnit, OrganizationUnitType } from '../types/organization.types'
 
 interface UnitForm {
   parent_id: number | null
@@ -21,6 +21,7 @@ const props = defineProps<{
   editingId: number | null
   form: UnitForm
   units: OrganizationUnit[]
+  unitTypes: OrganizationUnitType[]
   saving?: boolean
   errorMessage?: string
 }>()
@@ -43,6 +44,21 @@ const parentOptions = computed(() => [
     })),
 ])
 
+const typeOptions = computed(() => {
+  const options = props.unitTypes
+    .filter((item) => item.status === 'active')
+    .map((item) => ({ label: item.name, value: item.code }))
+
+  if (props.form.unit_type && !options.some((item) => item.value === props.form.unit_type)) {
+    options.push({
+      label: `${props.form.unit_type} (jenis lama/nonaktif)`,
+      value: props.form.unit_type,
+    })
+  }
+
+  return options
+})
+
 function updateForm(partial: Partial<UnitForm>): void {
   emit('update:form', {
     ...props.form,
@@ -50,7 +66,7 @@ function updateForm(partial: Partial<UnitForm>): void {
   })
 }
 
-function normalizeStatus(value: string | number): 'active' | 'inactive' {
+function normalizeStatus(value: string | number | null): 'active' | 'inactive' {
   return String(value) === 'inactive' ? 'inactive' : 'active'
 }
 
@@ -138,11 +154,11 @@ function close(): void {
                 "
               />
 
-              <BaseInput
+              <BaseSelect
                 :model-value="form.unit_type"
                 label="Jenis Unit"
-                placeholder="department"
-                maxlength="50"
+                :options="typeOptions"
+                placeholder="Pilih jenis unit"
                 required
                 @update:model-value="updateForm({ unit_type: String($event) })"
               />

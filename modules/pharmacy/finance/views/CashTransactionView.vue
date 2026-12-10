@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { RefreshCw } from 'lucide-vue-next'
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
@@ -22,6 +25,8 @@ interface CashTransaction {
 const transactions = ref<CashTransaction[]>([])
 const loading = ref(false)
 const search = ref('')
+const selectedIds = ref<Array<string | number>>([])
+const transactionOptions = computed(() => transactions.value.map(item => ({ id: item.id, label: (item.transaction_number || '#' + item.id) + ' · ' + formatDate(item.transaction_date) })))
 
 const filters = reactive({
   date_from: '',
@@ -49,15 +54,10 @@ function normalizeTransaction(row: any): CashTransaction {
 const filteredTransactions = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
-  if (!keyword) return transactions.value
-
-  return transactions.value.filter((item) =>
-    [item.transaction_number, item.transaction_type, item.reference_type, item.reference_id, item.description, item.notes].some((value) =>
-      String(value ?? '')
-        .toLowerCase()
-        .includes(keyword)
-    )
-  )
+  return transactions.value.filter(item => {
+    const matchesSearch = !keyword || [item.transaction_number, item.transaction_type, item.reference_type, item.reference_id, item.description, item.notes].some(value => String(value ?? '').toLowerCase().includes(keyword))
+    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id))
+  })
 })
 
 function isCashIn(type: string): boolean {
@@ -120,6 +120,7 @@ function resetFilters(): void {
   filters.date_from = ''
   filters.date_to = ''
   search.value = ''
+  selectedIds.value = []
   loadTransactions()
 }
 
@@ -130,6 +131,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Arus Kas</h4>
@@ -142,13 +144,13 @@ onMounted(() => {
         :disabled="loading"
         @click="loadTransactions"
       >
-        <i class="ti ti-refresh me-1"></i>
+        <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
         Refresh
       </button>
     </div>
 
     <!-- Summary -->
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
@@ -175,7 +177,7 @@ onMounted(() => {
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Saldo Bersih Periode</div>
-            <h4 class="mb-0" :class="netCash >= 0 ? 'text-success' : 'text-danger'">
+            <h4 class="mb-0" :class="netCash >= 0 ? 'text-emerald-600' : 'text-rose-600'">
               {{ formatCurrency(netCash) }}
             </h4>
           </div>
@@ -186,7 +188,7 @@ onMounted(() => {
     <!-- Filters -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end">
+        <div class="grid grid-cols-12 gap-3 items-end">
           <div class="col-span-12 md:col-span-3">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Dari Tanggal</label>
             <input
@@ -237,10 +239,10 @@ onMounted(() => {
         <div class="grid grid-cols-12 items-center mb-3">
           <div class="col-span-12 md:col-span-6">
             <h5 class="mb-0">Riwayat Transaksi Kas</h5>
-            <small class="text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</small>
+            <text-sm class="text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</text-sm>
           </div>
 
-          <div class="col-span-12 md:col-span-6 mt-3 mt-md-0">
+          <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
             <input
               v-model="search"
               type="search"
@@ -250,6 +252,8 @@ onMounted(() => {
           </div>
         </div>
 
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="transactionOptions" label="Saring transaksi terpilih" placeholder="Pilih nomor transaksi..." /></div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " transaksi dipilih" : "Semua transaksi ditampilkan" }}</div>
         <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
@@ -284,7 +288,7 @@ onMounted(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="isCashIn(item.transaction_type) ? 'bg-light-success text-success' : 'bg-light-danger text-danger'"
+                    :class="isCashIn(item.transaction_type) ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600'"
                   >
                     {{ formatType(item.transaction_type) }}
                   </span>
@@ -292,14 +296,14 @@ onMounted(() => {
 
                 <td>
                   <div>{{ formatReference(item.reference_type) }}</div>
-                  <small v-if="item.reference_id" class="text-slate-500">ID: {{ item.reference_id }}</small>
+                  <text-sm v-if="item.reference_id" class="text-slate-500">ID: {{ item.reference_id }}</text-sm>
                 </td>
 
                 <td>
                   {{ item.description || item.notes || '-' }}
                 </td>
 
-                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-success' : 'text-danger'">
+                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-emerald-600' : 'text-rose-600'">
                   {{ isCashIn(item.transaction_type) ? '+' : '-' }}
                   {{ formatCurrency(item.amount) }}
                 </td>

@@ -524,7 +524,7 @@ onMounted(async () => {
           label="Deskripsi"
           placeholder="Deskripsi kategori"
           :rows="3"
-          maxlength="1000"
+          :maxlength="1000"
           :error="formErrors.description"
         />
 
