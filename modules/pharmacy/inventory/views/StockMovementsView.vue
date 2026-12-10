@@ -40,7 +40,6 @@ async function loadData(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       search: search.value.trim() || undefined,
-    location_id: locationId.value ?? undefined,
       location_id: locationId.value ?? undefined,
       movement_type: movementType.value || undefined,
       date_from: dateFrom.value || undefined,
@@ -61,6 +60,7 @@ async function loadData(): Promise<void> {
 function getExportFilters() {
   return {
     search: search.value.trim() || undefined,
+    location_id: locationId.value ?? undefined,
     movement_type: movementType.value || undefined,
     date_from: dateFrom.value || undefined,
     date_to: dateTo.value || undefined,
