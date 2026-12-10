@@ -25,7 +25,7 @@ interface CashTransaction {
 const transactions = ref<CashTransaction[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<number[]>([])
+const selectedIds = ref<Array<string | number>>([])
 const transactionOptions = computed(() => transactions.value.map(item => ({ id: item.id, label: (item.transaction_number || '#' + item.id) + ' · ' + formatDate(item.transaction_date) })))
 
 const filters = reactive({
@@ -56,7 +56,7 @@ const filteredTransactions = computed(() => {
 
   return transactions.value.filter(item => {
     const matchesSearch = !keyword || [item.transaction_number, item.transaction_type, item.reference_type, item.reference_id, item.description, item.notes].some(value => String(value ?? '').toLowerCase().includes(keyword))
-    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(item.id))
+    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id))
   })
 })
 
@@ -131,7 +131,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Arus Kas</h4>
