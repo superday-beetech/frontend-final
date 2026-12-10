@@ -21,6 +21,7 @@ function saveBlob(blob: Blob, extension: string): void {
 
 async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
   if (exporting.value) return
+  const printWindow = format === 'pdf' ? window.open('', '_blank') : null
   exporting.value = true
   try {
     const filters = props.filters ?? {}
@@ -31,11 +32,17 @@ async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
     else blob = await financeService.exportExpenses(format, filters)
     if (format === 'pdf') {
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener')
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      if (printWindow) {
+        printWindow.location.href = url
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      } else {
+        saveBlob(blob, 'pdf')
+        URL.revokeObjectURL(url)
+      }
     } else saveBlob(blob, format === 'excel' ? 'xlsx' : 'csv')
     toast.success(`Ekspor ${format.toUpperCase()} berhasil disiapkan.`)
   } catch (error: any) {
+    if (printWindow && !printWindow.closed) printWindow.close()
     toast.error(error?.response?.data?.message ?? 'Gagal mengekspor laporan keuangan.')
   } finally {
     exporting.value = false
