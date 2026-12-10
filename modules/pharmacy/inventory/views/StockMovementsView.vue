@@ -282,6 +282,7 @@ onMounted(loadData)
                 <th>Tanggal</th>
                 <th>Produk</th>
                 <th>Batch</th>
+                <th>Lokasi</th>
                 <th>Referensi</th>
                 <th class="text-right">Masuk</th>
                 <th class="text-right">Keluar</th>
@@ -292,7 +293,7 @@ onMounted(loadData)
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="10" class="text-center py-5">
                   <div
                     class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
                   ></div>
@@ -315,6 +316,7 @@ onMounted(loadData)
                 </td>
 
                 <td>{{ item.batch_number || '-' }}</td>
+                <td>{{ item.location_name || item.location_code || '-' }}</td>
 
                 <td>
                   <div>{{ item.reference_type }}</div>
