@@ -32,7 +32,7 @@ const modalStore = useModal()
 const expenses = ref<ExpenseRow[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<number[]>([])
+const selectedIds = ref<Array<string | number>>([])
 const expenseOptions = computed(() => expenses.value.map(item => ({ id: item.id, label: item.expense_number + ' · ' + formatDate(item.expense_date) })))
 
 const categoryLabels: Record<string, string> = {
@@ -151,7 +151,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search, selected_ids: selectedIds }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pengeluaran Operasional</h4>
