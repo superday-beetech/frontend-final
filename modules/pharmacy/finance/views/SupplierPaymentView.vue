@@ -41,12 +41,12 @@ const loading = ref(false);
 const supplierLoading = ref(false);
 const saving = ref(false);
 const search = ref('');
-const selectedIds = ref<number[]>([]);
+const selectedIds = ref<Array<string | number>>([]);
 
 const filteredPayments = computed(() => payments.value.filter(item => {
   const keyword = search.value.trim().toLowerCase();
   const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.purchase_order_id].some(value => String(value ?? '').toLowerCase().includes(keyword));
-  return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(item.id));
+  return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
 }));
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
 const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
@@ -168,7 +168,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{ search, selected_ids: selectedIds }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
       <div>
         <h4 class="mb-1">Pembayaran Supplier</h4>
