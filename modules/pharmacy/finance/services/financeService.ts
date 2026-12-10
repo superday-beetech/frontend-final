@@ -2,7 +2,7 @@ import { http as api } from "@/core/api/client";
 
 import type { CustomerPaymentPayload, CreateFinanceResponse, ExpensePayload, FinanceDateFilter, OutstandingResponse, SupplierPaymentPayload } from "../types/finance";
 
-const BASE_URL = "/pharmacy/finance-api";
+const BASE_URL = "/finance";
 
 const financeService = {
   async exportSupplierPayments(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
