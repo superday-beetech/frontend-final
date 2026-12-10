@@ -66,7 +66,7 @@ function updateForm(partial: Partial<UnitForm>): void {
   })
 }
 
-function normalizeStatus(value: string | number): 'active' | 'inactive' {
+function normalizeStatus(value: string | number | null): 'active' | 'inactive' {
   return String(value) === 'inactive' ? 'inactive' : 'active'
 }
 
