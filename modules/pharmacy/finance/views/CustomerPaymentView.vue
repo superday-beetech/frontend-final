@@ -172,7 +172,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, selected_ids: selectedIds }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pembayaran Pelanggan</h4>
@@ -226,7 +226,9 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>\n        <div class="w-full overflow-x-auto">
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>
+        <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
           >
