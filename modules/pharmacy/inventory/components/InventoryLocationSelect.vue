@@ -6,6 +6,7 @@ import type { InventoryLocation } from '../types/inventory'
 defineProps<{
   modelValue: number | null
   disabled?: boolean
+  emptyLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -37,7 +38,7 @@ onMounted(async () => {
       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value ? Number(($event.target as HTMLSelectElement).value) : null)"
     >
-      <option value="">Gunakan default / semua lokasi</option>
+      <option value="">{{ emptyLabel ?? 'Semua lokasi' }}</option>
       <option v-for="location in locations" :key="location.id" :value="location.id">
         {{ location.location_name }}{{ Number(location.is_default) === 1 ? ' (Default)' : '' }}
       </option>
