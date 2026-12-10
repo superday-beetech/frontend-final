@@ -149,7 +149,7 @@ onMounted(loadData)
           Batch
           <select v-model.number="form.batch_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" :disabled="saving || batches.length === 0">
             <option :value="0" disabled>Pilih batch yang tersedia</option>
-            <option v-for="batch in batches" :key="Number(batch.id)" :value="Number(batch.id)">{{ batch.product_name }} · {{ batch.batch_number }} · tersedia {{ (batch as any).location_available }}</option>
+            <option v-for="batch in batches" :key="Number(batch.id)" :value="Number(batch.id)">{{ batch.product_name }} · {{ batch.batch_number }} · tersedia {{ batch.location_available }}</option>
           </select>
         </label>
         <label class="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
