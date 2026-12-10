@@ -208,7 +208,7 @@ onMounted(() => {
     <!-- Date filter -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end">
+        <div class="grid grid-cols-12 gap-3 items-end">
           <div class="col-span-12 md:col-span-4">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Dari Tanggal</label>
             <input
@@ -256,8 +256,8 @@ onMounted(() => {
     <!-- Payment summary -->
     <h5 class="mb-3">Ringkasan Pembayaran</h5>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
@@ -267,12 +267,12 @@ onMounted(() => {
             <h4 class="mb-2">
               {{ formatCurrency(totalSupplierPayments) }}
             </h4>
-            <small class="text-slate-500">{{ supplierPayments.length }} transaksi</small>
+            <text-sm class="text-slate-500">{{ supplierPayments.length }} transaksi</text-sm>
           </div>
         </div>
       </div>
 
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
@@ -282,12 +282,12 @@ onMounted(() => {
             <h4 class="mb-2">
               {{ formatCurrency(totalCustomerPayments) }}
             </h4>
-            <small class="text-slate-500">{{ customerPayments.length }} transaksi</small>
+            <text-sm class="text-slate-500">{{ customerPayments.length }} transaksi</text-sm>
           </div>
         </div>
       </div>
 
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
@@ -297,7 +297,7 @@ onMounted(() => {
             <h4 class="mb-2">
               {{ formatCurrency(totalExpenses) }}
             </h4>
-            <small class="text-slate-500">{{ expenses.length }} transaksi</small>
+            <text-sm class="text-slate-500">{{ expenses.length }} transaksi</text-sm>
           </div>
         </div>
       </div>
@@ -306,7 +306,7 @@ onMounted(() => {
     <!-- Cash summary -->
     <h5 class="mb-3">Ringkasan Arus Kas</h5>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
@@ -333,7 +333,7 @@ onMounted(() => {
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Selisih Kas Periode</div>
-            <h4 class="mb-0" :class="netCash >= 0 ? 'text-success' : 'text-danger'">
+            <h4 class="mb-0" :class="netCash >= 0 ? 'text-emerald-600' : 'text-rose-600'">
               {{ formatCurrency(netCash) }}
             </h4>
           </div>
@@ -347,7 +347,7 @@ onMounted(() => {
         <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
           <div>
             <h5 class="mb-1">Transaksi Kas Terbaru</h5>
-            <small class="text-slate-500">Maksimal 10 transaksi terbaru dari data yang dimuat.</small>
+            <text-sm class="text-slate-500">Maksimal 10 transaksi terbaru dari data yang dimuat.</text-sm>
           </div>
         </div>
 
@@ -383,12 +383,12 @@ onMounted(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="item.type === 'in' ? 'bg-light-success text-success' : 'bg-light-danger text-danger'"
+                    :class="item.type === 'in' ? 'bg-light-success text-emerald-600' : 'bg-light-danger text-rose-600'"
                   >
                     {{ item.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
                   </span>
                 </td>
-                <td class="text-right font-semibold" :class="item.type === 'in' ? 'text-success' : 'text-danger'">
+                <td class="text-right font-semibold" :class="item.type === 'in' ? 'text-emerald-600' : 'text-rose-600'">
                   {{ item.type === 'in' ? '+' : '-' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
