@@ -86,9 +86,8 @@ const loadPayments = async () => {
 
   try {
     const response = await financeService.getSupplierPayments();
-    const result = response.data?.data;
-
-    payments.value = Array.isArray(result) ? result : [];
+    const result = response.data?.data ?? response.data;
+    payments.value = Array.isArray(result) ? result : Array.isArray(result?.items) ? result.items : [];
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error");
   } finally {
@@ -168,7 +167,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{}" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="supplier" :filters="{ search, selected_ids: selectedIds }" /></div>
     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
       <div>
         <h4 class="mb-1">Pembayaran Supplier</h4>
@@ -215,7 +214,12 @@ onMounted(async () => {
         <h5 class="mb-0">Riwayat Pembayaran Supplier</h5>
       </div>
 
-      <div class="p-5 p-0">\n        <div class="grid grid-cols-12 items-center mb-3 gap-3">\n          <div class="col-span-12 md:col-span-6"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>\n          <div class="col-span-12 md:col-span-6"><input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Cari nomor, supplier, atau metode..." /></div>\n        </div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }} · {{ filteredPayments.length }} baris</div>
+      <div class="p-5 p-0">
+        <div class="grid grid-cols-12 items-center mb-3 gap-3">
+          <div class="col-span-12 md:col-span-6"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
+          <div class="col-span-12 md:col-span-6"><input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Cari nomor, supplier, atau metode..." /></div>
+        </div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }} · {{ filteredPayments.length }} baris</div>
         <div class="w-full overflow-x-auto">
           <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0">
             <thead class="table-light">
