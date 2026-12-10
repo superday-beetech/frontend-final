@@ -14,6 +14,8 @@ const loading = ref(false)
 const saving = ref(false)
 const postingId = ref<number | null>(null)
 const showForm = ref(false)
+const showLocationForm = ref(false)
+const locationForm = ref({ location_code: '', location_name: '', location_type: 'warehouse', is_default: false })
 const form = ref({
   from_location_id: 0,
   to_location_id: 0,
@@ -32,6 +34,30 @@ async function loadLocations() {
   if (!form.value.from_location_id && defaultLocation) form.value.from_location_id = defaultLocation.id
   if (!form.value.to_location_id) {
     form.value.to_location_id = locations.value.find((location) => location.id !== form.value.from_location_id)?.id ?? 0
+  }
+}
+
+async function createLocation() {
+  if (!locationForm.value.location_code.trim() || !locationForm.value.location_name.trim()) {
+    toast.warning('Kode dan nama lokasi wajib diisi.')
+    return
+  }
+  saving.value = true
+  try {
+    await inventoryService.createLocation({
+      location_code: locationForm.value.location_code.trim(),
+      location_name: locationForm.value.location_name.trim(),
+      location_type: locationForm.value.location_type,
+      is_default: locationForm.value.is_default,
+    })
+    toast.success('Lokasi inventory berhasil dibuat.')
+    locationForm.value = { location_code: '', location_name: '', location_type: 'warehouse', is_default: false }
+    showLocationForm.value = false
+    await loadData()
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal membuat lokasi inventory.'))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -123,11 +149,45 @@ onMounted(loadData)
         <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading" @click="loadData">
           <RefreshCw class="h-4 w-4" /> Muat ulang
         </button>
+        <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || saving" @click="showLocationForm = !showLocationForm">
+          <Plus class="h-4 w-4" /> Tambah lokasi
+        </button>
         <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading || locations.length < 2" @click="showForm = !showForm">
           <Plus class="h-4 w-4" /> Buat transfer
         </button>
       </div>
     </header>
+
+    <form v-if="showLocationForm" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" @submit.prevent="createLocation">
+      <div class="grid gap-3 md:grid-cols-2">
+        <label class="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+          Kode lokasi
+          <input v-model="locationForm.location_code" type="text" maxlength="40" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" placeholder="WH-01" :disabled="saving" required />
+        </label>
+        <label class="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+          Nama lokasi
+          <input v-model="locationForm.location_name" type="text" maxlength="120" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" placeholder="Gudang Utama" :disabled="saving" required />
+        </label>
+        <label class="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+          Jenis lokasi
+          <select v-model="locationForm.location_type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" :disabled="saving">
+            <option value="warehouse">Gudang</option>
+            <option value="store">Toko</option>
+            <option value="rack">Rak</option>
+            <option value="transit">Transit</option>
+            <option value="other">Lainnya</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-2 self-end pb-2 text-sm text-slate-700 dark:text-slate-300">
+          <input v-model="locationForm.is_default" type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500" :disabled="saving" />
+          Jadikan lokasi default unit
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="showLocationForm = false">Batal</button>
+        <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving">Simpan lokasi</button>
+      </div>
+    </form>
 
     <form v-if="showForm" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" @submit.prevent="createDraft">
       <div class="grid gap-3 md:grid-cols-2">
