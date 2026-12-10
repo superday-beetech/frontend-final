@@ -27,7 +27,7 @@ const selectedBatch = computed(() => sourceBatches.value.find((batch) => Number(
 const availableQuantity = computed(() => Number((selectedBatch.value as (ProductBatch & { location_available?: number | string }) | null)?.location_available ?? 0))
 
 async function loadLocations() {
-  locations.value = await inventoryService.getLocations({ active_only: true })
+  locations.value = await inventoryService.getLocations({ is_active: true })
   const defaultLocation = locations.value.find((location) => Number(location.is_default) === 1)
   if (!form.value.from_location_id && defaultLocation) form.value.from_location_id = defaultLocation.id
   if (!form.value.to_location_id) {
@@ -45,7 +45,7 @@ async function loadBatches() {
     location_id: form.value.from_location_id,
     status: 'available',
   })
-  batches.value = result.items.filter((batch) => Number((batch as ProductBatch & { location_available?: number | string }).location_available ?? 0) > 0)
+  batches.value = result.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
 }
 
 async function loadTransfers() {
