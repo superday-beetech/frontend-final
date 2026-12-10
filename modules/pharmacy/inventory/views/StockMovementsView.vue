@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
+import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -14,6 +15,7 @@ const loading = ref(false)
 const exporting = ref(false)
 
 const search = ref('')
+const locationId = ref<number | null>(null)
 const movementType = ref('')
 const dateFrom = ref('')
 const dateTo = ref('')
@@ -38,6 +40,8 @@ async function loadData(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       search: search.value.trim() || undefined,
+    location_id: locationId.value ?? undefined,
+      location_id: locationId.value ?? undefined,
       movement_type: movementType.value || undefined,
       date_from: dateFrom.value || undefined,
       date_to: dateTo.value || undefined,
@@ -119,6 +123,12 @@ async function printMovements(): Promise<void> {
   }
 }
 
+function changeLocation(value: number | null): void {
+  locationId.value = value
+  page.value = 1
+  loadData()
+}
+
 function searchData(): void {
   page.value = 1
   loadData()
@@ -188,7 +198,8 @@ onMounted(loadData)
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end mb-3">
+        <div class="grid grid-cols-12 gap-3 items-end mb-3">
+          <div class="col-span-12 md:col-span-3"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
           <div class="col-span-12 md:col-span-4">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Mutasi</label>
             <input
