@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinanceExportActions from "./FinanceExportActions.vue"
 import { computed, onMounted, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -168,6 +169,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pembayaran Pelanggan</h4>
