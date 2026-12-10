@@ -2,7 +2,7 @@ import { http as api } from "@/core/api/client";
 import type { ApiResponse } from "@/core/api/types";
 import type { InventoryListParams, PaginatedData, ProductBatch, StockMovement, StockOpname, StockOpnameDetail, StockOverview, CreateStockOpnamePayload, StockOpnameResult, SaveStockOpnameCountsPayload } from "../types/inventory";
 
-const BASE_URL = "/pharmacy/inventory-api";
+const BASE_URL = "/inventory/inventory-api";
 
 type StockOverviewExportParams = Pick<InventoryListParams, 'search'>
 type BatchExportParams = Pick<InventoryListParams, 'search' | 'status'>;
