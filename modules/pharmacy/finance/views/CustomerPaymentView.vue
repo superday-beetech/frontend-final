@@ -33,7 +33,7 @@ const payments = ref<CustomerPaymentRow[]>([])
 const customers = ref<CustomerOption[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<(string | number)[]>([])
+const selectedIds = ref<number[]>([])
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
 
 const customerNames = computed(() => {
