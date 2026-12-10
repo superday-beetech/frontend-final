@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Receipt, RefreshCw, Truck, Users } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
@@ -199,7 +200,7 @@ onMounted(() => {
         :disabled="loading"
         @click="loadDashboard"
       >
-        <i class="ti ti-refresh me-1"></i>
+        <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
         Refresh
       </button>
     </div>
@@ -261,7 +262,7 @@ onMounted(() => {
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
               <span class="text-slate-500">Pembayaran Supplier</span>
-              <i class="ti ti-truck-delivery fs-5 text-rose-600"></i>
+              <Truck class="h-5 w-5 text-rose-600" aria-hidden="true" />
             </div>
             <h4 class="mb-2">
               {{ formatCurrency(totalSupplierPayments) }}
@@ -276,7 +277,7 @@ onMounted(() => {
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
               <span class="text-slate-500">Pembayaran Pelanggan</span>
-              <i class="ti ti-users fs-5 text-emerald-600"></i>
+              <Users class="h-5 w-5 text-emerald-600" aria-hidden="true" />
             </div>
             <h4 class="mb-2">
               {{ formatCurrency(totalCustomerPayments) }}
@@ -291,7 +292,7 @@ onMounted(() => {
           <div class="p-5">
             <div class="flex justify-between items-center mb-3">
               <span class="text-slate-500">Pengeluaran Operasional</span>
-              <i class="ti ti-receipt fs-5 text-warning"></i>
+              <Receipt class="h-5 w-5 text-amber-500" aria-hidden="true" />
             </div>
             <h4 class="mb-2">
               {{ formatCurrency(totalExpenses) }}
