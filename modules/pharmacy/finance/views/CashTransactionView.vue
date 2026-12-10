@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RefreshCw } from 'lucide-vue-next'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -143,7 +144,7 @@ onMounted(() => {
         :disabled="loading"
         @click="loadTransactions"
       >
-        <i class="ti ti-refresh me-1"></i>
+        <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
         Refresh
       </button>
     </div>
