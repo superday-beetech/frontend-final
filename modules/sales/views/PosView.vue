@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import '../styles/pos.css'
 import PosIcon from '../components/pos/shared/PosIcon.vue'
+import InventoryLocationSelect from '@/modules/pharmacy/inventory/components/InventoryLocationSelect.vue'
 
 import { ref, computed, onMounted } from 'vue'
 
@@ -186,6 +187,8 @@ const { isFullscreen, compactHeader, syncFullscreen, toggleFullscreen, toggleCom
   notifyWarning: (text) => host.notify('warning', text),
 })
 const identityMode = ref<'inline' | 'dropdown'>('dropdown')
+const posLocationId = ref<number | null>(null)
+const searchPosProductsAtLocation = (keyword: string) => searchPosProducts(keyword, posLocationId.value ?? undefined)
 const { shortcutHelp, toggleShortcutHelp, setShortcutHelp } = usePosShortcutHelp()
 
 /* SEKSI HALAMAN & FOKUS */
@@ -280,7 +283,7 @@ const {
   saleNumber,
   loadingSaleNumber,
   loadSaleNumber,
-} = usePos({ searchProducts: searchPosProducts })
+} = usePos({ searchProducts: searchPosProductsAtLocation, getLocationId: () => posLocationId.value })
 
 const { hasUnsavedCart, hasUnsupportedDraftValues, saleStatus, settlementLabel } = usePosTransactionState({
   cart,
@@ -295,6 +298,12 @@ onMounted(() => {
   })
 })
 const canCheckout = computed(() => cart.value.length > 0 && isPaymentValid.value && !processing.value)
+
+function handlePosLocationChange(value: number | null): void {
+  if (processing.value || cart.value.length > 0 || currentSale.value) return
+  posLocationId.value = value
+  clearSearch()
+}
 const { clockTime, greeting, cartFlash } = usePosDelight(subtotal)
 
 /* SESI, NAVIGASI, DIALOG */
@@ -619,6 +628,16 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-sound="togglePosSound"
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
     />
+
+    <div class="flex shrink-0 items-center justify-end px-1">
+      <div class="w-full max-w-xs">
+        <InventoryLocationSelect
+          :model-value="posLocationId"
+          :disabled="processing || cart.length > 0 || !!currentSale"
+          @update:model-value="handlePosLocationChange"
+        />
+      </div>
+    </div>
 
     <PosShortcutHelp :visible="shortcutHelp" @close="shortcutHelp = false" />
 
