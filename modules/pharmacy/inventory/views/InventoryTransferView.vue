@@ -149,7 +149,7 @@ onMounted(loadData)
         <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading" @click="loadData">
           <RefreshCw class="h-4 w-4" /> Muat ulang
         </button>
-        <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || saving" @click="showLocationForm = !showLocationForm">
+        <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || saving" aria-label="Kelola lokasi inventory" @click="showLocationForm = !showLocationForm">
           <Plus class="h-4 w-4" /> Tambah lokasi
         </button>
         <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading || locations.length < 2" @click="showForm = !showForm">
