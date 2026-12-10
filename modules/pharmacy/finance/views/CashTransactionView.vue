@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import FinanceExportActions from "./FinanceExportActions.vue"
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
@@ -23,6 +24,8 @@ interface CashTransaction {
 const transactions = ref<CashTransaction[]>([])
 const loading = ref(false)
 const search = ref('')
+const selectedIds = ref<(string | number)[]>([])
+const transactionOptions = computed(() => transactions.value.map(item => ({ id: item.id, label: (item.transaction_number || '#' + item.id) + ' · ' + formatDate(item.transaction_date) })))
 
 const filters = reactive({
   date_from: '',
@@ -50,15 +53,10 @@ function normalizeTransaction(row: any): CashTransaction {
 const filteredTransactions = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
-  if (!keyword) return transactions.value
-
-  return transactions.value.filter((item) =>
-    [item.transaction_number, item.transaction_type, item.reference_type, item.reference_id, item.description, item.notes].some((value) =>
-      String(value ?? '')
-        .toLowerCase()
-        .includes(keyword)
-    )
-  )
+  return transactions.value.filter(item => {
+    const matchesSearch = !keyword || [item.transaction_number, item.transaction_type, item.reference_type, item.reference_id, item.description, item.notes].some(value => String(value ?? '').toLowerCase().includes(keyword))
+    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(item.id))
+  })
 })
 
 function isCashIn(type: string): boolean {
@@ -121,6 +119,7 @@ function resetFilters(): void {
   filters.date_from = ''
   filters.date_to = ''
   search.value = ''
+  selectedIds.value = []
   loadTransactions()
 }
 
@@ -252,7 +251,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="w-full overflow-x-auto">
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="transactionOptions" label="Saring transaksi terpilih" placeholder="Pilih nomor transaksi..." /></div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " transaksi dipilih" : "Semua transaksi ditampilkan" }}</div>\n        <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
           >
