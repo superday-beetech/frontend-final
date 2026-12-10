@@ -292,6 +292,7 @@ onMounted(loadData);
               <tr>
                 <th>Nomor Opname</th>
                 <th>Tanggal</th>
+                <th>Lokasi</th>
                 <th>Status</th>
                 <th>Catatan</th>
                 <th class="text-right">Aksi</th>
@@ -302,6 +303,7 @@ onMounted(loadData);
               <tr v-for="item in items" :key="item.id">
                 <td class="font-semibold">{{ item.opname_number }}</td>
                 <td>{{ formatDate(item.opname_date) }}</td>
+                <td>{{ item.location_name || item.location_code || '-' }}</td>
                 <td>
                   <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="item.status === 'posted' ? 'bg-success' : 'bg-warning text-dark'">
                     {{ item.status }}
@@ -314,7 +316,7 @@ onMounted(loadData);
               </tr>
 
               <tr v-if="items.length === 0">
-                <td colspan="5" class="text-center text-slate-500 py-4">Belum ada data stock opname.</td>
+                <td colspan="6" class="text-center text-slate-500 py-4">Belum ada data stock opname.</td>
               </tr>
             </tbody>
           </table>
