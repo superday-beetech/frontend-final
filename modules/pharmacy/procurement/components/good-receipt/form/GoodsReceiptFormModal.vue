@@ -493,7 +493,7 @@ onMounted(() => {
       @retry="loadNumberPreview"
     />
 
-    <InventoryLocationSelect :model-value="form.location_id" :disabled="isBusy" @update:model-value="form.location_id = $event" />
+    <InventoryLocationSelect empty-label="Gunakan lokasi default" :model-value="form.location_id" :disabled="isBusy" @update:model-value="form.location_id = $event" />
 
     <GoodsReceiptOrderSelector
       :purchase-order-id="form.purchase_order_id"
