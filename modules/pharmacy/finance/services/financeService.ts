@@ -5,6 +5,18 @@ import type { CustomerPaymentPayload, CreateFinanceResponse, ExpensePayload, Fin
 const BASE_URL = "/pharmacy/finance-api";
 
 const financeService = {
+  async exportSupplierPayments(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
+    return api.get<Blob>(`${BASE_URL}/supplier-payments-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
+  },
+  async exportCustomerPayments(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
+    return api.get<Blob>(`${BASE_URL}/customer-payments-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
+  },
+  async exportExpenses(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
+    return api.get<Blob>(`${BASE_URL}/expenses-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
+  },
+  async exportCashTransactions(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
+    return api.get<Blob>(`${BASE_URL}/cash-transactions-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
+  },
   // Supplier Payments
   async getSupplierPayments(params: FinanceDateFilter = {}) {
     return api.get(`${BASE_URL}/supplier-payments`, {
