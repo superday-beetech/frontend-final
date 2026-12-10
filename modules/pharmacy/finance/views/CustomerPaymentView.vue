@@ -34,7 +34,7 @@ const payments = ref<CustomerPaymentRow[]>([])
 const customers = ref<CustomerOption[]>([])
 const loading = ref(false)
 const search = ref('')
-const selectedIds = ref<number[]>([])
+const selectedIds = ref<Array<string | number>>([])
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
 
 const customerNames = computed(() => {
@@ -173,7 +173,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, selected_ids: selectedIds }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pembayaran Pelanggan</h4>
