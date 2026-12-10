@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'
+import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -15,6 +16,7 @@ const exporting = ref(false)
 const detailLoading = ref(false)
 
 const search = ref('')
+const locationId = ref<number | null>(null)
 const status = ref('')
 const page = ref(1)
 const perPage = ref(10)
@@ -38,7 +40,9 @@ async function loadData(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       search: search.value.trim() || undefined,
+      location_id: locationId.value ?? undefined,
       status: status.value || undefined,
+    location_id: locationId.value ?? undefined,
     })
 
     rows.value = result.items ?? []
@@ -121,6 +125,13 @@ async function showDetail(id: number): Promise<void> {
   }
 }
 
+function changeLocation(value: number | null): void {
+  locationId.value = value
+  page.value = 1
+  selectedBatch.value = null
+  loadData()
+}
+
 function searchData(): void {
   page.value = 1
   selectedBatch.value = null
@@ -179,7 +190,8 @@ onMounted(loadData)
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-2 items-end mb-3">
+        <div class="grid grid-cols-12 gap-3 items-end mb-3">
+          <div class="col-span-12 md:col-span-4"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
           <div class="col-md-5">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Batch / Produk</label>
             <input
