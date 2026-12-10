@@ -60,7 +60,7 @@ function submit(): void {
 
 <template>
   <form @submit.prevent="submit">
-    <div class="grid grid-cols-12 g-3">
+    <div class="grid grid-cols-12 gap-3">
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Pembayaran</label>
         <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" :value="paymentNumber" readonly />
@@ -74,13 +74,13 @@ function submit(): void {
             {{ customer.name }}
           </option>
         </select>
-        <small v-if="customers.length === 0" class="text-slate-500"> Data pelanggan belum tersedia. </small>
+        <text-sm v-if="customers.length === 0" class="text-slate-500"> Data pelanggan belum tersedia. </text-sm>
       </div>
 
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Distribution Order ID</label>
         <input v-model="form.distribution_order_id" type="number" min="1" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Opsional" />
-        <small class="text-slate-500"> Kosongkan jika pembayaran tidak dikaitkan dengan pesanan tertentu. </small>
+        <text-sm class="text-slate-500"> Kosongkan jika pembayaran tidak dikaitkan dengan pesanan tertentu. </text-sm>
       </div>
 
       <div class="col-span-12 md:col-span-6">
