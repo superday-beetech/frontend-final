@@ -45,7 +45,7 @@ const filteredPayments = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
   return payments.value.filter((payment) => {
-    if (selectedIds.value.length && !selectedIds.value.includes(payment.id)) return false
+    if (selectedIds.value.length && !selectedIds.value.some(id => Number(id) === payment.id)) return false
     if (!keyword) return true
     const customerName = customerNames.value.get(payment.customer_id) ?? ''
 
@@ -53,7 +53,9 @@ const filteredPayments = computed(() => {
       payment.payment_number.toLowerCase().includes(keyword) ||
       customerName.toLowerCase().includes(keyword) ||
       payment.payment_method.toLowerCase().includes(keyword) ||
-      String(payment.distribution_order_id ?? '').includes(keyword)
+      String(payment.distribution_order_id ?? '').includes(keyword) ||
+      String(payment.reference_number ?? '').toLowerCase().includes(keyword) ||
+      String(payment.notes ?? '').toLowerCase().includes(keyword)
     )
   })
 })
