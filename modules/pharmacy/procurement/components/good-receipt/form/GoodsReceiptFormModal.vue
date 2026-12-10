@@ -17,6 +17,7 @@ import GoodsReceiptNumberField from './GoodsReceiptNumberField.vue'
 import GoodsReceiptOrderSelector from './GoodsReceiptOrderSelector.vue'
 import GoodsReceiptItemsForm from './GoodsReceiptItemsForm.vue'
 import GoodsReceiptNotesField from './GoodsReceiptNotesField.vue'
+import InventoryLocationSelect from '@/modules/pharmacy/inventory/components/InventoryLocationSelect.vue'
 
 interface PurchaseOrderOption {
   id: number
@@ -489,6 +490,8 @@ onMounted(() => {
       @set-mode="setNumberMode"
       @retry="loadNumberPreview"
     />
+
+    <InventoryLocationSelect :model-value="form.location_id" :disabled="isBusy" @update:model-value="form.location_id = $event" />
 
     <GoodsReceiptOrderSelector
       :purchase-order-id="form.purchase_order_id"
