@@ -288,7 +288,7 @@ onMounted(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="isCashIn(item.transaction_type) ? 'bg-light-success text-emerald-600' : 'bg-light-danger text-rose-600'"
+                    :class="isCashIn(item.transaction_type) ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600'"
                   >
                     {{ formatType(item.transaction_type) }}
                   </span>
