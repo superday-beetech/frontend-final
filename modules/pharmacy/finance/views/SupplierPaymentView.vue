@@ -188,11 +188,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-6">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-0">
           <div class="p-5">
-            <div class="text-slate-500 small mb-1">Jumlah Transaksi</div>
+            <div class="text-slate-500 text-sm mb-1">Jumlah Transaksi</div>
             <h4 class="mb-0">{{ filteredPayments.length }}</h4>
           </div>
         </div>
@@ -201,7 +201,7 @@ onMounted(async () => {
       <div class="col-span-12 md:col-span-6">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-0">
           <div class="p-5">
-            <div class="text-slate-500 small mb-1">Total Pembayaran</div>
+            <div class="text-slate-500 text-sm mb-1">Total Pembayaran</div>
             <h4 class="mb-0">
               {{ formatCurrency(totalPayment) }}
             </h4>
@@ -211,7 +211,7 @@ onMounted(async () => {
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="card-header">
+      <div class="border-b border-slate-200 p-5 dark:border-slate-800">
         <h5 class="mb-0">Riwayat Pembayaran Supplier</h5>
       </div>
 
@@ -223,7 +223,7 @@ onMounted(async () => {
         <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }} · {{ filteredPayments.length }} baris</div>
         <div class="w-full overflow-x-auto">
           <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0">
-            <thead class="table-light">
+            <thead class="bg-slate-50 dark:bg-slate-800">
               <tr>
                 <th>Nomor Pembayaran</th>
                 <th>Tanggal</th>
@@ -258,7 +258,7 @@ onMounted(async () => {
                 </td>
 
                 <td>
-                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-dark">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 dark:text-slate-100">
                     {{ item.payment_method }}
                   </span>
                 </td>
