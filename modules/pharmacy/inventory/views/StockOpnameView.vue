@@ -33,6 +33,7 @@ const form = ref<CreateStockOpnamePayload>({
   opname_date: new Date().toISOString().slice(0, 10),
   notes: "",
   location_id: undefined,
+  location_id: undefined,
 });
 
 async function loadData() {
@@ -117,6 +118,7 @@ function resetForm() {
     opname_number: "",
     opname_date: new Date().toISOString().slice(0, 10),
     notes: "",
+    location_id: locationId.value ?? undefined,
     location_id: locationId.value ?? undefined,
   };
 }
