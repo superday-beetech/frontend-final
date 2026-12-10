@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { inventoryService } from "../services/inventoryService";
 import type { InventoryPagination, StockOverview } from "../types/inventory";
+import InventoryLocationSelect from "../components/InventoryLocationSelect.vue";
 import { useToast } from "@/shared/composables/useToast";
 import { getApiErrorMessage } from "@/core/api/errors";
 
@@ -11,6 +12,7 @@ const rows = ref<StockOverview[]>([]);
 const loading = ref(false);
 const exporting = ref(false);
 const search = ref("");
+const locationId = ref<number | null>(null);
 const page = ref(1);
 const perPage = ref(10);
 
@@ -31,6 +33,7 @@ async function loadData(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       search: search.value.trim() || undefined,
+      location_id: locationId.value ?? undefined,
     });
 
     rows.value = result.items ?? [];
@@ -45,7 +48,7 @@ async function loadData(): Promise<void> {
 
 
 function getExportFilters() {
-  return { search: search.value.trim() || undefined };
+  return { search: search.value.trim() || undefined, location_id: locationId.value ?? undefined };
 }
 
 function saveExportBlob(blob: Blob, extension: string): void {
@@ -94,6 +97,12 @@ async function printStockOverview(): Promise<void> {
   } finally {
     exporting.value = false;
   }
+}
+
+function changeLocation(value: number | null): void {
+  locationId.value = value;
+  page.value = 1;
+  loadData();
 }
 
 function searchData(): void {
@@ -146,7 +155,8 @@ onMounted(loadData);
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-2 items-end mb-3">
+        <div class="grid grid-cols-12 gap-3 items-end mb-3">
+          <div class="col-span-12 md:col-span-4"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
           <div class="col-span-12 md:col-span-6">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Produk</label>
             <input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="SKU, barcode, atau nama produk..." @keyup.enter="searchData" />
