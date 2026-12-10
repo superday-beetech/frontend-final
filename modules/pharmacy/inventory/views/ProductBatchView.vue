@@ -246,6 +246,7 @@ onMounted(loadData)
                 <th>No.</th>
                 <th>Produk</th>
                 <th>Nomor Batch</th>
+                <th>Saldo Lokasi</th>
                 <th>Kedaluwarsa</th>
                 <th class="text-right">Diterima</th>
                 <th class="text-right">Sisa Stok</th>
@@ -257,7 +258,7 @@ onMounted(loadData)
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="10" class="text-center py-5">
                   <div
                     class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
                   ></div>
@@ -278,6 +279,16 @@ onMounted(loadData)
                 </td>
 
                 <td>{{ item.batch_number }}</td>
+                <td>
+                  <div v-if="item.location_balances?.length" class="space-y-1">
+                    <div v-for="balance in item.location_balances" :key="balance.location_id" class="text-xs">
+                      <span class="font-medium">{{ balance.location_name }}</span>
+                      <span class="text-slate-500"> · {{ formatNumber(balance.quantity_available) }} tersedia</span>
+                    </div>
+                  </div>
+                  <span v-else-if="item.location_available !== undefined" class="text-sm">{{ formatNumber(item.location_available) }} tersedia</span>
+                  <span v-else class="text-slate-400">-</span>
+                </td>
 
                 <td>
                   <span :class="isExpired(item.expired_at) ? 'text-danger fw-semibold' : ''">
