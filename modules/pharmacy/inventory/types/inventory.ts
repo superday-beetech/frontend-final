@@ -31,6 +31,8 @@ export interface ProductBatch {
   expired_at: string | null;
   received_quantity: NumericValue;
   quantity_remaining: NumericValue;
+  location_quantity?: NumericValue;
+  location_available?: NumericValue;
   unit_cost: NumericValue;
   status: string;
   sku: string;
