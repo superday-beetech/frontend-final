@@ -40,6 +40,7 @@ export interface SaleAdditionalCharge {
 export interface CreateSalePayload {
   sale_number: string
   reservation_key: string
+  location_id?: number
   customer_id?: number | null
   sale_date?: string
   discount_amount?: number
