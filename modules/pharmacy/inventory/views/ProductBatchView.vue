@@ -42,7 +42,6 @@ async function loadData(): Promise<void> {
       search: search.value.trim() || undefined,
       location_id: locationId.value ?? undefined,
       status: status.value || undefined,
-    location_id: locationId.value ?? undefined,
     })
 
     rows.value = result.items ?? []
@@ -60,6 +59,7 @@ function getExportFilters() {
   return {
     search: search.value.trim() || undefined,
     status: status.value || undefined,
+    location_id: locationId.value ?? undefined,
   }
 }
 
