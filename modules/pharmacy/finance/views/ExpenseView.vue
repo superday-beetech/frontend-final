@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import FinanceExportActions from "./FinanceExportActions.vue"
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -30,6 +31,8 @@ const modalStore = useModal()
 const expenses = ref<ExpenseRow[]>([])
 const loading = ref(false)
 const search = ref('')
+const selectedIds = ref<(string | number)[]>([])
+const expenseOptions = computed(() => expenses.value.map(item => ({ id: item.id, label: item.expense_number + ' · ' + formatDate(item.expense_date) })))
 
 const categoryLabels: Record<string, string> = {
   transportation: 'Transportasi',
@@ -44,13 +47,10 @@ const categoryLabels: Record<string, string> = {
 const filteredExpenses = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
-  if (!keyword) return expenses.value
-
-  return expenses.value.filter((expense) =>
-    [expense.expense_number, expense.category, expense.description, expense.payment_method, expense.reference_number ?? ''].some((value) =>
-      String(value).toLowerCase().includes(keyword)
-    )
-  )
+  return expenses.value.filter(expense => {
+    const matchesSearch = !keyword || [expense.expense_number, expense.category, expense.description, expense.payment_method, expense.reference_number ?? ''].some(value => String(value).toLowerCase().includes(keyword))
+    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(expense.id))
+  })
 })
 
 const totalExpense = computed(() => filteredExpenses.value.reduce((total, expense) => total + Number(expense.amount || 0), 0))
@@ -204,7 +204,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="w-full overflow-x-auto">
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="expenseOptions" label="Saring pengeluaran terpilih" placeholder="Pilih nomor pengeluaran..." /></div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pengeluaran dipilih" : "Semua pengeluaran ditampilkan" }}</div>\n        <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
           >
