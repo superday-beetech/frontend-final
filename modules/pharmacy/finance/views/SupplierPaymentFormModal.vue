@@ -79,7 +79,7 @@ const submit = () => {
 <template>
   <form @submit.prevent="submit">
     <div class="modal-body">
-      <div class="grid grid-cols-12 g-3">
+      <div class="grid grid-cols-12 gap-3">
         <div class="col-span-12 md:col-span-6">
           <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"> Nomor Pembayaran </label>
 
