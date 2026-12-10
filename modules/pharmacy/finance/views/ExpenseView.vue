@@ -150,7 +150,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search, selected_ids: selectedIds }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pengeluaran Operasional</h4>
@@ -204,7 +204,9 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="expenseOptions" label="Saring pengeluaran terpilih" placeholder="Pilih nomor pengeluaran..." /></div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pengeluaran dipilih" : "Semua pengeluaran ditampilkan" }}</div>\n        <div class="w-full overflow-x-auto">
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="expenseOptions" label="Saring pengeluaran terpilih" placeholder="Pilih nomor pengeluaran..." /></div>
+        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pengeluaran dipilih" : "Semua pengeluaran ditampilkan" }}</div>
+        <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
           >
