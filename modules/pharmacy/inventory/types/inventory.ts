@@ -38,6 +38,7 @@ export interface ProductBatch {
   product_name: string;
   created_at?: string;
   updated_at?: string;
+  location_balances?: Array<{ location_id: NumericValue; location_code: string; location_name: string; quantity_on_hand: NumericValue; quantity_reserved: NumericValue; quantity_available: NumericValue; unit_cost: NumericValue }>;
 }
 
 export interface StockMovement {
@@ -56,11 +57,16 @@ export interface StockMovement {
   sku: string;
   product_name: string;
   batch_number: string | null;
+  location_id?: NumericValue | null;
+  location_code?: string | null;
+  location_name?: string | null;
 }
 
 export interface StockOpname {
   id: NumericValue;
   opname_number: string;
+  location_id?: NumericValue | null;
+  location_name?: string | null;
   opname_date: string;
   status: string;
   notes: string | null;
