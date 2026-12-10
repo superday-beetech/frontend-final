@@ -40,7 +40,7 @@ const loading = ref(false);
 const supplierLoading = ref(false);
 const saving = ref(false);
 const search = ref('');
-const selectedIds = ref<(string | number)[]>([]);
+const selectedIds = ref<number[]>([]);
 
 const filteredPayments = computed(() => payments.value.filter(item => {
   const keyword = search.value.trim().toLowerCase();
@@ -192,7 +192,7 @@ onMounted(async () => {
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-0">
           <div class="p-5">
             <div class="text-slate-500 small mb-1">Jumlah Transaksi</div>
-            <h4 class="mb-0">{{ payments.length }}</h4>
+            <h4 class="mb-0">{{ filteredPayments.length }}</h4>
           </div>
         </div>
       </div>
