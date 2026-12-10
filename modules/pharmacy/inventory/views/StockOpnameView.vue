@@ -5,6 +5,7 @@ import { useToast } from "@/shared/composables/useToast";
 import { getApiErrorMessage } from "@/core/api/errors";
 import { inventoryService } from "../services/inventoryService";
 import type { StockOpname, InventoryPagination, CreateStockOpnamePayload } from "../types/inventory";
+import InventoryLocationSelect from "../components/InventoryLocationSelect.vue";
 
 const toast = useToast();
 
@@ -21,21 +22,24 @@ const filters = ref({
   per_page: 10,
   search: "",
   status: "",
+  location_id: undefined as number | undefined,
 });
 
 const showForm = ref(false);
+const locationId = ref<number | null>(null);
 
 const form = ref<CreateStockOpnamePayload>({
   opname_number: "",
   opname_date: new Date().toISOString().slice(0, 10),
   notes: "",
+  location_id: undefined,
 });
 
 async function loadData() {
   loading.value = true;
 
   try {
-    const result = await inventoryService.getOpnames(filters.value);
+    const result = await inventoryService.getOpnames({ ...filters.value, location_id: locationId.value ?? undefined });
     items.value = result.items;
     pagination.value = result.pagination;
   } catch (error: any) {
@@ -50,6 +54,7 @@ function getExportFilters() {
   return {
     search: filters.value.search.trim() || undefined,
     status: filters.value.status || undefined,
+    location_id: locationId.value ?? undefined,
   };
 }
 
@@ -101,11 +106,18 @@ async function printOpnames(): Promise<void> {
   }
 }
 
+function changeLocation(value: number | null) {
+  locationId.value = value
+  filters.value.page = 1
+  loadData()
+}
+
 function resetForm() {
   form.value = {
     opname_number: "",
     opname_date: new Date().toISOString().slice(0, 10),
     notes: "",
+    location_id: locationId.value ?? undefined,
   };
 }
 
@@ -118,7 +130,7 @@ async function createOpname() {
   saving.value = true;
 
   try {
-    const result = await inventoryService.createStockOpname(form.value);
+    const result = await inventoryService.createStockOpname({ ...form.value, location_id: locationId.value ?? undefined });
 
     toast.success("Stock opname berhasil dibuat.");
     showForm.value = false;
@@ -184,6 +196,8 @@ onMounted(loadData);
         </button>
       </div>
     </div>
+
+    <div class="mb-4 max-w-sm"><InventoryLocationSelect :model-value="locationId" :disabled="loading || saving" @update:model-value="changeLocation" /></div>
 
     <div v-if="showForm" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
       <div class="card-header">
