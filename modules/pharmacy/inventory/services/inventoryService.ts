@@ -40,7 +40,7 @@ function requireData<T>(data: T | null | undefined, message: string): T {
 }
 
 export const inventoryService = {
-  async getLocations(params: { active_only?: boolean } = {}): Promise<InventoryLocation[]> {
+  async getLocations(params: { is_active?: boolean } = {}): Promise<InventoryLocation[]> {
     const response = await api.get<ApiResponse<InventoryLocation[]>>(`${BASE_URL}/locations`, { params });
     return requireData(response.data.data, 'Daftar lokasi inventory tidak tersedia.');
   },
