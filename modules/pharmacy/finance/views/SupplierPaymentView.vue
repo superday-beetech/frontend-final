@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import FinanceExportActions from "./FinanceExportActions.vue"
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from "vue";
 import { http as api } from "@/core/api/client";
 import { useModal } from "@/shared/composables/useModal";
@@ -38,8 +39,16 @@ const suppliers = ref<Supplier[]>([]);
 const loading = ref(false);
 const supplierLoading = ref(false);
 const saving = ref(false);
+const search = ref('');
+const selectedIds = ref<(string | number)[]>([]);
 
-const totalPayment = computed(() => payments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
+const filteredPayments = computed(() => payments.value.filter(item => {
+  const keyword = search.value.trim().toLowerCase();
+  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.purchase_order_id].some(value => String(value ?? '').toLowerCase().includes(keyword));
+  return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(item.id));
+}));
+const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
+const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
 
 const supplierName = (supplierId: number) => {
   return suppliers.value.find((supplier) => supplier.id === supplierId)?.name ?? `Supplier #${supplierId}`;
@@ -206,7 +215,7 @@ onMounted(async () => {
         <h5 class="mb-0">Riwayat Pembayaran Supplier</h5>
       </div>
 
-      <div class="p-5 p-0">
+      <div class="p-5 p-0">\n        <div class="grid grid-cols-12 items-center mb-3 gap-3">\n          <div class="col-span-12 md:col-span-6"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>\n          <div class="col-span-12 md:col-span-6"><input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Cari nomor, supplier, atau metode..." /></div>\n        </div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }} · {{ filteredPayments.length }} baris</div>
         <div class="w-full overflow-x-auto">
           <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0">
             <thead class="table-light">
@@ -226,11 +235,11 @@ onMounted(async () => {
                 <td colspan="7" class="text-center py-4">Memuat data pembayaran...</td>
               </tr>
 
-              <tr v-else-if="payments.length === 0">
+              <tr v-else-if="filteredPayments.length === 0">
                 <td colspan="7" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
               </tr>
 
-              <tr v-for="item in payments" :key="item.id">
+              <tr v-for="item in filteredPayments" :key="item.id">
                 <td>
                   <strong>{{ item.payment_number }}</strong>
                 </td>
