@@ -69,6 +69,7 @@ export interface StockOpname {
   opname_number: string;
   location_id?: NumericValue | null;
   location_name?: string | null;
+  location_code?: string | null;
   opname_date: string;
   status: string;
   notes: string | null;
