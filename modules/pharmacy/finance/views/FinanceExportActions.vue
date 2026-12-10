@@ -24,7 +24,9 @@ async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
   const printWindow = format === 'pdf' ? window.open('', '_blank') : null
   exporting.value = true
   try {
-    const filters = props.filters ?? {}
+    const filters: FinanceDateFilter = { ...(props.filters ?? {}) }
+    if (!filters.selected_ids?.length) delete filters.selected_ids
+    if (!filters.search?.trim()) delete filters.search
     let blob: Blob
     if (props.kind === 'cash') blob = await financeService.exportCashTransactions(format, filters)
     else if (props.kind === 'customer') blob = await financeService.exportCustomerPayments(format, filters)
