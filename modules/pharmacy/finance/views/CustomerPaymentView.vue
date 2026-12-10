@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from 'lucide-vue-next'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -184,7 +185,7 @@ onMounted(async () => {
         class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
         @click="openCreateModal"
       >
-        <i class="ti ti-plus me-1"></i>
+        <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
         Tambah Pembayaran
       </button>
     </div>
