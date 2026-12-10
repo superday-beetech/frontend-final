@@ -9,12 +9,13 @@ import type { DistributionOrderItemPayload, DistributionOrderPayload } from '../
 import { formatCurrency } from '@/modules/sales/utils/format'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
 import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
 import { useDiscount, type DiscountMode } from '@/shared/composables/useDiscount'
+import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
+import BaseButtonSpin from '@/shared/components/ui/form/BaseButtonSpin.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 
 const toast = useToast()
 const { calculateDiscount, isDiscountValid } = useDiscount()
@@ -76,13 +77,17 @@ const form = ref({
   notes: '',
 })
 
-const items = ref<OrderItemForm[]>([{ product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' }])
+const items = ref<OrderItemForm[]>([
+  { product_id: null, quantity: 1, unit_price: 0, discount_value: 0, discount_mode: 'amount', notes: '' },
+])
 
 // ── Computed ──
 const subtotal = computed(() => items.value.reduce((total, item) => total + Number(item.quantity || 0) * Number(item.unit_price || 0), 0))
 const itemDiscountTotal = computed(() => items.value.reduce((total, item) => total + itemDiscountAmount(item), 0))
 const orderDiscountBase = computed(() => Math.max(0, subtotal.value - itemDiscountTotal.value))
-const orderDiscountAmount = computed(() => Math.round(calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode)))
+const orderDiscountAmount = computed(() =>
+  Math.round(calculateDiscount(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode))
+)
 const totalDiscount = computed(() => itemDiscountTotal.value + orderDiscountAmount.value)
 const totalAmount = computed(() => Math.max(0, subtotal.value - totalDiscount.value + Number(form.value.tax_amount || 0)))
 
@@ -118,7 +123,7 @@ async function toggleNumberMode() {
 async function loadMasterData() {
   loadingMaster.value = true
   try {
-    const [customerResponse, productResponse] = await Promise.all([api.get('/pharmacy/customer-api'), api.get('/pharmacy/product-api')])
+    const [customerResponse, productResponse] = await Promise.all([api.get('/master/customer-api'), api.get('/master/product-api')])
     customers.value = normalizeList<CustomerOption>(customerResponse)
     products.value = normalizeList<ProductOption>(productResponse)
   } catch (error: any) {
@@ -191,7 +196,11 @@ function validateForm(): boolean {
     }
   }
 
-  if (!isDiscountValid(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode) || form.value.tax_amount < 0 || totalAmount.value < 0) {
+  if (
+    !isDiscountValid(orderDiscountBase.value, form.value.discount_value, form.value.discount_mode) ||
+    form.value.tax_amount < 0 ||
+    totalAmount.value < 0
+  ) {
     toast.warning('Periksa kembali diskon pesanan, pajak, dan total akhir.')
     return false
   }
@@ -236,7 +245,7 @@ async function saveOrder() {
 onMounted(loadMasterData)
 </script>
 <template>
-  <div class="w-full max-w-6xl mx-auto space-y-4 pb-20">
+  <div class="w-full mx-auto space-y-4">
     <!-- Header (Compact) -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
@@ -265,71 +274,91 @@ onMounted(loadMasterData)
         <div class="p-4 sm:p-5">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
             <!-- Nomor Pesanan -->
-            <div class="md:col-span-8">
+            <div class="md:col-span-3">
+              <!-- Header Label & Badge Mode -->
               <div class="mb-1.5 flex items-center justify-between gap-3">
-                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor Pesanan</label>
+                <label class="block text-xs font-semibold tracking-wide text-slate-500">
+                  Nomor Pesanan
+                  <span class="text-rose-500">*</span>
+                </label>
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
-                  :class="form.number_mode === 'automatic'
-                    ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
-                    : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'"
+                  class="inline-flex items-center gap-1.5 rounded-full px-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors"
+                  :class="
+                    form.number_mode === 'automatic'
+                      ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
+                      : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
+                  "
                 >
-                  <span class="h-1.5 w-1.5 rounded-full" :class="form.number_mode === 'automatic' ? 'bg-primary-500' : 'bg-amber-500'"></span>
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    :class="form.number_mode === 'automatic' ? 'bg-primary-500' : 'bg-amber-500'"
+                  ></span>
                   {{ form.number_mode === 'automatic' ? 'Nomor sistem' : 'Nomor manual' }}
                 </span>
               </div>
 
+              <!-- Wrapper utama dengan border -->
               <div
-                class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-800/40 sm:flex-row sm:items-center"
-                :class="form.number_mode === 'automatic' ? 'focus-within:border-primary-300 dark:focus-within:border-primary-700' : 'focus-within:border-amber-300 dark:focus-within:border-amber-700'"
+                class="group flex items-center overflow-hidden rounded-xl border border-slate-300 bg-white transition focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900"
               >
-                <div class="min-w-0 flex-1">
-                  <BaseInput
-                    v-model="form.order_number"
-                    :readonly="form.number_mode === 'automatic'"
-                    :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
-                  />
-                  <p class="mt-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    {{ form.number_mode === 'automatic'
-                      ? 'Nomor unik dibuat otomatis oleh sistem.'
-                      : 'Gunakan nomor internal yang belum pernah dipakai.' }}
-                  </p>
-                </div>
+                <!-- Input (Tanpa Border) -->
+                <input
+                  v-model="form.order_number"
+                  type="text"
+                  :readonly="form.number_mode === 'automatic'"
+                  :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
+                  class="w-full min-w-0 flex-1 border-0 bg-transparent px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:text-slate-500 dark:text-slate-100"
+                  :class="{
+                    'bg-slate-50 text-slate-500 dark:bg-slate-800/50 cursor-not-allowed': form.number_mode === 'automatic',
+                  }"
+                />
 
+                <!-- Pembatas tipis -->
+                <div class="h-6 w-px shrink-0 bg-slate-200 dark:bg-slate-700"></div>
+
+                <!-- Tombol Switch (di dalam input) -->
                 <button
                   type="button"
                   role="switch"
                   :aria-checked="form.number_mode === 'automatic'"
-                  :aria-label="form.number_mode === 'automatic' ? 'Nonaktifkan nomor otomatis' : 'Aktifkan nomor otomatis'"
-                  class="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 active:translate-y-0 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-600 dark:focus-visible:ring-offset-slate-900"
                   @click="toggleNumberMode"
+                  class="flex shrink-0 items-center gap-1.5 px-1 transition-colors hover:bg-slate-50 focus:outline-none dark:hover:bg-slate-800/50"
+                  title="Ubah mode penomoran"
                 >
-                  <span class="flex flex-col">
-                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      {{ form.number_mode === 'automatic' ? 'Otomatis' : 'Manual' }}
-                    </span>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">
-                      {{ form.number_mode === 'automatic' ? 'Beralih ke manual' : 'Beralih ke otomatis' }}
-                    </span>
-                  </span>
+                  <!-- Lebar teks dibuat stabil (min-w-[64px]) agar switch tidak bergeser -->
+                  <!-- <span class="text-right text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {{ form.number_mode === 'automatic' ? '' : '' }}
+                  </span> -->
+
+                  <!-- Switch Visual -->
                   <span
-                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200"
+                    class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200"
                     :class="form.number_mode === 'automatic' ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'"
                   >
                     <span
-                      class="h-5 w-5 rounded-full bg-white shadow-md ring-1 ring-black/5 transition-transform duration-200"
-                      :class="form.number_mode === 'automatic' ? 'translate-x-5' : 'translate-x-0'"
+                      class="h-4 w-4 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-200"
+                      :class="form.number_mode === 'automatic' ? 'translate-x-4' : 'translate-x-0.5'"
                     ></span>
                   </span>
                 </button>
               </div>
+
+              <!-- Hint -->
+              <!--  <p class="mt-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {{
+                  form.number_mode === 'automatic'
+                    ? 'Nomor unik dibuat otomatis oleh sistem dan tidak dapat diedit.'
+                    : 'Gunakan nomor internal yang belum pernah dipakai.'
+                }}
+              </p> -->
             </div>
 
             <!-- Pelanggan -->
-            <div class="md:col-span-4">
+            <div class="md:col-span-3">
               <BaseSelect
                 v-model="form.customer_id"
                 label="Pelanggan"
+                size="md"
                 required
                 :options="customers.map((c) => ({ label: c.name, value: c.id }))"
                 placeholder="Pilih pelanggan"
@@ -337,16 +366,30 @@ onMounted(loadMasterData)
             </div>
 
             <!-- Tanggal -->
-            <div class="md:col-span-4">
-              <BaseDatePicker :model-value="form.order_date" label="Tanggal Pesanan" placeholder="Pilih tanggal pesanan" @update:model-value="(value) => { form.order_date = typeof value === 'string' ? value : '' }" />
+            <div class="md:col-span-3">
+              <MobileDateCanvasInput
+                :model-value="form.order_date"
+                label="Tanggal Pesanan"
+                placeholder="Pilih tanggal pesanan"
+                @update:model-value="
+                  (value) => {
+                    form.order_date = typeof value === 'string' ? value : ''
+                  }
+                "
+              />
             </div>
-            <div class="md:col-span-4">
-              <BaseDatePicker :model-value="form.requested_delivery_date" label="Rencana Pengiriman" placeholder="Pilih tanggal pengiriman" :min="form.order_date" @update:model-value="(value) => { form.requested_delivery_date = typeof value === 'string' ? value : '' }" />
-            </div>
-
-            <!-- Catatan -->
-            <div class="md:col-span-4">
-              <BaseInput v-model="form.notes" label="Catatan" placeholder="Opsional..." />
+            <div class="md:col-span-3">
+              <MobileDateCanvasInput
+                :model-value="form.requested_delivery_date"
+                label="Rencana Pengiriman"
+                placeholder="Pilih tanggal pengiriman"
+                :min="form.order_date"
+                @update:model-value="
+                  (value) => {
+                    form.requested_delivery_date = typeof value === 'string' ? value : ''
+                  }
+                "
+              />
             </div>
           </div>
         </div>
@@ -356,7 +399,7 @@ onMounted(loadMasterData)
       <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
           <h2 class="text-sm font-bold text-slate-900 dark:text-white">Detail Produk</h2>
-          <BaseButton variant="secondary" size="sm" @click="addItem" class="!h-8 !px-3 !text-xs">
+          <BaseButton variant="secondary" size="sm" @click="addItem" class="h-8! px-3! text-xs!">
             <Plus class="w-3.5 h-3.5 mr-1" />
             Tambah Produk
           </BaseButton>
@@ -386,7 +429,7 @@ onMounted(loadMasterData)
                 />
               </div>
               <div class="sm:col-span-2">
-                <BaseInput v-model.number="item.quantity" type="number" label="Kuantitas" min="0.001" step="0.001" inputmode="decimal" />
+                <BaseButtonSpin v-model.number="item.quantity" type="number" label="Kuantitas" :min="1" :step="1" inputmode="decimal" />
               </div>
               <div class="sm:col-span-2">
                 <CurrencyInput v-model="item.unit_price" label="Harga Satuan" prefix="Rp" size="md" />
@@ -397,7 +440,7 @@ onMounted(loadMasterData)
                   v-model:mode="item.discount_mode"
                   :base="itemGross(item)"
                   label="Diskon Produk"
-                  size="md"
+                  size="lg"
                 />
               </div>
             </div>
@@ -406,13 +449,15 @@ onMounted(loadMasterData)
             <div class="flex items-end gap-2 shrink-0 sm:pb-0.5">
               <div class="w-full sm:w-36">
                 <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal Bersih</label>
-                <div class="flex h-10 items-center justify-end rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                <div
+                  class="flex h-10 items-center justify-end rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                >
                   {{ formatCurrency(lineSubtotal(item)) }}
                 </div>
               </div>
               <BaseButton
                 variant="secondary"
-                class="!h-10 !w-10 !p-0 !text-rose-600 hover:!bg-rose-50 dark:hover:!bg-rose-500/10 shrink-0"
+                class="h-10! w-10! p-0! text-rose-600! hover:bg-rose-50! dark:hover:bg-rose-500/10! shrink-0"
                 @click="removeItem(index)"
               >
                 <Trash2 class="w-4 h-4" />
@@ -460,6 +505,10 @@ onMounted(loadMasterData)
                 <span>Pajak</span>
                 <span class="font-medium">{{ formatCurrency(form.tax_amount) }}</span>
               </div>
+              <!-- Catatan -->
+              <div class="md:col-span-12">
+                <BaseTextarea v-model="form.notes" label="Catatan" floating :rows="2" placeholder="Opsional..." />
+              </div>
             </div>
 
             <div class="flex items-end justify-between mt-4">
@@ -474,7 +523,7 @@ onMounted(loadMasterData)
 
       <!-- Action Sticky Bottom -->
       <div
-        class="sticky bottom-4 z-10 flex flex-col-reverse sm:flex-row justify-end gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-lg shadow-slate-200/50 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none"
+        class="relative z-10 flex flex-col-reverse sm:flex-row justify-end gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-lg shadow-slate-200/50 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none"
       >
         <BaseButton variant="secondary" :disabled="saving" @click="emit('close')">Batal</BaseButton>
         <BaseButton variant="primary" :loading="saving" @click="saveOrder">
