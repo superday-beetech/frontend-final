@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import FinanceExportActions from "./FinanceExportActions.vue"
+import FinanceExportActions from './FinanceExportActions.vue'
+import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -32,6 +33,8 @@ const payments = ref<CustomerPaymentRow[]>([])
 const customers = ref<CustomerOption[]>([])
 const loading = ref(false)
 const search = ref('')
+const selectedIds = ref<(string | number)[]>([])
+const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
 
 const customerNames = computed(() => {
   return new Map(customers.value.map((customer) => [customer.id, customer.name]))
@@ -40,9 +43,9 @@ const customerNames = computed(() => {
 const filteredPayments = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
-  if (!keyword) return payments.value
-
   return payments.value.filter((payment) => {
+    if (selectedIds.value.length && !selectedIds.value.includes(payment.id)) return false
+    if (!keyword) return true
     const customerName = customerNames.value.get(payment.customer_id) ?? ''
 
     return (
@@ -223,7 +226,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="w-full overflow-x-auto">
+        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>\n        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>\n        <div class="w-full overflow-x-auto">
           <table
             class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
           >
