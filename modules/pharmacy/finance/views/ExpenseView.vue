@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinanceExportActions from "./FinanceExportActions.vue"
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -149,6 +150,7 @@ onMounted(() => {
 
 <template>
   <div class="w-full">
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pengeluaran Operasional</h4>
