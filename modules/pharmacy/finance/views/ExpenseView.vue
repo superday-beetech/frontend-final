@@ -49,8 +49,8 @@ const filteredExpenses = computed(() => {
   const keyword = search.value.trim().toLowerCase()
 
   return expenses.value.filter(expense => {
-    const matchesSearch = !keyword || [expense.expense_number, expense.category, expense.description, expense.payment_method, expense.reference_number ?? ''].some(value => String(value).toLowerCase().includes(keyword))
-    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.includes(expense.id))
+    const matchesSearch = !keyword || [expense.expense_number, expense.category, expense.description, expense.payment_method, expense.reference_number ?? '', expense.notes ?? ''].some(value => String(value).toLowerCase().includes(keyword))
+    return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === expense.id))
   })
 })
 
