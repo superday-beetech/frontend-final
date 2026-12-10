@@ -632,6 +632,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
     <div class="flex shrink-0 items-center justify-end px-1">
       <div class="w-full max-w-xs">
         <InventoryLocationSelect
+          empty-label="Gunakan lokasi default"
           :model-value="posLocationId"
           :disabled="processing || cart.length > 0 || !!currentSale"
           @update:model-value="handlePosLocationChange"
