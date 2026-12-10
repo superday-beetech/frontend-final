@@ -150,7 +150,7 @@ onMounted(() => {
     </div>
 
     <!-- Summary -->
-    <div class="grid grid-cols-12 g-3 mb-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
@@ -177,7 +177,7 @@ onMounted(() => {
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Saldo Bersih Periode</div>
-            <h4 class="mb-0" :class="netCash >= 0 ? 'text-success' : 'text-danger'">
+            <h4 class="mb-0" :class="netCash >= 0 ? 'text-emerald-600' : 'text-rose-600'">
               {{ formatCurrency(netCash) }}
             </h4>
           </div>
@@ -188,7 +188,7 @@ onMounted(() => {
     <!-- Filters -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end">
+        <div class="grid grid-cols-12 gap-3 items-end">
           <div class="col-span-12 md:col-span-3">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Dari Tanggal</label>
             <input
@@ -239,10 +239,10 @@ onMounted(() => {
         <div class="grid grid-cols-12 items-center mb-3">
           <div class="col-span-12 md:col-span-6">
             <h5 class="mb-0">Riwayat Transaksi Kas</h5>
-            <small class="text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</small>
+            <text-sm class="text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</text-sm>
           </div>
 
-          <div class="col-span-12 md:col-span-6 mt-3 mt-md-0">
+          <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
             <input
               v-model="search"
               type="search"
@@ -288,7 +288,7 @@ onMounted(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="isCashIn(item.transaction_type) ? 'bg-light-success text-success' : 'bg-light-danger text-danger'"
+                    :class="isCashIn(item.transaction_type) ? 'bg-light-success text-emerald-600' : 'bg-light-danger text-rose-600'"
                   >
                     {{ formatType(item.transaction_type) }}
                   </span>
@@ -296,14 +296,14 @@ onMounted(() => {
 
                 <td>
                   <div>{{ formatReference(item.reference_type) }}</div>
-                  <small v-if="item.reference_id" class="text-slate-500">ID: {{ item.reference_id }}</small>
+                  <text-sm v-if="item.reference_id" class="text-slate-500">ID: {{ item.reference_id }}</text-sm>
                 </td>
 
                 <td>
                   {{ item.description || item.notes || '-' }}
                 </td>
 
-                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-success' : 'text-danger'">
+                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-emerald-600' : 'text-rose-600'">
                   {{ isCashIn(item.transaction_type) ? '+' : '-' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
