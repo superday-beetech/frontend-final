@@ -168,8 +168,8 @@ onMounted(() => {
       </button>
     </div>
 
-    <div class="grid grid-cols-12 g-3 mb-4">
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+    <div class="grid grid-cols-12 gap-3 mb-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Total Pengeluaran</div>
@@ -178,7 +178,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="col-span-12 md:col-span-6 col-xl-4">
+      <div class="col-span-12 md:col-span-6 xl:col-span-4">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5">
             <div class="text-slate-500 mb-2">Jumlah Transaksi</div>
@@ -195,7 +195,7 @@ onMounted(() => {
             <h5 class="mb-0">Riwayat Pengeluaran</h5>
           </div>
 
-          <div class="col-span-12 md:col-span-6 mt-3 mt-md-0">
+          <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
             <input
               v-model="search"
               type="search"
