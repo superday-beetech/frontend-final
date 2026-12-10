@@ -215,7 +215,7 @@ onMounted(async () => {
         <h5 class="mb-0">Riwayat Pembayaran Supplier</h5>
       </div>
 
-      <div class="p-5 p-0">
+      <div class="p-5">
         <div class="grid grid-cols-12 items-center mb-3 gap-3">
           <div class="col-span-12 md:col-span-6"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
           <div class="col-span-12 md:col-span-6"><input v-model="search" type="search" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Cari nomor, supplier, atau metode..." /></div>
