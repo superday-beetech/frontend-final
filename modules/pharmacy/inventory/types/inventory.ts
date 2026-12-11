@@ -31,6 +31,8 @@ export interface ProductBatch {
   expired_at: string | null;
   received_quantity: NumericValue;
   quantity_remaining: NumericValue;
+  location_quantity?: NumericValue;
+  location_available?: NumericValue;
   unit_cost: NumericValue;
   status: string;
   sku: string;
@@ -38,6 +40,7 @@ export interface ProductBatch {
   product_name: string;
   created_at?: string;
   updated_at?: string;
+  location_balances?: Array<{ location_id: NumericValue; location_code: string; location_name: string; quantity_on_hand: NumericValue; quantity_reserved: NumericValue; quantity_available: NumericValue; unit_cost: NumericValue }>;
 }
 
 export interface StockMovement {
@@ -56,11 +59,17 @@ export interface StockMovement {
   sku: string;
   product_name: string;
   batch_number: string | null;
+  location_id?: NumericValue | null;
+  location_code?: string | null;
+  location_name?: string | null;
 }
 
 export interface StockOpname {
   id: NumericValue;
   opname_number: string;
+  location_id?: NumericValue | null;
+  location_name?: string | null;
+  location_code?: string | null;
   opname_date: string;
   status: string;
   notes: string | null;
@@ -90,6 +99,29 @@ export interface StockOpnameDetail {
   items: StockOpnameItem[];
 }
 
+export interface InventoryLocation {
+  id: number;
+  location_code: string;
+  location_name: string;
+  location_type: string;
+  is_default: boolean | number;
+  is_active: boolean | number;
+}
+
+export interface InventoryTransfer {
+  id: number;
+  transfer_number: string;
+  from_location_id: number;
+  to_location_id: number;
+  from_location_code?: string;
+  from_location_name?: string;
+  to_location_code?: string;
+  to_location_name?: string;
+  status: 'draft' | 'posted' | 'cancelled';
+  transfer_date: string;
+  notes?: string | null;
+}
+
 export interface InventoryListParams {
   page?: NumericValue;
   per_page?: NumericValue;
@@ -101,9 +133,11 @@ export interface InventoryListParams {
   reference_id?: NumericValue;
   date_from?: string;
   date_to?: string;
+  location_id?: NumericValue;
 }
 
 export interface CreateStockOpnamePayload {
+  location_id?: number;
   opname_number: string;
   opname_date: string;
   notes?: string | null;

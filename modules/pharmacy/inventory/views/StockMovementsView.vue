@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
+import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -14,6 +16,7 @@ const loading = ref(false)
 const exporting = ref(false)
 
 const search = ref('')
+const locationId = ref<number | null>(null)
 const movementType = ref('')
 const dateFrom = ref('')
 const dateTo = ref('')
@@ -38,6 +41,7 @@ async function loadData(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       search: search.value.trim() || undefined,
+      location_id: locationId.value ?? undefined,
       movement_type: movementType.value || undefined,
       date_from: dateFrom.value || undefined,
       date_to: dateTo.value || undefined,
@@ -57,6 +61,7 @@ async function loadData(): Promise<void> {
 function getExportFilters() {
   return {
     search: search.value.trim() || undefined,
+    location_id: locationId.value ?? undefined,
     movement_type: movementType.value || undefined,
     date_from: dateFrom.value || undefined,
     date_to: dateTo.value || undefined,
@@ -119,6 +124,12 @@ async function printMovements(): Promise<void> {
   }
 }
 
+function changeLocation(value: number | null): void {
+  locationId.value = value
+  page.value = 1
+  loadData()
+}
+
 function searchData(): void {
   page.value = 1
   loadData()
@@ -169,7 +180,7 @@ onMounted(loadData)
 
 <template>
   <div class="w-full">
-    <div class="d-md-flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between mb-4">
       <div>
         <h4 class="mb-1">Stock Movements</h4>
         <p class="text-slate-500 mb-0">Riwayat seluruh transaksi stok masuk dan keluar.</p>
@@ -180,7 +191,7 @@ onMounted(loadData)
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('csv')">CSV</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('excel')">Excel</button>
         <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="mr-1 h-4 w-4" />
           Refresh
         </button>
       </div>
@@ -188,13 +199,14 @@ onMounted(loadData)
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end mb-3">
+        <div class="grid grid-cols-12 gap-3 items-end mb-3">
+          <div class="col-span-12 md:col-span-3"><InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" /></div>
           <div class="col-span-12 md:col-span-4">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Mutasi</label>
             <input
               v-model="search"
               type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               placeholder="SKU, produk, batch, atau catatan..."
               @keyup.enter="searchData"
             />
@@ -204,7 +216,7 @@ onMounted(loadData)
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Jenis Mutasi</label>
             <select
               v-model="movementType"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="">Semua</option>
               <option value="in">Stok Masuk</option>
@@ -217,7 +229,7 @@ onMounted(loadData)
             <input
               v-model="dateFrom"
               type="date"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -226,14 +238,14 @@ onMounted(loadData)
             <input
               v-model="dateTo"
               type="date"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
 
           <div class="col-span-12 md:col-span-2">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Per Halaman</label>
             <select
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               :value="perPage"
               @change="changePerPage(($event.target as HTMLSelectElement).value)"
             >
@@ -249,7 +261,7 @@ onMounted(loadData)
               :disabled="loading"
               @click="searchData"
             >
-              <i class="ti ti-search me-1"></i>
+              <Search class="mr-1 h-4 w-4" />
               Terapkan Filter
             </button>
 
@@ -271,6 +283,7 @@ onMounted(loadData)
                 <th>Tanggal</th>
                 <th>Produk</th>
                 <th>Batch</th>
+                <th>Lokasi</th>
                 <th>Referensi</th>
                 <th class="text-right">Masuk</th>
                 <th class="text-right">Keluar</th>
@@ -281,9 +294,9 @@ onMounted(loadData)
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="10" class="text-center py-5">
                   <div
-                    class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
+                    class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-2"
                   ></div>
                   Memuat mutasi stok...
                 </td>
@@ -304,6 +317,7 @@ onMounted(loadData)
                 </td>
 
                 <td>{{ item.batch_number || '-' }}</td>
+                <td>{{ item.location_name || item.location_code || '-' }}</td>
 
                 <td>
                   <div>{{ item.reference_type }}</div>
@@ -311,13 +325,13 @@ onMounted(loadData)
                 </td>
 
                 <td class="text-right">
-                  <span :class="Number(item.quantity_in) > 0 ? 'text-success fw-semibold' : 'text-muted'">
+                  <span :class="Number(item.quantity_in) > 0 ? 'text-emerald-600 font-semibold' : 'text-slate-500'">
                     {{ formatNumber(item.quantity_in) }}
                   </span>
                 </td>
 
                 <td class="text-right">
-                  <span :class="Number(item.quantity_out) > 0 ? 'text-danger fw-semibold' : 'text-muted'">
+                  <span :class="Number(item.quantity_out) > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'">
                     {{ formatNumber(item.quantity_out) }}
                   </span>
                 </td>
@@ -341,7 +355,7 @@ onMounted(loadData)
             Total {{ pagination.total }} mutasi · Halaman {{ pagination.page }} dari {{ pagination.total_pages }}
           </small>
 
-          <div class="btn-group">
+          <div class="flex items-center gap-2">
             <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
               :disabled="!pagination.has_prev || loading"

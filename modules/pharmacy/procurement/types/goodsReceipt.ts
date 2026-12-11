@@ -47,6 +47,8 @@ export interface GoodsReceipt {
   id: number
   receipt_number: string
   purchase_order_id: number
+  location_id?: number | null
+  location_name?: string | null
   order_number?: string
   supplier_name?: string
   supplier_phone?: string
@@ -65,6 +67,7 @@ export interface GoodsReceiptPayload {
   number_mode: string
   receipt_number: string
   purchase_order_id: number
+  location_id?: number | null
   received_date: string
   supplier_delivery_number?: string | null
   notes?: string | null

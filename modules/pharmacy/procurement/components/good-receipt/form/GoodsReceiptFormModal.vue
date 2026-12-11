@@ -17,6 +17,7 @@ import GoodsReceiptNumberField from './GoodsReceiptNumberField.vue'
 import GoodsReceiptOrderSelector from './GoodsReceiptOrderSelector.vue'
 import GoodsReceiptItemsForm from './GoodsReceiptItemsForm.vue'
 import GoodsReceiptNotesField from './GoodsReceiptNotesField.vue'
+import InventoryLocationSelect from '@/modules/pharmacy/inventory/components/InventoryLocationSelect.vue'
 
 interface PurchaseOrderOption {
   id: number
@@ -65,6 +66,7 @@ const form = reactive({
   number_mode: 'auto' as NumberMode,
   receipt_number: '',
   purchase_order_id: 0,
+  location_id: null as number | null,
   received_date: getLocalDate(),
   supplier_delivery_number: '',
   notes: '',
@@ -450,6 +452,7 @@ function submit(): void {
     number_mode: form.number_mode,
     receipt_number: form.receipt_number.trim(),
     purchase_order_id: form.purchase_order_id,
+    location_id: form.location_id,
     received_date: form.received_date,
     supplier_delivery_number: form.supplier_delivery_number.trim() || null,
     notes: form.notes.trim() || null,
@@ -489,6 +492,8 @@ onMounted(() => {
       @set-mode="setNumberMode"
       @retry="loadNumberPreview"
     />
+
+    <InventoryLocationSelect empty-label="Gunakan lokasi default" :model-value="form.location_id" :disabled="isBusy" @update:model-value="form.location_id = $event" />
 
     <GoodsReceiptOrderSelector
       :purchase-order-id="form.purchase_order_id"

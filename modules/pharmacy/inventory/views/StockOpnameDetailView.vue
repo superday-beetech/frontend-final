@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { ArrowLeft } from 'lucide-vue-next'
 import { useRoute, useRouter } from "vue-router";
 import { useToast } from "@/shared/composables/useToast";
 import { inventoryService } from "../services/inventoryService";
@@ -153,7 +154,7 @@ onMounted(loadDetail);
       </div>
 
       <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" @click="router.back()">
-        <i class="ti ti-arrow-left me-1"></i>
+        <ArrowLeft class="mr-1 h-4 w-4" />
         Kembali
       </button>
     </div>
@@ -166,7 +167,7 @@ onMounted(loadDetail);
     <template v-else-if="detail">
       <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mb-4">
         <div class="p-5">
-          <div class="grid grid-cols-12 g-3">
+          <div class="grid grid-cols-12 gap-3">
             <div class="col-span-12 md:col-span-3">
               <small class="text-slate-500 block">Nomor Opname</small>
               <strong>{{ detail.opname.opname_number }}</strong>
@@ -179,7 +180,7 @@ onMounted(loadDetail);
 
             <div class="col-span-12 md:col-span-3">
               <small class="text-slate-500 block">Status</small>
-              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="detail.opname.status === 'posted' ? 'bg-success' : 'bg-warning text-dark'">
+              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="detail.opname.status === 'posted' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200 text-slate-900 dark:text-slate-100'">
                 {{ detail.opname.status }}
               </span>
             </div>
@@ -198,13 +199,13 @@ onMounted(loadDetail);
       </div>
 
       <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div class="card-header flex justify-between items-center flex-wrap gap-2">
+        <div class="border-b border-slate-200 px-5 py-3 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
           <div>
             <h5 class="mb-0">Penghitungan Batch</h5>
             <small class="text-slate-500"> Saldo sistem dibandingkan dengan jumlah fisik. </small>
           </div>
 
-          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-dark"> {{ detail.items.length }} batch </span>
+          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-slate-900 dark:text-slate-100"> {{ detail.items.length }} batch </span>
         </div>
 
         <div class="p-5">
@@ -241,7 +242,7 @@ onMounted(loadDetail);
                       type="number"
                       min="0"
                       step="0.001"
-                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 form-control-sm"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 "
                       :value="item.counted_quantity !== null && item.counted_quantity !== undefined ? Number(item.counted_quantity) : ''"
                       :disabled="!isDraft"
                       placeholder="Jumlah fisik"
@@ -250,14 +251,14 @@ onMounted(loadDetail);
                   </td>
 
                   <td class="text-right">
-                    <span v-if="item.difference_quantity !== null" :class="Number(item.difference_quantity) < 0 ? 'text-danger' : Number(item.difference_quantity) > 0 ? 'text-success' : 'text-muted'">
+                    <span v-if="item.difference_quantity !== null" :class="Number(item.difference_quantity) < 0 ? 'text-rose-600' : Number(item.difference_quantity) > 0 ? 'text-emerald-600' : 'text-slate-500'">
                       {{ formatNumber(item.difference_quantity) }}
                     </span>
                     <span v-else class="text-slate-500">-</span>
                   </td>
 
                   <td>
-                    <input v-model="item.notes" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 form-control-sm" :disabled="!isDraft" placeholder="Catatan" />
+                    <input v-model="item.notes" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ringap-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 " :disabled="!isDraft" placeholder="Catatan" />
                   </td>
                 </tr>
 
@@ -276,12 +277,12 @@ onMounted(loadDetail);
 
             <div v-if="isDraft" class="flex gap-2">
               <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-primary-600 text-primary-700 hover:bg-primary-50" :disabled="saving || posting || !detail.items.length" @click="saveCounts">
-                <span v-if="saving" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"></span>
+                <span v-if="saving" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-1"></span>
                 Simpan Penghitungan
               </button>
 
-              <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 btn-success" :disabled="!allCounted || saving || posting" @click="postOpname">
-                <span v-if="posting" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"></span>
+              <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-emerald-600 text-white hover:bg-emerald-700" :disabled="!allCounted || saving || posting" @click="postOpname">
+                <span v-if="posting" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent  mr-1"></span>
                 Posting Opname
               </button>
             </div>

@@ -50,6 +50,7 @@ export interface ProductSearchParams {
   date_from?: string
   date_to?: string
   is_active?: number
+  location_id?: number
 }
 
 export interface PosProduct {
