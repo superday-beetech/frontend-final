@@ -36,6 +36,9 @@ const suppliers = ref<SupplierOption[]>([])
 const receipts = ref<ReceiptInvoiceCandidate[]>([])
 
 const selectedInvoice = ref<PurchaseInvoice | null>(null)
+const detailInvoice = ref<PurchaseInvoice | null>(null)
+const showDetailForm = ref(false)
+const loadingDetail = ref(false)
 
 const search = ref('')
 const statusFilter = ref<InvoiceStatus | ''>('')
@@ -445,6 +448,25 @@ async function submitVoidInvoice(): Promise<void> {
   }
 }
 
+async function openInvoiceDetail(invoice: PurchaseInvoice): Promise<void> {
+  loadingDetail.value = true
+  try {
+    detailInvoice.value = await purchaseInvoiceService.getById(invoice.id)
+    showDetailForm.value = true
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat detail invoice.'))
+  } finally {
+    loadingDetail.value = false
+  }
+}
+
+function payFromInvoiceDetail(): void {
+  const invoice = detailInvoice.value
+  if (!invoice) return
+  showDetailForm.value = false
+  openPaymentForm(invoice)
+}
+
 function openPaymentForm(invoice: PurchaseInvoice): void {
   if (invoice.status !== 'posted' || Number(invoice.outstanding_amount) <= 0) return
   selectedInvoice.value = invoice
@@ -667,6 +689,14 @@ onMounted(async () => {
               <td class="px-4 py-3">
                 <div class="flex justify-end gap-1.5">
                   <button
+                    type="button"
+                    class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    :disabled="loadingDetail"
+                    @click="openInvoiceDetail(invoice)"
+                  >
+                    Detail
+                  </button>
+                  <button
                     v-if="invoice.status === 'draft'"
                     type="button"
                     class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800"
@@ -834,5 +864,49 @@ onMounted(async () => {
         <BaseButton type="submit" :loading="invoicePaymentSaving" :disabled="!invoicePaymentDraft.payment_date || Number(invoicePaymentDraft.amount) <= 0">Simpan Pembayaran</BaseButton>
       </div>
     </form>
+  </BaseModal>
+  <BaseModal
+    :open="showDetailForm"
+    title="Detail Invoice Pembelian"
+    description="Rincian tagihan dan pembayaran supplier."
+    max-width="2xl"
+    :centered="true"
+    :close-on-backdrop="false"
+    @close="showDetailForm = false"
+  >
+    <div v-if="detailInvoice" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60 sm:grid-cols-2">
+        <div><div class="text-xs text-slate-500">Nomor invoice</div><div class="mt-1 font-semibold">{{ detailInvoice.invoice_number }}</div></div>
+        <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ detailInvoice.supplier_name || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Tanggal invoice</div><div class="mt-1">{{ detailInvoice.invoice_date }}</div></div>
+        <div><div class="text-xs text-slate-500">Jatuh tempo</div><div class="mt-1">{{ detailInvoice.due_date || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Total invoice</div><div class="mt-1 font-semibold">{{ formatCurrency(detailInvoice.total_amount) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sudah dialokasikan</div><div class="mt-1">{{ formatCurrency(detailInvoice.allocated_payment_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sisa tagihan</div><div class="mt-1 font-semibold text-primary-700 dark:text-primary-300">{{ formatCurrency(detailInvoice.outstanding_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Status</div><div class="mt-1 font-semibold">{{ detailInvoice.status }}</div></div>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-left dark:bg-slate-800">
+            <tr><th class="px-3 py-2">Produk</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Total</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="(line, index) in detailInvoice.items || []" :key="line.id ?? index">
+              <td class="px-3 py-2"><div class="font-medium">{{ line.product_name || ('Produk #' + line.product_id) }}</div><div class="text-xs text-slate-500">{{ line.unit_name || '-' }}</div></td>
+              <td class="px-3 py-2 text-right">{{ formatNumber(line.quantity) }}</td>
+              <td class="px-3 py-2 text-right">{{ formatCurrency(line.unit_price) }}</td>
+              <td class="px-3 py-2 text-right">{{ formatCurrency(line.total_amount ?? 0) }}</td>
+            </tr>
+            <tr v-if="!detailInvoice.items?.length"><td colspan="4" class="px-3 py-5 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <template #footer>
+      <BaseButton variant="secondary" @click="showDetailForm = false">Tutup</BaseButton>
+      <BaseButton v-if="detailInvoice?.status === 'posted' && Number(detailInvoice.outstanding_amount) > 0" @click="payFromInvoiceDetail">
+        Bayar Supplier
+      </BaseButton>
+    </template>
   </BaseModal>
 </template>
