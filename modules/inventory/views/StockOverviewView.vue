@@ -256,7 +256,7 @@ onMounted(loadData)
         </div>
 
         <InventoryStockCard :items="rows" :total-products="pagination.total" />
-        <InventoryStockTable :items="rows" :loading="loading" />
+        <InventoryStockTable :items="rows" :loading="loading" :page="page" :per-page="perPage" />
 
         <div v-if="pagination.total > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <small class="text-slate-500">
