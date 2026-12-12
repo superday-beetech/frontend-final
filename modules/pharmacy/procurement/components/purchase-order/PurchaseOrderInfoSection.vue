@@ -37,7 +37,7 @@ const emit = defineEmits<{
             <BaseInput
               v-model="form.order_number"
               label="Nomor Purchase Order"
-              placeholder="Dibuat otomatis oleh server saat disimpan"
+               :placeholder="numberMode === 'auto' ? 'Dibuat otomatis oleh server saat disimpan' : 'Masukkan nomor PO manual'"
               :maxlength="50"
               :readonly="isEdit || numberMode === 'auto'"
               required
