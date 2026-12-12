@@ -869,7 +869,7 @@ onMounted(async () => {
     :open="showDetailForm"
     title="Detail Invoice Pembelian"
     description="Rincian tagihan dan pembayaran supplier."
-    max-width="2xl"
+    max-width="xl"
     :centered="true"
     :close-on-backdrop="false"
     @close="showDetailForm = false"
