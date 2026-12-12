@@ -61,10 +61,18 @@ const draft = reactive({
   notes: '',
 })
 
-const paymentDraft = reactive({
-  supplier_payment_id: '',
-  allocated_amount: '',
-  allocation_date: new Date().toISOString().slice(0, 10),
+const localToday = (): string => {
+  const date = new Date()
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 10)
+}
+
+const invoicePaymentSaving = ref(false)
+const invoicePaymentDraft = reactive({
+  payment_date: localToday(),
+  amount: '',
+  payment_method: 'transfer',
+  reference_number: '',
   notes: '',
 })
 
@@ -442,7 +450,7 @@ function openPaymentForm(invoice: PurchaseInvoice): void {
   selectedInvoice.value = invoice
   showPaymentForm.value = true
   showCreateForm.value = false
-  invoicePaymentDraft.payment_date = new Date().toISOString().slice(0, 10)
+  invoicePaymentDraft.payment_date = localToday()
   invoicePaymentDraft.amount = Number(invoice.outstanding_amount).toFixed(2)
   invoicePaymentDraft.payment_method = 'transfer'
   invoicePaymentDraft.reference_number = ''
@@ -682,7 +690,7 @@ onMounted(async () => {
                     class="rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-800"
                     @click="openPaymentForm(invoice)"
                   >
-                    Alokasi Bayar
+                    Bayar Supplier
                   </button>
 
                   <button
