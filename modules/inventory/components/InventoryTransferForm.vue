@@ -141,7 +141,7 @@ watch(
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
       <div>
         <h2 class="font-semibold text-slate-900 dark:text-slate-100">Buat draft transfer</h2>
-        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan lot atau produk tanpa tracking yang akan dipindahkan.</p>
+        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, serta lot, serial, atau produk tanpa tracking yang akan dipindahkan.</p>
       </div>
 
       <button
@@ -204,14 +204,14 @@ watch(
         />
 
         <label v-if="untrackedProducts.length > 0" class="block space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Atau produk tanpa tracking lot</span>
+          <span class="font-medium text-slate-700 dark:text-slate-300">Atau produk tanpa tracking</span>
           <select
             v-model.number="form.untracked_product_id"
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             :disabled="saving || loadingBatches"
             @change="form.batch_id = 0"
           >
-            <option :value="0">Pilih produk tanpa lot</option>
+            <option :value="0">Pilih produk tanpa tracking</option>
             <option v-for="product in untrackedProducts" :key="Number(product.product_id)" :value="Number(product.product_id)">
               {{ product.product_name }} · tersedia {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number(product.available_stock)) }}
             </option>
