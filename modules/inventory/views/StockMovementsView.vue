@@ -2,8 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import InventoryMovementTable from '../components/InventoryMovementTable.vue'
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
