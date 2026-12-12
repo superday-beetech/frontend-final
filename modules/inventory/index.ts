@@ -1,3 +1,21 @@
 export { inventoryService } from './services/inventoryService'
+export * from './constants/inventory'
+
+export { useInventory } from './composables/useInventory'
+export { useInventoryLocation } from './composables/useInventoryLocation'
+export { useInventoryBalance } from './composables/useInventoryBalance'
+export { useInventoryTracking } from './composables/useInventoryTracking'
+
+export { default as InventoryLocationSelect } from './components/InventoryLocationSelect.vue'
+export { default as InventoryLocationForm } from './components/InventoryLocationForm.vue'
+export { default as InventoryLocationModal } from './components/InventoryLocationModal.vue'
+export { default as InventoryBatchSelect } from './components/InventoryBatchSelect.vue'
+export { default as InventoryStockCard } from './components/InventoryStockCard.vue'
+export { default as InventoryStockTable } from './components/InventoryStockTable.vue'
+export { default as InventoryMovementTable } from './components/InventoryMovementTable.vue'
+export { default as InventoryTransferForm } from './components/InventoryTransferForm.vue'
+export { default as InventoryTransferItems } from './components/InventoryTransferItems.vue'
+export { default as InventoryAdjustmentForm } from './components/InventoryAdjustmentForm.vue'
+export { default as InventoryOpnameForm } from './components/InventoryOpnameForm.vue'
 
 export type * from './types/inventory'
