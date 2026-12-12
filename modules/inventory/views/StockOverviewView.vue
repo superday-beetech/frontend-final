@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import InventoryStockTable from '../components/InventoryStockTable.vue'
+import InventoryStockCard from '../components/InventoryStockCard.vue'
 import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockOverview } from '../types/inventory'
@@ -260,6 +261,7 @@ onMounted(loadData)
           </div>
         </div>
 
+        <InventoryStockCard :items="rows" :total-products="pagination.total" />
         <InventoryStockTable :items="rows" :loading="loading" />
 
         <div v-if="pagination.total > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3">
