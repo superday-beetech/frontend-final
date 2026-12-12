@@ -9,7 +9,17 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
+  select: [action: 'edit' | 'approve' | 'receive' | 'pay']
 }>()
+
+const canReceive = computed(() =>
+  ['approved', 'ordered', 'partial'].includes(props.order.status) &&
+  props.order.items.some((item) => remaining(item) > 0)
+)
+
+const canPay = computed(() =>
+  props.order.items.some((item) => number(item.quantity_received) > 0)
+)
 
 const statusLabels: Record<PurchaseOrderStatus, string> = {
   draft: 'Draft',
