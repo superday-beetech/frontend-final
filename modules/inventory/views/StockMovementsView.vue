@@ -292,60 +292,60 @@ onMounted(loadData)
         </div>
 
         <div class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle">
-            <thead>
+          <table class="w-full border-collapse text-left text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-950/70 dark:text-slate-400">
               <tr>
-                <th>No.</th>
-                <th>Tanggal</th>
-                <th>Produk</th>
-                <th>Lot / Serial</th>
-                <th>Referensi</th>
-                <th class="text-right">Masuk</th>
-                <th class="text-right">Keluar</th>
-                <th class="text-right">Biaya / Unit</th>
-                <th>Catatan</th>
+                <th class="whitespace-nowrap px-4 py-3">No.</th>
+                <th class="whitespace-nowrap px-4 py-3">Tanggal</th>
+                <th class="whitespace-nowrap px-4 py-3">Produk</th>
+                <th class="whitespace-nowrap px-4 py-3">Lot / Serial</th>
+                <th class="whitespace-nowrap px-4 py-3">Referensi</th>
+                <th class="whitespace-nowrap px-4 py-3 text-right">Masuk</th>
+                <th class="whitespace-nowrap px-4 py-3 text-right">Keluar</th>
+                <th class="whitespace-nowrap px-4 py-3 text-right">Biaya / Unit</th>
+                <th class="whitespace-nowrap px-4 py-3">Catatan</th>
               </tr>
             </thead>
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="9" class="px-4 py-8 text-center">
                   <div
-                    class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
+                    class="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
                   ></div>
                   Memuat mutasi stok...
                 </td>
               </tr>
 
               <tr v-else-if="rows.length === 0">
-                <td colspan="9" class="text-center text-slate-500 py-5">Riwayat mutasi stok tidak ditemukan.</td>
+                <td colspan="9" class="px-4 py-8 text-center text-slate-500">Riwayat mutasi stok tidak ditemukan.</td>
               </tr>
 
               <tr v-for="(item, index) in rows" :key="item.id">
-                <td>{{ (page - 1) * perPage + index + 1 }}</td>
+                <td class="whitespace-nowrap px-4 py-3">{{ (page - 1) * perPage + index + 1 }}</td>
 
-                <td>{{ formatDate(item.movement_date) }}</td>
+                <td class="whitespace-nowrap px-4 py-3">{{ formatDate(item.movement_date) }}</td>
 
                 <td>
                   <div class="font-semibold">{{ item.product_name }}</div>
                   <small class="text-slate-500">{{ item.sku }}</small>
                 </td>
 
-                <td>{{ item.batch_number || item.lot_code || (item.batch_id ? `Lot #${item.batch_id}` : 'Tanpa lot') }}</td>
+                <td class="whitespace-nowrap px-4 py-3">{{ item.batch_number || item.lot_code || (item.batch_id ? `Lot #${item.batch_id}` : 'Tanpa lot') }}</td>
 
                 <td>
                   <div>{{ item.reference_type }}</div>
                   <small class="text-slate-500">#{{ item.reference_id }}</small>
                 </td>
 
-                <td class="text-right">
-                  <span :class="Number(item.quantity_in) > 0 ? 'text-success fw-semibold' : 'text-muted'">
+                <td class="whitespace-nowrap px-4 py-3 text-right">
+                  <span :class="Number(item.quantity_in) > 0 ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
                     {{ formatNumber(item.quantity_in) }}
                   </span>
                 </td>
 
                 <td class="text-right">
-                  <span :class="Number(item.quantity_out) > 0 ? 'text-danger fw-semibold' : 'text-muted'">
+                  <span :class="Number(item.quantity_out) > 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-slate-400'">
                     {{ formatNumber(item.quantity_out) }}
                   </span>
                 </td>
@@ -364,12 +364,12 @@ onMounted(loadData)
           </table>
         </div>
 
-        <div v-if="pagination.total > 0" class="flex flex-wrap items-center justify-between gap-3 mt-3">
+        <div v-if="pagination.total > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <small class="text-slate-500">
             Total {{ pagination.total }} mutasi · Halaman {{ pagination.page }} dari {{ pagination.total_pages }}
           </small>
 
-          <div class="btn-group">
+          <div class="flex items-center gap-2">
             <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
               :disabled="!pagination.has_prev || loading"

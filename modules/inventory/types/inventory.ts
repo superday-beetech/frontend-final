@@ -15,6 +15,8 @@ export type InventoryTrackingMethod = 'none' | 'lot' | 'serial'
 
 export type InventoryCostingMethod = 'fifo' | 'weighted_average'
 
+export type InventoryIssueStrategy = 'fifo' | 'fefo' | 'manual'
+
 export type InventoryExpiryPolicy = 'required' | 'optional' | 'not_required'
 
 export type InventoryRecordStatus = 'draft' | 'posted' | 'cancelled' | 'active' | 'inactive' | 'closed'
@@ -58,6 +60,7 @@ export interface InventoryTrackingPolicy {
   expiry_policy?: InventoryExpiryPolicy
   allow_negative_stock: boolean
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean
 }
 
@@ -106,6 +109,7 @@ export interface ProductBatch {
   product_id: NumericValue
   goods_receipt_item_id: NumericValue
   batch_number: string
+  lot_code?: string
   expired_at: string | null
   received_quantity: NumericValue
   quantity_remaining: NumericValue
@@ -258,7 +262,7 @@ export interface InventoryTransferDraftPayload {
   from_location_id: number
   to_location_id: number
   notes?: string | null
-  items: InventoryTransferItem[]
+  items: Array<Exclude<InventoryTransferItem, { tracking_method: 'serial' }>>
 }
 
 /**
@@ -388,6 +392,7 @@ export interface ProductInventoryPolicy {
   requires_expiry: boolean | number
   allow_negative_stock: boolean | number
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean | number
 }
 
