@@ -36,28 +36,6 @@ const form = ref({
   notes: '',
 })
 
-const selectedBatch = computed(() => batches.value.find((batch) => Number(batch.id) === form.value.batch_id) ?? null)
-
-const availableQuantity = computed(() => {
-  return Number(selectedBatch.value?.location_available ?? 0)
-})
-
-const destinationLocations = computed(() => {
-  return locations.value.filter((location) => location.id !== form.value.from_location_id)
-})
-
-const canCreateTransfer = computed(() => {
-  return (
-    form.value.from_location_id > 0 &&
-    form.value.to_location_id > 0 &&
-    form.value.from_location_id !== form.value.to_location_id &&
-    form.value.batch_id > 0 &&
-    Number.isFinite(form.value.quantity) &&
-    form.value.quantity > 0 &&
-    form.value.quantity <= availableQuantity.value
-  )
-})
-
 const draftCount = computed(() => transfers.value.filter((item) => item.status === 'draft').length)
 
 const postedCount = computed(() => transfers.value.filter((item) => item.status === 'posted').length)
@@ -242,40 +220,6 @@ async function createDraftFromPayload(payload: { from_location_id: number; to_lo
     toast.success('Draft transfer berhasil dibuat.')
     showForm.value = false
     resetTransferForm()
-    await Promise.all([loadBatches(), loadTransfers()])
-  } catch (error) {
-    toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function createDraft(): Promise<void> {
-  if (!canCreateTransfer.value) {
-    toast.warning('Periksa kembali lokasi, batch, dan jumlah transfer.')
-    return
-  }
-
-  saving.value = true
-
-  try {
-    await inventoryService.createTransfer({
-      from_location_id: form.value.from_location_id,
-      to_location_id: form.value.to_location_id,
-      notes: form.value.notes.trim() || null,
-      items: [
-        {
-          batch_id: form.value.batch_id,
-          quantity: form.value.quantity,
-        },
-      ],
-    })
-
-    toast.success('Draft transfer berhasil dibuat.')
-
-    showForm.value = false
-    resetTransferForm()
-
     await Promise.all([loadBatches(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
