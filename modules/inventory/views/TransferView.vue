@@ -132,6 +132,11 @@ async function loadLocations(): Promise<void> {
   }
 }
 
+async function handleTransferSourceChange(locationId: number): Promise<void> {
+  form.value.from_location_id = locationId
+  await loadBatches()
+}
+
 async function loadBatches(): Promise<void> {
   form.value.batch_id = 0
   batches.value = []
@@ -492,7 +497,7 @@ onMounted(loadData)
 
     <section v-if="showForm" class="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <div class="mb-5 flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Buat draft transfer</h2><p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, batch, dan jumlah yang dipindahkan.</p></div><button type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" :disabled="saving" aria-label="Tutup form transfer" @click="showForm = false"><X class="h-5 w-5" /></button></div>
-      <InventoryTransferForm :locations="locations" :batches="batches" :loading-batches="loadingBatches" :saving="saving" :initial-from-location-id="form.from_location_id" @submit="createDraftFromPayload" @cancel="showForm = false" />
+      <InventoryTransferForm :locations="locations" :batches="batches" :loading-batches="loadingBatches" :saving="saving" :initial-from-location-id="form.from_location_id" @submit="createDraftFromPayload" @source-change="handleTransferSourceChange" @cancel="showForm = false" />
     </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
