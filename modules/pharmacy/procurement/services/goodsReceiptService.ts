@@ -11,7 +11,7 @@ export interface GoodsReceiptBatchRow {
 }
 
 export interface GoodsReceiptPostPayload {
-  batch_breakdown: Record<number, GoodsReceiptBatchRow[]>
+  batch_breakdown?: Record<number, GoodsReceiptBatchRow[]>
 }
 
 export interface GoodsReceiptPostResult {
