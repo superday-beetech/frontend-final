@@ -77,7 +77,7 @@ export const inventoryService = {
     from_location_id: number
     to_location_id: number
     notes?: string | null
-    items: Array<{ batch_id: number; quantity: number; notes?: string | null }>
+    items: Array<{ batch_id: number; product_id?: number; quantity: number; notes?: string | null }>
   }): Promise<{ id: number }> {
     const response = await api.post<ApiResponse<{ id: number }>>(`${BASE_URL}/create-transfer`, payload)
     return requireData(response.data.data, 'Draft transfer inventory gagal dibuat.')
