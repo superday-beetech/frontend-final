@@ -12,7 +12,6 @@ import {
   MONEY_SCALE,
   QTY_SCALE,
   createItemKey,
-  generateOrderNumber,
   getLocalDate,
   roundTo,
   stableStringify,
@@ -60,7 +59,7 @@ const numberMode = ref<NumberMode>(props.order ? 'manual' : 'auto')
 
 function buildFormState(order?: PurchaseOrder): PurchaseOrderFormState {
   return {
-    order_number: order?.order_number ?? generateOrderNumber(),
+    order_number: order?.order_number ?? '',
     supplier_id: order?.supplier_id ?? '',
     order_date: order?.order_date?.slice(0, 10) ?? getLocalDate(),
     expected_date: order?.expected_date?.slice(0, 10) ?? '',
@@ -149,6 +148,7 @@ const { subtotal, total, orderDiscountAmount, invalidItemDiscount, getItemGross,
 
 const { duplicateProducts, invalidItems, invalidExpectedDate, invalidOrderDiscount, canSubmit } = usePurchaseOrderValidation({
   getForm: () => form,
+  getNumberMode: () => numberMode.value,
   getProductUnits: () => productUnits.value,
   subtotal,
   invalidItemDiscount,
@@ -163,7 +163,7 @@ function setAutomaticNumber(): void {
   if (isEdit.value || isBusy.value) return
 
   numberMode.value = 'auto'
-  form.order_number = generateOrderNumber()
+  form.order_number = ''
 }
 
 function setManualNumber(): void {
@@ -210,6 +210,7 @@ function submit(): void {
 
   const payload: CreatePurchaseOrderPayload = {
     order_number: form.order_number.trim(),
+    number_mode: numberMode.value,
     supplier_id: Number(form.supplier_id),
     order_date: form.order_date,
     expected_date: form.expected_date || null,
