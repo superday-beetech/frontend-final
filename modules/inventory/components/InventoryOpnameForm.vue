@@ -3,7 +3,14 @@ import { reactive, watch } from 'vue'
 import type { CreateStockOpnamePayload, InventoryLocation } from '../types/inventory'
 const props = defineProps<{ locations: InventoryLocation[]; saving?: boolean; initialLocationId?: number | null }>()
 const emit = defineEmits<{ submit: [payload: CreateStockOpnamePayload]; cancel: [] }>()
-const form = reactive({ opname_number: '', opname_date: new Date().toLocaleDateString('en-CA'), location_id: undefined as number | undefined, notes: '' })
+function localDateValue(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+const form = reactive({ opname_number: '', opname_date: localDateValue(), location_id: undefined as number | undefined, notes: '' })
 watch(() => props.initialLocationId, value => { if (value) form.location_id = value }, { immediate: true })
 function submit() { emit('submit', { opname_number: form.opname_number.trim(), opname_date: form.opname_date, location_id: form.location_id, notes: form.notes.trim() || null }) }
 </script>
