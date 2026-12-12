@@ -60,6 +60,7 @@ export interface InventoryTrackingPolicy {
   expiry_policy?: InventoryExpiryPolicy
   allow_negative_stock: boolean
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean
 }
 
@@ -260,7 +261,7 @@ export interface InventoryTransferDraftPayload {
   from_location_id: number
   to_location_id: number
   notes?: string | null
-  items: InventoryTransferItem[]
+  items: Array<Exclude<InventoryTransferItem, { tracking_method: 'serial' }>>
 }
 
 /**
@@ -390,6 +391,7 @@ export interface ProductInventoryPolicy {
   requires_expiry: boolean | number
   allow_negative_stock: boolean | number
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean | number
 }
 
