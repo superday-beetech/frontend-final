@@ -4,7 +4,7 @@ import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, Che
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
-import type { InventoryLocation, InventoryTransfer, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview, InventoryTransferItem } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
 
 const toast = useToast()
@@ -12,6 +12,7 @@ const toast = useToast()
 const locations = ref<InventoryLocation[]>([])
 const transfers = ref<InventoryTransfer[]>([])
 const batches = ref<ProductBatch[]>([])
+const products = ref<StockOverview[]>([])
 
 const loading = ref(false)
 const loadingBatches = ref(false)
@@ -102,7 +103,7 @@ async function loadLocations(): Promise<void> {
 
 async function handleTransferSourceChange(locationId: number): Promise<void> {
   form.value.from_location_id = locationId
-  await loadBatches()
+  await Promise.all([loadBatches(), loadTransferProducts()])
 }
 
 async function loadBatches(): Promise<void> {
@@ -129,6 +130,26 @@ async function loadBatches(): Promise<void> {
   }
 }
 
+async function loadTransferProducts(): Promise<void> {
+  products.value = []
+  if (!form.value.from_location_id) return
+
+  try {
+    const result = await inventoryService.getStockOverview({
+      page: 1,
+      per_page: 100,
+      location_id: form.value.from_location_id,
+    })
+    products.value = result.items.filter(
+      (product) =>
+        Number(product.available_stock) > 0 &&
+        Number(product.stock_managed ?? 1) === 1
+    )
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat produk pada lokasi asal.'))
+  }
+}
+
 async function loadTransfers(): Promise<void> {
   const result = await inventoryService.getTransfers({
     page: 1,
@@ -146,7 +167,7 @@ async function loadData(): Promise<void> {
   try {
     await loadLocations()
 
-    await Promise.all([loadBatches(), loadTransfers()])
+    await Promise.all([loadBatches(), loadTransferProducts(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memuat data transfer inventory.'))
   } finally {
@@ -206,7 +227,7 @@ async function createDraftFromPayload(payload: {
   from_location_id: number
   to_location_id: number
   notes: string | null
-  items: Array<{ batch_id: number; quantity: number }>
+  items: InventoryTransferItem[]
 }): Promise<void> {
   if (saving.value) return
   saving.value = true
@@ -215,7 +236,7 @@ async function createDraftFromPayload(payload: {
     toast.success('Draft transfer berhasil dibuat.')
     showForm.value = false
     resetTransferForm()
-    await Promise.all([loadBatches(), loadTransfers()])
+    await Promise.all([loadBatches(), loadTransferProducts(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
   } finally {
@@ -456,11 +477,12 @@ onMounted(loadData)
       <InventoryTransferForm
         :locations="locations"
         :batches="batches"
+        :products="products"
         :loading-batches="loadingBatches"
         :saving="saving"
         :initial-from-location-id="form.from_location_id"
         @submit="createDraftFromPayload"
-        @source-change="handleTransferSourceChange"
+        @update:from-location-id="handleTransferSourceChange"
         @cancel="showForm = false"
       />
     </section>
