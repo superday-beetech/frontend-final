@@ -8,6 +8,11 @@ import { useConfirm } from '@/shared/composables/useConfirm'
 import { useModal } from '@/shared/composables/useModal'
 import { createEnvelopeError, getApiErrorMessage } from '@/core/api/errors'
 import purchaseOrderService from '../services/purchaseOrderService'
+import goodsReceiptService from '../services/goodsReceiptService'
+import financeService from '@/modules/pharmacy/finance/services/financeService'
+import SupplierPaymentFormModal from '@/modules/pharmacy/finance/views/SupplierPaymentFormModal.vue'
+import GoodsReceiptFormModal from '../components/GoodsReceiptFormModal.vue'
+import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDetailModal.vue'
 
 import PurchaseOrderFormModal from '../components/PurchaseOrderFormModal.vue'
 import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue'
@@ -16,6 +21,8 @@ import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
 
 import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderPagination } from '../types/purchaseOrder'
+import type { GoodsReceiptPayload } from '../types/goodsReceipt'
+import type { SupplierPaymentPayload } from '@/modules/pharmacy/finance/types/finance'
 import { formatDate } from '@/core/utils/formatter.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 
@@ -178,9 +185,13 @@ async function createOrder(payload: CreatePurchaseOrderPayload) {
   try {
     const response = await purchaseOrderService.create(payload)
     if (response.error) throw createEnvelopeError(response.message)
-    modalStore.close()
-    toast.success('Purchase Order berhasil dibuat.')
+    const created = response.data
+    if (!created || !Number.isInteger(Number(created.id))) {
+      throw createEnvelopeError('PO tersimpan tetapi detail PO tidak diterima dari server.')
+    }
+    toast.success('Purchase Order tersimpan sebagai Draft.')
     await loadOrders(1)
+    await openDetailById(Number(created.id))
   } catch (error) {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal membuat Purchase Order.'))
@@ -197,9 +208,9 @@ async function updateOrder(id: number, payload: CreatePurchaseOrderPayload) {
   try {
     const response = await purchaseOrderService.update(id, payload)
     if (response.error) throw createEnvelopeError(response.message)
-    modalStore.close()
     toast.success('Purchase Order berhasil diperbarui.')
     await loadOrders(pagination.value.page)
+    await openDetailById(id)
   } catch (error) {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal memperbarui Purchase Order.'))
@@ -209,18 +220,34 @@ async function updateOrder(id: number, payload: CreatePurchaseOrderPayload) {
   }
 }
 
-async function openDetail(order: PurchaseOrder) {
-  try {
-    const response = await purchaseOrderService.getById(order.id)
-    if (response.error) throw createEnvelopeError(response.message)
+async function openDetailById(id: number): Promise<void> {
+  const response = await purchaseOrderService.getById(id)
+  if (response.error || !response.data) throw createEnvelopeError(response.message || 'Detail Purchase Order tidak tersedia.')
 
-    modalStore.open({
-      title: `Detail Purchase Order - ${order.order_number}`,
-      component: PurchaseOrderDetailModal,
-      size: 'xl',
-      centered: true,
-      props: { order: response.data },
-    })
+  const detail = response.data
+  await modalStore.open({
+    title: `Purchase Order - ${detail.order_number}`,
+    component: PurchaseOrderDetailModal,
+    size: 'xl',
+    centered: true,
+    props: { order: detail },
+    onSelect: async (action: unknown) => {
+      if (action === 'edit') {
+        await openEditModal(detail)
+      } else if (action === 'approve') {
+        await approveOrder(detail)
+      } else if (action === 'receive') {
+        await openGoodsReceipt(detail)
+      } else if (action === 'pay') {
+        await openSupplierPayment(detail)
+      }
+    },
+  })
+}
+
+async function openDetail(order: PurchaseOrder): Promise<void> {
+  try {
+    await openDetailById(Number(order.id))
   } catch (error) {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal mengambil detail Purchase Order.'))
@@ -288,10 +315,90 @@ async function approveOrder(order: PurchaseOrder) {
     if (response.error) throw createEnvelopeError(response.message)
     toast.success('Purchase Order berhasil disetujui.')
     await loadOrders(pagination.value.page)
+    await openDetailById(Number(order.id))
   } catch (error) {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal menyetujui Purchase Order.'))
   }
+}
+
+async function openGoodsReceipt(order: any): Promise<void> {
+  await modalStore.open({
+    title: `Goods Receipt - ${order.order_number}`,
+    component: GoodsReceiptFormModal,
+    size: 'xl',
+    centered: true,
+    props: { initialPurchaseOrderId: Number(order.id) },
+    onSelect: async (value: unknown) => {
+      if (saving.value) return
+      saving.value = true
+      modalStore.setBusy(true)
+      try {
+        const receipt = await goodsReceiptService.create(value as GoodsReceiptPayload)
+        if (!receipt || !Number.isInteger(Number(receipt.id))) {
+          throw createEnvelopeError('Goods Receipt tidak berhasil dikonfirmasi server.')
+        }
+        toast.success('Goods Receipt tersimpan sebagai Draft. Stok belum berubah sampai GR diposting.')
+        await loadOrders(pagination.value.page)
+        await modalStore.open({
+          title: `Detail Goods Receipt - ${receipt.receipt_number}`,
+          component: GoodsReceiptDetailModal,
+          size: 'xl',
+          centered: true,
+          props: { receiptId: Number(receipt.id) },
+          onSelect: async () => { await loadOrders(pagination.value.page) },
+        })
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Gagal membuat Goods Receipt.'))
+      } finally {
+        saving.value = false
+        modalStore.setBusy(false)
+      }
+    },
+  })
+}
+
+function makeSupplierPaymentNumber(): string {
+  const now = new Date()
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
+  const time = [String(now.getHours()).padStart(2, '0'), String(now.getMinutes()).padStart(2, '0'), String(now.getSeconds()).padStart(2, '0')].join('')
+  return `SP-${date}-${time}`
+}
+
+async function openSupplierPayment(order: any): Promise<void> {
+  if (!order.items?.some((item: any) => Number(item.quantity_received) > 0)) {
+    toast.warning('Belum ada Goods Receipt yang diposting untuk PO ini.')
+    return
+  }
+
+  await modalStore.open({
+    title: `Pembayaran Supplier - ${order.order_number}`,
+    component: SupplierPaymentFormModal,
+    size: 'lg',
+    centered: true,
+    props: {
+      suppliers: suppliers.value.map((supplier) => ({ id: Number(supplier.id), name: supplier.name })),
+      paymentNumber: makeSupplierPaymentNumber(),
+      initialSupplierId: Number(order.supplier_id),
+      initialPurchaseOrderId: Number(order.id),
+    },
+    onSelect: async (value: unknown) => {
+      if (saving.value) return
+      saving.value = true
+      modalStore.setBusy(true)
+      try {
+        const result = await financeService.createSupplierPayment(value as SupplierPaymentPayload)
+        toast.success(result.data?.message ?? 'Pembayaran supplier berhasil dicatat.')
+        await loadOrders(pagination.value.page)
+        await openDetailById(Number(order.id))
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Gagal mencatat pembayaran supplier.'))
+      } finally {
+        saving.value = false
+        modalStore.setBusy(false)
+      }
+    },
+  })
 }
 
 async function deleteOrder(order: PurchaseOrder) {
