@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { reactive, watch } from 'vue'
+import { MapPin, X } from 'lucide-vue-next'
+
+export interface InventoryLocationFormPayload {
+  location_code: string
+  location_name: string
+  location_type: string
+  is_default: boolean
+}
+
+const props = withDefaults(
+  defineProps<{
+    initialValue?: Partial<InventoryLocationFormPayload>
+    saving?: boolean
+  }>(),
+  {
+    initialValue: () => ({}),
+    saving: false,
+  }
+)
+
+const emit = defineEmits<{
+  select: [value: InventoryLocationFormPayload]
+  close: []
+}>()
+
+const form = reactive<InventoryLocationFormPayload>({
+  location_code: '',
+  location_name: '',
+  location_type: 'warehouse',
+  is_default: false,
+})
+
+watch(
+  () => props.initialValue,
+  (value) => {
+    form.location_code = value?.location_code ?? ''
+    form.location_name = value?.location_name ?? ''
+    form.location_type = value?.location_type ?? 'warehouse'
+    form.is_default = value?.is_default ?? false
+  },
+  { immediate: true, deep: true }
+)
+
+function submit(): void {
+  const payload = {
+    location_code: form.location_code.trim(),
+    location_name: form.location_name.trim(),
+    location_type: form.location_type,
+    is_default: form.is_default,
+  }
+
+  if (!payload.location_code || !payload.location_name || props.saving) {
+    return
+  }
+
+  emit('select', payload)
+}
+</script>
+
+<template>
+  <form class="space-y-5" @submit.prevent="submit">
+    <div class="flex items-start gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+      <MapPin class="mt-0.5 h-5 w-5 shrink-0 text-primary-600" />
+      <div>
+        <p class="text-sm font-medium text-slate-800 dark:text-slate-100">Data lokasi inventory</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Lokasi digunakan untuk mengelola saldo stok dan perpindahan barang.</p>
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="space-y-1.5 text-sm">
+        <span class="font-medium text-slate-700 dark:text-slate-300">Kode lokasi</span>
+        <input
+          v-model="form.location_code"
+          type="text"
+          maxlength="30"
+          required
+          autocomplete="off"
+          placeholder="WH-UTAMA"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
+          :disabled="saving"
+        />
+      </label>
+
+      <label class="space-y-1.5 text-sm">
+        <span class="font-medium text-slate-700 dark:text-slate-300">Nama lokasi</span>
+        <input
+          v-model="form.location_name"
+          type="text"
+          maxlength="120"
+          required
+          placeholder="Gudang Utama"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
+          :disabled="saving"
+        />
+      </label>
+
+      <label class="space-y-1.5 text-sm sm:col-span-2">
+        <span class="font-medium text-slate-700 dark:text-slate-300">Jenis lokasi</span>
+        <select
+          v-model="form.location_type"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
+          :disabled="saving"
+        >
+          <option value="warehouse">Gudang</option>
+          <option value="store">Toko</option>
+          <option value="rack">Rak</option>
+          <option value="transit">Transit</option>
+          <option value="other">Lainnya</option>
+        </select>
+      </label>
+
+      <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 sm:col-span-2">
+        <input
+          v-model="form.is_default"
+          type="checkbox"
+          class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          :disabled="saving"
+        />
+        Jadikan lokasi default unit
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        :disabled="saving"
+        @click="emit('close')"
+      >
+        <X class="h-4 w-4" />
+        Batal
+      </button>
+
+      <button
+        type="submit"
+        class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+        :disabled="saving || !form.location_code.trim() || !form.location_name.trim()"
+      >
+        {{ saving ? 'Menyimpan...' : 'Simpan lokasi' }}
+      </button>
+    </div>
+  </form>
+</template>
