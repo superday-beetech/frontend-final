@@ -10,8 +10,14 @@ export interface GoodsReceiptBatchRow {
   expired_at: string | null
 }
 
+export interface GoodsReceiptSerialRow {
+  serial_number: string
+  expired_at: string | null
+}
+
 export interface GoodsReceiptPostPayload {
   batch_breakdown?: Record<number, GoodsReceiptBatchRow[]>
+  serial_breakdown?: Record<number, GoodsReceiptSerialRow[]>
 }
 
 export interface GoodsReceiptPostResult {
