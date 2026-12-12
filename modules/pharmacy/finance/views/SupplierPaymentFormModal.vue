@@ -11,6 +11,8 @@ interface SupplierOption {
 const props = defineProps<{
   suppliers: SupplierOption[];
   paymentNumber: string;
+  initialSupplierId?: number;
+  initialPurchaseOrderId?: number;
 }>();
 
 const emit = defineEmits<{
@@ -28,8 +30,8 @@ const today = () => {
 };
 
 const form = reactive({
-  supplier_id: "",
-  purchase_order_id: "",
+  supplier_id: props.initialSupplierId ? String(props.initialSupplierId) : "",
+  purchase_order_id: props.initialPurchaseOrderId ? String(props.initialPurchaseOrderId) : "",
   payment_date: today(),
   amount: "",
   payment_method: "cash",
@@ -166,7 +168,7 @@ const submit = () => {
         </div>
       </div>
 
-      <div class="rounded-lg border px-4 py-3 text-sm alert-info mt-3 mb-0">Pembayaran otomatis dicatat sebagai kas keluar. Jika dikaitkan dengan Purchase Order, nominal akan divalidasi terhadap sisa tagihan.</div>
+      <div class="rounded-lg border px-4 py-3 text-sm alert-info mt-3 mb-0">Pembayaran dicatat sebagai kas keluar. Untuk PO, kewajiban dihitung dari Goods Receipt yang sudah diposting; pembayaran tidak boleh melebihi sisa kewajiban tersebut.</div>
     </div>
 
     <div class="modal-footer">
