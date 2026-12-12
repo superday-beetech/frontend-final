@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InventoryAdjustmentDraft } from '../types/inventory'
-const props = defineProps<{ locations: Array<{ id: number; location_name: string }>; saving?: boolean }>()
+defineProps<{ locations: Array<{ id: number; location_name: string }>; saving?: boolean }>()
 const emit = defineEmits<{ submit: [payload: InventoryAdjustmentDraft]; cancel: [] }>()
 import { reactive } from 'vue'
 const form = reactive({ location_id: 0, reason: '', notes: '', product_id: 0, quantity_in: 0, quantity_out: 0 })
