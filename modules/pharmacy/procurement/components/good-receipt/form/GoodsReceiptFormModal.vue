@@ -42,6 +42,10 @@ interface ReceiptFormItem {
 
 type NumberMode = 'auto' | 'manual'
 
+const props = defineProps<{
+  initialPurchaseOrderId?: number
+}>()
+
 const emit = defineEmits<{
   select: [payload: GoodsReceiptPayload]
   close: []
