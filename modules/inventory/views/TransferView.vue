@@ -227,22 +227,40 @@ async function createLocation(): Promise<void> {
   }
 }
 
-async function createDraftFromPayload(payload: {
-  from_location_id: number
-  to_location_id: number
-  notes: string | null
-  items: Array<{ batch_id: number; product_id?: number; quantity: number }>
-}): Promise<void> {
+async function createDraftFromPayload(
+  payload: {
+    from_location_id: number
+    to_location_id: number
+    notes: string | null
+    items: Array<{ batch_id: number; product_id?: number; quantity: number }>
+  },
+  action: 'draft' | 'post',
+): Promise<void> {
   if (saving.value) return
+
   saving.value = true
+
   try {
-    await inventoryService.createTransfer(payload)
-    toast.success('Draft transfer berhasil dibuat.')
+    const created = await inventoryService.createTransfer(payload)
+
+    if (action === 'post') {
+      try {
+        await inventoryService.postTransfer(created.id)
+        toast.success('Transfer berhasil disimpan dan diposting. Stok telah diperbarui.')
+      } catch (error) {
+        toast.error(
+          `Draft transfer tersimpan, tetapi gagal diposting: ${getApiErrorMessage(error, 'Silakan posting dari daftar transfer.')}`,
+        )
+      }
+    } else {
+      toast.success('Draft transfer berhasil disimpan.')
+    }
+
     showForm.value = false
     resetTransferForm()
     await Promise.all([loadBatches(), loadTransfers()])
   } catch (error) {
-    toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
+    toast.error(getApiErrorMessage(error, 'Gagal menyimpan transfer.'))
   } finally {
     saving.value = false
   }
