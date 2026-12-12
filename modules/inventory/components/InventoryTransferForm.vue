@@ -26,7 +26,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  submit: [payload: TransferPayload]
+  submit: [payload: TransferPayload, action: 'draft' | 'post']
   cancel: []
   'update:fromLocationId': [value: number]
 }>()
