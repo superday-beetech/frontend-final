@@ -10,15 +10,20 @@ export function useInventory() {
   const movements = ref<PaginatedData<StockMovement> | null>(null)
   const opnames = ref<PaginatedData<StockOpname> | null>(null)
   const transfers = ref<PaginatedData<InventoryTransfer> | null>(null)
+  let pendingTasks = 0
 
   async function run<T>(task: () => Promise<T>): Promise<T> {
+    pendingTasks += 1
     loading.value = true
     error.value = null
     try { return await task() }
     catch (cause) {
       error.value = cause instanceof Error ? cause.message : 'Gagal memuat data inventory.'
       throw cause
-    } finally { loading.value = false }
+    } finally {
+      pendingTasks = Math.max(0, pendingTasks - 1)
+      loading.value = pendingTasks > 0
+    }
   }
 
   return {
