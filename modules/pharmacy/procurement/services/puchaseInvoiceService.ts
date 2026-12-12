@@ -90,6 +90,26 @@ const purchaseInvoiceService = {
     return response.data.data
   },
 
+  async createPaymentForInvoice(invoiceId: number, payload: {
+    supplier_id: number
+    payment_date: string
+    amount: number
+    payment_method: string
+    reference_number?: string | null
+    notes?: string | null
+  }) {
+    const response = await api.post<ApiResponse<{
+      payment_id: number
+      payment_number: string
+      allocation_id: number
+      invoice_id: number
+      allocated_amount: string
+      outstanding_amount: string
+    }>>(`/finance/create-supplier-payment-for-invoice/${invoiceId}`, payload)
+
+    return response.data.data
+  },
+
   async allocatePayment(invoiceId: number, payload: AllocateSupplierPaymentPayload) {
     const response = await api.post<ApiResponse<{ id: number; invoice: PurchaseInvoice }>>(
       `${BASE_URL}/allocate-payment/${invoiceId}`,
