@@ -20,7 +20,6 @@ import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
-import { formatCurrency } from '@/modules/sales/utils/format'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
