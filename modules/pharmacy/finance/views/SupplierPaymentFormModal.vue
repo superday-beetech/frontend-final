@@ -10,7 +10,6 @@ interface SupplierOption {
   name: string
 }
 
-defineProps<{ suppliers: SupplierOption[] }>()
 const emit = defineEmits<{
   select: [payload: SupplierPaymentPayload]
   close: []
@@ -23,7 +22,7 @@ const today = () => {
 }
 
 const form = reactive({
-  supplier_id: '',
+  supplier_id: '' as string | number,
   payment_date: today(),
   amount: '',
   payment_method: 'transfer',
