@@ -101,7 +101,7 @@ function submit(action: 'draft' | 'post'): void {
             quantity: form.quantity,
           },
     ],
-  })
+  }, action)
 }
 
 watch(
