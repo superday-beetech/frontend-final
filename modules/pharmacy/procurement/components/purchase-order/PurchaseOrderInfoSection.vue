@@ -14,6 +14,8 @@ defineProps<{
   supplierOptions: OptionItem[]
   invalidExpectedDate: boolean
   isBusy: boolean
+  numberPreviewLoading: boolean
+  numberPreviewError: string
 }>()
 
 const emit = defineEmits<{
@@ -43,6 +45,12 @@ const emit = defineEmits<{
               required
               :disabled="isBusy"
             />
+            <p v-if="numberMode === 'auto' && numberPreviewLoading" class="mt-1 text-xs text-slate-500">
+              Mengambil preview nomor dari server...
+            </p>
+            <p v-else-if="numberMode === 'auto' && numberPreviewError" class="mt-1 text-xs text-rose-600">
+              {{ numberPreviewError }}
+            </p>
           </div>
 
           <div
