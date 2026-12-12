@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeftRight, Plus, RefreshCw, Warehouse, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban } from 'lucide-vue-next'
+import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban } from 'lucide-vue-next'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation, InventoryTransfer, ProductBatch } from '../types/inventory'
+import InventoryTransferForm from '../components/InventoryTransferForm.vue'
 
 const toast = useToast()
 
@@ -35,35 +36,9 @@ const form = ref({
   notes: '',
 })
 
-const selectedBatch = computed(() => batches.value.find((batch) => Number(batch.id) === form.value.batch_id) ?? null)
-
-const availableQuantity = computed(() => {
-  return Number(selectedBatch.value?.location_available ?? 0)
-})
-
-const destinationLocations = computed(() => {
-  return locations.value.filter((location) => location.id !== form.value.from_location_id)
-})
-
-const canCreateTransfer = computed(() => {
-  return (
-    form.value.from_location_id > 0 &&
-    form.value.to_location_id > 0 &&
-    form.value.from_location_id !== form.value.to_location_id &&
-    form.value.batch_id > 0 &&
-    Number.isFinite(form.value.quantity) &&
-    form.value.quantity > 0 &&
-    form.value.quantity <= availableQuantity.value
-  )
-})
-
 const draftCount = computed(() => transfers.value.filter((item) => item.status === 'draft').length)
 
 const postedCount = computed(() => transfers.value.filter((item) => item.status === 'posted').length)
-
-function locationName(id: number): string {
-  return locations.value.find((item) => item.id === id)?.location_name ?? '-'
-}
 
 function statusLabel(status: InventoryTransfer['status']): string {
   const labels: Record<InventoryTransfer['status'], string> = {
@@ -83,12 +58,6 @@ function statusClass(status: InventoryTransfer['status']): string {
   }
 
   return classes[status]
-}
-
-function formatQuantity(value: number | string): string {
-  return new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 3,
-  }).format(Number(value) || 0)
 }
 
 function formatDate(value: string): string {
@@ -129,6 +98,11 @@ async function loadLocations(): Promise<void> {
   ) {
     form.value.to_location_id = locations.value.find((location) => location.id !== form.value.from_location_id)?.id ?? 0
   }
+}
+
+async function handleTransferSourceChange(locationId: number): Promise<void> {
+  form.value.from_location_id = locationId
+  await loadBatches()
 }
 
 async function loadBatches(): Promise<void> {
@@ -228,32 +202,14 @@ async function createLocation(): Promise<void> {
   }
 }
 
-async function createDraft(): Promise<void> {
-  if (!canCreateTransfer.value) {
-    toast.warning('Periksa kembali lokasi, batch, dan jumlah transfer.')
-    return
-  }
-
+async function createDraftFromPayload(payload: { from_location_id: number; to_location_id: number; notes: string | null; items: Array<{ batch_id: number; quantity: number }> }): Promise<void> {
+  if (saving.value) return
   saving.value = true
-
   try {
-    await inventoryService.createTransfer({
-      from_location_id: form.value.from_location_id,
-      to_location_id: form.value.to_location_id,
-      notes: form.value.notes.trim() || null,
-      items: [
-        {
-          batch_id: form.value.batch_id,
-          quantity: form.value.quantity,
-        },
-      ],
-    })
-
+    await inventoryService.createTransfer(payload)
     toast.success('Draft transfer berhasil dibuat.')
-
     showForm.value = false
     resetTransferForm()
-
     await Promise.all([loadBatches(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
@@ -473,144 +429,10 @@ onMounted(loadData)
       </div>
     </form>
 
-    <form
-      v-if="showForm"
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-      @submit.prevent="createDraft"
-    >
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-        <div>
-          <h2 class="font-semibold text-slate-900 dark:text-slate-100">Buat draft transfer</h2>
-          <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan batch yang akan dipindahkan.</p>
-        </div>
-        <button
-          type="button"
-          class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          aria-label="Tutup form transfer"
-          :disabled="saving"
-          @click="showForm = false"
-        >
-          <X class="h-5 w-5" />
-        </button>
-      </div>
-
-      <div class="grid gap-4 p-5 md:grid-cols-2">
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi asal</span>
-          <select
-            v-model.number="form.from_location_id"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            :disabled="saving || loadingBatches"
-            @change="loadBatches"
-          >
-            <option :value="0" disabled>Pilih lokasi asal</option>
-            <option v-for="location in locations" :key="location.id" :value="location.id">
-              {{ location.location_name }}
-            </option>
-          </select>
-        </label>
-
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi tujuan</span>
-          <select
-            v-model.number="form.to_location_id"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            :disabled="saving"
-          >
-            <option :value="0" disabled>Pilih lokasi tujuan</option>
-            <option v-for="location in destinationLocations" :key="location.id" :value="location.id">
-              {{ location.location_name }}
-            </option>
-          </select>
-        </label>
-
-        <label class="space-y-1.5 text-sm md:col-span-2">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Batch yang dipindahkan</span>
-          <select
-            v-model.number="form.batch_id"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            :disabled="saving || loadingBatches || batches.length === 0"
-          >
-            <option :value="0" disabled>
-              {{ loadingBatches ? 'Memuat batch...' : 'Pilih batch tersedia' }}
-            </option>
-            <option v-for="batch in batches" :key="Number(batch.id)" :value="Number(batch.id)">
-              {{ batch.product_name }} · {{ batch.batch_number }} · tersedia
-              {{ formatQuantity(batch.location_available ?? 0) }}
-            </option>
-          </select>
-          <span v-if="!loadingBatches && batches.length === 0" class="block text-xs text-amber-600 dark:text-amber-400">
-            Tidak ada batch dengan stok tersedia pada lokasi asal.
-          </span>
-        </label>
-
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Jumlah transfer</span>
-          <input
-            v-model.number="form.quantity"
-            type="number"
-            min="0.001"
-            step="0.001"
-            :max="availableQuantity"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            :disabled="saving || !selectedBatch"
-          />
-          <span class="block text-xs text-slate-500">
-            Stok tersedia:
-            <strong class="font-semibold text-slate-700 dark:text-slate-300">
-              {{ formatQuantity(availableQuantity) }}
-            </strong>
-          </span>
-        </label>
-
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
-          <input
-            v-model="form.notes"
-            type="text"
-            maxlength="500"
-            placeholder="Catatan transfer (opsional)"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            :disabled="saving"
-          />
-        </label>
-
-        <div class="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950 md:col-span-2">
-          <div class="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
-            <Warehouse class="h-4 w-4 text-slate-400" />
-            <span>{{ locationName(form.from_location_id) }}</span>
-            <ArrowLeftRight class="h-4 w-4 text-primary-500" />
-            <span>{{ locationName(form.to_location_id) }}</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-500">
-            Draft belum mengubah saldo stok. Perubahan stok dilakukan setelah dokumen berhasil diposting.
-          </p>
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-800">
-        <button
-          type="button"
-          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="saving"
-          @click="showForm = false"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-          :disabled="saving || loadingBatches || !canCreateTransfer"
-        >
-          <ArrowLeftRight class="h-4 w-4" />
-          {{ saving ? 'Menyimpan...' : 'Simpan draft' }}
-        </button>
-      </div>
-    </form>
+    <section v-if="showForm" class="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div class="mb-5 flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Buat draft transfer</h2><p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, batch, dan jumlah yang dipindahkan.</p></div><button type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" :disabled="saving" aria-label="Tutup form transfer" @click="showForm = false"><X class="h-5 w-5" /></button></div>
+      <InventoryTransferForm :locations="locations" :batches="batches" :loading-batches="loadingBatches" :saving="saving" :initial-from-location-id="form.from_location_id" @submit="createDraftFromPayload" @source-change="handleTransferSourceChange" @cancel="showForm = false" />
+    </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div

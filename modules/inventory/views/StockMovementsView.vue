@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import InventoryMovementTable from '../components/InventoryMovementTable.vue'
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
@@ -19,8 +18,6 @@ import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
-import { formatNumber } from '@/core/utils/formatter'
-import { formatCurrency } from '@/modules/sales/utils/format'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
@@ -204,38 +201,6 @@ function changePerPage(value: number | string): void {
   perPage.value = nextValue
   page.value = 1
   void loadData()
-}
-
-function formatMovementDate(value: string): string {
-  if (!value) return '-'
-
-  const normalized = value.includes('T') ? value : value.replace(' ', 'T')
-  const date = new Date(normalized)
-
-  if (Number.isNaN(date.getTime())) return value
-
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
-
-function movementTypeLabel(value: string): string {
-  const labels: Record<string, string> = {
-    in: 'Stok masuk',
-    out: 'Stok keluar',
-  }
-
-  return labels[value] ?? value
-}
-
-function referenceLabel(value: string | null | undefined): string {
-  if (!value) return '-'
-
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
 onMounted(() => {
@@ -432,126 +397,7 @@ onMounted(() => {
           <div class="h-full w-1/3 animate-pulse bg-primary-600" />
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="min-w-[1120px] w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-            <thead
-              class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"
-            >
-              <tr>
-                <th scope="col" class="w-14 px-4 py-3 text-center">No.</th>
-                <th scope="col" class="px-4 py-3">Tanggal</th>
-                <th scope="col" class="px-4 py-3">Jenis</th>
-                <th scope="col" class="px-4 py-3">Produk</th>
-                <th scope="col" class="px-4 py-3">Batch</th>
-                <th scope="col" class="px-4 py-3">Lokasi</th>
-                <th scope="col" class="px-4 py-3">Referensi</th>
-                <th scope="col" class="px-4 py-3 text-right">Masuk</th>
-                <th scope="col" class="px-4 py-3 text-right">Keluar</th>
-                <th scope="col" class="px-4 py-3 text-right">Biaya / unit</th>
-                <th scope="col" class="px-4 py-3">Catatan</th>
-              </tr>
-            </thead>
-
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr v-if="loading && !rows.length">
-                <td colspan="10" class="px-4 py-14 text-center">
-                  <RefreshCw class="mx-auto h-6 w-6 animate-spin text-primary-600" />
-                  <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Memuat riwayat mutasi stok...</p>
-                </td>
-              </tr>
-
-              <tr v-else-if="!listError && !rows.length">
-                <td colspan="10" class="px-4 py-14 text-center">
-                  <History class="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
-                  <p class="mt-3 font-medium text-slate-700 dark:text-slate-200">Belum ada riwayat mutasi</p>
-                  <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Coba ubah filter atau rentang tanggal untuk melihat transaksi lainnya.
-                  </p>
-                </td>
-              </tr>
-
-              <tr
-                v-for="(item, index) in rows"
-                v-else
-                :key="item.id"
-                class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-              >
-                <td class="px-4 py-3 text-center tabular-nums text-slate-500">
-                  {{ (page - 1) * perPage + index + 1 }}
-                </td>
-
-                <td class="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
-                  {{ formatMovementDate(item.movement_date) }}
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="
-                      item.movement_type === 'in'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300'
-                    "
-                  >
-                    {{ movementTypeLabel(item.movement_type) }}
-                  </span>
-                </td>
-                <td class="px-4 py-3">
-                  <p class="font-medium text-slate-900 dark:text-slate-100">
-                    {{ item.product_name || 'Produk tanpa nama' }}
-                  </p>
-                  <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">SKU: {{ item.sku || '-' }}</p>
-                </td>
-
-                <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
-                  {{ item.batch_number || '-' }}
-                </td>
-
-                <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
-                  {{ item.location_name || item.location_code || '-' }}
-                </td>
-
-                <td class="px-4 py-3">
-                  <p class="font-medium text-slate-700 dark:text-slate-300">
-                    {{ referenceLabel(item.reference_type) }}
-                  </p>
-                  <p class="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">#{{ item.reference_id }}</p>
-                </td>
-
-                <td class="px-4 py-3 text-right">
-                  <span
-                    v-if="Number(item.quantity_in) > 0"
-                    class="inline-flex items-center justify-end gap-1.5 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400"
-                  >
-                    <ArrowDownLeft class="h-3.5 w-3.5" />
-                    {{ formatNumber(item.quantity_in) }}
-                  </span>
-                  <span v-else class="text-slate-400">—</span>
-                </td>
-
-                <td class="px-4 py-3 text-right">
-                  <span
-                    v-if="Number(item.quantity_out) > 0"
-                    class="inline-flex items-center justify-end gap-1.5 font-semibold tabular-nums text-rose-700 dark:text-rose-400"
-                  >
-                    <ArrowUpRight class="h-3.5 w-3.5" />
-                    {{ formatNumber(item.quantity_out) }}
-                  </span>
-                  <span v-else class="text-slate-400">—</span>
-                </td>
-
-                <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600 dark:text-slate-300">
-                  {{ formatCurrency(item.unit_cost) }}
-                </td>
-
-                <td class="max-w-64 px-4 py-3 text-slate-500 dark:text-slate-400">
-                  <span class="line-clamp-2" :title="item.notes || undefined">
-                    {{ item.notes || '-' }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <InventoryMovementTable :items="rows" :loading="loading" :page="page" :per-page="perPage" />
       </div>
 
       <footer

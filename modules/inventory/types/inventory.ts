@@ -165,3 +165,49 @@ export interface SaveStockOpnameCountsPayload {
 export interface StockOpnameResult {
   id: number
 }
+
+export type InventoryTrackingMethod = 'none' | 'lot' | 'serial'
+export type InventoryCostingMethod = 'fifo' | 'weighted_average'
+
+export interface ProductInventoryPolicy {
+  product_id: number
+  tracking_method: InventoryTrackingMethod
+  requires_expiry: boolean | number
+  allow_negative_stock: boolean | number
+  costing_method: InventoryCostingMethod
+  stock_managed: boolean | number
+}
+
+export interface InventoryBalance {
+  id?: NumericValue
+  organization_id?: NumericValue
+  organization_unit_id?: NumericValue
+  location_id: NumericValue
+  product_id: NumericValue
+  batch_id: NumericValue | null
+  quantity_on_hand: NumericValue
+  quantity_reserved: NumericValue
+  quantity_available: NumericValue
+  unit_cost: NumericValue
+  product_name?: string
+  sku?: string
+  location_name?: string
+  location_code?: string
+}
+
+export interface InventoryAdjustmentDraftItem {
+  product_id: number
+  batch_id?: number | null
+  quantity_in?: number
+  quantity_out?: number
+  notes?: string | null
+}
+
+export interface InventoryAdjustmentDraft {
+  location_id: number
+  reason: string
+  notes?: string | null
+  items: InventoryAdjustmentDraftItem[]
+}
+
+// Kontrak UI saja. Belum tersedia endpoint adjustment pada backend saat ini.
