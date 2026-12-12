@@ -144,12 +144,6 @@ function changePerPage(value: number | string): void {
   loadData()
 }
 
-function formatNumber(value: number | string): string {
-  return new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 2,
-  }).format(Number(value) || 0)
-}
-
 onMounted(loadData)
 </script>
 
