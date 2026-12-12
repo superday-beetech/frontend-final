@@ -4,7 +4,7 @@ import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, Che
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
-import type { InventoryLocation, InventoryTransfer, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
 
 const toast = useToast()
@@ -12,6 +12,7 @@ const toast = useToast()
 const locations = ref<InventoryLocation[]>([])
 const transfers = ref<InventoryTransfer[]>([])
 const batches = ref<ProductBatch[]>([])
+const untrackedProducts = ref<StockOverview[]>([])
 
 const loading = ref(false)
 const loadingBatches = ref(false)
@@ -114,14 +115,26 @@ async function loadBatches(): Promise<void> {
   loadingBatches.value = true
 
   try {
-    const result = await inventoryService.getBatches({
-      page: 1,
-      per_page: 100,
-      location_id: form.value.from_location_id,
-      status: 'available',
-    })
+    const [batchResult, stockResult] = await Promise.all([
+      inventoryService.getBatches({
+        page: 1,
+        per_page: 100,
+        location_id: form.value.from_location_id,
+        status: 'available',
+      }),
+      inventoryService.getStockOverview({
+        page: 1,
+        per_page: 100,
+        location_id: form.value.from_location_id,
+      }),
+    ])
 
-    batches.value = result.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
+    batches.value = batchResult.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
+    untrackedProducts.value = stockResult.items.filter((product) =>
+      product.tracking_method === 'none' &&
+      Boolean(product.stock_managed) &&
+      Number(product.available_stock) > 0
+    )
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memuat batch pada lokasi asal.'))
   } finally {
@@ -206,7 +219,7 @@ async function createDraftFromPayload(payload: {
   from_location_id: number
   to_location_id: number
   notes: string | null
-  items: Array<{ batch_id: number; quantity: number }>
+  items: Array<{ batch_id: number; product_id?: number; quantity: number }>
 }): Promise<void> {
   if (saving.value) return
   saving.value = true
@@ -456,6 +469,7 @@ onMounted(loadData)
       <InventoryTransferForm
         :locations="locations"
         :batches="batches"
+        :untracked-products="untrackedProducts"
         :loading-batches="loadingBatches"
         :saving="saving"
         :initial-from-location-id="form.from_location_id"
