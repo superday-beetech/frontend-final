@@ -15,6 +15,8 @@ export type InventoryTrackingMethod = 'none' | 'lot' | 'serial'
 
 export type InventoryCostingMethod = 'fifo' | 'weighted_average'
 
+export type InventoryIssueStrategy = 'fifo' | 'fefo' | 'manual'
+
 export type InventoryExpiryPolicy = 'required' | 'optional' | 'not_required'
 
 export type InventoryRecordStatus = 'draft' | 'posted' | 'cancelled' | 'active' | 'inactive' | 'closed'
@@ -58,6 +60,7 @@ export interface InventoryTrackingPolicy {
   expiry_policy?: InventoryExpiryPolicy
   allow_negative_stock: boolean
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean
 }
 
@@ -388,6 +391,7 @@ export interface ProductInventoryPolicy {
   requires_expiry: boolean | number
   allow_negative_stock: boolean | number
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy | null
   stock_managed: boolean | number
 }
 
