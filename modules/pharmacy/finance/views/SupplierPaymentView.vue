@@ -136,7 +136,6 @@ const openCreateModal = async () => {
     centered: true,
     props: {
       suppliers: suppliers.value,
-      paymentNumber: generatePaymentNumber(),
     },
     onSelect: async (value: unknown) => {
       if (typeof value !== "object" || value === null || !("supplier_id" in value)) {
