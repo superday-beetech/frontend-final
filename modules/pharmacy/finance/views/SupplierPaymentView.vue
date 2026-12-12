@@ -23,7 +23,6 @@ interface SupplierPayment {
   id: number;
   payment_number: string;
   supplier_id: number;
-  purchase_order_id: number | null;
   payment_date: string;
   amount: number;
   payment_method: string;
@@ -45,7 +44,7 @@ const selectedIds = ref<Array<string | number>>([]);
 
 const filteredPayments = computed(() => payments.value.filter(item => {
   const keyword = search.value.trim().toLowerCase();
-  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes, item.purchase_order_id].some(value => String(value ?? '').toLowerCase().includes(keyword));
+  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes].some(value => String(value ?? '').toLowerCase().includes(keyword));
   return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
 }));
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
@@ -217,7 +216,6 @@ onMounted(async () => {
                 <th>Nomor Pembayaran</th>
                 <th>Tanggal</th>
                 <th>Supplier</th>
-                <th>Purchase Order</th>
                 <th>Metode</th>
                 <th class="text-right">Nominal</th>
                 <th>Referensi</th>
@@ -226,11 +224,11 @@ onMounted(async () => {
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="7" class="text-center py-4">Memuat data pembayaran...</td>
+                <td colspan="6" class="text-center py-4">Memuat data pembayaran...</td>
               </tr>
 
               <tr v-else-if="filteredPayments.length === 0">
-                <td colspan="7" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
+                <td colspan="6" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
               </tr>
 
               <tr v-for="item in filteredPayments" :key="item.id">
@@ -241,10 +239,6 @@ onMounted(async () => {
                 <td>{{ formatDate(item.payment_date) }}</td>
 
                 <td>{{ supplierName(item.supplier_id) }}</td>
-
-                <td>
-                  {{ item.purchase_order_id ?? "Umum" }}
-                </td>
 
                 <td>
                   <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 dark:text-slate-100">
