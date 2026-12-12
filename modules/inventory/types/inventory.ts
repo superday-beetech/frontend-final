@@ -105,7 +105,9 @@ export interface ProductBatch {
   id: NumericValue
   product_id: NumericValue
   goods_receipt_item_id: NumericValue
-  batch_number: string
+  lot_code?: string
+  batch_number: string | null
+  serial_number?: string | null
   expired_at: string | null
   received_quantity: NumericValue
   quantity_remaining: NumericValue
