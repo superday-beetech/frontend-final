@@ -133,7 +133,7 @@ async function loadBatches(): Promise<void> {
     batches.value = batchResult.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
     untrackedProducts.value = stockResult.items.filter((product) =>
       product.tracking_method === 'none' &&
-      Boolean(product.stock_managed) &&
+      Number(product.stock_managed) === 1 &&
       Number(product.available_stock) > 0
     )
   } catch (error) {
