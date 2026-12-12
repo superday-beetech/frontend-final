@@ -11,7 +11,6 @@ import purchaseInvoiceService from '../services/puchaseInvoiceService'
 import PurchaseInvoiceCreateModal from '../components/purchase-invoice/PurchaseInvoiceCreateModal.vue'
 import type {
   InvoiceStatus,
-  AvailableSupplierPayment,
   CreatePurchaseInvoicePayload,
   PurchaseInvoice,
   InvoiceDraftLine,
@@ -31,12 +30,10 @@ const loading = ref(false)
 const saving = ref(false)
 const exporting = ref(false)
 const loadingReceipts = ref(false)
-const loadingPayments = ref(false)
 
 const invoices = ref<PurchaseInvoice[]>([])
 const suppliers = ref<SupplierOption[]>([])
 const receipts = ref<ReceiptInvoiceCandidate[]>([])
-const payments = ref<AvailableSupplierPayment[]>([])
 
 const selectedInvoice = ref<PurchaseInvoice | null>(null)
 
@@ -440,32 +437,57 @@ async function submitVoidInvoice(): Promise<void> {
   }
 }
 
-async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
+function openPaymentForm(invoice: PurchaseInvoice): void {
+  if (invoice.status !== 'posted' || Number(invoice.outstanding_amount) <= 0) return
   selectedInvoice.value = invoice
   showPaymentForm.value = true
   showCreateForm.value = false
-
-  paymentDraft.supplier_payment_id = ''
-  paymentDraft.allocated_amount = String(invoice.outstanding_amount ?? '')
-  paymentDraft.allocation_date = new Date().toISOString().slice(0, 10)
-  paymentDraft.notes = ''
-
-  payments.value = []
-  loadingPayments.value = true
-
-  try {
-    const result = await purchaseInvoiceService.getAvailablePayments(invoice.supplier_id)
-
-    payments.value = result ?? []
-  } catch (error) {
-    payments.value = []
-
-    toast.error(getApiErrorMessage(error, 'Gagal memuat pembayaran supplier.'))
-  } finally {
-    loadingPayments.value = false
-  }
+  invoicePaymentDraft.payment_date = new Date().toISOString().slice(0, 10)
+  invoicePaymentDraft.amount = Number(invoice.outstanding_amount).toFixed(2)
+  invoicePaymentDraft.payment_method = 'transfer'
+  invoicePaymentDraft.reference_number = ''
+  invoicePaymentDraft.notes = ''
 }
 
+function closeInvoicePaymentForm(): void {
+  if (invoicePaymentSaving.value) return
+  showPaymentForm.value = false
+  selectedInvoice.value = null
+}
+
+async function submitInvoicePayment(): Promise<void> {
+  const invoice = selectedInvoice.value
+  const amount = Number(invoicePaymentDraft.amount)
+  if (!invoice || invoicePaymentSaving.value) return
+  if (!Number.isFinite(amount) || amount <= 0) {
+    toast.error('Nominal pembayaran harus lebih besar dari nol.')
+    return
+  }
+  if (amount > Number(invoice.outstanding_amount) + 0.000001) {
+    toast.error('Nominal pembayaran melebihi sisa tagihan invoice.')
+    return
+  }
+
+  invoicePaymentSaving.value = true
+  try {
+    const result = await purchaseInvoiceService.createPaymentForInvoice(invoice.id, {
+      supplier_id: invoice.supplier_id,
+      payment_date: invoicePaymentDraft.payment_date,
+      amount,
+      payment_method: invoicePaymentDraft.payment_method,
+      reference_number: invoicePaymentDraft.reference_number.trim() || null,
+      notes: invoicePaymentDraft.notes.trim() || null,
+    })
+    toast.success(`Pembayaran ${result?.payment_number ?? ''} berhasil dicatat dan dialokasikan.`)
+    showPaymentForm.value = false
+    selectedInvoice.value = null
+    await loadInvoices(pagination.page)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mencatat pembayaran invoice.'))
+  } finally {
+    invoicePaymentSaving.value = false
+  }
+}
 
 async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
   if (loading.value || exporting.value) return
@@ -762,5 +784,47 @@ onMounted(async () => {
         Ya, Batalkan Invoice
       </BaseButton>
     </template>
+  </BaseModal>
+  <BaseModal
+    :open="showPaymentForm"
+    title="Bayar Supplier"
+    description="Pembayaran baru akan langsung dialokasikan ke invoice ini."
+    max-width="lg"
+    :centered="true"
+    :close-on-backdrop="false"
+    :close-on-escape="false"
+    :busy="invoicePaymentSaving"
+    @close="closeInvoicePaymentForm"
+  >
+    <form class="space-y-4" @submit.prevent="submitInvoicePayment">
+      <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60 sm:grid-cols-2">
+        <div><div class="text-xs text-slate-500">Nomor invoice</div><div class="mt-1 font-semibold">{{ selectedInvoice?.invoice_number || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ selectedInvoice?.supplier_name || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Total invoice</div><div class="mt-1 font-medium">{{ formatCurrency(selectedInvoice?.total_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sisa tagihan</div><div class="mt-1 font-semibold text-primary-700 dark:text-primary-300">{{ formatCurrency(selectedInvoice?.outstanding_amount ?? 0) }}</div></div>
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Tanggal pembayaran
+          <input v-model="invoicePaymentDraft.payment_date" type="date" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nominal pembayaran (Rp)
+          <input v-model="invoicePaymentDraft.amount" type="number" min="0.01" step="0.01" :max="selectedInvoice?.outstanding_amount" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Metode pembayaran
+          <select v-model="invoicePaymentDraft.payment_method" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+            <option value="transfer">Transfer bank</option><option value="cash">Tunai</option><option value="debit">Debit</option><option value="credit">Kartu kredit</option>
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nomor referensi
+          <input v-model="invoicePaymentDraft.reference_number" type="text" maxlength="100" :disabled="invoicePaymentSaving" placeholder="Nomor bukti transfer (opsional)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+      </div>
+      <BaseTextarea v-model="invoicePaymentDraft.notes" label="Catatan" placeholder="Catatan pembayaran (opsional)" :rows="2" :disabled="invoicePaymentSaving" :maxlength="500" />
+      <p class="text-xs text-slate-500">Supplier dan invoice ditentukan otomatis. Nomor pembayaran dibuat oleh server. Pembayaran sebagian akan menyisakan saldo invoice.</p>
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <BaseButton variant="secondary" :disabled="invoicePaymentSaving" @click="closeInvoicePaymentForm">Batal</BaseButton>
+        <BaseButton type="submit" :loading="invoicePaymentSaving" :disabled="!invoicePaymentDraft.payment_date || Number(invoicePaymentDraft.amount) <= 0">Simpan Pembayaran</BaseButton>
+      </div>
+    </form>
   </BaseModal>
 </template>
