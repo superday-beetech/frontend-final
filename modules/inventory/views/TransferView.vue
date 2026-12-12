@@ -236,7 +236,7 @@ async function createDraftFromPayload(payload: {
     toast.success('Draft transfer berhasil dibuat.')
     showForm.value = false
     resetTransferForm()
-    await Promise.all([loadBatches(), loadTransfers()])
+    await Promise.all([loadBatches(), loadTransferProducts(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
   } finally {
