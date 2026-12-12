@@ -217,6 +217,29 @@ watch(
             </option>
           </select>
         </label>
+
+        <label
+          v-if="selectedUntrackedProduct"
+          class="block space-y-1.5 text-sm"
+        >
+          <span class="font-medium text-slate-700 dark:text-slate-300">Jumlah transfer</span>
+          <input
+            v-model.number="form.quantity"
+            type="number"
+            min="0.001"
+            step="0.001"
+            :max="availableQuantity"
+            required
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            :disabled="saving || loadingBatches"
+          />
+          <span class="block text-xs text-slate-500">
+            Stok tersedia:
+            <strong class="font-semibold text-slate-700 dark:text-slate-300">
+              {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(availableQuantity) }}
+            </strong>
+          </span>
+        </label>
       </div>
 
       <label class="block space-y-1.5 text-sm">
