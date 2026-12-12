@@ -1,0 +1,35 @@
+name: Inventory Frontend CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'modules/inventory/**'
+      - 'tests/inventoryTracking.spec.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.app.json'
+      - '.github/workflows/inventory-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inventory-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
