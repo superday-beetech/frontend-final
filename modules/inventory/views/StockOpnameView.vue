@@ -19,6 +19,7 @@ const saving = ref(false)
 
 const items = ref<StockOpname[]>([])
 const opnameLocations = ref<InventoryLocation[]>([])
+const defaultLocationId = ref<number | null>(null)
 const pagination = ref<InventoryPagination | null>(null)
 const showForm = ref(false)
 
@@ -95,10 +96,8 @@ function changePage(page: number) {
 async function openCreateForm() {
   try {
     opnameLocations.value = await inventoryService.getLocations({ is_active: true })
-    if (!form.value.location_id) {
-      const defaultLocation = opnameLocations.value.find(location => Number(location.is_default) === 1)
-      form.value.location_id = defaultLocation?.id
-    }
+    const defaultLocation = opnameLocations.value.find(location => Number(location.is_default) === 1)
+    defaultLocationId.value = filters.value.location_id ?? defaultLocation?.id ?? null
     showForm.value = true
   } catch (error: unknown) {
     toast.error(getApiErrorMessage(error))
@@ -590,7 +589,7 @@ onMounted(loadData)
             <InventoryOpnameForm
               :locations="opnameLocations"
               :saving="saving"
-              :initial-location-id="filters.location_id ?? null"
+              :initial-location-id="filters.location_id ?? defaultLocationId"
               @submit="createOpnameFromPayload"
               @cancel="closeCreateForm"
             />
