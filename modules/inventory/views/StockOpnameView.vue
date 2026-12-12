@@ -6,7 +6,7 @@ import { Plus, Search, RefreshCw, FileSpreadsheet, FileText, ClipboardList, Chev
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { inventoryService } from '../services/inventoryService'
-import type { StockOpname, InventoryPagination, CreateStockOpnamePayload } from '../types/inventory'
+import type { StockOpname, InventoryPagination, CreateStockOpnamePayload, InventoryLocation } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import InventoryOpnameForm from '../components/InventoryOpnameForm.vue'
 
@@ -18,6 +18,7 @@ const exporting = ref(false)
 const saving = ref(false)
 
 const items = ref<StockOpname[]>([])
+const opnameLocations = ref<InventoryLocation[]>([])
 const pagination = ref<InventoryPagination | null>(null)
 const showForm = ref(false)
 
@@ -100,9 +101,18 @@ function changePage(page: number) {
   loadData()
 }
 
-function openCreateForm() {
+async function openCreateForm() {
   resetForm()
-  showForm.value = true
+  try {
+    opnameLocations.value = await inventoryService.getLocations({ is_active: true })
+    if (!form.value.location_id) {
+      const defaultLocation = opnameLocations.value.find(location => Number(location.is_default) === 1)
+      form.value.location_id = defaultLocation?.id
+    }
+    showForm.value = true
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  }
 }
 
 function closeCreateForm() {
@@ -631,7 +641,7 @@ onMounted(loadData)
 
           <div class="p-5">
             <InventoryOpnameForm
-              :locations="[]"
+              :locations="opnameLocations"
               :saving="saving"
               :initial-location-id="filters.location_id ?? null"
               @submit="createOpnameFromPayload"
