@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { useModal } from '@/shared/composables/useModal'
+import { getApiErrorMessage } from '@/core/api/errors'
 import type { OptionItem } from '@/shared/composables/useOption'
 
 import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderItem } from '../types/purchaseOrder'
@@ -21,6 +22,7 @@ import {
 import { usePurchaseOrderItems } from '../composables/purchase-order/usePurchaseOrderItems'
 import { usePurchaseOrderCalculation } from '../composables/purchase-order/usePurchaseOrderCalculation'
 import { usePurchaseOrderValidation } from '../composables/purchase-order/usePurchaseOrderValidation'
+import purchaseOrderService from '../services/purchaseOrderService'
 
 import PurchaseOrderInfoSection from './purchase-order/PurchaseOrderInfoSection.vue'
 import PurchaseOrderItemsSection from './purchase-order/PurchaseOrderItemsSection.vue'
@@ -56,6 +58,9 @@ const emit = defineEmits<{
 const isEdit = computed(() => Boolean(props.order))
 
 const numberMode = ref<NumberMode>(props.order ? 'manual' : 'auto')
+const loadingNumberPreview = ref(false)
+const numberPreviewError = ref('')
+let numberPreviewSequence = 0
 
 function buildFormState(order?: PurchaseOrder): PurchaseOrderFormState {
   return {
@@ -159,17 +164,49 @@ const { duplicateProducts, invalidItems, invalidExpectedDate, invalidOrderDiscou
 // Purchase Order Number
 // ==================================================
 
+async function loadNumberPreview(): Promise<void> {
+  if (numberMode.value !== 'auto' || isEdit.value) return
+
+  const requestId = ++numberPreviewSequence
+  loadingNumberPreview.value = true
+  numberPreviewError.value = ''
+  form.order_number = ''
+
+  try {
+    const response = await purchaseOrderService.numberPreview()
+    if (requestId !== numberPreviewSequence || numberMode.value !== 'auto') return
+
+    const orderNumber = response?.order_number
+    if (typeof orderNumber !== 'string' || orderNumber.trim() === '' || orderNumber.length > 50) {
+      throw new Error('Nomor preview tidak tersedia atau tidak valid.')
+    }
+
+    form.order_number = orderNumber.trim()
+  } catch (error) {
+    if (requestId === numberPreviewSequence && numberMode.value === 'auto') {
+      numberPreviewError.value = getApiErrorMessage(error, 'Gagal mengambil preview nomor Purchase Order.')
+      form.order_number = ''
+    }
+  } finally {
+    if (requestId === numberPreviewSequence) loadingNumberPreview.value = false
+  }
+}
+
 function setAutomaticNumber(): void {
   if (isEdit.value || isBusy.value) return
 
   numberMode.value = 'auto'
-  form.order_number = ''
+  void loadNumberPreview()
 }
 
 function setManualNumber(): void {
   if (isEdit.value || isBusy.value) return
 
   numberMode.value = 'manual'
+  numberPreviewSequence++
+  loadingNumberPreview.value = false
+  numberPreviewError.value = ''
+  form.order_number = ''
 }
 
 // ==================================================
@@ -297,6 +334,7 @@ watch(orderSyncKey, async () => {
   addProductError.value = ''
 
   await hydrateItemUnits()
+  if (!props.order) void loadNumberPreview()
 })
 
 // ==================================================
@@ -305,6 +343,7 @@ watch(orderSyncKey, async () => {
 
 onMounted(() => {
   void hydrateItemUnits()
+  if (!props.order) void loadNumberPreview()
 })
 </script>
 
@@ -315,6 +354,8 @@ onMounted(() => {
       :form="form"
       :is-edit="isEdit"
       :number-mode="numberMode"
+      :number-preview-loading="loadingNumberPreview"
+      :number-preview-error="numberPreviewError"
       :supplier-options="supplierOptions"
       :invalid-expected-date="invalidExpectedDate"
       :is-busy="isBusy"
