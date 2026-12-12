@@ -2,21 +2,11 @@
 import { computed, reactive, watch } from 'vue'
 import { ArrowLeftRight, X } from 'lucide-vue-next'
 import InventoryTransferItems from './InventoryTransferItems.vue'
-import type { InventoryLocation, ProductBatch } from '../types/inventory'
-
-interface TransferPayload {
-  from_location_id: number
-  to_location_id: number
-  notes: string | null
-  items: Array<{
-    batch_id: number
-    quantity: number
-    notes?: string | null
-  }>
-}
+import type { InventoryLocation, InventoryTransferDraftPayload, ProductBatch, StockOverview } from '../types/inventory'
 
 const props = defineProps<{
   locations: InventoryLocation[]
+  products: StockOverview[]
   batches: ProductBatch[]
   loadingBatches?: boolean
   saving?: boolean
@@ -24,70 +14,98 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  submit: [payload: TransferPayload]
+  submit: [payload: InventoryTransferDraftPayload]
   cancel: []
   'update:fromLocationId': [value: number]
+  'source-change': [value: number]
 }>()
 
 const form = reactive({
   from_location_id: 0,
   to_location_id: 0,
+  product_id: 0,
   batch_id: 0,
   quantity: 1,
   notes: '',
 })
 
 const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
-
-const selectedBatch = computed(() => props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
-
-const availableQuantity = computed(() => Number(selectedBatch.value?.location_available ?? 0))
-
-const canSubmit = computed(
-  () =>
-    form.from_location_id > 0 &&
-    form.to_location_id > 0 &&
-    form.from_location_id !== form.to_location_id &&
-    form.batch_id > 0 &&
-    Number.isFinite(form.quantity) &&
-    form.quantity > 0 &&
-    form.quantity <= availableQuantity.value &&
-    !props.loadingBatches &&
-    !props.saving
+const selectedProduct = computed(() => props.products.find((product) => Number(product.product_id) === form.product_id) ?? null)
+const trackingMethod = computed(() => selectedProduct.value?.tracking_method ?? 'lot')
+const productBatches = computed(() =>
+  props.batches.filter((batch) => Number(batch.product_id) === form.product_id && Number(batch.location_available ?? 0) > 0),
 )
+const selectedBatch = computed(() => productBatches.value.find((batch) => Number(batch.id) === form.batch_id) ?? null)
+const availableQuantity = computed(() =>
+  trackingMethod.value === 'lot'
+    ? Number(selectedBatch.value?.location_available ?? 0)
+    : Number(selectedProduct.value?.available_stock ?? 0),
+)
+
+const canSubmit = computed(() => {
+  if (
+    form.from_location_id < 1 ||
+    form.to_location_id < 1 ||
+    form.from_location_id === form.to_location_id ||
+    !selectedProduct.value ||
+    !Number.isFinite(form.quantity) ||
+    form.quantity <= 0 ||
+    form.quantity > availableQuantity.value ||
+    props.loadingBatches ||
+    props.saving
+  ) return false
+
+  if (trackingMethod.value === 'serial') return false
+  if (trackingMethod.value === 'lot') return form.batch_id > 0 && !!selectedBatch.value
+  return trackingMethod.value === 'none'
+})
 
 function locationName(id: number): string {
   return props.locations.find((location) => location.id === id)?.location_name ?? '-'
 }
 
 function resetItem(): void {
+  form.product_id = 0
   form.batch_id = 0
   form.quantity = 1
 }
 
 function changeFromLocation(): void {
   resetItem()
-
   if (form.to_location_id === form.from_location_id) {
     form.to_location_id = destinationLocations.value[0]?.id ?? 0
   }
-
   emit('update:fromLocationId', form.from_location_id)
+  emit('source-change', form.from_location_id)
+}
+
+function changeProduct(productId: number): void {
+  form.product_id = productId
+  form.batch_id = 0
+  form.quantity = 1
 }
 
 function submit(): void {
-  if (!canSubmit.value) return
+  if (!canSubmit.value || !selectedProduct.value) return
+
+  const item = trackingMethod.value === 'lot'
+    ? {
+        tracking_method: 'lot' as const,
+        product_id: form.product_id,
+        batch_id: form.batch_id,
+        quantity: form.quantity,
+      }
+    : {
+        tracking_method: 'none' as const,
+        product_id: form.product_id,
+        quantity: form.quantity,
+      }
 
   emit('submit', {
     from_location_id: form.from_location_id,
     to_location_id: form.to_location_id,
     notes: form.notes.trim() || null,
-    items: [
-      {
-        batch_id: form.batch_id,
-        quantity: form.quantity,
-      },
-    ],
+    items: [item],
   })
 }
 
@@ -96,13 +114,12 @@ watch(
   (value) => {
     if (value && props.locations.some((location) => location.id === value)) {
       form.from_location_id = value
-
       if (form.to_location_id === value) {
         form.to_location_id = destinationLocations.value[0]?.id ?? 0
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 watch(
@@ -111,12 +128,20 @@ watch(
     if (!locations.some((location) => location.id === form.from_location_id)) {
       form.from_location_id = locations[0]?.id ?? 0
     }
-
     if (!locations.some((location) => location.id === form.to_location_id) || form.to_location_id === form.from_location_id) {
       form.to_location_id = locations.find((location) => location.id !== form.from_location_id)?.id ?? 0
     }
   },
-  { immediate: true }
+  { immediate: true },
+)
+
+watch(
+  () => props.products,
+  (products) => {
+    if (!products.some((product) => Number(product.product_id) === form.product_id)) {
+      resetItem()
+    }
+  },
 )
 </script>
 
@@ -128,9 +153,8 @@ watch(
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
       <div>
         <h2 class="font-semibold text-slate-900 dark:text-slate-100">Buat draft transfer</h2>
-        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan batch yang akan dipindahkan.</p>
+        <p class="mt-1 text-xs text-slate-500">Pilih produk, identitas stok sesuai kebijakan tracking, dan lokasi tujuan.</p>
       </div>
-
       <button
         type="button"
         aria-label="Tutup form transfer"
@@ -146,7 +170,6 @@ watch(
       <div class="grid gap-4 md:grid-cols-2">
         <label class="space-y-1.5 text-sm">
           <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi asal</span>
-
           <select
             v-model.number="form.from_location_id"
             required
@@ -163,7 +186,6 @@ watch(
 
         <label class="space-y-1.5 text-sm">
           <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi tujuan</span>
-
           <select
             v-model.number="form.to_location_id"
             required
@@ -179,18 +201,27 @@ watch(
       </div>
 
       <InventoryTransferItems
-        :batches="batches"
+        :products="products"
+        :batches="productBatches"
+        :product-id="form.product_id"
         :batch-id="form.batch_id"
         :quantity="form.quantity"
         :loading="loadingBatches"
         :saving="saving"
+        @update:product-id="changeProduct"
         @update:batch-id="form.batch_id = $event"
         @update:quantity="form.quantity = $event"
       />
 
+      <div
+        v-if="selectedProduct?.tracking_method === 'serial'"
+        class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200"
+      >
+        Produk ini menggunakan serial. Transfer serial belum dapat dilakukan sampai ledger serial tersedia.
+      </div>
+
       <label class="block space-y-1.5 text-sm">
         <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
-
         <input
           v-model="form.notes"
           type="text"
@@ -207,10 +238,7 @@ watch(
           <ArrowLeftRight class="h-4 w-4 text-primary-500" />
           <span>{{ locationName(form.to_location_id) }}</span>
         </div>
-
-        <p class="mt-2 text-xs text-slate-500">
-          Draft belum mengubah saldo stok. Perubahan stok dilakukan setelah dokumen berhasil diposting.
-        </p>
+        <p class="mt-2 text-xs text-slate-500">Draft belum mengubah saldo. Stok berpindah setelah dokumen diposting.</p>
       </div>
     </div>
 
@@ -223,7 +251,6 @@ watch(
       >
         Batal
       </button>
-
       <button
         type="submit"
         class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
