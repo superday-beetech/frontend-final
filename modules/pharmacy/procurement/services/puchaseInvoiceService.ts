@@ -105,7 +105,7 @@ const purchaseInvoiceService = {
       invoice_id: number
       allocated_amount: string
       outstanding_amount: string
-    }>>(`/finance/create-supplier-payment-for-invoice/${invoiceId}`, payload)
+    }>>(`/finance/create-supplier-payments`, { ...payload, purchase_invoice_id: invoiceId })
 
     return response.data.data
   },
