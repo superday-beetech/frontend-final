@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
@@ -180,7 +181,7 @@ onMounted(loadData)
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('csv')">CSV</button>
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50" :disabled="loading || exporting" @click="exportMovements('excel')">Excel</button>
         <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="loading || exporting" @click="loadData">
-          <i class="ti ti-refresh me-1"></i>
+          <RefreshCw class="size-4" />
           Refresh
         </button>
       </div>
@@ -195,7 +196,7 @@ onMounted(loadData)
               v-model="search"
               type="search"
               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="SKU, produk, batch, atau catatan..."
+              placeholder="SKU, produk, lot, serial, atau catatan..."
               @keyup.enter="searchData"
             />
           </div>
@@ -249,7 +250,7 @@ onMounted(loadData)
               :disabled="loading"
               @click="searchData"
             >
-              <i class="ti ti-search me-1"></i>
+              <Search class="size-4" />
               Terapkan Filter
             </button>
 
@@ -270,7 +271,7 @@ onMounted(loadData)
                 <th>No.</th>
                 <th>Tanggal</th>
                 <th>Produk</th>
-                <th>Batch</th>
+                <th>Lot / Serial</th>
                 <th>Referensi</th>
                 <th class="text-right">Masuk</th>
                 <th class="text-right">Keluar</th>
@@ -303,7 +304,7 @@ onMounted(loadData)
                   <small class="text-slate-500">{{ item.sku }}</small>
                 </td>
 
-                <td>{{ item.batch_number || '-' }}</td>
+                <td>{{ item.batch_number || item.lot_code || (item.batch_id ? `Lot #${item.batch_id}` : 'Tanpa lot') }}</td>
 
                 <td>
                   <div>{{ item.reference_type }}</div>

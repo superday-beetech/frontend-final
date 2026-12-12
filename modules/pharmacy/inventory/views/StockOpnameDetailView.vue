@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { ArrowLeft } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import { useToast } from "@/shared/composables/useToast";
 import { inventoryService } from "../services/inventoryService";
@@ -100,7 +101,7 @@ async function postOpname() {
   if (!detail.value || !isDraft.value) return;
 
   if (!allCounted.value) {
-    toast.warning("Semua batch harus dihitung sebelum opname diposting.");
+    toast.warning("Semua item inventory harus dihitung sebelum opname diposting.");
     return;
   }
 
@@ -149,11 +150,11 @@ onMounted(loadDetail);
     <div class="flex justify-between items-center flex-wrap gap-2 mb-4">
       <div>
         <h4 class="mb-1">Detail Stock Opname</h4>
-        <p class="text-slate-500 mb-0">Penghitungan fisik dan penyesuaian saldo batch.</p>
+        <p class="text-slate-500 mb-0">Penghitungan fisik dan penyesuaian saldo inventory.</p>
       </div>
 
       <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" @click="router.back()">
-        <i class="ti ti-arrow-left me-1"></i>
+        <ArrowLeft class="size-4" />
         Kembali
       </button>
     </div>
@@ -185,7 +186,7 @@ onMounted(loadDetail);
             </div>
 
             <div class="col-span-12 md:col-span-3">
-              <small class="text-slate-500 block">Jumlah Batch</small>
+              <small class="text-slate-500 block">Jumlah Item</small>
               <strong>{{ detail.items.length }}</strong>
             </div>
 
@@ -200,11 +201,11 @@ onMounted(loadDetail);
       <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="card-header flex justify-between items-center flex-wrap gap-2">
           <div>
-            <h5 class="mb-0">Penghitungan Batch</h5>
+            <h5 class="mb-0">Penghitungan Stok</h5>
             <small class="text-slate-500"> Saldo sistem dibandingkan dengan jumlah fisik. </small>
           </div>
 
-          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-dark"> {{ detail.items.length }} batch </span>
+          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-dark"> {{ detail.items.length }} item </span>
         </div>
 
         <div class="p-5">
@@ -226,7 +227,7 @@ onMounted(loadDetail);
                   <td>
                     <strong>{{ item.product_name || item.sku || `Produk #${item.product_id}` }}</strong>
                     <small class="block text-slate-500">
-                      {{ item.batch_number || `Batch #${item.batch_id}` }}
+                      {{ item.batch_number || (item.batch_id ? `Lot #${item.batch_id}` : 'Tanpa lot') }}
                     </small>
                   </td>
 
@@ -262,7 +263,7 @@ onMounted(loadDetail);
                 </tr>
 
                 <tr v-if="detail.items.length === 0">
-                  <td colspan="6" class="text-center text-slate-500 py-4">Tidak ada batch dalam stock opname ini.</td>
+                  <td colspan="6" class="text-center text-slate-500 py-4">Tidak ada item inventory dalam stock opname ini.</td>
                 </tr>
               </tbody>
             </table>
