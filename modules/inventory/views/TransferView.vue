@@ -39,13 +39,13 @@ const form = ref({
 
 const draftCount = computed(() => transfers.value.filter((item) => item.status === 'draft').length)
 
-const postedCount = computed(() => transfers.value.filter((item) => item.status === 'posted').length)
+const postedCount = computed(() => transfers.value.filter((item) => ['posted', 'received'].includes(item.status)).length)
 
 function statusLabel(status: InventoryTransfer['status']): string {
   const labels: Record<InventoryTransfer['status'], string> = {
     draft: 'Draft',
     posted: 'Diposting',
-    cancelled: 'Dibatalkan',
+    in_transit: 'Dalam perjalanan',\n    received: 'Diterima',\n    cancelled: 'Dibatalkan',
   }
 
   return labels[status] ?? status
@@ -55,7 +55,7 @@ function statusClass(status: InventoryTransfer['status']): string {
   const classes: Record<InventoryTransfer['status'], string> = {
     draft: 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300',
     posted: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300',
-    cancelled: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300',
+    in_transit: 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-300',\n    received: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300',\n    cancelled: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300',
   }
 
   return classes[status]
