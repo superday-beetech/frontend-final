@@ -214,7 +214,7 @@ export interface InventoryTransfer {
   from_location_name?: string
   to_location_code?: string
   to_location_name?: string
-  status: 'draft' | 'posted' | 'cancelled'
+  status: 'draft' | 'posted' | 'in_transit' | 'received' | 'cancelled'
   transfer_date: string
   notes?: string | null
 }
