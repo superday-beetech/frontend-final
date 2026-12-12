@@ -475,8 +475,13 @@ const purchaseOrderOptions = computed<OptionItem[]>(() =>
   }))
 )
 
-onMounted(() => {
-  void loadPurchaseOrders()
+onMounted(async () => {
+  await loadPurchaseOrders()
+
+  if (props.initialPurchaseOrderId) {
+    await selectPurchaseOrder(props.initialPurchaseOrderId)
+  }
+
   void loadNumberPreview()
 })
 </script>
