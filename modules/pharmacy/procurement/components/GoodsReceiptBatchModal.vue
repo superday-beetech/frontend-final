@@ -23,20 +23,24 @@ const rows = reactive<Record<number, GoodsReceiptBatchRow[]>>({})
 const serialTexts = reactive<Record<number, string>>({})
 const serialExpiries = reactive<Record<number, string>>({})
 
+function isStockManaged(item: GoodsReceiptItem): boolean {
+  return item.stock_managed == null || Number(item.stock_managed) !== 0
+}
+
 function isLotTracked(item: GoodsReceiptItem): boolean {
-  return item.stock_managed !== false && (item.tracking_method ?? 'lot') === 'lot'
+  return isStockManaged(item) && (item.tracking_method ?? 'lot') === 'lot'
 }
 
 function isNonStock(item: GoodsReceiptItem): boolean {
-  return item.stock_managed === false
+  return !isStockManaged(item)
 }
 
 function isUntracked(item: GoodsReceiptItem): boolean {
-  return item.stock_managed !== false && item.tracking_method === 'none'
+  return isStockManaged(item) && item.tracking_method === 'none'
 }
 
 function isSerial(item: GoodsReceiptItem): boolean {
-  return item.stock_managed !== false && item.tracking_method === 'serial'
+  return isStockManaged(item) && item.tracking_method === 'serial'
 }
 
 function serialNumbers(item: GoodsReceiptItem): string[] {
