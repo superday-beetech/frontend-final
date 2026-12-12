@@ -19,6 +19,9 @@ export interface GoodsReceiptItem {
   product_name?: string
   sku?: string
   barcode?: string
+  tracking_method?: 'none' | 'lot' | 'serial'
+  requires_expiry?: boolean
+  stock_managed?: boolean
 
   // Kuantitas pada dokumen GR, memakai satuan item GR.
   quantity_received: number
