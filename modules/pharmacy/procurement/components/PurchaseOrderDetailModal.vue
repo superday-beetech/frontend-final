@@ -240,7 +240,41 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
     </div>
 
     <!-- ACTIONS -->
-    <div class="flex justify-end border-t border-slate-200 pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-if="order.status === 'draft'"
+          type="button"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          @click="emit('select', 'edit')"
+        >
+          Edit PO
+        </button>
+        <button
+          v-if="order.status === 'draft'"
+          type="button"
+          class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+          @click="emit('select', 'approve')"
+        >
+          Setujui PO
+        </button>
+        <button
+          v-if="canReceive"
+          type="button"
+          class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-primary-700"
+          @click="emit('select', 'receive')"
+        >
+          Buat Goods Receipt
+        </button>
+        <button
+          v-if="canPay"
+          type="button"
+          class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-amber-700"
+          @click="emit('select', 'pay')"
+        >
+          Bayar Supplier
+        </button>
+      </div>
       <button
         type="button"
         class="inline-flex items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
