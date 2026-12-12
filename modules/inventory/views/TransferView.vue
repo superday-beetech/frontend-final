@@ -109,6 +109,7 @@ async function handleTransferSourceChange(locationId: number): Promise<void> {
 async function loadBatches(): Promise<void> {
   form.value.batch_id = 0
   batches.value = []
+  untrackedProducts.value = []
 
   if (!form.value.from_location_id) return
 
