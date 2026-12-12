@@ -475,7 +475,7 @@ onMounted(loadData)
         :saving="saving"
         :initial-from-location-id="form.from_location_id"
         @submit="createDraftFromPayload"
-        @source-change="handleTransferSourceChange"
+        @update:from-location-id="handleTransferSourceChange"
         @cancel="showForm = false"
       />
     </section>
