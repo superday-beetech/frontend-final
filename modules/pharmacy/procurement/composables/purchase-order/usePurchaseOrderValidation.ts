@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 
-import type { FormItem, ProductUnitOption, PurchaseOrderFormState } from '../../types/purchaseOrderForm'
+import type { FormItem, NumberMode, ProductUnitOption, PurchaseOrderFormState } from '../../types/purchaseOrderForm'
 import { toNumber } from '../../utils/purchaseOrderMath'
 
 interface UsePurchaseOrderValidationOptions {
@@ -78,7 +78,7 @@ export function usePurchaseOrderValidation(options: UsePurchaseOrderValidationOp
 
     return (
       !isBusy.value &&
-      Boolean(form.order_number.trim()) &&
+      (getNumberMode() === 'auto' || Boolean(form.order_number.trim())) &&
       Boolean(form.supplier_id) &&
       Boolean(form.order_date) &&
       form.items.length > 0 &&
