@@ -2,7 +2,7 @@
 import { computed, reactive, watch } from 'vue'
 import { ArrowLeftRight, X } from 'lucide-vue-next'
 import InventoryTransferItems from './InventoryTransferItems.vue'
-import type { InventoryLocation, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, ProductBatch, StockOverview } from '../types/inventory'
 
 interface TransferPayload {
   from_location_id: number
@@ -10,6 +10,7 @@ interface TransferPayload {
   notes: string | null
   items: Array<{
     batch_id: number
+    product_id?: number
     quantity: number
     notes?: string | null
   }>
@@ -18,6 +19,7 @@ interface TransferPayload {
 const props = defineProps<{
   locations: InventoryLocation[]
   batches: ProductBatch[]
+  untrackedProducts: StockOverview[]
   loadingBatches?: boolean
   saving?: boolean
   initialFromLocationId?: number
@@ -33,6 +35,7 @@ const form = reactive({
   from_location_id: 0,
   to_location_id: 0,
   batch_id: 0,
+  untracked_product_id: 0,
   quantity: 1,
   notes: '',
 })
@@ -40,15 +43,18 @@ const form = reactive({
 const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
 
 const selectedBatch = computed(() => props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
+const selectedUntrackedProduct = computed(() => props.untrackedProducts.find((product) => Number(product.product_id) === form.untracked_product_id) ?? null)
 
-const availableQuantity = computed(() => Number(selectedBatch.value?.location_available ?? 0))
+const availableQuantity = computed(() => Number(
+  selectedBatch.value?.location_available ?? selectedUntrackedProduct.value?.available_stock ?? 0
+))
 
 const canSubmit = computed(
   () =>
     form.from_location_id > 0 &&
     form.to_location_id > 0 &&
     form.from_location_id !== form.to_location_id &&
-    form.batch_id > 0 &&
+    (form.batch_id > 0 || form.untracked_product_id > 0) &&
     Number.isFinite(form.quantity) &&
     form.quantity > 0 &&
     form.quantity <= availableQuantity.value &&
@@ -62,6 +68,7 @@ function locationName(id: number): string {
 
 function resetItem(): void {
   form.batch_id = 0
+  form.untracked_product_id = 0
   form.quantity = 1
 }
 
@@ -83,10 +90,16 @@ function submit(): void {
     to_location_id: form.to_location_id,
     notes: form.notes.trim() || null,
     items: [
-      {
-        batch_id: form.batch_id,
-        quantity: form.quantity,
-      },
+      selectedUntrackedProduct.value
+        ? {
+            product_id: Number(selectedUntrackedProduct.value.product_id),
+            batch_id: 0,
+            quantity: form.quantity,
+          }
+        : {
+            batch_id: form.batch_id,
+            quantity: form.quantity,
+          },
     ],
   })
 }
@@ -178,15 +191,33 @@ watch(
         </label>
       </div>
 
-      <InventoryTransferItems
-        :batches="batches"
-        :batch-id="form.batch_id"
-        :quantity="form.quantity"
-        :loading="loadingBatches"
-        :saving="saving"
-        @update:batch-id="form.batch_id = $event"
-        @update:quantity="form.quantity = $event"
-      />
+      <div class="space-y-3">
+        <InventoryTransferItems
+          v-if="batches.length > 0 && form.untracked_product_id === 0"
+          :batches="batches"
+          :batch-id="form.batch_id"
+          :quantity="form.quantity"
+          :loading="loadingBatches"
+          :saving="saving"
+          @update:batch-id="(value) => { form.batch_id = value; form.untracked_product_id = 0 }"
+          @update:quantity="form.quantity = $event"
+        />
+
+        <label v-if="untrackedProducts.length > 0" class="block space-y-1.5 text-sm">
+          <span class="font-medium text-slate-700 dark:text-slate-300">Atau produk tanpa tracking lot</span>
+          <select
+            v-model.number="form.untracked_product_id"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            :disabled="saving || loadingBatches"
+            @change="form.batch_id = 0"
+          >
+            <option :value="0">Pilih produk tanpa lot</option>
+            <option v-for="product in untrackedProducts" :key="Number(product.product_id)" :value="Number(product.product_id)">
+              {{ product.product_name }} · tersedia {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number(product.available_stock)) }}
+            </option>
+          </select>
+        </label>
+      </div>
 
       <label class="block space-y-1.5 text-sm">
         <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
