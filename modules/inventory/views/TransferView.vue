@@ -4,7 +4,7 @@ import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, Che
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
-import type { InventoryLocation, InventoryTransfer, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, InventoryTransfer, InventoryTransferDraftPayload, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
 
 const toast = useToast()
@@ -12,6 +12,7 @@ const toast = useToast()
 const locations = ref<InventoryLocation[]>([])
 const transfers = ref<InventoryTransfer[]>([])
 const batches = ref<ProductBatch[]>([])
+const products = ref<StockOverview[]>([])
 
 const loading = ref(false)
 const loadingBatches = ref(false)
@@ -105,6 +106,26 @@ async function handleTransferSourceChange(locationId: number): Promise<void> {
   await loadBatches()
 }
 
+async function loadProducts(): Promise<void> {
+  products.value = []
+
+  if (!form.value.from_location_id) return
+
+  try {
+    const result = await inventoryService.getStockOverview({
+      page: 1,
+      per_page: 100,
+      location_id: form.value.from_location_id,
+    })
+
+    products.value = result.items.filter(
+      (product) => Number(product.stock_managed ?? 1) === 1 && Number(product.available_stock) > 0,
+    )
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat produk pada lokasi asal.'))
+  }
+}
+
 async function loadBatches(): Promise<void> {
   form.value.batch_id = 0
   batches.value = []
@@ -146,7 +167,7 @@ async function loadData(): Promise<void> {
   try {
     await loadLocations()
 
-    await Promise.all([loadBatches(), loadTransfers()])
+    await Promise.all([loadBatches(), loadProducts(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memuat data transfer inventory.'))
   } finally {
@@ -441,7 +462,7 @@ onMounted(loadData)
       <div class="mb-5 flex items-center justify-between">
         <div>
           <h2 class="font-semibold text-slate-900 dark:text-white">Buat draft transfer</h2>
-          <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, batch, dan jumlah yang dipindahkan.</p>
+          <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, produk, metode tracking, dan jumlah yang dipindahkan.</p>
         </div>
         <button
           type="button"
