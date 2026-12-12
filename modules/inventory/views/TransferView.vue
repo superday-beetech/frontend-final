@@ -87,9 +87,16 @@ function formatDate(value: string): string {
 }
 
 async function loadLocations(): Promise<void> {
-  locations.value = await inventoryService.getLocations({
+  const result = await inventoryService.getLocations({
     is_active: true,
   })
+
+  // API IDs may be serialized as strings; normalize them before strict comparisons
+  // and before passing the selected ID to Number-typed child props.
+  locations.value = result.map((location) => ({
+    ...location,
+    id: Number(location.id),
+  }))
 
   if (!locations.value.some((location) => location.id === form.value.from_location_id)) {
     const defaultLocation = locations.value.find((location) => Number(location.is_default) === 1)
