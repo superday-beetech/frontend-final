@@ -131,7 +131,7 @@ async function createOpname() {
       opname_number: form.value.opname_number.trim(),
       opname_date: form.value.opname_date,
       notes: form.value.notes?.trim() || null,
-      location_id: filters.value.location_id,
+      location_id: form.value.location_id,
     }
 
     const result = await inventoryService.createStockOpname(payload)
@@ -620,6 +620,18 @@ onMounted(loadData)
                 placeholder="Contoh: SO-2026-001"
                 class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 :disabled="saving"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Lokasi Stok
+                <span class="text-rose-500">*</span>
+              </label>
+              <InventoryLocationSelect
+                :model-value="form.location_id ?? null"
+                :disabled="saving"
+                @update:model-value="(value) => (form.location_id = value ?? undefined)"
               />
             </div>
 
