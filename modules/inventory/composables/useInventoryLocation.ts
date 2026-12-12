@@ -25,7 +25,11 @@ export function useInventoryLocation() {
 
   async function create(payload: { location_code: string; location_name: string; location_type?: string; is_default?: boolean }): Promise<{ id: number }> {
     const result = await inventoryService.createLocation(payload)
-    await load()
+    try {
+      await load()
+    } catch {
+      // Pembuatan sudah berhasil; kegagalan refresh tidak boleh membuat caller mengulang create.
+    }
     return result
   }
 
