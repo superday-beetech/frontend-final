@@ -397,7 +397,7 @@ onMounted(() => {
           <div class="h-full w-1/3 animate-pulse bg-primary-600" />
         </div>
 
-        <InventoryMovementTable :items="rows" :loading="loading" />
+        <InventoryMovementTable :items="rows" :loading="loading" :page="page" :per-page="perPage" />
       </div>
 
       <footer
