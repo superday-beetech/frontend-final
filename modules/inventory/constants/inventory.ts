@@ -6,8 +6,6 @@ export const INVENTORY_TRACKING_METHODS = [
   { value: 'serial', label: 'Nomor serial' },
 ] as const
 
-export type InventoryTrackingMethod = (typeof INVENTORY_TRACKING_METHODS)[number]['value']
-
 // Nilai diselaraskan dengan enum product_inventory_settings pada database.
 export const INVENTORY_COSTING_METHODS = [
   { value: 'fifo', label: 'FIFO' },
