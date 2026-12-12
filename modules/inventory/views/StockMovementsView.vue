@@ -207,38 +207,6 @@ function changePerPage(value: number | string): void {
   void loadData()
 }
 
-function formatMovementDate(value: string): string {
-  if (!value) return '-'
-
-  const normalized = value.includes('T') ? value : value.replace(' ', 'T')
-  const date = new Date(normalized)
-
-  if (Number.isNaN(date.getTime())) return value
-
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
-
-function movementTypeLabel(value: string): string {
-  const labels: Record<string, string> = {
-    in: 'Stok masuk',
-    out: 'Stok keluar',
-  }
-
-  return labels[value] ?? value
-}
-
-function referenceLabel(value: string | null | undefined): string {
-  if (!value) return '-'
-
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-}
-
 onMounted(() => {
   void loadData()
 })
