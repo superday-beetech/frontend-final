@@ -13,7 +13,7 @@ const showCreate = ref(false)
 const saving = ref(false)
 
 async function refresh() {
-  try { await load({ is_active: false }) }
+  try { await load() }
   catch (cause) { toast.error(getApiErrorMessage(cause)) }
 }
 async function createLocation(payload: { location_code: string; location_name: string; location_type: string; is_default: boolean }) {
