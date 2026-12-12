@@ -56,6 +56,7 @@ export interface StockMovement {
   sku: string;
   product_name: string;
   batch_number: string | null;
+  lot_code?: string | null;
 }
 
 export interface StockOpname {
