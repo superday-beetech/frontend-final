@@ -3,7 +3,9 @@ export type GoodsReceiptStatus = 'draft' | 'posted' | 'cancelled'
 export interface GoodsReceiptBatch {
   id: number
   goods_receipt_item_id: number
-  batch_number: string
+  lot_code?: string
+  batch_number: string | null
+  serial_number?: string | null
   expired_at: string | null
   received_quantity: number
   quantity_remaining: number
