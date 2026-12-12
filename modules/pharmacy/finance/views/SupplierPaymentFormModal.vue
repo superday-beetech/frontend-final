@@ -1,180 +1,118 @@
 <script setup lang="ts">
-import { Save } from "lucide-vue-next";
-import { computed, reactive } from "vue";
-import type { SupplierPaymentPayload } from "../types/finance";
+import { computed, reactive } from 'vue'
+import { Save } from 'lucide-vue-next'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import type { SupplierPaymentPayload } from '../types/finance'
 
 interface SupplierOption {
-  id: number;
-  name: string;
+  id: number
+  name: string
 }
 
-const props = defineProps<{
-  suppliers: SupplierOption[];
-  paymentNumber: string;
-}>();
-
+defineProps<{ suppliers: SupplierOption[] }>()
 const emit = defineEmits<{
-  select: [payload: SupplierPaymentPayload];
-  close: [];
-}>();
+  select: [payload: SupplierPaymentPayload]
+  close: []
+}>()
 
 const today = () => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
+  const now = new Date()
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 10)
+}
 
 const form = reactive({
-  supplier_id: "",
-  purchase_order_id: "",
+  supplier_id: '',
   payment_date: today(),
-  amount: "",
-  payment_method: "cash",
-  custom_payment_method: "",
-  reference_number: "",
-  notes: "",
-});
+  amount: '',
+  payment_method: 'transfer',
+  custom_payment_method: '',
+  reference_number: '',
+  notes: '',
+})
 
-const selectedSupplier = computed(() => props.suppliers.find((supplier) => supplier.id === Number(form.supplier_id)));
+const props = defineProps<{ suppliers: SupplierOption[] }>()
+const supplierOptions = computed(() => props.suppliers.map((supplier) => ({
+  label: supplier.name,
+  value: supplier.id,
+})))
 
 const submit = () => {
-  const supplierId = Number(form.supplier_id);
-  const purchaseOrderId = form.purchase_order_id.trim() ? Number(form.purchase_order_id) : null;
-  const amount = Number(form.amount);
+  const supplierId = Number(form.supplier_id)
+  const amount = Number(form.amount)
+  const paymentMethod = form.payment_method === 'other'
+    ? form.custom_payment_method.trim()
+    : form.payment_method
 
-  if (!Number.isInteger(supplierId) || supplierId < 1) {
-    return;
-  }
+  if (!Number.isInteger(supplierId) || supplierId < 1) return
+  if (!form.payment_date || !Number.isFinite(amount) || amount <= 0) return
+  if (!paymentMethod) return
 
-  if (purchaseOrderId !== null && (!Number.isInteger(purchaseOrderId) || purchaseOrderId < 1)) {
-    return;
-  }
-
-  if (!form.payment_date || !Number.isFinite(amount) || amount <= 0) {
-    return;
-  }
-
-  const paymentMethod = form.payment_method === "other" ? form.custom_payment_method.trim() : form.payment_method;
-
-  if (!paymentMethod) {
-    return;
-  }
-
-  emit("select", {
-    payment_number: props.paymentNumber,
+  emit('select', {
     supplier_id: supplierId,
-    purchase_order_id: purchaseOrderId,
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
     reference_number: form.reference_number.trim() || null,
     notes: form.notes.trim() || null,
-  });
-};
+  })
+}
 </script>
 
 <template>
-  <form @submit.prevent="submit">
-    <div class="modal-body">
-      <div class="grid grid-cols-12 gap-3">
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"> Nomor Pembayaran </label>
-
-          <input :value="paymentNumber" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" readonly />
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Tanggal Pembayaran
-            <span class="text-rose-600">*</span>
-          </label>
-
-          <input v-model="form.payment_date" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required />
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Supplier
-            <span class="text-rose-600">*</span>
-          </label>
-
-          <select v-model="form.supplier_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required>
-            <option value="" disabled>Pilih supplier</option>
-
-            <option v-for="supplier in suppliers" :key="supplier.id" :value="String(supplier.id)">
-              {{ supplier.name }}
-            </option>
-          </select>
-
-          <div v-if="selectedSupplier" class="form-text">Supplier dipilih: {{ selectedSupplier.name }}</div>
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"> Purchase Order ID </label>
-
-          <input v-model="form.purchase_order_id" type="number" min="1" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Kosongkan untuk pembayaran umum" />
-
-          <div class="form-text">Isi jika pembayaran dialokasikan ke PO tertentu.</div>
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Nominal Pembayaran
-            <span class="text-rose-600">*</span>
-          </label>
-
-          <input v-model="form.amount" type="number" min="0.01" step="0.01" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="0" required />
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Metode Pembayaran
-            <span class="text-rose-600">*</span>
-          </label>
-
-          <select v-model="form.payment_method" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required>
-            <option value="cash">Tunai</option>
-            <option value="transfer">Transfer Bank</option>
-            <option value="debit">Debit</option>
-            <option value="credit">Kartu Kredit</option>
-            <option value="other">Lainnya</option>
-          </select>
-        </div>
-
-        <div v-if="form.payment_method === 'other'" class="col-span-12">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Metode Pembayaran Lainnya
-            <span class="text-rose-600">*</span>
-          </label>
-
-          <input v-model="form.custom_payment_method" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Masukkan metode pembayaran" required />
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"> Nomor Referensi </label>
-
-          <input v-model="form.reference_number" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Nomor bukti transfer / referensi" />
-        </div>
-
-        <div class="col-span-12 md:col-span-6">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"> Catatan </label>
-
-          <input v-model="form.notes" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Catatan pembayaran" />
-        </div>
-      </div>
-
-      <div class="rounded-lg border px-4 py-3 text-sm alert-info mt-3 mb-0">Pembayaran otomatis dicatat sebagai kas keluar. Jika dikaitkan dengan Purchase Order, nominal akan divalidasi terhadap sisa tagihan.</div>
+  <form class="space-y-5" @submit.prevent="submit">
+    <div class="rounded-xl border border-primary-200 bg-primary-50/70 px-4 py-3 dark:border-primary-900 dark:bg-primary-950/30">
+      <div class="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-300">Nomor pembayaran</div>
+      <p class="mt-1 text-sm font-medium text-slate-800 dark:text-slate-100">Dibuat otomatis oleh sistem saat transaksi disimpan.</p>
     </div>
 
-    <div class="modal-footer">
-      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" @click="emit('close')">Batal</button>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <BaseSelect
+        v-model="form.supplier_id"
+        label="Supplier"
+        placeholder="Pilih supplier"
+        :options="supplierOptions"
+        searchable
+        required
+      />
+      <BaseInput v-model="form.payment_date" label="Tanggal pembayaran" type="date" required />
+      <BaseInput v-model="form.amount" label="Nominal pembayaran (Rp)" type="number" placeholder="0" required />
+      <BaseSelect
+        v-model="form.payment_method"
+        label="Metode pembayaran"
+        :options="[
+          { label: 'Transfer bank', value: 'transfer' },
+          { label: 'Tunai', value: 'cash' },
+          { label: 'Debit', value: 'debit' },
+          { label: 'Kartu kredit', value: 'credit' },
+          { label: 'Lainnya', value: 'other' },
+        ]"
+        :searchable="false"
+        required
+      />
+      <BaseInput
+        v-if="form.payment_method === 'other'"
+        v-model="form.custom_payment_method"
+        label="Metode lainnya"
+        placeholder="Masukkan metode pembayaran"
+        required
+      />
+      <BaseInput v-model="form.reference_number" label="Nomor referensi" placeholder="Nomor bukti transfer" />
+      <div class="md:col-span-2">
+        <BaseInput v-model="form.notes" label="Catatan" placeholder="Catatan pembayaran (opsional)" />
+      </div>
+    </div>
 
-      <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700">
-        <Save class="mr-1 h-4 w-4" aria-hidden="true" />
-        Simpan Pembayaran
+    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+      Pembayaran dicatat sebagai kredit supplier dan kas keluar. Alokasikan ke satu atau beberapa invoice yang sudah diposting melalui halaman Purchase Invoice. Sisa yang belum dialokasikan tetap menjadi saldo pembayaran supplier.
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+      <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800" @click="emit('close')">Batal</button>
+      <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">
+        <Save class="size-4" aria-hidden="true" />
+        Simpan pembayaran
       </button>
     </div>
   </form>
