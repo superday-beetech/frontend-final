@@ -6,6 +6,7 @@ import { toNumber } from '../../utils/purchaseOrderMath'
 
 interface UsePurchaseOrderValidationOptions {
   getForm: () => PurchaseOrderFormState
+  getNumberMode: () => NumberMode
   getProductUnits: () => Record<number, ProductUnitOption[]>
 
   subtotal: ComputedRef<number>
@@ -15,6 +16,7 @@ interface UsePurchaseOrderValidationOptions {
 
 export function usePurchaseOrderValidation(options: UsePurchaseOrderValidationOptions) {
   const getForm = options.getForm
+  const getNumberMode = options.getNumberMode
   const getProductUnits = options.getProductUnits
 
   const subtotal = options.subtotal
