@@ -714,14 +714,7 @@ onMounted(async () => {
                     Posting
                   </button>
 
-                  <button
-                    v-if="invoice.status === 'posted' && Number(invoice.outstanding_amount) > 0"
-                    type="button"
-                    class="rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-800"
-                    @click="openPaymentForm(invoice)"
-                  >
-                    Bayar Supplier
-                  </button>
+
 
                   <button
                     v-if="invoice.status !== 'void' && Number(invoice.allocated_payment_amount || 0) === 0"
