@@ -82,7 +82,7 @@ function changeFromLocation(): void {
   emit('update:fromLocationId', form.from_location_id)
 }
 
-function submit(): void {
+function submit(action: 'draft' | 'post'): void {
   if (!canSubmit.value) return
 
   emit('submit', {
@@ -136,7 +136,7 @@ watch(
 <template>
   <form
     class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-    @submit.prevent="submit"
+    @submit.prevent="submit('draft')"
   >
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
       <div>
@@ -279,12 +279,21 @@ watch(
       </button>
 
       <button
-        type="submit"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        :disabled="!canSubmit"
+        @click="submit('draft')"
+      >
+        {{ saving ? 'Menyimpan...' : 'Simpan draft' }}
+      </button>
+      <button
+        type="button"
         class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="!canSubmit"
+        @click="submit('post')"
       >
         <ArrowLeftRight class="h-4 w-4" />
-        {{ saving ? 'Menyimpan...' : 'Simpan draft' }}
+        {{ saving ? 'Memproses...' : 'Simpan & posting' }}
       </button>
     </div>
   </form>
