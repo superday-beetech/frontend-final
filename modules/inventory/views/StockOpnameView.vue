@@ -30,16 +30,7 @@ const filters = ref({
   location_id: undefined as number | undefined,
 })
 
-const form = ref<CreateStockOpnamePayload>({
-  opname_number: '',
-  opname_date: new Date().toLocaleDateString('en-CA'),
-  notes: '',
-  location_id: undefined,
-})
-
 const hasFilters = computed(() => Boolean(filters.value.search.trim() || filters.value.status || filters.value.location_id))
-
-const canCreate = computed(() => Boolean(form.value.opname_number.trim() && form.value.opname_date && !saving.value))
 
 function getListParams() {
   return {
@@ -102,7 +93,6 @@ function changePage(page: number) {
 }
 
 async function openCreateForm() {
-  resetForm()
   try {
     opnameLocations.value = await inventoryService.getLocations({ is_active: true })
     if (!form.value.location_id) {
@@ -120,15 +110,6 @@ function closeCreateForm() {
   showForm.value = false
 }
 
-function resetForm() {
-  form.value = {
-    opname_number: '',
-    opname_date: new Date().toLocaleDateString('en-CA'),
-    notes: '',
-    location_id: filters.value.location_id,
-  }
-}
-
 async function createOpnameFromPayload(payload: CreateStockOpnamePayload) {
   if (!payload.opname_number.trim() || !payload.opname_date || !payload.location_id) {
     toast.warning('Nomor, tanggal, dan lokasi stock opname wajib diisi.')
@@ -144,41 +125,7 @@ async function createOpnameFromPayload(payload: CreateStockOpnamePayload) {
     })
     toast.success('Stock opname berhasil dibuat.')
     showForm.value = false
-    resetForm()
     await router.push({ path: '/inventory/stock-opname-detail', query: { id: result.id } })
-  } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function createOpname() {
-  if (!canCreate.value) {
-    toast.warning('Nomor dan tanggal stock opname wajib diisi.')
-    return
-  }
-
-  saving.value = true
-
-  try {
-    const payload: CreateStockOpnamePayload = {
-      opname_number: form.value.opname_number.trim(),
-      opname_date: form.value.opname_date,
-      notes: form.value.notes?.trim() || null,
-      location_id: form.value.location_id,
-    }
-
-    const result = await inventoryService.createStockOpname(payload)
-
-    toast.success('Stock opname berhasil dibuat.')
-    showForm.value = false
-    resetForm()
-
-    await router.push({
-      path: '/inventory/stock-opname-detail',
-      query: { id: result.id },
-    })
   } catch (error: unknown) {
     toast.error(getApiErrorMessage(error))
   } finally {
