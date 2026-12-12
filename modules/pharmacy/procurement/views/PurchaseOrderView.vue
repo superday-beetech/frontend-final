@@ -20,7 +20,7 @@ import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
 
-import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderPagination } from '../types/purchaseOrder'
+import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderDetail, PurchaseOrderPagination } from '../types/purchaseOrder'
 import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 import type { SupplierPaymentPayload } from '@/modules/pharmacy/finance/types/finance'
 import { formatDate } from '@/core/utils/formatter.ts'
@@ -322,7 +322,7 @@ async function approveOrder(order: PurchaseOrder) {
   }
 }
 
-async function openGoodsReceipt(order: any): Promise<void> {
+async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
   await modalStore.open({
     title: `Goods Receipt - ${order.order_number}`,
     component: GoodsReceiptFormModal,
@@ -365,8 +365,8 @@ function makeSupplierPaymentNumber(): string {
   return `SP-${date}-${time}`
 }
 
-async function openSupplierPayment(order: any): Promise<void> {
-  if (!order.items?.some((item: any) => Number(item.quantity_received) > 0)) {
+async function openSupplierPayment(order: PurchaseOrderDetail): Promise<void> {
+  if (!order.items.some((item) => Number(item.quantity_received) > 0)) {
     toast.warning('Belum ada Goods Receipt yang diposting untuk PO ini.')
     return
   }
