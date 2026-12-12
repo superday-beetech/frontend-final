@@ -40,10 +40,6 @@ const draftCount = computed(() => transfers.value.filter((item) => item.status =
 
 const postedCount = computed(() => transfers.value.filter((item) => item.status === 'posted').length)
 
-function locationName(id: number): string {
-  return locations.value.find((item) => item.id === id)?.location_name ?? '-'
-}
-
 function statusLabel(status: InventoryTransfer['status']): string {
   const labels: Record<InventoryTransfer['status'], string> = {
     draft: 'Draft',
@@ -62,12 +58,6 @@ function statusClass(status: InventoryTransfer['status']): string {
   }
 
   return classes[status]
-}
-
-function formatQuantity(value: number | string): string {
-  return new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 3,
-  }).format(Number(value) || 0)
 }
 
 function formatDate(value: string): string {
