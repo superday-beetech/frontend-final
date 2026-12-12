@@ -141,7 +141,7 @@ watch(
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
       <div>
         <h2 class="font-semibold text-slate-900 dark:text-slate-100">Buat draft transfer</h2>
-        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan batch yang akan dipindahkan.</p>
+        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan lot atau produk tanpa tracking yang akan dipindahkan.</p>
       </div>
 
       <button
