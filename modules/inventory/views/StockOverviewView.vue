@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import InventoryStockTable from '../components/InventoryStockTable.vue'
 import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockOverview } from '../types/inventory'
@@ -259,62 +260,7 @@ onMounted(loadData)
           </div>
         </div>
 
-        <div class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm align-middle [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50">
-            <thead>
-              <tr>
-                <th class="w-[50px]">No.</th>
-                <th>SKU</th>
-                <th>Produk</th>
-                <th class="text-right">Stok Tersedia</th>
-                <th class="text-right">Stok Kedaluwarsa</th>
-                <th class="text-center">Jumlah Batch</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="6" class="py-5 text-center">
-                  <div class="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                  Memuat data stok...
-                </td>
-              </tr>
-
-              <tr v-else-if="rows.length === 0">
-                <td colspan="6" class="py-5 text-center text-slate-500">Data stok tidak ditemukan.</td>
-              </tr>
-
-              <tr v-for="(item, index) in rows" :key="item.product_id">
-                <td>
-                  {{ (page - 1) * perPage + index + 1 }}
-                </td>
-
-                <td>
-                  <span class="font-semibold">{{ item.sku }}</span>
-                  <div class="text-xs text-slate-500">
-                    {{ item.barcode || '-' }}
-                  </div>
-                </td>
-
-                <td>{{ item.product_name }}</td>
-
-                <td class="text-right font-semibold">
-                  {{ formatNumber(item.available_stock) }}
-                </td>
-
-                <td class="text-right">
-                  <span :class="Number(item.expired_stock) > 0 ? 'font-semibold text-rose-600' : 'text-slate-500'">
-                    {{ formatNumber(item.expired_stock) }}
-                  </span>
-                </td>
-
-                <td class="text-center">
-                  {{ item.batch_count }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <InventoryStockTable :items="rows" :loading="loading" />
 
         <div v-if="pagination.total > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <small class="text-slate-500">
