@@ -361,9 +361,10 @@ onMounted(loadData)
 
     <form
       v-if="showLocationForm"
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" @click.self="showLocationForm = false"
       @submit.prevent="createLocation"
     >
+      <div class="w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
       <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div>
           <h2 class="font-semibold text-slate-900 dark:text-slate-100">Tambah lokasi inventory</h2>
@@ -450,12 +451,14 @@ onMounted(loadData)
           {{ saving ? 'Menyimpan...' : 'Simpan lokasi' }}
         </button>
       </div>
+      </div>
     </form>
 
     <section
       v-if="showForm"
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" @click.self="showForm = false"
     >
+      <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
       <div class="mb-5 flex items-center justify-between">
         <div>
           <h2 class="font-semibold text-slate-900 dark:text-white">Buat draft transfer</h2>
@@ -482,6 +485,7 @@ onMounted(loadData)
         @update:from-location-id="handleTransferSourceChange"
         @cancel="showForm = false"
       />
+      </div>
     </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
