@@ -31,7 +31,7 @@ export type InventoryMovementType =
   | 'opening'
   | 'other'
 
-export type InventoryLocationType = 'warehouse' | 'store' | 'outlet' | 'distribution_center' | 'production' | 'other'
+export type InventoryLocationType = 'warehouse' | 'store' | 'rack' | 'transit' | 'other'
 
 export interface InventoryPagination {
   page: number
