@@ -3,6 +3,7 @@ import { inventoryService } from '../services/inventoryService'
 import type {
   InventoryListParams,
   InventoryTransfer,
+  InventoryTransferDraftPayload,
   PaginatedData,
   ProductBatch,
   StockMovement,
@@ -209,12 +210,7 @@ export function useInventory() {
     }
   }
 
-  async function createTransfer(payload: {
-    from_location_id: number
-    to_location_id: number
-    notes?: string | null
-    items: Array<{ batch_id: number; quantity: number; notes?: string | null }>
-  }) {
+  async function createTransfer(payload: InventoryTransferDraftPayload) {
     saving.value = true
     error.value = null
 
