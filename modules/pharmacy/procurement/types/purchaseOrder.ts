@@ -90,6 +90,7 @@ export interface PurchaseOrderListParams {
 
 export interface CreatePurchaseOrderPayload {
   order_number: string
+  number_mode: 'auto' | 'manual'
   supplier_id: number
   purchase_mode: 'delivery' | 'pickup'
   order_date: string
