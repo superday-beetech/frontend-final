@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { InventoryAdjustmentDraft } from '../types/inventory'
-defineProps<{ locations: Array<{ id: number; location_name: string }>; saving?: boolean }>()
-const emit = defineEmits<{ submit: [payload: InventoryAdjustmentDraft]; cancel: [] }>()
 import { reactive } from 'vue'
+import type { InventoryAdjustmentDraft } from '../types/inventory'
+defineProps<{ locations: Array<{ id: number; location_name: string }> }>()
+const emit = defineEmits<{ submit: [payload: InventoryAdjustmentDraft]; cancel: [] }>()
 const form = reactive({ location_id: 0, reason: '', notes: '', product_id: 0, quantity_in: 0, quantity_out: 0 })
 function submit() { if (!form.location_id || !form.product_id || !form.reason.trim() || (form.quantity_in <= 0 && form.quantity_out <= 0) || (form.quantity_in > 0 && form.quantity_out > 0)) return; emit('submit', { location_id: form.location_id, reason: form.reason.trim(), notes: form.notes.trim() || null, items: [{ product_id: form.product_id, quantity_in: form.quantity_in || undefined, quantity_out: form.quantity_out || undefined }] }) }
 </script>
