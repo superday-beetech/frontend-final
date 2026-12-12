@@ -8,6 +8,7 @@ import { getApiErrorMessage } from '@/core/api/errors'
 import { inventoryService } from '../services/inventoryService'
 import type { StockOpname, InventoryPagination, CreateStockOpnamePayload } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
+import InventoryOpnameForm from '../components/InventoryOpnameForm.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -115,6 +116,30 @@ function resetForm() {
     opname_date: new Date().toLocaleDateString('en-CA'),
     notes: '',
     location_id: filters.value.location_id,
+  }
+}
+
+async function createOpnameFromPayload(payload: CreateStockOpnamePayload) {
+  if (!payload.opname_number.trim() || !payload.opname_date || !payload.location_id) {
+    toast.warning('Nomor, tanggal, dan lokasi stock opname wajib diisi.')
+    return
+  }
+  if (saving.value) return
+  saving.value = true
+  try {
+    const result = await inventoryService.createStockOpname({
+      ...payload,
+      opname_number: payload.opname_number.trim(),
+      notes: payload.notes?.trim() || null,
+    })
+    toast.success('Stock opname berhasil dibuat.')
+    showForm.value = false
+    resetForm()
+    await router.push({ path: '/inventory/stock-opname-detail', query: { id: result.id } })
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -604,88 +629,15 @@ onMounted(loadData)
             </button>
           </header>
 
-          <form class="space-y-4 p-5" @submit.prevent="createOpname">
-            <div>
-              <label for="opname-number" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Nomor Opname
-                <span class="text-rose-500">*</span>
-              </label>
-
-              <input
-                id="opname-number"
-                v-model="form.opname_number"
-                type="text"
-                maxlength="100"
-                required
-                placeholder="Contoh: SO-2026-001"
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                :disabled="saving"
-              />
-            </div>
-
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Lokasi Stok
-                <span class="text-rose-500">*</span>
-              </label>
-              <InventoryLocationSelect
-                :model-value="form.location_id ?? null"
-                :disabled="saving"
-                @update:model-value="(value) => (form.location_id = value ?? undefined)"
-              />
-            </div>
-
-            <div>
-              <label for="opname-date" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Tanggal Opname
-                <span class="text-rose-500">*</span>
-              </label>
-
-              <input
-                id="opname-date"
-                v-model="form.opname_date"
-                type="date"
-                required
-                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                :disabled="saving"
-              />
-            </div>
-
-            <div>
-              <label for="opname-notes" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan</label>
-
-              <textarea
-                id="opname-notes"
-                v-model="form.notes"
-                rows="3"
-                maxlength="1000"
-                placeholder="Catatan tambahan (opsional)"
-                class="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                :disabled="saving"
-              />
-            </div>
-
-            <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                :disabled="saving"
-                @click="closeCreateForm"
-              >
-                Batal
-              </button>
-
-              <button
-                type="submit"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="!canCreate"
-              >
-                <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                <Plus v-else class="h-4 w-4" />
-                {{ saving ? 'Menyimpan...' : 'Buat Dokumen' }}
-              </button>
-            </div>
-          </form>
+          <div class="p-5">
+            <InventoryOpnameForm
+              :locations="[]"
+              :saving="saving"
+              :initial-location-id="filters.location_id ?? null"
+              @submit="createOpnameFromPayload"
+              @cancel="closeCreateForm"
+            />
+          </div>
         </section>
       </div>
     </Teleport>
