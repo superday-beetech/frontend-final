@@ -35,18 +35,6 @@ export function getLocalDate(): string {
 }
 
 /**
- * Nomor PO usulan di sisi frontend.
- * UNIQUE INDEX dan validasi backend tetap menjadi penjaga utama.
- * Idealnya nomor dibuat di server per organisasi.
- */
-export function generateOrderNumber(): string {
-  const date = getLocalDate().replaceAll('-', '')
-  const suffix = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
-
-  return `PO-${date}-${suffix}`
-}
-
-/**
  * Stringify deterministik: key objek diurutkan alfabetis,
  * sehingga dua objek dengan isi sama menghasilkan string identik
  * meskipun urutan properti berbeda (mis. respons API tidak stabil).
