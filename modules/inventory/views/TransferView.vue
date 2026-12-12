@@ -103,7 +103,7 @@ async function loadLocations(): Promise<void> {
 
 async function handleTransferSourceChange(locationId: number): Promise<void> {
   form.value.from_location_id = locationId
-  await loadBatches()
+  await Promise.all([loadBatches(), loadProducts()])
 }
 
 async function loadProducts(): Promise<void> {
@@ -223,12 +223,7 @@ async function createLocation(): Promise<void> {
   }
 }
 
-async function createDraftFromPayload(payload: {
-  from_location_id: number
-  to_location_id: number
-  notes: string | null
-  items: Array<{ batch_id: number; quantity: number }>
-}): Promise<void> {
+async function createDraftFromPayload(payload: InventoryTransferDraftPayload): Promise<void> {
   if (saving.value) return
   saving.value = true
   try {
@@ -236,7 +231,7 @@ async function createDraftFromPayload(payload: {
     toast.success('Draft transfer berhasil dibuat.')
     showForm.value = false
     resetTransferForm()
-    await Promise.all([loadBatches(), loadTransfers()])
+    await Promise.all([loadBatches(), loadProducts(), loadTransfers()])
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
   } finally {
@@ -477,6 +472,7 @@ onMounted(loadData)
       <InventoryTransferForm
         :locations="locations"
         :batches="batches"
+        :products="products"
         :loading-batches="loadingBatches"
         :saving="saving"
         :initial-from-location-id="form.from_location_id"
