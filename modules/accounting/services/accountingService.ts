@@ -23,6 +23,9 @@ const accountingService = {
   getAccountMappings() {
     return api.get(`${BASE_URL}/account-mappings`)
   },
+  backfillPurchaseCycle() {
+    return api.post(`${BASE_URL}/backfill-purchase-cycle`)
+  },
   updateAccountMapping(payload: { mapping_key: string; account_id: number; scope?: 'organization' | 'unit' }) {
     return api.put(`${BASE_URL}/update-account-mapping`, payload)
   },
