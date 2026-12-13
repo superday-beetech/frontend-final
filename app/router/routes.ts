@@ -111,6 +111,15 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Jenis Unit Organisasi',
         },
       },
+      {
+        path: '/accounting/journals',
+        name: 'AccountingJournal',
+        component: resolveView('accounting/views/AccountingJournalView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Akuntansi',
+        },
+      },
     ],
   },
   {
