@@ -7,6 +7,7 @@ export interface FinanceDateFilter {
 
 export interface SupplierPaymentPayload {
   supplier_id: number;
+  purchase_invoice_id?: number;
   payment_date: string;
   amount: number;
   payment_method: string;
