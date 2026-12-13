@@ -235,6 +235,7 @@ async function openDetailById(id: number): Promise<void> {
         await approveOrder(detail)
       } else if (action === 'receive') {
         await openGoodsReceipt(detail)
+      }
     },
   })
 }
