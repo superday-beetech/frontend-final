@@ -5,7 +5,7 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
-import type { AccountMapping, ChartAccount, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
+import type { AccountMapping, ChartAccount, GeneralLedgerResult, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
 
 type Tab = 'journals' | 'trial-balance' | 'general-ledger' | 'settings'
 
