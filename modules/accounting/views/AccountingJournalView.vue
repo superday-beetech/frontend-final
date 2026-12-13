@@ -25,6 +25,8 @@ const mappingSelections = reactive<Record<string, number>>({})
 const selectedJournal = ref<JournalDetail | null>(null)
 const journalModalOpen = ref(false)
 const accountModalOpen = ref(false)
+const customPaymentMethod = ref('')
+const customCashAccountId = ref<number | null>(null)
 
 const accountForm = reactive({
   code: '',
@@ -129,6 +131,35 @@ async function saveMapping(mapping: AccountMapping): Promise<void> {
     await loadSetup()
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? 'Gagal menyimpan pemetaan akun.')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function saveCustomPaymentMapping(): Promise<void> {
+  const slug = customPaymentMethod.value.trim().toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+  const accountId = Number(customCashAccountId.value)
+
+  if (!slug || slug.length > 40 || !Number.isInteger(accountId) || accountId < 1) {
+    toast.error('Metode pembayaran dan akun kas/bank wajib dipilih.')
+    return
+  }
+
+  saving.value = true
+  try {
+    await accountingService.updateAccountMapping({
+      mapping_key: 'cash_account:' + slug,
+      account_id: accountId,
+      scope: 'organization',
+    })
+    toast.success('Pemetaan metode pembayaran berhasil disimpan.')
+    customPaymentMethod.value = ''
+    customCashAccountId.value = null
+    await loadSetup()
+  } catch (error: any) {
+    toast.error(error.response?.data?.message ?? 'Gagal menyimpan pemetaan metode pembayaran.')
   } finally {
     saving.value = false
   }
@@ -295,7 +326,19 @@ onMounted(() => { void loadData() })
               <option v-for="account in accounts.filter((item) => item.allow_posting && item.is_active)" :key="account.id" :value="account.id">{{ account.code }} · {{ account.name }}</option>
             </select>
             <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="saveMapping(mapping)"><Save class="size-4" /> Simpan</button>
+            <div class="grid grid-cols-1 items-end gap-3 border-t border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/40 md:grid-cols-[minmax(0,1fr)_minmax(260px,1fr)_auto]">
+            <label class="text-sm font-medium text-slate-700 dark:text-slate-200">Metode pembayaran khusus
+              <input v-model="customPaymentMethod" type="text" maxlength="40" placeholder="Contoh: qris atau e_wallet" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900" />
+            </label>
+            <label class="text-sm font-medium text-slate-700 dark:text-slate-200">Akun kas / bank
+              <select v-model.number="customCashAccountId" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+                <option :value="null" disabled>Pilih akun</option>
+                <option v-for="account in accounts.filter((item) => item.allow_posting && item.is_active)" :key="account.id" :value="account.id">{{ account.code }} · {{ account.name }}</option>
+              </select>
+            </label>
+            <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !customPaymentMethod.trim() || !customCashAccountId" @click="saveCustomPaymentMapping"><Save class="size-4" /> Simpan metode</button>
           </div>
+        </div>
         </div>
       </section>
     </template>
