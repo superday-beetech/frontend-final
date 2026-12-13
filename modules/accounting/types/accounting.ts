@@ -65,3 +65,21 @@ export interface TrialBalanceRow {
   closing_debit: string | number
   closing_credit: string | number
 }
+
+export interface GeneralLedgerResult {
+  account_id: number
+  date_from: string
+  date_to: string
+  opening_balance: string | number
+  closing_balance: string | number
+  items: Array<{
+    journal_date: string
+    journal_number: string
+    journal_description: string
+    line_number: number
+    description: string | null
+    debit: string | number
+    credit: string | number
+    running_balance: string | number
+  }>
+}
