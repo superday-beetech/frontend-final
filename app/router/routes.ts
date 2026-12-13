@@ -117,6 +117,7 @@ export const staticRoutes: RouteRecordRaw[] = [
         component: resolveView('accounting/views/AccountingJournalView'),
         meta: {
           requiresAuth: true,
+          permissions: ['accounting.view'],
           title: 'Akuntansi',
         },
       },
