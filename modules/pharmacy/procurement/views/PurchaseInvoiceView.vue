@@ -575,6 +575,7 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="min-w-0">
   <div class="space-y-5 p-4 md:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -902,4 +903,5 @@ onMounted(async () => {
       </BaseButton>
     </template>
   </BaseModal>
+  </div>
 </template>
