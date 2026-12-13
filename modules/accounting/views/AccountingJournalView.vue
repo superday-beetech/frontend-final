@@ -7,7 +7,7 @@ import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
 import type { AccountMapping, ChartAccount, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
 
-type Tab = 'journals' | 'trial-balance' | 'settings'
+type Tab = 'journals' | 'trial-balance' | 'general-ledger' | 'settings'
 
 const toast = useToast()
 const activeTab = ref<Tab>('journals')
@@ -17,6 +17,8 @@ const accounts = ref<ChartAccount[]>([])
 const mappings = ref<AccountMapping[]>([])
 const journals = ref<JournalEntry[]>([])
 const trialBalance = ref<TrialBalanceRow[]>([])
+const generalLedger = ref<GeneralLedgerResult | null>(null)
+const selectedLedgerAccountId = ref<number | null>(null)
 const journalPagination = ref({ page: 1, per_page: 25, total: 0, total_pages: 0 })
 const dateFrom = ref(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01')
 const dateTo = ref(new Date().toISOString().slice(0, 10))
@@ -75,6 +77,9 @@ async function loadSetup(): Promise<void> {
   const result = unwrap<{ accounts: ChartAccount[]; mappings: AccountMapping[] }>(response)
   accounts.value = result.accounts ?? []
   mappings.value = result.mappings ?? []
+  if (!selectedLedgerAccountId.value) {
+    selectedLedgerAccountId.value = accounts.value.find((account) => account.allow_posting && account.is_active)?.id ?? null
+  }
   for (const mapping of mappings.value) mappingSelections[mapping.mapping_key] = mapping.account_id
 }
 
@@ -91,6 +96,18 @@ async function loadJournals(): Promise<void> {
   if (result.pagination) journalPagination.value = result.pagination
 }
 
+async function loadGeneralLedger(): Promise<void> {
+  if (!selectedLedgerAccountId.value) {
+    generalLedger.value = null
+    return
+  }
+  const response = await accountingService.getGeneralLedger(selectedLedgerAccountId.value, {
+    date_from: dateFrom.value,
+    date_to: dateTo.value,
+  })
+  generalLedger.value = unwrap<GeneralLedgerResult>(response)
+}
+
 async function loadTrialBalance(): Promise<void> {
   const response = await accountingService.getTrialBalance({ date_from: dateFrom.value, date_to: dateTo.value })
   trialBalance.value = unwrap<TrialBalanceRow[]>(response) ?? []
@@ -100,6 +117,7 @@ async function loadData(): Promise<void> {
   loading.value = true
   try {
     await Promise.all([loadSetup(), loadJournals(), loadTrialBalance()])
+    await loadGeneralLedger()
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? 'Gagal memuat data akuntansi.')
   } finally {
@@ -208,6 +226,7 @@ onMounted(() => { void loadData() })
           v-for="tab in [
             { key: 'journals', label: 'Jurnal Umum', icon: BookOpen },
             { key: 'trial-balance', label: 'Neraca Saldo', icon: Scale },
+            { key: 'general-ledger', label: 'Buku Besar', icon: BookOpen },
             { key: 'settings', label: 'COA & Pemetaan', icon: Settings2 },
           ]"
           :key="tab.key"
@@ -298,6 +317,41 @@ onMounted(() => { void loadData() })
             <tr><td class="px-4 py-3">Total saldo akhir</td><td colspan="4"></td><td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(closingDebit) }}</td><td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(closingCredit) }}</td></tr>
           </tfoot>
         </table>
+      </section>
+    </template>
+
+    <template v-else-if="activeTab === 'general-ledger'">
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="grid grid-cols-1 items-end gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label class="text-sm font-medium text-slate-700 dark:text-slate-200">Pilih akun
+            <select v-model.number="selectedLedgerAccountId" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white" @change="loadGeneralLedger">
+              <option v-for="account in accounts.filter((item) => item.allow_posting)" :key="account.id" :value="account.id">{{ account.code }} · {{ account.name }}</option>
+            </select>
+          </label>
+          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="loading || !selectedLedgerAccountId" @click="loadGeneralLedger">Tampilkan buku besar</button>
+        </div>
+        <div v-if="generalLedger" class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+          <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><div class="text-xs text-slate-500">Saldo awal</div><div class="mt-1 font-semibold tabular-nums">{{ formatCurrency(generalLedger.opening_balance) }}</div></div>
+          <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><div class="text-xs text-slate-500">Saldo akhir</div><div class="mt-1 font-semibold tabular-nums">{{ formatCurrency(generalLedger.closing_balance) }}</div></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[850px] text-sm">
+            <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Jurnal</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3 text-right">Debit</th><th class="px-4 py-3 text-right">Kredit</th><th class="px-4 py-3 text-right">Saldo berjalan</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr v-if="!generalLedger || generalLedger.items.length === 0"><td colspan="6" class="px-4 py-8 text-center text-slate-500">Tidak ada mutasi akun pada rentang tanggal ini.</td></tr>
+              <tr v-for="(item, index) in generalLedger?.items ?? []" :key="item.journal_number + '-' + item.line_number + '-' + index">
+                <td class="whitespace-nowrap px-4 py-3">{{ formatDate(item.journal_date) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 font-medium">{{ item.journal_number }}</td>
+                <td class="px-4 py-3">{{ item.description || item.journal_description }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.debit) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.credit) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ formatCurrency(item.running_balance) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </template>
 
