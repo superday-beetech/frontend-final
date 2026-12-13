@@ -340,7 +340,6 @@ function handleSupplierChange(): void {
       />
     </div>
   </div>
-
   <template #footer>
     <div class="flex w-full flex-wrap items-center justify-between gap-3">
               <p
@@ -375,10 +374,5 @@ function handleSupplierChange(): void {
               </div>
     </div>
   </template>
-        </section>
-      </div>
-    </Transition>
-  </Teleport>
-
   </BaseModal>
 </template>
