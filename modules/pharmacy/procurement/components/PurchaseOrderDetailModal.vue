@@ -9,16 +9,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  select: [action: 'edit' | 'approve' | 'receive' | 'pay']
+  select: [action: 'edit' | 'approve' | 'receive']
 }>()
 
 const canReceive = computed(() =>
   ['approved', 'ordered', 'partial'].includes(props.order.status) &&
   props.order.items.some((item) => remaining(item) > 0)
-)
-
-const canPay = computed(() =>
-  props.order.items.some((item) => number(item.quantity_received) > 0)
 )
 
 const statusLabels: Record<PurchaseOrderStatus, string> = {
@@ -275,14 +271,6 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
           @click="emit('select', 'receive')"
         >
           Buat Goods Receipt
-        </button>
-        <button
-          v-if="canPay"
-          type="button"
-          class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-amber-700"
-          @click="emit('select', 'pay')"
-        >
-          Bayar Supplier
         </button>
       </div>
       <button
