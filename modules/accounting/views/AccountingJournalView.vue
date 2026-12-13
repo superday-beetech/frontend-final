@@ -101,11 +101,15 @@ async function loadGeneralLedger(): Promise<void> {
     generalLedger.value = null
     return
   }
-  const response = await accountingService.getGeneralLedger(selectedLedgerAccountId.value, {
-    date_from: dateFrom.value,
-    date_to: dateTo.value,
-  })
-  generalLedger.value = unwrap<GeneralLedgerResult>(response)
+  try {
+    const response = await accountingService.getGeneralLedger(selectedLedgerAccountId.value, {
+      date_from: dateFrom.value,
+      date_to: dateTo.value,
+    })
+    generalLedger.value = unwrap<GeneralLedgerResult>(response)
+  } catch (error: any) {
+    toast.error(error.response?.data?.message ?? 'Gagal memuat buku besar.')
+  }
 }
 
 async function loadTrialBalance(): Promise<void> {
