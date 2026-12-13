@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef, watch } from 'vue'
+import { computed, ref, toRef, useId, watch } from 'vue'
 import { FileText, Info, LoaderCircle, Receipt, Save } from 'lucide-vue-next'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 
@@ -42,7 +42,8 @@ const emit = defineEmits<{
   submit: []
 }>()
 
-const fieldId = (name: string) => `invoice-${name}`
+const uid = useId()
+const fieldId = (name: string) => `invoice-${name}-${uid}`
 
 const draft = toRef(props, 'draft')
 
@@ -162,7 +163,8 @@ function handleSupplierChange(): void {
     @close="handleClose"
   >
   <!-- Body: mobile ditumpuk dan seluruhnya scroll, md+ dua kolom dengan scroll masing-masing -->
-  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
     <!-- Kiri: informasi dan biaya -->
     <div
       class="custom-scrollbar w-full shrink-0 border-b border-slate-200 p-5 md:w-[28rem] md:overflow-y-auto md:border-r md:border-b-0 lg:w-[31rem] dark:border-slate-800"
@@ -338,6 +340,7 @@ function handleSupplierChange(): void {
         :format-number="formatNumber"
         @toggle-line="emit('toggleLine', $event)"
       />
+    </div>
     </div>
   </div>
   <template #footer>
