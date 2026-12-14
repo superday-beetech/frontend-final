@@ -35,22 +35,6 @@ const customerPayments = ref<any[]>([])
 const expenses = ref<any[]>([])
 const cashTransactions = ref<any[]>([])
 
-function unwrapResponse(response: any): any {
-  return response?.data?.data ?? response?.data ?? response
-}
-
-function extractRows(response: any, keys: string[]): any[] {
-  const body = unwrapResponse(response)
-
-  if (Array.isArray(body)) return body
-
-  for (const key of keys) {
-    if (Array.isArray(body?.[key])) return body[key]
-  }
-
-  return []
-}
-
 function toNumber(value: unknown): number {
   const result = Number(value ?? 0)
   return Number.isFinite(result) ? result : 0
@@ -124,16 +108,16 @@ async function loadDashboard(): Promise<void> {
 
   try {
     const results = await Promise.allSettled([
-      financeService.getSupplierPayments(params),
-      financeService.getCustomerPayments(params),
-      financeService.getExpenses(params),
-      financeService.getCashTransactions(params),
+      financeService.getAllSupplierPayments(params),
+      financeService.getAllCustomerPayments(params),
+      financeService.getAllExpenses(params),
+      financeService.getAllCashTransactions(params),
     ])
 
     const errors: string[] = []
 
     if (results[0].status === 'fulfilled') {
-      supplierPayments.value = extractRows(results[0].value, ['items', 'payments'])
+      supplierPayments.value = results[0].value
     } else {
       supplierPayments.value = []
       errors.push('pembayaran supplier')
@@ -141,7 +125,7 @@ async function loadDashboard(): Promise<void> {
     }
 
     if (results[1].status === 'fulfilled') {
-      customerPayments.value = extractRows(results[1].value, ['items', 'payments'])
+      customerPayments.value = results[1].value
     } else {
       customerPayments.value = []
       errors.push('pembayaran pelanggan')
@@ -149,7 +133,7 @@ async function loadDashboard(): Promise<void> {
     }
 
     if (results[2].status === 'fulfilled') {
-      expenses.value = extractRows(results[2].value, ['items', 'expenses'])
+      expenses.value = results[2].value
     } else {
       expenses.value = []
       errors.push('pengeluaran')
@@ -157,7 +141,7 @@ async function loadDashboard(): Promise<void> {
     }
 
     if (results[3].status === 'fulfilled') {
-      cashTransactions.value = extractRows(results[3].value, ['items', 'transactions'])
+      cashTransactions.value = results[3].value
     } else {
       cashTransactions.value = []
       errors.push('transaksi kas')
