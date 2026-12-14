@@ -12,7 +12,7 @@ import financeService from '../services/financeService'
 import type { ExpensePayload } from '../types/finance'
 
 import ExpenseFormModal from './ExpenseFormModal.vue'
-import { formatCurrency } from '@/modules/sales/utils/format.ts'
+import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter.ts'
 
 const toast = useToast()
