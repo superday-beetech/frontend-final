@@ -187,7 +187,6 @@ function resetLocationForm(): void {
 }
 
 function resetTransferForm(): void {
-  form.value.batch_id = 0
   form.value.quantity = 1
   form.value.notes = ''
 }
