@@ -220,23 +220,15 @@ export interface InventoryTransfer {
 }
 
 /**
- * Transfer item API contract.
- * Untracked products must send batch_id=null; tracked products reference
- * their lot or serial through a positive batch_id.
+ * Transfer item API contract. Untracked products send batch_id=null;
+ * tracked products reference their lot or serial through a positive batch_id.
  */
-export type InventoryTransferItem =
-  | {
-      product_id: number
-      batch_id: null
-      quantity: number
-      notes?: string | null
-    }
-  | {
-      product_id?: never
-      batch_id: number
-      quantity: number
-      notes?: string | null
-    }
+export interface InventoryTransferItem {
+  product_id?: number
+  batch_id: number | null
+  quantity: number
+  notes?: string | null
+}
 
 export interface InventoryTransferDraftPayload {
   from_location_id: number
