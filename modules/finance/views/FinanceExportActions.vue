@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
+import { useAuthStore } from '@/modules/auth'
 import financeService from '../services/financeService'
 import type { FinanceDateFilter } from '../types/finance'
 
 const props = defineProps<{ kind: 'cash' | 'customer' | 'supplier' | 'expense'; filters?: FinanceDateFilter }>()
 const toast = useToast()
+const authStore = useAuthStore()
 const exporting = ref(false)
 
 function saveBlob(blob: Blob, extension: string): void {
@@ -20,7 +22,7 @@ function saveBlob(blob: Blob, extension: string): void {
 }
 
 async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
-  if (exporting.value) return
+  if (exporting.value || !authStore.hasPermission('finance.reports.export')) return
   const printWindow = format === 'pdf' ? window.open('', '_blank') : null
   exporting.value = true
   try {
@@ -53,7 +55,7 @@ async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <div v-if="authStore.hasPermission('finance.reports.export')" class="flex flex-wrap items-center gap-2">
     <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('csv')">CSV</button>
     <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('excel')">Excel</button>
     <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('pdf')">Cetak / PDF</button>
