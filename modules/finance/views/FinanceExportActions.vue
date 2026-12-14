@@ -5,7 +5,7 @@ import { useAuthStore } from '@/modules/auth'
 import financeService from '../services/financeService'
 import type { FinanceDateFilter } from '../types/finance'
 
-const props = defineProps<{ kind: 'cash' | 'customer' | 'supplier' | 'expense'; filters?: FinanceDateFilter }>()
+const props = defineProps<{ kind: 'cash' | 'cash-transfer' | 'customer' | 'supplier' | 'expense'; filters?: FinanceDateFilter }>()
 const toast = useToast()
 const authStore = useAuthStore()
 const exporting = ref(false)
@@ -31,6 +31,7 @@ async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
     if (!filters.search?.trim()) delete filters.search
     let blob: Blob
     if (props.kind === 'cash') blob = await financeService.exportCashTransactions(format, filters)
+    else if (props.kind === 'cash-transfer') blob = await financeService.exportCashTransfers(format, filters)
     else if (props.kind === 'customer') blob = await financeService.exportCustomerPayments(format, filters)
     else if (props.kind === 'supplier') blob = await financeService.exportSupplierPayments(format, filters)
     else blob = await financeService.exportExpenses(format, filters)
