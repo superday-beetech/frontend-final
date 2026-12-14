@@ -12,7 +12,6 @@ import { formatDate } from '@/core/utils/formatter'
 import financeService from '../services/financeService'
 import { formatCurrency } from '../utils/format'
 import FinanceExportActions from './FinanceExportActions.vue'
-import type { CashTransferPayload } from '../types/finance'
 
 interface CashTransfer {
   id: number
@@ -42,7 +41,7 @@ const today = () => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
   return date.toISOString().slice(0, 10)
 }
-const form = reactive<CashTransferPayload>({
+const form = reactive({
   transfer_date: today(),
   from_payment_method: 'cash',
   to_payment_method: 'transfer',
