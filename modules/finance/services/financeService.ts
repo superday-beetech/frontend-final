@@ -55,6 +55,9 @@ const financeService = {
   async exportCashTransactions(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
     return api.get<Blob>(`${BASE_URL}/cash-transactions-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
   },
+  async exportCashTransfers(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
+    return api.get<Blob>(`${BASE_URL}/cash-transfers-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
+  },
   // Supplier Payments
   async getSupplierPayments(params: FinanceDateFilter = {}) {
     return api.get(`${BASE_URL}/supplier-payments`, { params });
@@ -93,6 +96,19 @@ const financeService = {
 
   async createExpense(payload: ExpensePayload) {
     const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/create-expenses`, payload);
+    notifyFinanceUpdated();
+    return response;
+  },
+
+  // Cash Transfers
+  async getCashTransfers(params: FinanceDateFilter = {}) {
+    return api.get(`${BASE_URL}/cash-transfers`, { params });
+  },
+  async getAllCashTransfers(params: FinanceDateFilter = {}) {
+    return fetchAllRows(`${BASE_URL}/cash-transfers`, params, ['transfers']);
+  },
+  async createCashTransfer(payload: CashTransferPayload) {
+    const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/create-cash-transfers`, payload);
     notifyFinanceUpdated();
     return response;
   },
