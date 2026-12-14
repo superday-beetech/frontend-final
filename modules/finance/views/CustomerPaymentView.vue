@@ -92,7 +92,7 @@ function formatPaymentMethod(value: string): string {
 
 async function loadCustomers(): Promise<void> {
   try {
-    const response = await api.get('/pharmacy/customer-api')
+    const response = await api.get('/master/customer-api')
     const body = unwrapResponse(response)
     const rows = Array.isArray(body) ? body : (body?.items ?? body?.customers ?? [])
 
