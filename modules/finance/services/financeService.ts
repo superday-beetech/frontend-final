@@ -1,6 +1,6 @@
 import { http as api } from "@/core/api/client";
 
-import type { CustomerPaymentPayload, CreateFinanceResponse, ExpensePayload, FinanceDateFilter, OutstandingResponse, SupplierPaymentPayload } from "../types/finance";
+import type { CashTransferPayload, CustomerPaymentPayload, CreateFinanceResponse, ExpensePayload, FinanceDateFilter, OutstandingResponse, SupplierPaymentPayload } from "../types/finance";
 
 const BASE_URL = "/finance";
 
