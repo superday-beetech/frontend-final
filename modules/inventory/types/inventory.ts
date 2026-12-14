@@ -220,39 +220,21 @@ export interface InventoryTransfer {
 }
 
 /**
- * Domain-level transfer item.
- *
- * Exactly one tracking identity is expected:
- * - none: product_id, without batch_id or serial_number
- * - lot: product_id and batch_id
- * - serial: product_id and serial_number
- *
- * This is the target domain contract. The current API service still has
- * a legacy batch-only payload and must not be silently changed to this type.
+ * Transfer item API contract.
+ * Untracked products must send batch_id=null; tracked products reference
+ * their lot or serial through a positive batch_id.
  */
 export type InventoryTransferItem =
   | {
-      tracking_method: 'none'
       product_id: number
+      batch_id: null
       quantity: number
-      batch_id?: null
-      serial_number?: null
       notes?: string | null
     }
   | {
-      tracking_method: 'lot'
-      product_id: number
+      product_id?: never
       batch_id: number
       quantity: number
-      serial_number?: null
-      notes?: string | null
-    }
-  | {
-      tracking_method: 'serial'
-      product_id: number
-      serial_number: string
-      quantity: 1
-      batch_id?: null
       notes?: string | null
     }
 
