@@ -9,7 +9,7 @@ function toFiniteNumber(value: unknown, fallback = 0): number {
 }
 
 /** Pencarian produk POS menggunakan data terbaru dari server. */
-export async function searchPosProducts(searchKeyword: string): Promise<ProductSearchResult[]> {
+export async function searchPosProducts(searchKeyword: string, locationId?: number): Promise<ProductSearchResult[]> {
   const keyword = searchKeyword.trim()
 
   if (!keyword) return []
@@ -19,6 +19,7 @@ export async function searchPosProducts(searchKeyword: string): Promise<ProductS
     per_page: SEARCH_LIMIT,
     search: keyword,
     is_active: 1,
+    location_id: locationId,
   })
 
   return response.items.map((product) => ({

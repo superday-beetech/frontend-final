@@ -21,6 +21,7 @@ interface ProductSearch {
 
 interface UsePosOptions {
   searchProducts: ProductSearch
+  getLocationId?: () => number | null
   taxRate?: number
 }
 
@@ -306,6 +307,7 @@ export function usePos(options: UsePosOptions) {
   // =========================================================
 
   const sale = usePosSale({
+    getLocationId: options.getLocationId,
     cart,
     selectedCustomerId,
     notes,
