@@ -6,6 +6,8 @@ import { computed, onMounted, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
+import { useConfirm } from '@/shared/composables/useConfirm'
+import { useAuthStore } from '@/modules/auth'
 
 import financeService from '../services/financeService'
 import type { CustomerPaymentPayload } from '../types/finance'
@@ -15,6 +17,8 @@ import { formatCurrency } from '@/modules/sales/utils/format.ts'
 import { formatDate } from '@/core/utils/formatter.ts'
 
 const toast = useToast()
+const authStore = useAuthStore()
+const confirmDialog = useConfirm()
 
 interface CustomerPaymentRow {
   id: number
@@ -37,6 +41,8 @@ const loading = ref(false)
 const search = ref('')
 const selectedIds = ref<Array<string | number>>([])
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
+
+const distributionOrderNumbers = computed(() => new Map(distributionOrders.value.map(order => [order.id, order.order_number])))
 
 const customerNames = computed(() => {
   return new Map(customers.value.map((customer) => [customer.id, customer.name]))
@@ -134,18 +140,24 @@ async function loadPayments(): Promise<void> {
   }
 }
 
-async function savePayment(payload: CustomerPaymentPayload): Promise<void> {
+async function savePayment(payload: CustomerPaymentPayload): Promise<boolean> {
+  const accepted = await confirmDialog.confirmAction(
+    'Konfirmasi Pembayaran Pelanggan',
+    `Catat penerimaan sebesar ${formatCurrency(payload.amount)} pada tanggal ${formatDate(payload.payment_date)}?`,
+    'primary'
+  )
+  if (!accepted) return false
+
   try {
     await financeService.createCustomerPayment(payload)
-
     toast.success('Pembayaran pelanggan berhasil disimpan.')
     await loadPayments()
+    return true
   } catch (error: any) {
     console.error('Gagal menyimpan pembayaran pelanggan:', error)
-
     const message = error?.response?.data?.messages?.error ?? error?.response?.data?.message ?? 'Gagal menyimpan pembayaran pelanggan.'
-
     toast.error(message)
+    return false
   }
 }
 
@@ -171,8 +183,10 @@ function openCreateModal(): void {
 
       const payload = value as CustomerPaymentPayload
 
-      modalStore.close()
-      await savePayment(payload)
+      modalStore.setBusy(true)
+      const saved = await savePayment(payload)
+      modalStore.setBusy(false)
+      if (saved) modalStore.close()
     },
   })
 }
@@ -192,6 +206,7 @@ onMounted(async () => {
       </div>
 
       <button
+        v-if="authStore.hasPermission('finance.customer_payments.create')"
         type="button"
         class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
         @click="openCreateModal"
@@ -273,7 +288,7 @@ onMounted(async () => {
                   {{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}
                 </td>
                 <td>
-                  {{ payment.distribution_order_id ?? '-' }}
+                  {{ payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : '-' }}
                 </td>
                 <td>{{ formatPaymentMethod(payment.payment_method) }}</td>
                 <td class="text-right font-semibold">
