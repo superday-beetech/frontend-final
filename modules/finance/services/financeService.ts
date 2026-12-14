@@ -10,6 +10,38 @@ function notifyFinanceUpdated(): void {
   }
 }
 
+async function fetchAllRows(
+  endpoint: string,
+  params: FinanceDateFilter = {},
+  alternateKeys: string[] = [],
+): Promise<any[]> {
+  const pageSize = 200;
+  const firstResponse = await api.get(endpoint, {
+    params: { ...params, page: 1, per_page: pageSize },
+  });
+  const firstBody = firstResponse?.data?.data ?? firstResponse?.data ?? firstResponse;
+  const getRows = (body: any): any[] => {
+    if (Array.isArray(body)) return body;
+    for (const key of ['items', ...alternateKeys]) {
+      if (Array.isArray(body?.[key])) return body[key];
+    }
+    return [];
+  };
+
+  const rows = getRows(firstBody);
+  const lastPage = Math.max(1, Number(firstBody?.pagination?.last_page ?? 1));
+
+  for (let page = 2; page <= lastPage; page += 1) {
+    const response = await api.get(endpoint, {
+      params: { ...params, page, per_page: pageSize },
+    });
+    const body = response?.data?.data ?? response?.data ?? response;
+    rows.push(...getRows(body));
+  }
+
+  return rows;
+}
+
 const financeService = {
   async exportSupplierPayments(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
     return api.get<Blob>(`${BASE_URL}/supplier-payments-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
@@ -25,9 +57,10 @@ const financeService = {
   },
   // Supplier Payments
   async getSupplierPayments(params: FinanceDateFilter = {}) {
-    return api.get(`${BASE_URL}/supplier-payments`, {
-      params,
-    });
+    return api.get(`${BASE_URL}/supplier-payments`, { params });
+  },
+  async getAllSupplierPayments(params: FinanceDateFilter = {}) {
+    return fetchAllRows(`${BASE_URL}/supplier-payments`, params, ['payments']);
   },
 
   async createSupplierPayment(payload: SupplierPaymentPayload) {
@@ -38,9 +71,10 @@ const financeService = {
 
   // Customer Payments
   async getCustomerPayments(params: FinanceDateFilter = {}) {
-    return api.get(`${BASE_URL}/customer-payments`, {
-      params,
-    });
+    return api.get(`${BASE_URL}/customer-payments`, { params });
+  },
+  async getAllCustomerPayments(params: FinanceDateFilter = {}) {
+    return fetchAllRows(`${BASE_URL}/customer-payments`, params, ['payments']);
   },
 
   async createCustomerPayment(payload: CustomerPaymentPayload) {
@@ -51,9 +85,10 @@ const financeService = {
 
   // Expenses
   async getExpenses(params: FinanceDateFilter = {}) {
-    return api.get(`${BASE_URL}/expenses`, {
-      params,
-    });
+    return api.get(`${BASE_URL}/expenses`, { params });
+  },
+  async getAllExpenses(params: FinanceDateFilter = {}) {
+    return fetchAllRows(`${BASE_URL}/expenses`, params, ['expenses']);
   },
 
   async createExpense(payload: ExpensePayload) {
@@ -64,9 +99,10 @@ const financeService = {
 
   // Cash Transactions
   async getCashTransactions(params: FinanceDateFilter = {}) {
-    return api.get(`${BASE_URL}/cash-transactions`, {
-      params,
-    });
+    return api.get(`${BASE_URL}/cash-transactions`, { params });
+  },
+  async getAllCashTransactions(params: FinanceDateFilter = {}) {
+    return fetchAllRows(`${BASE_URL}/cash-transactions`, params, ['transactions']);
   },
 
   // Outstanding
