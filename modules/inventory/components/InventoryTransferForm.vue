@@ -213,7 +213,7 @@ watch(
             v-model.number="form.untracked_product_id"
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             :disabled="saving || loadingBatches"
-            @change="form.batch_id = 0"
+            @change="form.batch_id = null"
           >
             <option :value="0">Pilih produk tanpa tracking</option>
             <option v-for="product in untrackedProducts" :key="Number(product.product_id)" :value="Number(product.product_id)">
