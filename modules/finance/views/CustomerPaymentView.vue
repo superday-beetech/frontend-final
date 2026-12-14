@@ -165,7 +165,7 @@ function openCreateModal(): void {
       distributionOrders: distributionOrders.value,
     },
     onSelect: async (value: unknown) => {
-      if (typeof value !== 'object' || value === null || !('payment_number' in value) || !('customer_id' in value)) {
+      if (typeof value !== 'object' || value === null || !('customer_id' in value)) {
         return
       }
 
