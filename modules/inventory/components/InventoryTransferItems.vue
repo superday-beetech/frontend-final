@@ -4,18 +4,18 @@ import type { ProductBatch } from '../types/inventory'
 
 const props = defineProps<{
   batches: ProductBatch[]
-  batchId: number
+  batchId: number | null
   quantity: number
   loading?: boolean
   saving?: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:batchId': [value: number]
+  'update:batchId': [value: number | null]
   'update:quantity': [value: number]
 }>()
 
-const selectedBatch = computed(() => props.batches.find((batch) => Number(batch.id) === props.batchId) ?? null)
+const selectedBatch = computed(() => props.batchId === null ? null : props.batches.find((batch) => Number(batch.id) === props.batchId) ?? null)
 
 const availableQuantity = computed(() => Number(selectedBatch.value?.location_available ?? 0))
 const selectedSerial = computed(() => Boolean(selectedBatch.value?.serial_number))
@@ -39,13 +39,13 @@ function formatQuantity(value: number | string): string {
       <span class="font-medium text-slate-700 dark:text-slate-300">Lot / serial yang dipindahkan</span>
 
       <select
-        :value="batchId"
+        :value="batchId ?? ''"
         required
         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         :disabled="!canEdit || batches.length === 0"
-        @change="emit('update:batchId', Number(($event.target as HTMLSelectElement).value))"
+        @change="emit('update:batchId', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))"
       >
-        <option :value="0" disabled>
+        <option value="" disabled>
           {{ loading ? 'Memuat lot/serial...' : 'Pilih lot atau serial tersedia' }}
         </option>
 
