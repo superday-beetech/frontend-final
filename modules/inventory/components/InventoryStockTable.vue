@@ -18,25 +18,16 @@ const props = withDefaults(
   }
 )
 
-const emit = defineEmits<{
-  select: [item: StockOverview]
-}>()
-
 const rows = computed(() => {
   const offset = (props.page - 1) * props.perPage
-
-  return props.items.map((item, index) => ({
-    ...item,
-    rowNumber: offset + index + 1,
-  }))
+  return props.items.map((item, index) => ({ ...item, rowNumber: offset + index + 1 }))
 })
 
 function formatNumber(value: number | string | null | undefined): string {
   const number = Number(value ?? 0)
-
-  return new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(number) ? number : 0)
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(
+    Number.isFinite(number) ? number : 0
+  )
 }
 
 function hasExpiredStock(item: StockOverview): boolean {
@@ -45,16 +36,16 @@ function hasExpiredStock(item: StockOverview): boolean {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-    <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-      <div>
-        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Persediaan produk</h3>
-        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Ringkasan stok berdasarkan produk dan lokasi.</p>
-      </div>
+  <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+    <div class="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+      <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Persediaan produk</h2>
+      <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        Saldo stok per produk untuk filter lokasi yang dipilih.
+      </p>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full min-w-[760px] border-collapse text-sm">
+      <table class="w-full min-w-[680px] border-collapse text-sm">
         <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
           <tr>
             <th class="w-14 px-4 py-3 text-center">No.</th>
@@ -62,14 +53,13 @@ function hasExpiredStock(item: StockOverview): boolean {
             <th class="px-4 py-3 text-left">SKU / Barcode</th>
             <th class="px-4 py-3 text-right">Stok tersedia</th>
             <th class="px-4 py-3 text-right">Stok kedaluwarsa</th>
-            <th class="px-4 py-3 text-center">Batch</th>
-            <th class="w-24 px-4 py-3 text-center">Detail</th>
+            <th class="w-24 px-4 py-3 text-center">Batch</th>
           </tr>
         </thead>
 
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
           <tr v-if="loading">
-            <td colspan="7" class="px-4 py-12 text-center text-slate-500">
+            <td colspan="6" class="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-2">
                 <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
                 Memuat persediaan...
@@ -78,7 +68,7 @@ function hasExpiredStock(item: StockOverview): boolean {
           </tr>
 
           <tr v-else-if="rows.length === 0">
-            <td colspan="7" class="px-4 py-12 text-center">
+            <td colspan="6" class="px-4 py-12 text-center">
               <div class="flex flex-col items-center gap-2 text-slate-400">
                 <PackageSearch class="h-8 w-8" />
                 <span class="text-sm">Belum ada data persediaan.</span>
@@ -86,31 +76,24 @@ function hasExpiredStock(item: StockOverview): boolean {
             </td>
           </tr>
 
-          <tr v-for="item in rows" v-else :key="item.product_id" class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
-            <td class="px-4 py-3 text-center tabular-nums text-slate-500">
-              {{ item.rowNumber }}
-            </td>
-
+          <tr
+            v-for="item in rows"
+            v-else
+            :key="item.product_id"
+            class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          >
+            <td class="px-4 py-3 text-center tabular-nums text-slate-500">{{ item.rowNumber }}</td>
             <td class="px-4 py-3">
-              <p class="font-medium text-slate-800 dark:text-slate-100">
-                {{ item.product_name }}
-              </p>
+              <p class="font-medium text-slate-800 dark:text-slate-100">{{ item.product_name }}</p>
               <p class="mt-0.5 text-xs text-slate-400">ID produk: {{ item.product_id }}</p>
             </td>
-
             <td class="px-4 py-3">
-              <p class="font-medium text-slate-700 dark:text-slate-300">
-                {{ item.sku || '-' }}
-              </p>
-              <p class="mt-0.5 text-xs text-slate-400">
-                {{ item.barcode || 'Tanpa barcode' }}
-              </p>
+              <p class="font-medium text-slate-700 dark:text-slate-300">{{ item.sku || '-' }}</p>
+              <p class="mt-0.5 text-xs text-slate-400">{{ item.barcode || 'Tanpa barcode' }}</p>
             </td>
-
             <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">
               {{ formatNumber(item.available_stock) }}
             </td>
-
             <td class="px-4 py-3 text-right tabular-nums">
               <span
                 v-if="hasExpiredStock(item)"
@@ -121,19 +104,8 @@ function hasExpiredStock(item: StockOverview): boolean {
               </span>
               <span v-else class="text-slate-400">0</span>
             </td>
-
             <td class="px-4 py-3 text-center tabular-nums text-slate-600 dark:text-slate-300">
               {{ formatNumber(item.batch_count) }}
-            </td>
-
-            <td class="px-4 py-3 text-center">
-              <button
-                type="button"
-                class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                @click="emit('select', item)"
-              >
-                Pilih
-              </button>
             </td>
           </tr>
         </tbody>
