@@ -1,11 +1,12 @@
 import { computed } from 'vue'
 import type { ComputedRef } from 'vue'
 
-import type { FormItem, ProductUnitOption, PurchaseOrderFormState } from '../../types/purchaseOrderForm'
+import type { FormItem, NumberMode, ProductUnitOption, PurchaseOrderFormState } from '../../types/purchaseOrderForm'
 import { toNumber } from '../../utils/purchaseOrderMath'
 
 interface UsePurchaseOrderValidationOptions {
   getForm: () => PurchaseOrderFormState
+  getNumberMode: () => NumberMode
   getProductUnits: () => Record<number, ProductUnitOption[]>
 
   subtotal: ComputedRef<number>
@@ -15,6 +16,7 @@ interface UsePurchaseOrderValidationOptions {
 
 export function usePurchaseOrderValidation(options: UsePurchaseOrderValidationOptions) {
   const getForm = options.getForm
+  const getNumberMode = options.getNumberMode
   const getProductUnits = options.getProductUnits
 
   const subtotal = options.subtotal
@@ -78,7 +80,7 @@ export function usePurchaseOrderValidation(options: UsePurchaseOrderValidationOp
 
     return (
       !isBusy.value &&
-      Boolean(form.order_number.trim()) &&
+      (getNumberMode() === 'auto' || Boolean(form.order_number.trim())) &&
       Boolean(form.supplier_id) &&
       Boolean(form.order_date) &&
       form.items.length > 0 &&
