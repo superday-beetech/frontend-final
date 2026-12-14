@@ -4,6 +4,12 @@ import type { CustomerPaymentPayload, CreateFinanceResponse, ExpensePayload, Fin
 
 const BASE_URL = "/finance";
 
+function notifyFinanceUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('finance:data-updated'));
+  }
+}
+
 const financeService = {
   async exportSupplierPayments(format: 'csv' | 'excel' | 'pdf', params: FinanceDateFilter = {}) {
     return api.get<Blob>(`${BASE_URL}/supplier-payments-export-${format}`, { params, responseType: 'blob' }).then((r) => r.data);
@@ -25,7 +31,9 @@ const financeService = {
   },
 
   async createSupplierPayment(payload: SupplierPaymentPayload) {
-    return api.post<CreateFinanceResponse>(`${BASE_URL}/create-supplier-payments`, payload);
+    const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/create-supplier-payments`, payload);
+    notifyFinanceUpdated();
+    return response;
   },
 
   // Customer Payments
@@ -36,7 +44,9 @@ const financeService = {
   },
 
   async createCustomerPayment(payload: CustomerPaymentPayload) {
-    return api.post<CreateFinanceResponse>(`${BASE_URL}/create-customer-payments`, payload);
+    const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/create-customer-payments`, payload);
+    notifyFinanceUpdated();
+    return response;
   },
 
   // Expenses
@@ -47,7 +57,9 @@ const financeService = {
   },
 
   async createExpense(payload: ExpensePayload) {
-    return api.post<CreateFinanceResponse>(`${BASE_URL}/create-expenses`, payload);
+    const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/create-expenses`, payload);
+    notifyFinanceUpdated();
+    return response;
   },
 
   // Cash Transactions
