@@ -274,7 +274,7 @@ const submit = () => {
 
       <div class="col-span-12 md:col-span-6">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nominal Pembayaran <span class="text-rose-600">*</span></label>
-        <input v-model="form.amount" type="number" min="0.01" step="0.01" :max="selectedInvoice?.outstanding_amount" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="0" required />
+        <input v-model="form.amount" type="number" min="0.01" step="0.01" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="0" required />
       </div>
 
       <div class="col-span-12 md:col-span-6">
