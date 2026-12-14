@@ -184,10 +184,14 @@ const submit = () => {
 
   emit("select", {
     supplier_id: supplierId,
-    allocations: allocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
-      purchase_invoice_id,
-      amount: allocationAmount,
-    })),
+    ...(allocationPreview.value.length > 0
+      ? {
+          allocations: allocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
+            purchase_invoice_id,
+            amount: allocationAmount,
+          })),
+        }
+      : {}),
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
