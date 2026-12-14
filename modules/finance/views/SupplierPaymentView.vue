@@ -72,16 +72,6 @@ const formatDate = (value: string) => {
   });
 };
 
-const generatePaymentNumber = () => {
-  const now = new Date();
-
-  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("");
-
-  const time = [String(now.getHours()).padStart(2, "0"), String(now.getMinutes()).padStart(2, "0"), String(now.getSeconds()).padStart(2, "0")].join("");
-
-  return `SP-${date}-${time}`;
-};
-
 const loadPayments = async () => {
   loading.value = true;
 
@@ -146,10 +136,9 @@ const openCreateModal = async () => {
     centered: true,
     props: {
       suppliers: suppliers.value,
-      paymentNumber: generatePaymentNumber(),
     },
     onSelect: async (value: unknown) => {
-      if (typeof value !== "object" || value === null || !("payment_number" in value) || !("supplier_id" in value)) {
+      if (typeof value !== "object" || value === null || !("supplier_id" in value)) {
         return;
       }
 
