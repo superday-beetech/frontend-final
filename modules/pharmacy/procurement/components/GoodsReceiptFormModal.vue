@@ -2,6 +2,10 @@
 import GoodsReceiptFormModal from './good-receipt/form/GoodsReceiptFormModal.vue'
 import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 
+const props = defineProps<{
+  initialPurchaseOrderId?: number
+}>()
+
 const emit = defineEmits<{
   select: [payload: GoodsReceiptPayload]
   close: []
@@ -9,5 +13,5 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <GoodsReceiptFormModal @select="emit('select', $event)" @close="emit('close')" />
+  <GoodsReceiptFormModal :initial-purchase-order-id="props.initialPurchaseOrderId" @select="emit('select', $event)" @close="emit('close')" />
 </template>
