@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Receipt, RefreshCw, Truck, Users } from 'lucide-vue-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -181,8 +181,21 @@ function resetFilters(): void {
   loadDashboard()
 }
 
+function handleFinanceUpdated(): void {
+  void loadDashboard()
+}
+
 onMounted(() => {
+  window.addEventListener('finance:data-updated', handleFinanceUpdated)
   loadDashboard()
+})
+
+onActivated(() => {
+  loadDashboard()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('finance:data-updated', handleFinanceUpdated)
 })
 </script>
 
