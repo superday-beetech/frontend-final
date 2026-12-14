@@ -60,6 +60,7 @@ export interface InventoryTrackingPolicy {
   expiry_policy?: InventoryExpiryPolicy
   allow_negative_stock: boolean
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy
   stock_managed: boolean
 }
 
@@ -368,6 +369,7 @@ export interface ProductInventoryPolicy {
   requires_expiry: boolean | number
   allow_negative_stock: boolean | number
   costing_method: InventoryCostingMethod
+  issue_strategy?: InventoryIssueStrategy
   stock_managed: boolean | number
 }
 
