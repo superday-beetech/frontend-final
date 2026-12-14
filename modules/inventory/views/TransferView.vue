@@ -32,7 +32,6 @@ const locationForm = ref({
 const form = ref({
   from_location_id: 0,
   to_location_id: 0,
-  batch_id: 0,
   quantity: 1,
   notes: '',
 })
@@ -118,7 +117,6 @@ async function handleTransferSourceChange(locationId: number): Promise<void> {
 }
 
 async function loadBatches(): Promise<void> {
-  form.value.batch_id = 0
   batches.value = []
   untrackedProducts.value = []
 
@@ -233,7 +231,7 @@ async function createDraftFromPayload(
     from_location_id: number
     to_location_id: number
     notes: string | null
-    items: Array<{ batch_id: number; product_id?: number; quantity: number }>
+    items: Array<{ batch_id: number | null; product_id?: number; quantity: number }>
   },
   action: 'draft' | 'post',
 ): Promise<void> {
