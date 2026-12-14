@@ -9,7 +9,7 @@ interface TransferPayload {
   to_location_id: number
   notes: string | null
   items: Array<{
-    batch_id: number
+    batch_id: number | null
     product_id?: number
     quantity: number
     notes?: string | null
@@ -34,7 +34,7 @@ const emit = defineEmits<{
 const form = reactive({
   from_location_id: 0,
   to_location_id: 0,
-  batch_id: 0,
+  batch_id: null as number | null,
   untracked_product_id: 0,
   quantity: 1,
   notes: '',
@@ -42,7 +42,7 @@ const form = reactive({
 
 const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
 
-const selectedBatch = computed(() => props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
+const selectedBatch = computed(() => form.batch_id === null ? null : props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
 const selectedUntrackedProduct = computed(() => props.untrackedProducts.find((product) => Number(product.product_id) === form.untracked_product_id) ?? null)
 
 const availableQuantity = computed(() => Number(
@@ -54,7 +54,7 @@ const canSubmit = computed(
     form.from_location_id > 0 &&
     form.to_location_id > 0 &&
     form.from_location_id !== form.to_location_id &&
-    (form.batch_id > 0 || form.untracked_product_id > 0) &&
+    (form.batch_id !== null || form.untracked_product_id > 0) &&
     Number.isFinite(form.quantity) &&
     form.quantity > 0 &&
     form.quantity <= availableQuantity.value &&
@@ -67,7 +67,7 @@ function locationName(id: number): string {
 }
 
 function resetItem(): void {
-  form.batch_id = 0
+  form.batch_id = null
   form.untracked_product_id = 0
   form.quantity = 1
 }
@@ -85,22 +85,26 @@ function changeFromLocation(): void {
 function submit(action: 'draft' | 'post'): void {
   if (!canSubmit.value) return
 
+  const item = selectedUntrackedProduct.value
+    ? {
+        product_id: Number(selectedUntrackedProduct.value.product_id),
+        batch_id: null,
+        quantity: form.quantity,
+      }
+    : form.batch_id !== null
+      ? {
+          batch_id: form.batch_id,
+          quantity: form.quantity,
+        }
+      : null
+
+  if (!item) return
+
   emit('submit', {
     from_location_id: form.from_location_id,
     to_location_id: form.to_location_id,
     notes: form.notes.trim() || null,
-    items: [
-      selectedUntrackedProduct.value
-        ? {
-            product_id: Number(selectedUntrackedProduct.value.product_id),
-            batch_id: 0,
-            quantity: form.quantity,
-          }
-        : {
-            batch_id: form.batch_id,
-            quantity: form.quantity,
-          },
-    ],
+    items: [item],
   }, action)
 }
 
