@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-vue-next'
 import FinanceExportActions from './FinanceExportActions.vue'
 import financeService from '../services/financeService'
 import { useToast } from '@/shared/composables/useToast'
-import { formatCurrency } from '@/modules/sales/utils/format'
+import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
 
 interface CashTransactionRow {
