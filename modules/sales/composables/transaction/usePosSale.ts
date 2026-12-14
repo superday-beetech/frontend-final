@@ -63,6 +63,7 @@ function removeReservationKey(storageKey: string): void {
 // =============================================================
 
 export interface PosSaleOptions {
+  getLocationId?: () => number | null
   cart: Ref<PosCartItem[]>
   selectedCustomerId: Ref<number | null>
   notes: Ref<string>
@@ -427,6 +428,7 @@ export function usePosSale(options: PosSaleOptions) {
     return {
       sale_number: saleNumber.value.trim(),
       reservation_key: reservationKey.value,
+      location_id: options.getLocationId?.() ?? undefined,
       customer_id: options.selectedCustomerId.value,
       discount_amount: roundMoney(transactionDiscountValueForPayload()),
       tax_amount: roundMoney(taxAmountForPayload()),
