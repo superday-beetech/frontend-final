@@ -1,3 +1,4 @@
 <script lang="ts">
-export { default } from '@/modules/finance/views/ExpenseFormModal.vue'
+import FinanceComponent from '@/modules/finance/views/ExpenseFormModal.vue'
+export default FinanceComponent
 </script>
