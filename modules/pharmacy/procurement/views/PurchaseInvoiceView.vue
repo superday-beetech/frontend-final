@@ -571,7 +571,7 @@ async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
 }
 
 function closeInvoicePaymentForm(): void {
-  if (invoicePaymentSaving.value) return
+  if (invoicePaymentSaving.value || paymentInvoicesLoading.value) return
   showPaymentForm.value = false
   selectedInvoice.value = null
   paymentInvoices.value = []
