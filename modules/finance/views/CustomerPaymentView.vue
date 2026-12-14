@@ -10,7 +10,7 @@ import { useModal } from '@/shared/composables/useModal'
 import financeService from '../services/financeService'
 import type { CustomerPaymentPayload } from '../types/finance'
 
-import CustomerPaymentFormModal, { type CustomerOption } from './CustomerPaymentFormModal.vue'
+import CustomerPaymentFormModal, { type CustomerOption, type DistributionOrderOption } from './CustomerPaymentFormModal.vue'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 import { formatDate } from '@/core/utils/formatter.ts'
 
@@ -32,6 +32,7 @@ const modalStore = useModal()
 
 const payments = ref<CustomerPaymentRow[]>([])
 const customers = ref<CustomerOption[]>([])
+const distributionOrders = ref<DistributionOrderOption[]>([])
 const loading = ref(false)
 const search = ref('')
 const selectedIds = ref<Array<string | number>>([])
@@ -66,19 +67,6 @@ function unwrapResponse(response: any): any {
   return response?.data?.data ?? response?.data ?? response
 }
 
-function generatePaymentNumber(): string {
-  const now = new Date()
-  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
-
-  const time = [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
-  ].join('')
-
-  return `CP-${date}-${time}`
-}
-
 function formatPaymentMethod(value: string): string {
   const labels: Record<string, string> = {
     cash: 'Tunai',
@@ -105,6 +93,27 @@ async function loadCustomers(): Promise<void> {
   } catch (error) {
     console.error('Gagal memuat pelanggan:', error)
     toast.error('Gagal memuat data pelanggan.')
+  }
+}
+
+async function loadDistributionOrders(): Promise<void> {
+  try {
+    const response = await api.get('/distribution/distribution-api')
+    const body = unwrapResponse(response)
+    const rows = Array.isArray(body) ? body : (body?.items ?? body?.orders ?? [])
+
+    distributionOrders.value = rows
+      .map((row: any) => ({
+        id: Number(row.id),
+        order_number: String(row.order_number ?? row.orderNumber ?? `DO-${row.id}`),
+        customer_id: Number(row.customer_id),
+        total_amount: Number(row.total_amount ?? 0),
+        status: String(row.status ?? ''),
+      }))
+      .filter((row: DistributionOrderOption) => row.id > 0 && row.customer_id > 0 && row.status !== 'cancelled')
+  } catch (error) {
+    console.error('Gagal memuat pesanan distribusi:', error)
+    toast.error('Gagal memuat daftar pesanan distribusi.')
   }
 }
 
@@ -153,7 +162,7 @@ function openCreateModal(): void {
     centered: true,
     props: {
       customers: customers.value,
-      paymentNumber: generatePaymentNumber(),
+      distributionOrders: distributionOrders.value,
     },
     onSelect: async (value: unknown) => {
       if (typeof value !== 'object' || value === null || !('payment_number' in value) || !('customer_id' in value)) {
@@ -169,7 +178,7 @@ function openCreateModal(): void {
 }
 
 onMounted(async () => {
-  await Promise.all([loadCustomers(), loadPayments()])
+  await Promise.all([loadCustomers(), loadDistributionOrders(), loadPayments()])
 })
 </script>
 
