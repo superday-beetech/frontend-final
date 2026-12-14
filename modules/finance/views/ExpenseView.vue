@@ -5,6 +5,8 @@ import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
+import { useConfirm } from '@/shared/composables/useConfirm'
+import { useAuthStore } from '@/modules/auth'
 
 import financeService from '../services/financeService'
 import type { ExpensePayload } from '../types/finance'
@@ -14,6 +16,8 @@ import { formatCurrency } from '@/modules/sales/utils/format.ts'
 import { formatDate } from '@/core/utils/formatter.ts'
 
 const toast = useToast()
+const confirmDialog = useConfirm()
+const authStore = useAuthStore()
 
 interface ExpenseRow {
   id: number
@@ -107,18 +111,24 @@ async function loadExpenses(): Promise<void> {
   }
 }
 
-async function saveExpense(payload: ExpensePayload): Promise<void> {
+async function saveExpense(payload: ExpensePayload): Promise<boolean> {
+  const accepted = await confirmDialog.confirmAction(
+    'Konfirmasi Pengeluaran',
+    'Catat pengeluaran ' + formatCurrency(payload.amount) + ' untuk ' + payload.description + ' pada tanggal ' + formatDate(payload.expense_date) + '?',
+    'primary'
+  )
+  if (!accepted) return false
+
   try {
     await financeService.createExpense(payload)
-
     toast.success('Pengeluaran berhasil disimpan.')
     await loadExpenses()
+    return true
   } catch (error: any) {
     console.error('Gagal menyimpan pengeluaran:', error)
-
     const message = error?.response?.data?.messages?.error ?? error?.response?.data?.message ?? 'Gagal menyimpan pengeluaran.'
-
     toast.error(message)
+    return false
   }
 }
 
@@ -138,8 +148,10 @@ function openCreateModal(): void {
 
       const payload = value as ExpensePayload
 
-      modalStore.close()
-      await saveExpense(payload)
+      modalStore.setBusy(true)
+      const saved = await saveExpense(payload)
+      modalStore.setBusy(false)
+      if (saved) modalStore.close()
     },
   })
 }
@@ -159,6 +171,7 @@ onMounted(() => {
       </div>
 
       <button
+        v-if="authStore.hasPermission('finance.expenses.create')"
         type="button"
         class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
         @click="openCreateModal"
