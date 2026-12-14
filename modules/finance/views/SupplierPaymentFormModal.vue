@@ -1,0 +1,319 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from "vue";
+import { http as api } from "@/core/api/client";
+import type { SupplierPaymentPayload } from "../types/finance";
+
+interface SupplierOption {
+  id: number;
+  name: string;
+}
+
+interface PurchaseInvoiceOption {
+  id: number;
+  invoice_number: string;
+  supplier_id: number;
+  invoice_date: string;
+  due_date: string | null;
+  total_amount: number;
+  outstanding_amount: number;
+}
+
+const props = defineProps<{ suppliers: SupplierOption[] }>();
+
+const emit = defineEmits<{
+  select: [payload: SupplierPaymentPayload];
+  close: [];
+}>();
+
+const today = () => {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const form = reactive({
+  supplier_id: "",
+  payment_date: today(),
+  amount: "",
+  payment_method: "cash",
+  custom_payment_method: "",
+  reference_number: "",
+  notes: "",
+});
+
+const invoices = ref<PurchaseInvoiceOption[]>([]);
+const selectedInvoiceIds = ref<number[]>([]);
+const invoiceLoading = ref(false);
+let invoiceRequestId = 0;
+
+const selectedSupplier = computed(() =>
+  props.suppliers.find((supplier) => supplier.id === Number(form.supplier_id))
+);
+
+const selectedInvoices = computed(() => {
+  const selected = new Set(selectedInvoiceIds.value);
+  return invoices.value
+    .filter((invoice) => selected.has(invoice.id))
+    .sort((a, b) => {
+      const dateA = a.due_date || a.invoice_date;
+      const dateB = b.due_date || b.invoice_date;
+      return dateA.localeCompare(dateB) || a.id - b.id;
+    });
+});
+
+const selectedOutstanding = computed(() =>
+  selectedInvoices.value.reduce((total, invoice) => total + invoice.outstanding_amount, 0)
+);
+
+const allocationPreview = computed(() => {
+  let remaining = Math.max(0, Number(form.amount) || 0);
+  return selectedInvoices.value.flatMap((invoice) => {
+    const amount = Math.min(invoice.outstanding_amount, remaining);
+    remaining = Math.max(0, remaining - amount);
+    return amount > 0 ? [{ purchase_invoice_id: invoice.id, amount: Number(amount.toFixed(2)), invoice_number: invoice.invoice_number }] : [];
+  });
+});
+
+const allocatedTotal = computed(() =>
+  allocationPreview.value.reduce((total, allocation) => total + allocation.amount, 0)
+);
+
+const supplierAdvance = computed(() =>
+  Math.max(0, Number(((Number(form.amount) || 0) - allocatedTotal.value).toFixed(2)))
+);
+
+function unwrapResponse(response: any): any {
+  return response?.data?.data ?? response?.data ?? response;
+}
+
+function formatCurrency(value: number | string): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+}
+
+function formatDate(value: string): string {
+  if (!value) return "-";
+  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function toggleAllInvoices(checked: boolean): void {
+  selectedInvoiceIds.value = checked ? invoices.value.map((invoice) => invoice.id) : [];
+}
+
+watch(
+  () => form.supplier_id,
+  async (supplierId) => {
+    const requestId = ++invoiceRequestId;
+    selectedInvoiceIds.value = [];
+    invoices.value = [];
+    if (!supplierId) {
+      invoiceLoading.value = false;
+      return;
+    }
+
+    invoiceLoading.value = true;
+    try {
+      const firstResponse = await api.get("/procurement/purchase-invoice-api", {
+        params: { status: "posted", supplier_id: Number(supplierId), page: 1, per_page: 100 },
+      });
+      const firstBody = unwrapResponse(firstResponse);
+      const rows = Array.isArray(firstBody) ? firstBody : (firstBody?.items ?? []);
+      const lastPage = Math.max(1, Number(firstBody?.pagination?.total_pages ?? 1));
+      const allRows = [...rows];
+
+      for (let page = 2; page <= lastPage; page += 1) {
+        const response = await api.get("/procurement/purchase-invoice-api", {
+          params: { status: "posted", supplier_id: Number(supplierId), page, per_page: 100 },
+        });
+        const body = unwrapResponse(response);
+        const pageRows = Array.isArray(body) ? body : (body?.items ?? []);
+        allRows.push(...pageRows);
+      }
+
+      if (requestId !== invoiceRequestId) return;
+      invoices.value = allRows
+        .map((row: any) => ({
+          id: Number(row.id),
+          invoice_number: String(row.invoice_number ?? ""),
+          supplier_id: Number(row.supplier_id),
+          invoice_date: String(row.invoice_date ?? ""),
+          due_date: row.due_date ? String(row.due_date) : null,
+          total_amount: Number(row.total_amount ?? 0),
+          outstanding_amount: Number(row.outstanding_amount ?? 0),
+        }))
+        .filter((row: PurchaseInvoiceOption) =>
+          row.id > 0 && row.supplier_id === Number(supplierId)
+          && Number.isFinite(row.outstanding_amount) && row.outstanding_amount > 0
+        );
+    } catch (error) {
+      if (requestId === invoiceRequestId) {
+        console.error("Gagal memuat invoice supplier:", error);
+        invoices.value = [];
+      }
+    } finally {
+      if (requestId === invoiceRequestId) invoiceLoading.value = false;
+    }
+  }
+);
+
+watch(selectedInvoiceIds, (ids) => {
+  if (ids.length > 0) {
+    form.amount = selectedOutstanding.value.toFixed(2);
+  }
+});
+
+const submit = () => {
+  const supplierId = Number(form.supplier_id);
+  const amount = Number(form.amount);
+  const paymentMethod = form.payment_method === "other"
+    ? form.custom_payment_method.trim()
+    : form.payment_method;
+
+  if (!Number.isInteger(supplierId) || supplierId < 1) return;
+  if (!form.payment_date || !Number.isFinite(amount) || amount <= 0 || !paymentMethod) return;
+  if (selectedInvoiceIds.value.length > 0 && allocationPreview.value.length === 0) return;
+
+  emit("select", {
+    supplier_id: supplierId,
+    ...(allocationPreview.value.length > 0
+      ? {
+          allocations: allocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
+            purchase_invoice_id,
+            amount: allocationAmount,
+          })),
+        }
+      : {}),
+    payment_date: form.payment_date,
+    amount,
+    payment_method: paymentMethod,
+    reference_number: form.reference_number.trim() || null,
+    notes: form.notes.trim() || null,
+  });
+};
+</script>
+
+<template>
+  <form @submit.prevent="submit">
+    <div class="grid grid-cols-12 gap-3">
+      <div class="col-span-12">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Pembayaran</label>
+        <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          Dibuat otomatis oleh server saat pembayaran disimpan.
+        </p>
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Tanggal Pembayaran <span class="text-rose-600">*</span></label>
+        <input v-model="form.payment_date" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required />
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Supplier <span class="text-rose-600">*</span></label>
+        <select v-model="form.supplier_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required>
+          <option value="" disabled>Pilih supplier</option>
+          <option v-for="supplier in suppliers" :key="supplier.id" :value="String(supplier.id)">
+            {{ supplier.name }}
+          </option>
+        </select>
+        <p v-if="selectedSupplier" class="mt-1 text-xs text-slate-500">Supplier dipilih: {{ selectedSupplier.name }}</p>
+      </div>
+
+      <div class="col-span-12 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 dark:text-slate-100">Alokasi Invoice Pembelian</label>
+            <p class="mt-1 text-xs text-slate-500">Pilih satu atau beberapa invoice posted milik supplier ini. Tanpa pilihan, pembayaran dicatat sebagai uang muka.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-sm font-medium text-primary-700 dark:text-primary-300">
+            <input
+              type="checkbox"
+              :checked="invoices.length > 0 && selectedInvoiceIds.length === invoices.length"
+              :disabled="invoiceLoading || invoices.length === 0"
+              class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+              @change="toggleAllInvoices(($event.target as HTMLInputElement).checked)"
+            />
+            Pilih semua
+          </label>
+        </div>
+        <div v-if="invoiceLoading" class="py-4 text-center text-sm text-slate-500">Memuat invoice supplier...</div>
+        <div v-else-if="form.supplier_id && invoices.length === 0" class="py-4 text-center text-sm text-slate-500">Tidak ada invoice posted dengan sisa tagihan.</div>
+        <div v-else-if="!form.supplier_id" class="py-4 text-center text-sm text-slate-500">Pilih supplier untuk memuat invoice yang belum lunas.</div>
+        <div v-else class="mt-3 max-h-56 space-y-2 overflow-y-auto">
+          <label v-for="invoice in invoices" :key="invoice.id" class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+            <input v-model="selectedInvoiceIds" type="checkbox" :value="invoice.id" class="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ invoice.invoice_number }}</span>
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ formatCurrency(invoice.outstanding_amount) }}</span>
+              </span>
+              <span class="mt-1 block text-xs text-slate-500">Tanggal {{ formatDate(invoice.invoice_date) }} · Jatuh tempo {{ formatDate(invoice.due_date || "") }}</span>
+            </span>
+          </label>
+        </div>
+        <div v-if="selectedInvoiceIds.length > 0" class="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800 sm:grid-cols-3">
+          <div><span class="block text-xs text-slate-500">Invoice dipilih</span><strong>{{ selectedInvoiceIds.length }}</strong></div>
+          <div><span class="block text-xs text-slate-500">Total outstanding</span><strong>{{ formatCurrency(selectedOutstanding) }}</strong></div>
+          <div><span class="block text-xs text-slate-500">Dialokasikan</span><strong>{{ formatCurrency(allocatedTotal) }}</strong></div>
+        </div>
+        <p v-if="supplierAdvance > 0 && selectedInvoiceIds.length > 0" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
+          Sisa {{ formatCurrency(supplierAdvance) }} akan dicatat sebagai uang muka supplier.
+        </p>
+        <p v-if="allocationPreview.length > 0" class="mt-2 text-xs text-slate-500">
+          Alokasi mengikuti jatuh tempo terdekat, lalu tanggal invoice. Nominal pembayaran akan dialokasikan otomatis dari invoice terpilih.
+        </p>
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nominal Pembayaran <span class="text-rose-600">*</span></label>
+        <input v-model="form.amount" type="number" min="0.01" step="0.01" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="0" required />
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Metode Pembayaran <span class="text-rose-600">*</span></label>
+        <select v-model="form.payment_method" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required>
+          <option value="cash">Tunai</option>
+          <option value="transfer">Transfer Bank</option>
+          <option value="debit">Debit</option>
+          <option value="credit">Kartu Kredit</option>
+          <option value="other">Lainnya</option>
+        </select>
+      </div>
+
+      <div v-if="form.payment_method === 'other'" class="col-span-12">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Metode Pembayaran Lainnya <span class="text-rose-600">*</span></label>
+        <input v-model="form.custom_payment_method" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Masukkan metode pembayaran" required />
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Referensi</label>
+        <input v-model="form.reference_number" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Nomor bukti transfer / referensi" />
+      </div>
+
+      <div class="col-span-12 md:col-span-6">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan</label>
+        <input v-model="form.notes" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Catatan pembayaran" />
+      </div>
+    </div>
+
+    <div class="mt-3 rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+      Pembayaran dicatat sebagai kas keluar. Jika invoice dipilih, nominal divalidasi terhadap sisa tagihan dan dialokasikan otomatis.
+    </div>
+
+    <div class="mt-4 flex justify-end gap-2">
+      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200" @click="emit('close')">Batal</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-700">
+        <Save class="h-4 w-4" aria-hidden="true" />
+        Simpan Pembayaran
+      </button>
+    </div>
+  </form>
+</template>
