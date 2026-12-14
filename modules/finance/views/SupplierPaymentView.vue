@@ -100,7 +100,7 @@ const loadSuppliers = async () => {
   supplierLoading.value = true;
 
   try {
-    const response = await api.get("/pharmacy/supplier-api");
+    const response = await api.get("/master/supplier-api");
     const result = response.data?.data;
 
     suppliers.value = Array.isArray(result?.items) ? result.items : Array.isArray(result) ? result : [];
