@@ -5,9 +5,15 @@ export interface FinanceDateFilter {
   selected_ids?: number[];
 }
 
+export interface SupplierPaymentAllocationPayload {
+  purchase_invoice_id: number;
+  amount: number;
+}
+
 export interface SupplierPaymentPayload {
   supplier_id: number;
   purchase_invoice_id?: number | null;
+  allocations?: SupplierPaymentAllocationPayload[];
   payment_date: string;
   amount: number;
   payment_method: string;
