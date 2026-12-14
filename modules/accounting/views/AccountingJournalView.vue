@@ -217,6 +217,40 @@ async function runProcurementBackfill(): Promise<void> {
   }
 }
 
+async function runSalesBackfill(): Promise<void> {
+  const confirmed = window.confirm(
+    'Buat jurnal untuk transaksi POS, pembayaran pelanggan, uang muka pelanggan, pengiriman Distribution, dan retur penjualan posted yang belum memiliki jurnal? Data operasional tidak akan diubah.'
+  )
+  if (!confirmed) return
+
+  saving.value = true
+  try {
+    const response = await accountingService.backfillSalesCycle()
+    const result = unwrap<{
+      sales_posted?: number
+      customer_payments_posted?: number
+      distribution_deliveries_posted?: number
+      sales_returns_posted?: number
+      skipped: number
+      errors: Array<{ source_type: string; source_id: number; message: string }>
+    }>(response)
+
+    const posted = (result.sales_posted ?? 0)
+      + (result.customer_payments_posted ?? 0)
+      + (result.distribution_deliveries_posted ?? 0)
+      + (result.sales_returns_posted ?? 0)
+    toast.success(`Sinkronisasi penjualan selesai: ${posted} jurnal dibuat, ${result.skipped} dilewati, ${result.errors.length} gagal.`)
+    if (result.errors.length > 0) {
+      toast.error(result.errors.slice(0, 3).map((item) => `${item.source_type} #${item.source_id}: ${item.message}`).join(' | '))
+    }
+    await loadData()
+  } catch (error: any) {
+    toast.error(error.response?.data?.message ?? 'Gagal melakukan backfill jurnal penjualan.')
+  } finally {
+    saving.value = false
+  }
+}
+
 function openAccountForm(): void {
   accountForm.code = ''
   accountForm.name = ''
@@ -395,6 +429,7 @@ onMounted(() => { void loadData() })
           <div><h2 class="font-semibold text-slate-900 dark:text-white">Chart of Accounts</h2><p class="mt-1 text-xs text-slate-500">Akun sistem dibuat otomatis dan dapat ditambah sesuai struktur pembukuan organisasi.</p></div>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runProcurementBackfill"><RefreshCw class="size-4" /> Sinkronkan transaksi lama</button>
+            <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runSalesBackfill"><RefreshCw class="size-4" /> Sinkronkan penjualan lama</button>
             <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white" @click="openAccountForm"><Plus class="size-4" /> Tambah akun</button>
           </div>
         </div>
