@@ -227,6 +227,7 @@ async function createLocation(): Promise<void> {
   }
 }
 
+// Direct posting always persists a draft first so a posting failure remains recoverable.
 async function createDraftFromPayload(
   payload: {
     from_location_id: number
