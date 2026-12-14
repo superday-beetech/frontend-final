@@ -36,10 +36,6 @@ const totalCashOut = computed(() => transactions.value
 
 const netCash = computed(() => totalCashIn.value - totalCashOut.value)
 
-function unwrapResponse(response: any): any {
-  return response?.data?.data ?? response?.data ?? response
-}
-
 async function loadReport(): Promise<void> {
   if (loading.value) return
   loading.value = true
@@ -48,10 +44,7 @@ async function loadReport(): Promise<void> {
     if (filters.date_from) params.date_from = filters.date_from
     if (filters.date_to) params.date_to = filters.date_to
 
-    const response = await financeService.getCashTransactions(params)
-    const body = unwrapResponse(response)
-    const rows = Array.isArray(body) ? body : (body?.items ?? body?.transactions ?? [])
-    transactions.value = rows
+    transactions.value = await financeService.getAllCashTransactions(params)
   } catch (error) {
     console.error('Gagal memuat laporan arus kas:', error)
     toast.error('Gagal memuat laporan arus kas.')
