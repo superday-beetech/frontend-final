@@ -24,6 +24,7 @@ interface SupplierPayment {
   payment_number: string;
   supplier_id: number;
   purchase_order_id: number | null;
+  invoice_numbers?: string | null;
   payment_date: string;
   amount: number;
   payment_method: string;
@@ -45,7 +46,7 @@ const selectedIds = ref<Array<string | number>>([]);
 
 const filteredPayments = computed(() => payments.value.filter(item => {
   const keyword = search.value.trim().toLowerCase();
-  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes, item.purchase_order_id].some(value => String(value ?? '').toLowerCase().includes(keyword));
+  const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes, item.purchase_order_id, item.invoice_numbers].some(value => String(value ?? '').toLowerCase().includes(keyword));
   return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
 }));
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
@@ -243,7 +244,7 @@ onMounted(async () => {
                 <td>{{ supplierName(item.supplier_id) }}</td>
 
                 <td>
-                  {{ item.purchase_order_id ?? "Umum" }}
+                  {{ item.invoice_numbers || (item.purchase_order_id ? 'PO #' + item.purchase_order_id : 'Uang muka') }}
                 </td>
 
                 <td>
