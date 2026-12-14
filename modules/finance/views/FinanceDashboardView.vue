@@ -3,7 +3,7 @@ import { Receipt, RefreshCw, Truck, Users } from 'lucide-vue-next'
 import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
-import { formatCurrency } from '@/modules/sales/utils/format'
+import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
 
 const toast = useToast()
