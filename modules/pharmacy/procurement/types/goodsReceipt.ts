@@ -3,7 +3,9 @@ export type GoodsReceiptStatus = 'draft' | 'posted' | 'cancelled'
 export interface GoodsReceiptBatch {
   id: number
   goods_receipt_item_id: number
-  batch_number: string
+  lot_code?: string
+  batch_number: string | null
+  serial_number?: string | null
   expired_at: string | null
   received_quantity: number
   quantity_remaining: number
@@ -19,6 +21,9 @@ export interface GoodsReceiptItem {
   product_name?: string
   sku?: string
   barcode?: string
+  tracking_method?: 'none' | 'lot' | 'serial'
+  requires_expiry?: boolean
+  stock_managed?: boolean
 
   // Kuantitas pada dokumen GR, memakai satuan item GR.
   quantity_received: number

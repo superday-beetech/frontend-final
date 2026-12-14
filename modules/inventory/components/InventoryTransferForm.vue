@@ -2,14 +2,15 @@
 import { computed, reactive, watch } from 'vue'
 import { ArrowLeftRight, X } from 'lucide-vue-next'
 import InventoryTransferItems from './InventoryTransferItems.vue'
-import type { InventoryLocation, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, ProductBatch, StockOverview } from '../types/inventory'
 
 interface TransferPayload {
   from_location_id: number
   to_location_id: number
   notes: string | null
   items: Array<{
-    batch_id: number
+    batch_id: number | null
+    product_id?: number
     quantity: number
     notes?: string | null
   }>
@@ -18,13 +19,14 @@ interface TransferPayload {
 const props = defineProps<{
   locations: InventoryLocation[]
   batches: ProductBatch[]
+  untrackedProducts: StockOverview[]
   loadingBatches?: boolean
   saving?: boolean
   initialFromLocationId?: number
 }>()
 
 const emit = defineEmits<{
-  submit: [payload: TransferPayload]
+  submit: [payload: TransferPayload, action: 'draft' | 'post']
   cancel: []
   'update:fromLocationId': [value: number]
 }>()
@@ -32,23 +34,27 @@ const emit = defineEmits<{
 const form = reactive({
   from_location_id: 0,
   to_location_id: 0,
-  batch_id: 0,
+  batch_id: null as number | null,
+  untracked_product_id: 0,
   quantity: 1,
   notes: '',
 })
 
 const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
 
-const selectedBatch = computed(() => props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
+const selectedBatch = computed(() => form.batch_id === null ? null : props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
+const selectedUntrackedProduct = computed(() => props.untrackedProducts.find((product) => Number(product.product_id) === form.untracked_product_id) ?? null)
 
-const availableQuantity = computed(() => Number(selectedBatch.value?.location_available ?? 0))
+const availableQuantity = computed(() => Number(
+  selectedBatch.value?.location_available ?? selectedUntrackedProduct.value?.available_stock ?? 0
+))
 
 const canSubmit = computed(
   () =>
     form.from_location_id > 0 &&
     form.to_location_id > 0 &&
     form.from_location_id !== form.to_location_id &&
-    form.batch_id > 0 &&
+    (form.batch_id !== null || form.untracked_product_id > 0) &&
     Number.isFinite(form.quantity) &&
     form.quantity > 0 &&
     form.quantity <= availableQuantity.value &&
@@ -61,7 +67,8 @@ function locationName(id: number): string {
 }
 
 function resetItem(): void {
-  form.batch_id = 0
+  form.batch_id = null
+  form.untracked_product_id = 0
   form.quantity = 1
 }
 
@@ -75,20 +82,30 @@ function changeFromLocation(): void {
   emit('update:fromLocationId', form.from_location_id)
 }
 
-function submit(): void {
+function submit(action: 'draft' | 'post'): void {
   if (!canSubmit.value) return
+
+  const item = selectedUntrackedProduct.value
+    ? {
+        product_id: Number(selectedUntrackedProduct.value.product_id),
+        batch_id: null,
+        quantity: form.quantity,
+      }
+    : form.batch_id !== null
+      ? {
+          batch_id: form.batch_id,
+          quantity: form.quantity,
+        }
+      : null
+
+  if (!item) return
 
   emit('submit', {
     from_location_id: form.from_location_id,
     to_location_id: form.to_location_id,
     notes: form.notes.trim() || null,
-    items: [
-      {
-        batch_id: form.batch_id,
-        quantity: form.quantity,
-      },
-    ],
-  })
+    items: [item],
+  }, action)
 }
 
 watch(
@@ -123,12 +140,12 @@ watch(
 <template>
   <form
     class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-    @submit.prevent="submit"
+    @submit.prevent="submit('draft')"
   >
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
       <div>
         <h2 class="font-semibold text-slate-900 dark:text-slate-100">Buat draft transfer</h2>
-        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, dan batch yang akan dipindahkan.</p>
+        <p class="mt-1 text-xs text-slate-500">Tentukan lokasi asal, tujuan, serta lot, serial, atau produk tanpa tracking yang akan dipindahkan.</p>
       </div>
 
       <button
@@ -178,15 +195,56 @@ watch(
         </label>
       </div>
 
-      <InventoryTransferItems
-        :batches="batches"
-        :batch-id="form.batch_id"
-        :quantity="form.quantity"
-        :loading="loadingBatches"
-        :saving="saving"
-        @update:batch-id="form.batch_id = $event"
-        @update:quantity="form.quantity = $event"
-      />
+      <div class="space-y-3">
+        <InventoryTransferItems
+          v-if="batches.length > 0 && form.untracked_product_id === 0"
+          :batches="batches"
+          :batch-id="form.batch_id"
+          :quantity="form.quantity"
+          :loading="loadingBatches"
+          :saving="saving"
+          @update:batch-id="(value) => { form.batch_id = value; form.untracked_product_id = 0 }"
+          @update:quantity="form.quantity = $event"
+        />
+
+        <label v-if="untrackedProducts.length > 0" class="block space-y-1.5 text-sm">
+          <span class="font-medium text-slate-700 dark:text-slate-300">Atau produk tanpa tracking</span>
+          <select
+            v-model.number="form.untracked_product_id"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            :disabled="saving || loadingBatches"
+            @change="form.batch_id = null"
+          >
+            <option :value="0">Pilih produk tanpa tracking</option>
+            <option v-for="product in untrackedProducts" :key="Number(product.product_id)" :value="Number(product.product_id)">
+              {{ product.product_name }} · tersedia {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number(product.available_stock)) }}
+            </option>
+          </select>
+        </label>
+
+        <label
+          v-if="selectedUntrackedProduct"
+          class="block space-y-1.5 text-sm"
+        >
+          <span class="font-medium text-slate-700 dark:text-slate-300">Jumlah transfer</span>
+          <input
+            v-model.number="form.quantity"
+            type="number"
+            min="0.001"
+            step="0.001"
+            :max="availableQuantity"
+            required
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            :disabled="saving || loadingBatches"
+          />
+          <span class="block text-xs text-slate-500">
+            Stok tersedia:
+            <strong class="font-semibold text-slate-700 dark:text-slate-300">
+              {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(availableQuantity) }}
+            </strong>
+          </span>
+        </label>
+      </div>
 
       <label class="block space-y-1.5 text-sm">
         <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
@@ -225,12 +283,21 @@ watch(
       </button>
 
       <button
-        type="submit"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        :disabled="!canSubmit"
+        @click="submit('draft')"
+      >
+        {{ saving ? 'Menyimpan...' : 'Simpan draft' }}
+      </button>
+      <button
+        type="button"
         class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="!canSubmit"
+        @click="submit('post')"
       >
         <ArrowLeftRight class="h-4 w-4" />
-        {{ saving ? 'Menyimpan...' : 'Simpan draft' }}
+        {{ saving ? 'Memproses...' : 'Simpan & posting' }}
       </button>
     </div>
   </form>

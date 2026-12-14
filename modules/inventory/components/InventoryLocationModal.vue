@@ -11,17 +11,19 @@ export interface InventoryLocationFormPayload {
 
 const props = withDefaults(
   defineProps<{
+    open?: boolean
     initialValue?: Partial<InventoryLocationFormPayload>
     saving?: boolean
   }>(),
   {
+    open: false,
     initialValue: () => ({}),
     saving: false,
   }
 )
 
 const emit = defineEmits<{
-  select: [value: InventoryLocationFormPayload]
+  submit: [value: InventoryLocationFormPayload]
   close: []
 }>()
 
@@ -55,12 +57,14 @@ function submit(): void {
     return
   }
 
-  emit('select', payload)
+  emit('submit', payload)
 }
 </script>
 
 <template>
-  <form class="space-y-5" @submit.prevent="submit">
+  <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" @click.self="emit('close')">
+    <div class="w-full max-w-2xl rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
+      <form class="space-y-5" @submit.prevent="submit">
     <div class="flex items-start gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
       <MapPin class="mt-0.5 h-5 w-5 shrink-0 text-primary-600" />
       <div>
@@ -142,5 +146,7 @@ function submit(): void {
         {{ saving ? 'Menyimpan...' : 'Simpan lokasi' }}
       </button>
     </div>
-  </form>
+      </form>
+    </div>
+  </div>
 </template>

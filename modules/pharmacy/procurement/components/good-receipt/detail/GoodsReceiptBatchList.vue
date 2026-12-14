@@ -30,8 +30,8 @@ function formatDate(value?: string | null): string {
       <div class="flex items-center gap-2">
         <Package :size="18" class="text-slate-500" />
         <div>
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Informasi Batch</h3>
-          <p class="mt-0.5 text-xs text-slate-500">Rincian batch hasil penerimaan</p>
+          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Rincian Lot / Serial</h3>
+          <p class="mt-0.5 text-xs text-slate-500">Identitas stok hasil penerimaan</p>
         </div>
       </div>
     </div>
@@ -52,12 +52,12 @@ function formatDate(value?: string | null): string {
           <div v-for="batch in item.batches" :key="batch.id" class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <div class="flex items-start justify-between gap-3">
               <p class="break-all text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {{ batch.batch_number }}
+                {{ batch.serial_number || batch.batch_number || batch.lot_code || '-' }}
               </p>
               <span
                 class="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
               >
-                Batch
+                {{ batch.serial_number ? 'Serial' : 'Lot' }}
               </span>
             </div>
 
@@ -85,7 +85,13 @@ function formatDate(value?: string | null): string {
         </div>
 
         <p v-else class="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500 dark:bg-slate-800/50">
-          {{ status === 'draft' ? 'Belum diposting. Batch akan dicatat saat proses posting.' : 'Tidak ada data batch untuk item ini.' }}
+          {{ item.stock_managed === false
+            ? 'Produk ini tidak dikelola sebagai persediaan.'
+            : item.tracking_method === 'none'
+              ? 'Produk tidak menggunakan tracking lot atau serial; saldo dicatat secara agregat.'
+              : status === 'draft'
+                ? 'Identitas lot atau serial akan dicatat saat proses posting.'
+                : 'Tidak ada identitas lot atau serial untuk item ini.' }}
         </p>
       </div>
     </div>

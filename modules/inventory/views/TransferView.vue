@@ -4,7 +4,7 @@ import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, Che
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
-import type { InventoryLocation, InventoryTransfer, ProductBatch } from '../types/inventory'
+import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
 
 const toast = useToast()
@@ -12,6 +12,7 @@ const toast = useToast()
 const locations = ref<InventoryLocation[]>([])
 const transfers = ref<InventoryTransfer[]>([])
 const batches = ref<ProductBatch[]>([])
+const untrackedProducts = ref<StockOverview[]>([])
 
 const loading = ref(false)
 const loadingBatches = ref(false)
@@ -31,19 +32,20 @@ const locationForm = ref({
 const form = ref({
   from_location_id: 0,
   to_location_id: 0,
-  batch_id: 0,
   quantity: 1,
   notes: '',
 })
 
 const draftCount = computed(() => transfers.value.filter((item) => item.status === 'draft').length)
 
-const postedCount = computed(() => transfers.value.filter((item) => item.status === 'posted').length)
+const postedCount = computed(() => transfers.value.filter((item) => ['posted', 'received'].includes(item.status)).length)
 
 function statusLabel(status: InventoryTransfer['status']): string {
   const labels: Record<InventoryTransfer['status'], string> = {
     draft: 'Draft',
     posted: 'Diposting',
+    in_transit: 'Dalam perjalanan',
+    received: 'Diterima',
     cancelled: 'Dibatalkan',
   }
 
@@ -54,6 +56,8 @@ function statusClass(status: InventoryTransfer['status']): string {
   const classes: Record<InventoryTransfer['status'], string> = {
     draft: 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300',
     posted: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300',
+    in_transit: 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-300',
+    received: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300',
     cancelled: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300',
   }
 
@@ -82,9 +86,16 @@ function formatDate(value: string): string {
 }
 
 async function loadLocations(): Promise<void> {
-  locations.value = await inventoryService.getLocations({
+  const result = await inventoryService.getLocations({
     is_active: true,
   })
+
+  // API IDs may be serialized as strings; normalize them before strict comparisons
+  // and before passing the selected ID to Number-typed child props.
+  locations.value = result.map((location) => ({
+    ...location,
+    id: Number(location.id),
+  }))
 
   if (!locations.value.some((location) => location.id === form.value.from_location_id)) {
     const defaultLocation = locations.value.find((location) => Number(location.is_default) === 1)
@@ -106,22 +117,34 @@ async function handleTransferSourceChange(locationId: number): Promise<void> {
 }
 
 async function loadBatches(): Promise<void> {
-  form.value.batch_id = 0
   batches.value = []
+  untrackedProducts.value = []
 
   if (!form.value.from_location_id) return
 
   loadingBatches.value = true
 
   try {
-    const result = await inventoryService.getBatches({
-      page: 1,
-      per_page: 100,
-      location_id: form.value.from_location_id,
-      status: 'available',
-    })
+    const [batchResult, stockResult] = await Promise.all([
+      inventoryService.getBatches({
+        page: 1,
+        per_page: 100,
+        location_id: form.value.from_location_id,
+        status: 'available',
+      }),
+      inventoryService.getStockOverview({
+        page: 1,
+        per_page: 100,
+        location_id: form.value.from_location_id,
+      }),
+    ])
 
-    batches.value = result.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
+    batches.value = batchResult.items.filter((batch) => Number(batch.location_available ?? 0) > 0)
+    untrackedProducts.value = stockResult.items.filter((product) =>
+      product.tracking_method === 'none' &&
+      Number(product.stock_managed) === 1 &&
+      Number(product.available_stock) > 0
+    )
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memuat batch pada lokasi asal.'))
   } finally {
@@ -164,7 +187,6 @@ function resetLocationForm(): void {
 }
 
 function resetTransferForm(): void {
-  form.value.batch_id = 0
   form.value.quantity = 1
   form.value.notes = ''
 }
@@ -202,22 +224,41 @@ async function createLocation(): Promise<void> {
   }
 }
 
-async function createDraftFromPayload(payload: {
-  from_location_id: number
-  to_location_id: number
-  notes: string | null
-  items: Array<{ batch_id: number; quantity: number }>
-}): Promise<void> {
+// Direct posting always persists a draft first so a posting failure remains recoverable.
+async function createDraftFromPayload(
+  payload: {
+    from_location_id: number
+    to_location_id: number
+    notes: string | null
+    items: Array<{ batch_id: number | null; product_id?: number; quantity: number }>
+  },
+  action: 'draft' | 'post',
+): Promise<void> {
   if (saving.value) return
+
   saving.value = true
+
   try {
-    await inventoryService.createTransfer(payload)
-    toast.success('Draft transfer berhasil dibuat.')
+    const created = await inventoryService.createTransfer(payload)
+
+    if (action === 'post') {
+      try {
+        await inventoryService.postTransfer(created.id)
+        toast.success('Transfer berhasil disimpan dan diposting. Stok telah diperbarui.')
+      } catch (error) {
+        toast.error(
+          `Draft transfer tersimpan, tetapi gagal diposting: ${getApiErrorMessage(error, 'Silakan posting dari daftar transfer.')}`,
+        )
+      }
+    } else {
+      toast.success('Draft transfer berhasil disimpan.')
+    }
+
     showForm.value = false
     resetTransferForm()
     await Promise.all([loadBatches(), loadTransfers()])
   } catch (error) {
-    toast.error(getApiErrorMessage(error, 'Gagal membuat draft transfer.'))
+    toast.error(getApiErrorMessage(error, 'Gagal menyimpan transfer.'))
   } finally {
     saving.value = false
   }
@@ -343,9 +384,10 @@ onMounted(loadData)
 
     <form
       v-if="showLocationForm"
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" @click.self="showLocationForm = false"
       @submit.prevent="createLocation"
     >
+      <div class="w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
       <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div>
           <h2 class="font-semibold text-slate-900 dark:text-slate-100">Tambah lokasi inventory</h2>
@@ -432,12 +474,14 @@ onMounted(loadData)
           {{ saving ? 'Menyimpan...' : 'Simpan lokasi' }}
         </button>
       </div>
+      </div>
     </form>
 
     <section
       v-if="showForm"
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" @click.self="showForm = false"
     >
+      <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
       <div class="mb-5 flex items-center justify-between">
         <div>
           <h2 class="font-semibold text-slate-900 dark:text-white">Buat draft transfer</h2>
@@ -456,13 +500,15 @@ onMounted(loadData)
       <InventoryTransferForm
         :locations="locations"
         :batches="batches"
+        :untracked-products="untrackedProducts"
         :loading-batches="loadingBatches"
         :saving="saving"
         :initial-from-location-id="form.from_location_id"
         @submit="createDraftFromPayload"
-        @source-change="handleTransferSourceChange"
+        @update:from-location-id="handleTransferSourceChange"
         @cancel="showForm = false"
       />
+      </div>
     </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">

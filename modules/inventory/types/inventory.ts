@@ -31,7 +31,7 @@ export type InventoryMovementType =
   | 'opening'
   | 'other'
 
-export type InventoryLocationType = 'warehouse' | 'store' | 'outlet' | 'distribution_center' | 'production' | 'other'
+export type InventoryLocationType = 'warehouse' | 'store' | 'rack' | 'transit' | 'other'
 
 export interface InventoryPagination {
   page: number
@@ -105,7 +105,9 @@ export interface ProductBatch {
   id: NumericValue
   product_id: NumericValue
   goods_receipt_item_id: NumericValue
-  batch_number: string
+  lot_code?: string
+  batch_number: string | null
+  serial_number?: string | null
   expired_at: string | null
   received_quantity: NumericValue
   quantity_remaining: NumericValue
@@ -212,47 +214,21 @@ export interface InventoryTransfer {
   from_location_name?: string
   to_location_code?: string
   to_location_name?: string
-  status: 'draft' | 'posted' | 'cancelled'
+  status: 'draft' | 'posted' | 'in_transit' | 'received' | 'cancelled'
   transfer_date: string
   notes?: string | null
 }
 
 /**
- * Domain-level transfer item.
- *
- * Exactly one tracking identity is expected:
- * - none: product_id, without batch_id or serial_number
- * - lot: product_id and batch_id
- * - serial: product_id and serial_number
- *
- * This is the target domain contract. The current API service still has
- * a legacy batch-only payload and must not be silently changed to this type.
+ * Transfer item API contract. Untracked products send batch_id=null;
+ * tracked products reference their lot or serial through a positive batch_id.
  */
-export type InventoryTransferItem =
-  | {
-      tracking_method: 'none'
-      product_id: number
-      quantity: number
-      batch_id?: null
-      serial_number?: null
-      notes?: string | null
-    }
-  | {
-      tracking_method: 'lot'
-      product_id: number
-      batch_id: number
-      quantity: number
-      serial_number?: null
-      notes?: string | null
-    }
-  | {
-      tracking_method: 'serial'
-      product_id: number
-      serial_number: string
-      quantity: 1
-      batch_id?: null
-      notes?: string | null
-    }
+export interface InventoryTransferItem {
+  product_id?: number
+  batch_id: number | null
+  quantity: number
+  notes?: string | null
+}
 
 export interface InventoryTransferDraftPayload {
   from_location_id: number

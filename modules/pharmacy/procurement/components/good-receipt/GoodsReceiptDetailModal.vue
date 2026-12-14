@@ -233,7 +233,7 @@ onMounted(() => {
         <div class="min-w-0">
           <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200">Penerimaan belum diposting</h3>
           <p class="mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-            Periksa rincian barang, lalu lanjutkan ke pembagian batch untuk menyelesaikan posting penerimaan.
+            Periksa rincian barang, lalu lanjutkan untuk melengkapi rincian lot atau serial sesuai kebijakan produk.
           </p>
         </div>
       </section>
@@ -254,8 +254,8 @@ onMounted(() => {
         class="overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900/60 dark:bg-slate-900"
       >
         <div class="border-b border-primary-100 bg-primary-50/60 px-4 py-3 dark:border-primary-900/50 dark:bg-primary-900/20">
-          <h3 class="text-sm font-semibold text-primary-900 dark:text-primary-200">Pembagian Batch Penerimaan</h3>
-          <p class="mt-1 text-xs text-primary-800 dark:text-primary-300">Pastikan total alokasi batch sama dengan jumlah yang diterima.</p>
+          <h3 class="text-sm font-semibold text-primary-900 dark:text-primary-200">Rincian Tracking Penerimaan</h3>
+          <p class="mt-1 text-xs text-primary-800 dark:text-primary-300">Lengkapi rincian lot atau serial sesuai jumlah penerimaan dan kebijakan produk.</p>
         </div>
 
         <div class="p-4">

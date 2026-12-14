@@ -55,9 +55,8 @@ export const INVENTORY_COSTING_METHODS = [
 export const INVENTORY_LOCATION_TYPES = [
   { value: 'warehouse', label: 'Gudang' },
   { value: 'store', label: 'Toko' },
-  { value: 'outlet', label: 'Outlet' },
-  { value: 'distribution_center', label: 'Pusat distribusi' },
-  { value: 'production', label: 'Produksi' },
+  { value: 'rack', label: 'Rak' },
+  { value: 'transit', label: 'Transit' },
   { value: 'other', label: 'Lainnya' },
 ] as const satisfies ReadonlyArray<{
   value: InventoryLocationType
