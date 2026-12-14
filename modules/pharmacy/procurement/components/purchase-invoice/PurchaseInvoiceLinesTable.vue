@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { AlertTriangle, Info, Package } from 'lucide-vue-next'
 import type { InvoiceDraftLine } from '../../types/purchaseInvoice'
 import BaseButtonSpin from '@/shared/components/ui/form/BaseButtonSpin.vue'
 
@@ -15,6 +17,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   toggleLine: [line: InvoiceDraftLine]
 }>()
+
+const selectedCount = computed(() => props.draftLines.filter((line) => line.selected).length)
+const allSelected = computed(() => props.draftLines.length > 0 && selectedCount.value === props.draftLines.length)
+const partiallySelected = computed(() => selectedCount.value > 0 && !allSelected.value)
 
 // ==================================================
 // Helpers
@@ -54,6 +60,14 @@ function handleToggle(line: InvoiceDraftLine) {
   if (props.saving || props.loadingReceipts) return
   emit('toggleLine', line)
 }
+
+function handleToggleAll() {
+  if (props.saving || props.loadingReceipts) return
+  const shouldSelect = !allSelected.value
+  for (const line of props.draftLines) {
+    if (line.selected !== shouldSelect) emit('toggleLine', line)
+  }
+}
 </script>
 
 <template>
@@ -62,7 +76,7 @@ function handleToggle(line: InvoiceDraftLine) {
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2">
-        <i class="ti ti-package text-primary-600 dark:text-primary-400" aria-hidden="true" />
+        <Package class="size-4 text-primary-600 dark:text-primary-400" aria-hidden="true" />
         <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Item Goods Receipt</h3>
       </div>
 
@@ -83,7 +97,7 @@ function handleToggle(line: InvoiceDraftLine) {
       v-else-if="!hasSupplier"
       class="rounded-lg border border-slate-200 px-5 py-10 mt-4 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400 shrink-0"
     >
-      <i class="ti ti-info-circle mb-2 inline-block text-2xl text-slate-300 dark:text-slate-600" aria-hidden="true" />
+      <Info class="mx-auto mb-2 size-7 text-slate-300 dark:text-slate-600" aria-hidden="true" />
       <p>Pilih supplier untuk memuat Goods Receipt.</p>
     </div>
 
@@ -93,7 +107,7 @@ function handleToggle(line: InvoiceDraftLine) {
       class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 mt-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-200 shrink-0"
     >
       <div class="flex items-start gap-2">
-        <i class="ti ti-alert-triangle mt-0.5 text-base" aria-hidden="true" />
+        <AlertTriangle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>Tidak ada item Goods Receipt yang masih dapat ditagihkan.</p>
       </div>
     </div>
@@ -104,8 +118,19 @@ function handleToggle(line: InvoiceDraftLine) {
         <!-- ✅ Sticky Header: Agar judul kolom tidak hilang saat scroll -->
         <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800/95 backdrop-blur-sm shadow-sm">
           <tr>
-            <th class="w-[60px] px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Pilih
+            <th class="w-[90px] px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label class="inline-flex cursor-pointer items-center justify-center gap-2 normal-case">
+                <input
+                  type="checkbox"
+                  :checked="allSelected"
+                  :indeterminate="partiallySelected"
+                  :disabled="saving || loadingReceipts || draftLines.length === 0"
+                  class="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary-600 focus:ring-2 focus:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900"
+                  aria-label="Pilih semua item Goods Receipt"
+                  @change="handleToggleAll"
+                />
+                <span>Pilih Semua</span>
+              </label>
             </th>
             <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Produk</th>
             <th class="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -203,7 +228,7 @@ function handleToggle(line: InvoiceDraftLine) {
     <div
       class="flex items-start gap-2 rounded-lg bg-blue-50 p-3 mt-4 text-xs text-blue-700 dark:bg-blue-950/30 dark:text-blue-300 shrink-0"
     >
-      <i class="ti ti-info-circle mt-0.5 text-sm" aria-hidden="true"></i>
+      <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p>
         Masukkan jumlah barang sesuai
         <strong>faktur dari supplier</strong>

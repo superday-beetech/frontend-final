@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw } from 'lucide-vue-next'
+
 import InventoryStockTable from '../components/InventoryStockTable.vue'
 import InventoryStockCard from '../components/InventoryStockCard.vue'
-import { RefreshCw, Search } from 'lucide-vue-next'
+import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, StockOverview } from '../types/inventory'
-import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 
@@ -18,6 +19,7 @@ const search = ref('')
 const locationId = ref<number | null>(null)
 const page = ref(1)
 const perPage = ref(10)
+let latestRequestId = 0
 
 const pagination = ref<InventoryPagination>({
   page: 1,
@@ -29,6 +31,7 @@ const pagination = ref<InventoryPagination>({
 })
 
 async function loadData(): Promise<void> {
+  const requestId = ++latestRequestId
   loading.value = true
 
   try {
@@ -39,13 +42,19 @@ async function loadData(): Promise<void> {
       location_id: locationId.value ?? undefined,
     })
 
+    // Ignore stale responses when users change filters quickly.
+    if (requestId !== latestRequestId) return
+
     rows.value = result.items ?? []
     pagination.value = result.pagination
-  } catch (error) {
+    page.value = result.pagination.page
+  } catch (error: unknown) {
+    if (requestId !== latestRequestId) return
+
     console.error('Gagal memuat ringkasan stok:', error)
-    toast.error('Gagal memuat ringkasan stok.')
+    toast.error(getApiErrorMessage(error))
   } finally {
-    loading.value = false
+    if (requestId === latestRequestId) loading.value = false
   }
 }
 
@@ -66,7 +75,6 @@ function saveExportBlob(blob: Blob, extension: string): void {
   document.body.appendChild(link)
   link.click()
   link.remove()
-
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
@@ -94,7 +102,6 @@ async function printStockOverview(): Promise<void> {
   if (loading.value || exporting.value) return
 
   const printWindow = window.open('', '_blank')
-
   if (!printWindow) {
     toast.error('Jendela PDF diblokir browser. Izinkan pop-up untuk mencetak laporan.')
     return
@@ -109,7 +116,9 @@ async function printStockOverview(): Promise<void> {
     printWindow.document.close()
 
     const blob = await inventoryService.downloadStockOverviewPdf(getExportFilters())
-    printWindow.location.href = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(blob)
+    printWindow.location.href = url
+    printWindow.addEventListener('unload', () => URL.revokeObjectURL(url), { once: true })
   } catch (error: unknown) {
     printWindow.close()
     toast.error(getApiErrorMessage(error))
@@ -121,105 +130,129 @@ async function printStockOverview(): Promise<void> {
 function changeLocation(value: number | null): void {
   locationId.value = value
   page.value = 1
-  loadData()
+  void loadData()
 }
 
 function searchData(): void {
   page.value = 1
-  loadData()
+  void loadData()
+}
+
+function resetFilters(): void {
+  search.value = ''
+  locationId.value = null
+  page.value = 1
+  void loadData()
 }
 
 function changePage(nextPage: number): void {
-  if (nextPage < 1 || nextPage > pagination.value.total_pages || nextPage === page.value) {
-    return
-  }
+  if (nextPage < 1 || nextPage > pagination.value.total_pages || nextPage === page.value) return
 
   page.value = nextPage
-  loadData()
+  void loadData()
 }
 
-function changePerPage(value: number | string): void {
-  perPage.value = Number(value)
+function changePerPage(value: string | number): void {
+  const nextValue = Number(value)
+  if (![10, 25, 50].includes(nextValue)) return
+
+  perPage.value = nextValue
   page.value = 1
-  loadData()
+  void loadData()
 }
 
-onMounted(loadData)
+onMounted(() => {
+  void loadData()
+})
 </script>
 
 <template>
-  <div class="w-full">
-    <div class="mb-4 flex flex-wrap items-center justify-between">
+  <section class="w-full space-y-5">
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h4 class="mb-1">Stock Overview</h4>
-        <p class="mb-0 text-slate-500">Ringkasan persediaan produk berdasarkan lokasi.</p>
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">Ringkasan Stok</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Pantau ketersediaan persediaan produk berdasarkan lokasi.
+        </p>
       </div>
 
-      <div class="mt-3 flex flex-wrap gap-2 md:mt-0">
+      <div class="flex flex-wrap gap-2">
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           :disabled="loading || exporting"
           @click="printStockOverview"
         >
-          Cetak / PDF
+          <FileText class="h-4 w-4" />
+          PDF
         </button>
-
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           :disabled="loading || exporting"
           @click="exportStockOverview('csv')"
         >
+          <FileText class="h-4 w-4" />
           CSV
         </button>
-
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           :disabled="loading || exporting"
           @click="exportStockOverview('excel')"
         >
+          <FileSpreadsheet class="h-4 w-4" />
           Excel
         </button>
-
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:opacity-50"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="loading || exporting"
           @click="loadData"
         >
-          <RefreshCw class="h-4 w-4" />
-          Refresh
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
+          Muat ulang
         </button>
       </div>
-    </div>
+    </header>
 
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="p-5">
-        <div class="mb-3 grid grid-cols-12 items-end gap-3">
-          <div class="col-span-12 md:col-span-4">
-            <InventoryLocationSelect :model-value="locationId" :disabled="loading || exporting" @update:model-value="changeLocation" />
+    <InventoryStockCard :items="rows" :total-products="pagination.total" :loading="loading" />
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="border-b border-slate-200 p-4 dark:border-slate-800 sm:p-5">
+        <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+          <div class="md:col-span-4">
+            <InventoryLocationSelect
+              :model-value="locationId"
+              :disabled="loading || exporting"
+              @update:model-value="changeLocation"
+            />
           </div>
 
-          <div class="col-span-12 md:col-span-6">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Produk</label>
-
+          <div class="md:col-span-5">
+            <label for="stock-overview-search" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Cari produk
+            </label>
             <input
+              id="stock-overview-search"
               v-model="search"
               type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="SKU, barcode, atau nama produk..."
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800"
+              placeholder="Nama, SKU, atau barcode"
+              :disabled="loading || exporting"
               @keyup.enter="searchData"
             />
           </div>
 
-          <div class="col-span-12 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Per Halaman</label>
-
+          <div class="md:col-span-3">
+            <label for="stock-overview-page-size" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Baris per halaman
+            </label>
             <select
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              id="stock-overview-page-size"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               :value="perPage"
+              :disabled="loading || exporting"
               @change="changePerPage(($event.target as HTMLSelectElement).value)"
             >
               <option :value="10">10</option>
@@ -228,57 +261,68 @@ onMounted(loadData)
             </select>
           </div>
 
-          <div class="col-span-12 md:col-span-2">
+          <div class="flex gap-2 md:col-span-12 md:justify-end">
             <button
               type="button"
-              class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:opacity-50"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               :disabled="loading || exporting"
               @click="searchData"
             >
               <Search class="h-4 w-4" />
-              Cari
+              Terapkan filter
             </button>
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
             <button
               type="button"
-              class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
-              :disabled="loading || exporting"
-              @click="((search = ''), searchData())"
+              class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              :disabled="loading || exporting || (!search && locationId === null)"
+              @click="resetFilters"
             >
+              <RotateCcw class="h-4 w-4" />
               Reset
             </button>
           </div>
         </div>
+      </div>
 
-        <InventoryStockCard :items="rows" :total-products="pagination.total" />
-        <InventoryStockTable :items="rows" :loading="loading" />
+      <div class="p-4 sm:p-5">
+        <InventoryStockTable :items="rows" :loading="loading" :page="page" :per-page="perPage" />
 
-        <div v-if="pagination.total > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <small class="text-slate-500">
-            Total {{ pagination.total }} produk · Halaman {{ pagination.page }} dari {{ pagination.total_pages }}
-          </small>
+        <div
+          v-if="pagination.total > 0"
+          class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Menampilkan {{ rows.length }} dari {{ pagination.total }} produk
+            <span class="mx-1 text-slate-300 dark:text-slate-600">·</span>
+            Halaman {{ pagination.page }} dari {{ pagination.total_pages }}
+          </p>
 
-          <div class="flex items-center gap-2">
+          <nav class="flex items-center gap-2" aria-label="Navigasi halaman ringkasan stok">
             <button
-              class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-              :disabled="!pagination.has_prev || loading"
+              type="button"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              :disabled="!pagination.has_prev || loading || exporting"
               @click="changePage(page - 1)"
             >
               Sebelumnya
             </button>
-
             <button
-              class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-              :disabled="!pagination.has_next || loading"
+              type="button"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              :disabled="!pagination.has_next || loading || exporting"
               @click="changePage(page + 1)"
             >
               Berikutnya
             </button>
-          </div>
+          </nav>
         </div>
+        <p
+          v-else-if="!loading"
+          class="border-t border-slate-100 pt-4 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400"
+        >
+          Tidak ada produk yang sesuai dengan filter.
+        </p>
       </div>
-    </div>
-  </div>
+    </section>
+  </section>
 </template>
