@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
@@ -11,7 +11,6 @@ import purchaseInvoiceService from '../services/puchaseInvoiceService'
 import PurchaseInvoiceCreateModal from '../components/purchase-invoice/PurchaseInvoiceCreateModal.vue'
 import type {
   InvoiceStatus,
-  AvailableSupplierPayment,
   CreatePurchaseInvoicePayload,
   PurchaseInvoice,
   InvoiceDraftLine,
@@ -31,14 +30,15 @@ const loading = ref(false)
 const saving = ref(false)
 const exporting = ref(false)
 const loadingReceipts = ref(false)
-const loadingPayments = ref(false)
 
 const invoices = ref<PurchaseInvoice[]>([])
 const suppliers = ref<SupplierOption[]>([])
 const receipts = ref<ReceiptInvoiceCandidate[]>([])
-const payments = ref<AvailableSupplierPayment[]>([])
 
 const selectedInvoice = ref<PurchaseInvoice | null>(null)
+const detailInvoice = ref<PurchaseInvoice | null>(null)
+const showDetailForm = ref(false)
+const loadingDetail = ref(false)
 
 const search = ref('')
 const statusFilter = ref<InvoiceStatus | ''>('')
@@ -64,12 +64,68 @@ const draft = reactive({
   notes: '',
 })
 
-const paymentDraft = reactive({
-  supplier_payment_id: '',
-  allocated_amount: '',
-  allocation_date: new Date().toISOString().slice(0, 10),
+const localToday = (): string => {
+  const date = new Date()
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 10)
+}
+
+const invoicePaymentSaving = ref(false)
+const paymentInvoicesLoading = ref(false)
+const paymentInvoices = ref<PurchaseInvoice[]>([])
+const selectedPaymentInvoiceIds = ref<number[]>([])
+const invoicePaymentDraft = reactive({
+  payment_date: localToday(),
+  amount: '',
+  payment_method: 'transfer',
+  reference_number: '',
   notes: '',
 })
+
+const selectedPaymentInvoices = computed(() => {
+  const selected = new Set(selectedPaymentInvoiceIds.value)
+  return paymentInvoices.value
+    .filter((invoice) => selected.has(invoice.id))
+    .sort((a, b) => {
+      const dateA = a.due_date || a.invoice_date
+      const dateB = b.due_date || b.invoice_date
+      return dateA.localeCompare(dateB) || a.id - b.id
+    })
+})
+
+const selectedPaymentOutstanding = computed(() =>
+  selectedPaymentInvoices.value.reduce((sum, invoice) => sum + Number(invoice.outstanding_amount || 0), 0)
+)
+
+const paymentAllocationPreview = computed(() => {
+  let remaining = Math.max(0, Number(invoicePaymentDraft.amount) || 0)
+  return selectedPaymentInvoices.value.flatMap((invoice) => {
+    const outstanding = Number(invoice.outstanding_amount || 0)
+    const amount = Math.min(outstanding, remaining)
+    remaining = Math.max(0, remaining - amount)
+    return amount > 0
+      ? [{ purchase_invoice_id: invoice.id, amount: Number(amount.toFixed(2)), invoice_number: invoice.invoice_number }]
+      : []
+  })
+})
+
+const paymentAllocatedTotal = computed(() =>
+  paymentAllocationPreview.value.reduce((sum, allocation) => sum + allocation.amount, 0)
+)
+
+const paymentAdvanceAmount = computed(() =>
+  Math.max(0, Number(((Number(invoicePaymentDraft.amount) || 0) - paymentAllocatedTotal.value).toFixed(2)))
+)
+
+watch(selectedPaymentInvoiceIds, (ids) => {
+  if (ids.length > 0) {
+    invoicePaymentDraft.amount = selectedPaymentOutstanding.value.toFixed(2)
+  }
+})
+
+function toggleAllPaymentInvoices(checked: boolean): void {
+  selectedPaymentInvoiceIds.value = checked ? paymentInvoices.value.map((invoice) => invoice.id) : []
+}
 
 const draftLines = ref<InvoiceDraftLine[]>([])
 
@@ -440,32 +496,127 @@ async function submitVoidInvoice(): Promise<void> {
   }
 }
 
-async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
-  selectedInvoice.value = invoice
-  showPaymentForm.value = true
-  showCreateForm.value = false
-
-  paymentDraft.supplier_payment_id = ''
-  paymentDraft.allocated_amount = String(invoice.outstanding_amount ?? '')
-  paymentDraft.allocation_date = new Date().toISOString().slice(0, 10)
-  paymentDraft.notes = ''
-
-  payments.value = []
-  loadingPayments.value = true
-
+async function openInvoiceDetail(invoice: PurchaseInvoice): Promise<void> {
+  loadingDetail.value = true
   try {
-    const result = await purchaseInvoiceService.getAvailablePayments(invoice.supplier_id)
-
-    payments.value = result ?? []
+    detailInvoice.value = await purchaseInvoiceService.getById(invoice.id)
+    showDetailForm.value = true
   } catch (error) {
-    payments.value = []
-
-    toast.error(getApiErrorMessage(error, 'Gagal memuat pembayaran supplier.'))
+    toast.error(getApiErrorMessage(error, 'Gagal memuat detail invoice.'))
   } finally {
-    loadingPayments.value = false
+    loadingDetail.value = false
   }
 }
 
+async function payFromInvoiceDetail(): Promise<void> {
+  const invoice = detailInvoice.value
+  if (!invoice) return
+  showDetailForm.value = false
+  await openPaymentForm(invoice)
+}
+
+async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
+  if (invoice.status !== 'posted' || Number(invoice.outstanding_amount) <= 0 || paymentInvoicesLoading.value) return
+  selectedInvoice.value = invoice
+  showPaymentForm.value = true
+  showCreateForm.value = false
+  paymentInvoicesLoading.value = true
+  paymentInvoices.value = []
+  selectedPaymentInvoiceIds.value = []
+  invoicePaymentDraft.payment_date = localToday()
+  invoicePaymentDraft.amount = ''
+  invoicePaymentDraft.payment_method = 'transfer'
+  invoicePaymentDraft.reference_number = ''
+  invoicePaymentDraft.notes = ''
+
+  try {
+    const first = await purchaseInvoiceService.getAll({
+      supplier_id: invoice.supplier_id,
+      status: 'posted',
+      page: 1,
+      per_page: 100,
+    })
+    const rows = [...(first?.items ?? [])]
+    const lastPage = Math.max(1, Number(first?.pagination?.total_pages ?? 1))
+
+    for (let page = 2; page <= lastPage; page += 1) {
+      const next = await purchaseInvoiceService.getAll({
+        supplier_id: invoice.supplier_id,
+        status: 'posted',
+        page,
+        per_page: 100,
+      })
+      rows.push(...(next?.items ?? []))
+    }
+
+    paymentInvoices.value = rows.filter((row) =>
+      row.status === 'posted'
+      && Number(row.supplier_id) === Number(invoice.supplier_id)
+      && Number(row.outstanding_amount) > 0
+    )
+
+    if (!paymentInvoices.value.some((row) => row.id === invoice.id)) {
+      paymentInvoices.value.unshift(invoice)
+    }
+    selectedPaymentInvoiceIds.value = paymentInvoices.value.map((row) => row.id)
+    invoicePaymentDraft.amount = selectedPaymentOutstanding.value.toFixed(2)
+  } catch (error) {
+    paymentInvoices.value = [invoice]
+    selectedPaymentInvoiceIds.value = [invoice.id]
+    invoicePaymentDraft.amount = Number(invoice.outstanding_amount).toFixed(2)
+    toast.error(getApiErrorMessage(error, 'Gagal memuat seluruh invoice supplier. Hanya invoice yang sedang dibuka yang tersedia.'))
+  } finally {
+    paymentInvoicesLoading.value = false
+  }
+}
+
+function closeInvoicePaymentForm(): void {
+  if (invoicePaymentSaving.value || paymentInvoicesLoading.value) return
+  showPaymentForm.value = false
+  selectedInvoice.value = null
+  paymentInvoices.value = []
+  selectedPaymentInvoiceIds.value = []
+}
+
+async function submitInvoicePayment(): Promise<void> {
+  const invoice = selectedInvoice.value
+  const amount = Number(invoicePaymentDraft.amount)
+  if (!invoice || invoicePaymentSaving.value) return
+  if (!Number.isFinite(amount) || amount <= 0) {
+    toast.error('Nominal pembayaran harus lebih besar dari nol.')
+    return
+  }
+  if (selectedPaymentInvoiceIds.value.length === 0 || paymentAllocationPreview.value.length === 0) {
+    toast.error('Pilih minimal satu invoice yang masih memiliki sisa tagihan.')
+    return
+  }
+
+  invoicePaymentSaving.value = true
+  try {
+    const result = await purchaseInvoiceService.createPaymentForInvoices({
+      supplier_id: invoice.supplier_id,
+      payment_date: invoicePaymentDraft.payment_date,
+      amount,
+      payment_method: invoicePaymentDraft.payment_method,
+      allocations: paymentAllocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
+        purchase_invoice_id,
+        amount: allocationAmount,
+      })),
+      reference_number: invoicePaymentDraft.reference_number.trim() || null,
+      notes: invoicePaymentDraft.notes.trim() || null,
+    })
+    toast.success(`Pembayaran ${result?.payment_number ?? ''} berhasil dicatat dan dialokasikan ke ${result?.allocations?.length ?? 0} invoice.`)
+    showPaymentForm.value = false
+    selectedInvoice.value = null
+    paymentInvoices.value = []
+    selectedPaymentInvoiceIds.value = []
+    await loadInvoices(pagination.page)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mencatat pembayaran invoice.'))
+  } finally {
+    invoicePaymentSaving.value = false
+  }
+}
 
 async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
   if (loading.value || exporting.value) return
@@ -523,6 +674,7 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="min-w-0">
   <div class="space-y-5 p-4 md:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -637,6 +789,14 @@ onMounted(async () => {
               <td class="px-4 py-3">
                 <div class="flex justify-end gap-1.5">
                   <button
+                    type="button"
+                    class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    :disabled="loadingDetail"
+                    @click="openInvoiceDetail(invoice)"
+                  >
+                    Detail
+                  </button>
+                  <button
                     v-if="invoice.status === 'draft'"
                     type="button"
                     class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800"
@@ -654,14 +814,7 @@ onMounted(async () => {
                     Posting
                   </button>
 
-                  <button
-                    v-if="invoice.status === 'posted' && Number(invoice.outstanding_amount) > 0"
-                    type="button"
-                    class="rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-800"
-                    @click="openPaymentForm(invoice)"
-                  >
-                    Alokasi Bayar
-                  </button>
+
 
                   <button
                     v-if="invoice.status !== 'void' && Number(invoice.allocated_payment_amount || 0) === 0"
@@ -763,4 +916,121 @@ onMounted(async () => {
       </BaseButton>
     </template>
   </BaseModal>
+  <BaseModal
+    :open="showPaymentForm"
+    title="Bayar Supplier"
+    description="Pembayaran baru akan langsung dialokasikan ke invoice ini."
+    max-width="lg"
+    :centered="true"
+    :close-on-backdrop="false"
+    :close-on-escape="false"
+    :busy="invoicePaymentSaving"
+    @close="closeInvoicePaymentForm"
+  >
+    <form class="space-y-4" @submit.prevent="submitInvoicePayment">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ selectedInvoice?.supplier_name || '-' }}</div></div>
+          <div><div class="text-xs text-slate-500">Invoice pemicu</div><div class="mt-1 font-semibold">{{ selectedInvoice?.invoice_number || '-' }}</div></div>
+          <div><div class="text-xs text-slate-500">Invoice dipilih</div><div class="mt-1 font-semibold">{{ selectedPaymentInvoiceIds.length }}</div></div>
+          <div><div class="text-xs text-slate-500">Total outstanding terpilih</div><div class="mt-1 font-semibold text-primary-700 dark:text-primary-300">{{ formatCurrency(selectedPaymentOutstanding) }}</div></div>
+        </div>
+        <div class="mt-4 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold">Invoice supplier yang akan dibayar</div>
+            <div class="mt-1 text-xs text-slate-500">Supplier sudah dikunci mengikuti invoice yang dibuka.</div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-primary-700 dark:text-primary-300">
+            <input type="checkbox" :checked="paymentInvoices.length > 0 && selectedPaymentInvoiceIds.length === paymentInvoices.length" :disabled="paymentInvoicesLoading || paymentInvoices.length === 0 || invoicePaymentSaving" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500" @change="toggleAllPaymentInvoices(($event.target as HTMLInputElement).checked)" />
+            Pilih semua
+          </label>
+        </div>
+        <div v-if="paymentInvoicesLoading" class="py-4 text-center text-sm text-slate-500">Memuat seluruh invoice supplier...</div>
+        <div v-else-if="paymentInvoices.length === 0" class="py-4 text-center text-sm text-slate-500">Tidak ada invoice outstanding untuk supplier ini.</div>
+        <div v-else class="mt-3 max-h-52 space-y-2 overflow-y-auto">
+          <label v-for="candidate in paymentInvoices" :key="candidate.id" class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+            <input v-model="selectedPaymentInvoiceIds" type="checkbox" :value="candidate.id" :disabled="invoicePaymentSaving" class="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-medium">{{ candidate.invoice_number }}</span>
+                <span class="font-semibold">{{ formatCurrency(candidate.outstanding_amount ?? 0) }}</span>
+              </span>
+              <span class="mt-1 block text-xs text-slate-500">Invoice {{ candidate.invoice_date }} · Jatuh tempo {{ candidate.due_date || '-' }}</span>
+            </span>
+          </label>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Tanggal pembayaran
+          <input v-model="invoicePaymentDraft.payment_date" type="date" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nominal pembayaran (Rp)
+          <input v-model="invoicePaymentDraft.amount" type="number" min="0.01" step="0.01" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Metode pembayaran
+          <select v-model="invoicePaymentDraft.payment_method" required :disabled="invoicePaymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+            <option value="transfer">Transfer bank</option><option value="cash">Tunai</option><option value="debit">Debit</option><option value="credit">Kartu kredit</option>
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nomor referensi
+          <input v-model="invoicePaymentDraft.reference_number" type="text" maxlength="100" :disabled="invoicePaymentSaving" placeholder="Nomor bukti transfer (opsional)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>
+      </div>
+      <BaseTextarea v-model="invoicePaymentDraft.notes" label="Catatan" placeholder="Catatan pembayaran (opsional)" :rows="2" :disabled="invoicePaymentSaving" :maxlength="500" />
+      <div class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <p>Supplier otomatis mengikuti invoice yang dibuka. Nomor pembayaran dibuat oleh server. Alokasi mengikuti jatuh tempo terdekat, kemudian tanggal invoice.</p>
+        <p class="mt-1">Total dialokasikan: <strong>{{ formatCurrency(paymentAllocatedTotal) }}</strong>.</p>
+        <p v-if="paymentAdvanceAmount > 0" class="mt-1 text-amber-700 dark:text-amber-300">Sisa {{ formatCurrency(paymentAdvanceAmount) }} akan dicatat sebagai uang muka supplier.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <BaseButton variant="secondary" :disabled="invoicePaymentSaving" @click="closeInvoicePaymentForm">Batal</BaseButton>
+        <BaseButton type="submit" :loading="invoicePaymentSaving" :disabled="paymentInvoicesLoading || selectedPaymentInvoiceIds.length === 0 || !invoicePaymentDraft.payment_date || Number(invoicePaymentDraft.amount) <= 0">Simpan Pembayaran</BaseButton>
+      </div>
+    </form>
+  </BaseModal>
+  <BaseModal
+    :open="showDetailForm"
+    title="Detail Invoice Pembelian"
+    description="Rincian tagihan dan pembayaran supplier."
+    max-width="xl"
+    :centered="true"
+    :close-on-backdrop="false"
+    @close="showDetailForm = false"
+  >
+    <div v-if="detailInvoice" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60 sm:grid-cols-2">
+        <div><div class="text-xs text-slate-500">Nomor invoice</div><div class="mt-1 font-semibold">{{ detailInvoice.invoice_number }}</div></div>
+        <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ detailInvoice.supplier_name || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Tanggal invoice</div><div class="mt-1">{{ detailInvoice.invoice_date }}</div></div>
+        <div><div class="text-xs text-slate-500">Jatuh tempo</div><div class="mt-1">{{ detailInvoice.due_date || '-' }}</div></div>
+        <div><div class="text-xs text-slate-500">Total invoice</div><div class="mt-1 font-semibold">{{ formatCurrency(detailInvoice.total_amount) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sudah dialokasikan</div><div class="mt-1">{{ formatCurrency(detailInvoice.allocated_payment_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sisa tagihan</div><div class="mt-1 font-semibold text-primary-700 dark:text-primary-300">{{ formatCurrency(detailInvoice.outstanding_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Status</div><div class="mt-1 font-semibold">{{ detailInvoice.status }}</div></div>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-left dark:bg-slate-800">
+            <tr><th class="px-3 py-2">Produk</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Total</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="(line, index) in detailInvoice.items || []" :key="line.id ?? index">
+              <td class="px-3 py-2"><div class="font-medium">{{ line.product_name || ('Produk #' + line.product_id) }}</div><div class="text-xs text-slate-500">{{ line.unit_name || '-' }}</div></td>
+              <td class="px-3 py-2 text-right">{{ formatNumber(line.quantity) }}</td>
+              <td class="px-3 py-2 text-right">{{ formatCurrency(line.unit_price) }}</td>
+              <td class="px-3 py-2 text-right">{{ formatCurrency(line.total_amount ?? 0) }}</td>
+            </tr>
+            <tr v-if="!detailInvoice.items?.length"><td colspan="4" class="px-3 py-5 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <template #footer>
+      <BaseButton variant="secondary" @click="showDetailForm = false">Tutup</BaseButton>
+      <BaseButton v-if="detailInvoice?.status === 'posted' && Number(detailInvoice.outstanding_amount) > 0" @click="payFromInvoiceDetail">
+        Bayar Supplier
+      </BaseButton>
+    </template>
+  </BaseModal>
+  </div>
 </template>

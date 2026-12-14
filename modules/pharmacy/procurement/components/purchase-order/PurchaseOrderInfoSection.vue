@@ -14,6 +14,8 @@ defineProps<{
   supplierOptions: OptionItem[]
   invalidExpectedDate: boolean
   isBusy: boolean
+  numberPreviewLoading: boolean
+  numberPreviewError: string
 }>()
 
 const emit = defineEmits<{
@@ -37,12 +39,18 @@ const emit = defineEmits<{
             <BaseInput
               v-model="form.order_number"
               label="Nomor Purchase Order"
-              placeholder="PO-20261109-123456"
+              :placeholder="numberMode === 'auto' ? 'Memuat nomor otomatis...' : 'Masukkan nomor PO'"
               :maxlength="50"
               :readonly="isEdit || numberMode === 'auto'"
               required
               :disabled="isBusy"
             />
+            <p v-if="numberMode === 'auto' && numberPreviewLoading" class="mt-1 text-xs text-slate-500">
+              Mengambil preview nomor dari server...
+            </p>
+            <p v-else-if="numberMode === 'auto' && numberPreviewError" class="mt-1 text-xs text-rose-600">
+              {{ numberPreviewError }}
+            </p>
           </div>
 
           <div
