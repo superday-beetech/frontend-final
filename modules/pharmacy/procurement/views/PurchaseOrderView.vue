@@ -317,6 +317,7 @@ async function approveOrder(order: PurchaseOrder) {
   }
 }
 
+// Saving a GR from this flow creates a draft only; stock changes after the separate posting action.
 async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
   await modalStore.open({
     title: `Goods Receipt - ${order.order_number}`,
