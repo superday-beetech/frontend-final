@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Archive, AlertTriangle, Boxes, Package } from 'lucide-vue-next'
+import { Archive, AlertTriangle, Boxes, Package, Wallet } from 'lucide-vue-next'
 
 import type { StockOverview } from '../types/inventory'
 
@@ -21,6 +21,10 @@ function toNumber(value: number | string | null | undefined): number {
   return Number.isFinite(result) ? result : 0
 }
 
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)
+}
+
 function formatNumber(value: number): string {
   return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value)
 }
@@ -32,9 +36,10 @@ const pageSummary = computed(() =>
       result.available += toNumber(item.available_stock)
       result.expired += toNumber(item.expired_stock)
       result.batches += toNumber(item.batch_count)
+      result.stockValue += toNumber(item.stock_value)
       return result
     },
-    { available: 0, expired: 0, batches: 0 }
+    { available: 0, expired: 0, batches: 0, stockValue: 0 }
   )
 )
 
@@ -61,6 +66,13 @@ const cards = computed(() => [
     iconClass: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
   },
   {
+    label: 'Nilai persediaan',
+    value: formatCurrency(pageSummary.value.stockValue),
+    description: 'Nilai stok pada halaman ini',
+    icon: Wallet,
+    iconClass: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
+  },
+  {
     label: 'Jumlah batch',
     value: formatNumber(pageSummary.value.batches),
     description: 'Total pada halaman ini',
@@ -71,7 +83,7 @@ const cards = computed(() => [
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
     <article
       v-for="card in cards"
       :key="card.label"
