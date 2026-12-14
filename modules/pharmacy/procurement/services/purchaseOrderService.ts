@@ -39,6 +39,12 @@ export const purchaseOrderService = {
     return response.data
   },
 
+  async numberPreview(): Promise<{ order_number: string }> {
+    const response = await api.get<ApiResponse<{ order_number: string }>>(`${BASE_URL}/number-preview`)
+
+    return response.data.data
+  },
+
   async create(payload: CreatePurchaseOrderPayload): Promise<ApiResponse<PurchaseOrder>> {
     const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}`, payload)
 
