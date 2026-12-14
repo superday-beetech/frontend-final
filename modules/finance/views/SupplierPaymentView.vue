@@ -6,6 +6,8 @@ import { computed, onMounted, ref } from "vue";
 import { http as api } from "@/core/api/client";
 import { useModal } from "@/shared/composables/useModal";
 import { useToast } from "@/shared/composables/useToast";
+import { useConfirm } from "@/shared/composables/useConfirm";
+import { useAuthStore } from "@/modules/auth";
 
 import financeService from "../services/financeService";
 import type { SupplierPaymentPayload } from "../types/finance";
@@ -13,6 +15,8 @@ import type { SupplierPaymentPayload } from "../types/finance";
 import SupplierPaymentFormModal from "./SupplierPaymentFormModal.vue";
 
 const toast = useToast();
+const confirmDialog = useConfirm();
+const authStore = useAuthStore();
 
 interface Supplier {
   id: number;
@@ -102,17 +106,23 @@ const loadSuppliers = async () => {
   }
 };
 
-const savePayment = async (payload: SupplierPaymentPayload) => {
-  saving.value = true;
+const savePayment = async (payload: SupplierPaymentPayload): Promise<boolean> => {
+  const accepted = await confirmDialog.confirmAction(
+    "Konfirmasi Pembayaran Supplier",
+    `Catat pembayaran ${formatCurrency(payload.amount)} kepada supplier pada tanggal ${formatDate(payload.payment_date)}?`,
+    "primary"
+  );
+  if (!accepted) return false;
 
+  saving.value = true;
   try {
     const response = await financeService.createSupplierPayment(payload);
-
     toast.success(response.data?.message ?? "Pembayaran supplier berhasil dicatat.", "success");
-
     await loadPayments();
+    return true;
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? "Gagal mencatat pembayaran supplier.", "error");
+    return false;
   } finally {
     saving.value = false;
   }
@@ -145,8 +155,10 @@ const openCreateModal = async () => {
 
       const payload = value as SupplierPaymentPayload;
 
-      modalStore.close();
-      await savePayment(payload);
+      modalStore.setBusy(true);
+      const saved = await savePayment(payload);
+      modalStore.setBusy(false);
+      if (saved) modalStore.close();
     },
   });
 };
@@ -171,7 +183,7 @@ onMounted(async () => {
           Refresh
         </button>
 
-        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="supplierLoading || saving" @click="openCreateModal">
+        <button v-if="authStore.hasPermission('finance.supplier_payments.create')" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" :disabled="supplierLoading || saving" @click="openCreateModal">
           <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
           Pembayaran Baru
         </button>
