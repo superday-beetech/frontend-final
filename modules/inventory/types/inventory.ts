@@ -15,6 +15,8 @@ export type InventoryTrackingMethod = 'none' | 'lot' | 'serial'
 
 export type InventoryCostingMethod = 'fifo' | 'weighted_average'
 
+export type InventoryIssueStrategy = 'fifo' | 'fefo' | 'manual'
+
 export type InventoryExpiryPolicy = 'required' | 'optional' | 'not_required'
 
 export type InventoryRecordStatus = 'draft' | 'posted' | 'cancelled' | 'active' | 'inactive' | 'closed'
@@ -97,6 +99,8 @@ export interface StockOverview {
   batch_count: NumericValue
   tracking_method?: InventoryTrackingMethod
   stock_managed?: boolean
+  costing_method?: InventoryCostingMethod
+  stock_value?: NumericValue
   unit?: string | null
   locations?: InventoryBalance[]
 }
