@@ -13,7 +13,7 @@ import financeService from '../services/financeService'
 import type { CustomerPaymentPayload } from '../types/finance'
 
 import CustomerPaymentFormModal, { type CustomerOption, type DistributionOrderOption } from './CustomerPaymentFormModal.vue'
-import { formatCurrency } from '@/modules/sales/utils/format.ts'
+import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter.ts'
 
 const toast = useToast()
