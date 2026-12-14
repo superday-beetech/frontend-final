@@ -21,6 +21,17 @@ export interface SupplierPaymentPayload {
   notes?: string | null;
 }
 
+export interface CashTransferPayload {
+  transfer_date: string;
+  from_payment_method: string;
+  to_payment_method: string;
+  amount: number;
+  fee_amount?: number;
+  fee_payment_method?: string | null;
+  reference_number?: string | null;
+  notes?: string | null;
+}
+
 export interface CustomerPaymentPayload {
   customer_id: number;
   distribution_order_id?: number | null;
