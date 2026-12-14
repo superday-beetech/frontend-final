@@ -8,6 +8,7 @@ export interface AccountingDateFilter {
   search?: string
 }
 
+// Tenant and unit scope are resolved by the authenticated backend context; the client never supplies them.
 const BASE_URL = '/accounting'
 
 const accountingService = {
