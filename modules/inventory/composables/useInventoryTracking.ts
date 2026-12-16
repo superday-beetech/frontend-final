@@ -9,6 +9,8 @@ export function useInventoryTracking(policy: MaybeRef<ProductInventoryPolicy | n
   const isUntracked = computed(() => trackingMethod.value === 'none')
   const requiresExpiry = computed(() => Number(current.value?.requires_expiry ?? 0) === 1)
   const stockManaged = computed(() => Number(current.value?.stock_managed ?? 1) === 1)
+  const costingMethod = computed(() => current.value?.costing_method ?? 'fifo')
+  const issueStrategy = computed(() => current.value?.issue_strategy ?? 'fifo')
 
   function validateQuantity(quantity: number): string | null {
     if (!Number.isFinite(quantity) || quantity <= 0) return 'Kuantitas harus lebih besar dari nol.'
@@ -38,6 +40,8 @@ export function useInventoryTracking(policy: MaybeRef<ProductInventoryPolicy | n
     isUntracked,
     requiresExpiry,
     stockManaged,
+    costingMethod,
+    issueStrategy,
     validateQuantity,
     validateIdentity,
     validateExpiry,
