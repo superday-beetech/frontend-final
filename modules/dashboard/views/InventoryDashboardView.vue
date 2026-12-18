@@ -15,7 +15,6 @@ const lowStockRows = computed(() => rows.value.filter((row) => Number(row.availa
 const totalProducts = computed(() => Number(stock.value?.pagination.total ?? 0))
 const totalMovements = computed(() => Number(movements.value?.pagination.total ?? 0))
 const totalOpnames = computed(() => Number(opnames.value?.pagination.total ?? 0))
-const currency = (value: unknown) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value ?? 0))
 const number = (value: unknown) => Number(value ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
 
 async function loadDashboard(): Promise<void> {
