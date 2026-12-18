@@ -34,6 +34,7 @@ const toast = useToast()
 const loading = ref(false)
 const saving = ref(false)
 const postingId = ref<number | null>(null)
+const cancellingId = ref<number | null>(null)
 const products = ref<Product[]>([])
 const locations = ref<InventoryLocation[]>([])
 const rows = ref<InventoryAdjustment[]>([])
@@ -259,6 +260,22 @@ async function postDraft(item: InventoryAdjustment): Promise<void> {
   }
 }
 
+async function cancelDraft(item: InventoryAdjustment): Promise<void> {
+  const id = Number(item.id)
+  if (!Number.isSafeInteger(id) || id < 1 || cancellingId.value !== null) return
+  if (!window.confirm(`Batalkan draft ${item.adjustment_number}? Tidak ada perubahan stok karena dokumen belum diposting.`)) return
+  cancellingId.value = id
+  try {
+    await inventoryService.cancelAdjustment(id)
+    toast.success('Draft stock adjustment berhasil dibatalkan.')
+    await loadData()
+  } catch (error) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    cancellingId.value = null
+  }
+}
+
 function formatCurrency(value: number | string | null | undefined): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value ?? 0))
 }
@@ -376,12 +393,17 @@ onMounted(loadData)
               <td class="px-4 py-3">{{ item.reason }}</td>
               <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.total_gain_value) }}</td>
               <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.total_loss_value) }}</td>
-              <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs" :class="item.status === 'posted' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">{{ item.status }}</span></td>
+              <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs" :class="item.status === 'posted' ? 'bg-emerald-50 text-emerald-700' : item.status === 'cancelled' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'">{{ item.status }}</span></td>
               <td class="px-4 py-3 text-right">
-                <button v-if="item.status === 'draft'" type="button" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="postingId !== null" @click="postDraft(item)">
-                  <CheckCircle2 class="h-3.5 w-3.5" /> {{ postingId === Number(item.id) ? 'Posting...' : 'Posting' }}
-                </button>
-                <span v-else class="text-xs text-slate-400">Selesai</span>
+                <div v-if="item.status === 'draft'" class="inline-flex gap-1">
+                  <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="postingId !== null || cancellingId !== null" @click="postDraft(item)">
+                    <CheckCircle2 class="h-3.5 w-3.5" /> {{ postingId === Number(item.id) ? 'Posting...' : 'Posting' }}
+                  </button>
+                  <button type="button" class="rounded-lg border px-2 py-1.5 text-xs text-slate-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300" :disabled="postingId !== null || cancellingId !== null" @click="cancelDraft(item)">
+                    {{ cancellingId === Number(item.id) ? 'Membatalkan...' : 'Batal' }}
+                  </button>
+                </div>
+                <span v-else class="text-xs text-slate-400">{{ item.status === 'cancelled' ? 'Dibatalkan' : 'Selesai' }}</span>
               </td>
             </tr>
           </tbody>
