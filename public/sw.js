@@ -6,7 +6,21 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
     try {
-      await cache.add(new Request(APP_ENTRY, { cache: 'reload' }))
+      const response = await fetch(new Request(APP_ENTRY, { cache: 'reload' }))
+      if (response.ok) {
+        await cache.put(APP_ENTRY, response.clone())
+        const html = await response.clone().text()
+        const assets = [...html.matchAll(/(?:src|href)=["']([^"']*\/assets\/[^"']+)["']/g)]
+          .map((match) => new URL(match[1], APP_ENTRY).toString())
+        await Promise.all(assets.map(async (asset) => {
+          try {
+            const assetResponse = await fetch(asset, { cache: 'reload' })
+            if (assetResponse.ok) await cache.put(asset, assetResponse)
+          } catch {
+            // A missing lazy chunk can be cached after it is first visited online.
+          }
+        }))
+      }
     } catch {
       // First install may occur while the app shell is not reachable.
     }
