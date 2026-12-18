@@ -44,7 +44,8 @@ export interface CustomerPaymentPayload {
 }
 
 export interface ExpensePayload {
-  expense_number: string;
+  expense_number: string
+  cashier_shift_id?: number | null
   expense_date: string;
   category: string;
   description: string;
