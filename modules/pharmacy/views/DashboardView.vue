@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import LegacyPharmacyDashboard from '@/modules/master/views/DashboardView.vue'
+import PharmacyDashboard from '@/modules/dashboard/views/PharmacyDashboardView.vue'
 </script>
 
 <template>
-  <LegacyPharmacyDashboard />
+  <PharmacyDashboard />
 </template>
