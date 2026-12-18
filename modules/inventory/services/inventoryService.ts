@@ -8,6 +8,7 @@ import type {
   StockOpname,
   StockOpnameDetail,
   StockOverview,
+  StockOverviewResult,
   CreateStockOpnamePayload,
   StockOpnameResult,
   SaveStockOpnameCountsPayload,
@@ -131,8 +132,8 @@ export const inventoryService = {
     return downloadMovementExport('movements-pdf', params)
   },
 
-  async getStockOverview(params: InventoryListParams = {}): Promise<PaginatedData<StockOverview>> {
-    const response = await api.get<ApiResponse<PaginatedData<StockOverview>>>(`${BASE_URL}/stock-overview`, { params })
+  async getStockOverview(params: InventoryListParams = {}): Promise<StockOverviewResult> {
+    const response = await api.get<ApiResponse<StockOverviewResult>>(`${BASE_URL}/stock-overview`, { params })
 
     return requireData(response.data.data, 'Response Inventory tidak memiliki data.')
   },
