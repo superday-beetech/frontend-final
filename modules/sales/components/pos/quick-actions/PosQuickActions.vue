@@ -32,7 +32,7 @@ const actions: ShortcutItem[] = [
     key: 'T',
   },
   { id: 'sales-history', label: 'Riwayat Penjualan', icon: 'history', key: 'H' },
-  { id: 'cancel-transaction', label: 'Batalkan Transaksi', icon: 'x-circle', key: 'B' },
+  { id: 'cancel-transaction', label: 'Batalkan Transaksi', icon: 'x', key: 'B' },
 ]
 
 function isTypingTarget(target: EventTarget | null): boolean {
