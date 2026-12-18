@@ -1,0 +1,261 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { AlertCircle, Check, ClipboardList, Eye, Plus, RefreshCw, Search, ShieldCheck, Truck, X } from 'lucide-vue-next'
+import prescriptionService, { type Prescription, type PrescriptionPayload } from '../services/prescriptionService'
+import productService, { type Product } from '@/modules/master/services/productService'
+import doctorService, { type Doctor } from '@/modules/master/services/doctorService'
+
+const loading = ref(false)
+const saving = ref(false)
+const showCreate = ref(false)
+const rows = ref<Prescription[]>([])
+const products = ref<Product[]>([])
+const doctors = ref<Doctor[]>([])
+const selected = ref<Prescription | null>(null)
+const search = ref('')
+const status = ref('')
+const errorMessage = ref('')
+const successMessage = ref('')
+const reviewNotes = ref('')
+const saleId = ref<number | null>(null)
+
+const form = ref({
+  patient_name: '',
+  patient_age: '',
+  patient_gender: '',
+  doctor_id: '',
+  prescription_date: new Date().toISOString().slice(0, 10),
+  notes: '',
+  product_id: '',
+  quantity: 1,
+  dosage_instruction: '',
+  usage_instruction: '',
+})
+const selectedProduct = computed(() => products.value.find(p => p.id === Number(form.value.product_id)) ?? null)
+
+async function load() {
+  loading.value = true
+  errorMessage.value = ''
+  try {
+    const [rx, productResult, doctorResult] = await Promise.all([
+      prescriptionService.list({ per_page: 100, search: search.value || undefined, status: status.value || undefined }),
+      productService.getAll({ per_page: 100, is_active: 1 }),
+      doctorService.getAll({ per_page: 100, active_only: true }),
+    ])
+    rows.value = rx.data?.data?.items ?? []
+    products.value = productResult.data?.data?.items ?? []
+    doctors.value = doctorResult.data?.data?.items ?? []
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || 'Data resep gagal dimuat.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function resetForm() {
+  form.value = {
+    patient_name: '', patient_age: '', patient_gender: '', doctor_id: '',
+    prescription_date: new Date().toISOString().slice(0, 10), notes: '',
+    product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '',
+  }
+}
+
+async function createPrescription() {
+  if (!form.value.patient_name.trim() || !selectedProduct.value || form.value.quantity <= 0) return
+  saving.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    const product = selectedProduct.value
+    const payload: PrescriptionPayload = {
+      patient_name: form.value.patient_name.trim(),
+      patient_age: form.value.patient_age || undefined,
+      patient_gender: form.value.patient_gender || undefined,
+      doctor_id: form.value.doctor_id ? Number(form.value.doctor_id) : null,
+      prescription_date: form.value.prescription_date,
+      notes: form.value.notes || undefined,
+      items: [{
+        product_id: product.id,
+        unit_id: product.unit_id,
+        quantity: Number(form.value.quantity),
+        conversion_factor: 1,
+        dosage_instruction: form.value.dosage_instruction || undefined,
+        usage_instruction: form.value.usage_instruction || undefined,
+      }],
+    }
+    const response = await prescriptionService.create(payload)
+    successMessage.value = response.data?.message || 'Resep berhasil dibuat.'
+    showCreate.value = false
+    resetForm()
+    await load()
+    if (response.data?.data) selected.value = response.data.data
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || 'Resep gagal dibuat.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function openDetail(row: Prescription) {
+  errorMessage.value = ''
+  try {
+    const response = await prescriptionService.detail(row.id)
+    selected.value = response.data?.data ?? null
+    reviewNotes.value = selected.value?.review_notes ?? ''
+    saleId.value = null
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || 'Detail resep gagal dimuat.'
+  }
+}
+
+async function review(decision: 'reviewed' | 'rejected') {
+  if (!selected.value) return
+  if (decision === 'rejected' && !reviewNotes.value.trim()) {
+    errorMessage.value = 'Alasan penolakan wajib diisi.'
+    return
+  }
+  saving.value = true
+  errorMessage.value = ''
+  try {
+    const response = await prescriptionService.review(selected.value.id, {
+      decision,
+      review_notes: reviewNotes.value,
+    })
+    selected.value = response.data?.data ?? selected.value
+    successMessage.value = response.data?.message || 'Pemeriksaan resep disimpan.'
+    await load()
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || 'Pemeriksaan resep gagal.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function dispense() {
+  if (!selected.value || !saleId.value || saleId.value < 1) return
+  saving.value = true
+  errorMessage.value = ''
+  try {
+    const response = await prescriptionService.dispense(selected.value.id, saleId.value)
+    selected.value = response.data?.data ?? selected.value
+    successMessage.value = response.data?.message || 'Penyerahan obat berhasil dikaitkan.'
+    await load()
+  } catch (error: any) {
+    errorMessage.value = error?.response?.data?.message || 'Penyerahan obat gagal dikaitkan.'
+  } finally {
+    saving.value = false
+  }
+}
+
+function statusLabel(value: string) {
+  return ({ pending: 'Menunggu pemeriksaan', reviewed: 'Disetujui', rejected: 'Ditolak', dispensed: 'Diserahkan' } as Record<string, string>)[value] || value
+}
+function statusClass(value: string) {
+  if (value === 'dispensed') return 'bg-emerald-100 text-emerald-700'
+  if (value === 'reviewed') return 'bg-sky-100 text-sky-700'
+  if (value === 'rejected') return 'bg-red-100 text-red-700'
+  return 'bg-amber-100 text-amber-700'
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="space-y-5 p-4 md:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-sm font-medium text-primary-600">Farmasi / Pelayanan Pasien</p>
+        <h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">Resep & Penyerahan Obat</h1>
+        <p class="mt-1 text-sm text-slate-500">Pencatatan resep, pemeriksaan apoteker, dan pengaitan ke transaksi POS yang sudah posted.</p>
+      </div>
+      <button class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white" @click="showCreate = true">
+        <Plus class="h-4 w-4" /> Buat Resep
+      </button>
+    </div>
+
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+      <div class="flex gap-2"><ShieldCheck class="h-5 w-5 shrink-0" /><p>Resep harus diperiksa tenaga farmasi berwenang. Sistem mencatat proses dan menghubungkan transaksi; sistem tidak memberikan keputusan klinis otomatis.</p></div>
+    </div>
+
+    <div v-if="errorMessage" class="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertCircle class="h-4 w-4" />{{ errorMessage }}</div>
+    <div v-if="successMessage" class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{{ successMessage }}</div>
+
+    <div class="flex flex-wrap gap-2">
+      <div class="relative min-w-56 flex-1">
+        <Search class="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <input v-model="search" class="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900" placeholder="Cari nomor resep / pasien / dokter" @keyup.enter="load">
+      </div>
+      <select v-model="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <option value="">Semua status</option><option value="pending">Menunggu</option><option value="reviewed">Disetujui</option><option value="rejected">Ditolak</option><option value="dispensed">Diserahkan</option>
+      </select>
+      <button class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" @click="load"><RefreshCw class="inline h-4 w-4" /> Muat</button>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <div v-if="loading" class="p-8 text-center text-sm text-slate-500">Memuat resep...</div>
+      <div v-else-if="!rows.length" class="p-8 text-center text-sm text-slate-500">Belum ada data resep.</div>
+      <div v-else class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
+            <tr><th class="px-4 py-3">Nomor / Tanggal</th><th class="px-4 py-3">Pasien</th><th class="px-4 py-3">Dokter</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="row in rows" :key="row.id">
+              <td class="px-4 py-3"><div class="font-medium text-slate-900 dark:text-white">{{ row.prescription_number }}</div><div class="text-xs text-slate-500">{{ row.prescription_date }}</div></td>
+              <td class="px-4 py-3">{{ row.patient_name }}</td><td class="px-4 py-3">{{ row.doctor_name || '—' }}</td>
+              <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+              <td class="px-4 py-3 text-right"><button class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700" @click="openDetail(row)"><Eye class="mr-1 inline h-3.5 w-3.5" />Detail</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div v-if="selected" class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ selected.prescription_number }}</h2><p class="text-sm text-slate-500">{{ selected.patient_name }} · {{ selected.prescription_date }}</p></div>
+        <button class="text-sm text-slate-500" @click="selected = null"><X class="h-4 w-4" /></button>
+      </div>
+      <div class="mt-4 space-y-2">
+        <div v-for="item in selected.items" :key="item.id" class="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
+          <div class="font-medium">{{ item.product_name }} <span class="text-slate-500">({{ item.quantity }} {{ item.unit_name || '' }})</span></div>
+          <div class="text-slate-500">{{ item.dosage_instruction || 'Aturan dosis belum diisi' }} · {{ item.usage_instruction || 'Aturan pakai belum diisi' }}</div>
+        </div>
+      </div>
+      <div v-if="selected.status === 'pending'" class="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <label class="block text-sm font-medium">Catatan pemeriksaan apoteker<textarea v-model="reviewNotes" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-800" /></label>
+        <div class="flex flex-wrap gap-2">
+          <button class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving" @click="review('reviewed')"><Check class="mr-1 inline h-4 w-4" /> Setujui</button>
+          <button class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !reviewNotes.trim()" @click="review('rejected')"><X class="mr-1 inline h-4 w-4" /> Tolak</button>
+        </div>
+      </div>
+      <div v-if="selected.status === 'reviewed'" class="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <label class="min-w-48 flex-1 text-sm font-medium">ID transaksi POS posted
+          <input v-model.number="saleId" type="number" min="1" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder="Masukkan sale_id">
+        </label>
+        <button class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !saleId" @click="dispense"><Truck class="mr-1 inline h-4 w-4" /> Kaitkan penyerahan</button>
+      </div>
+      <p v-if="selected.sale_id" class="mt-3 text-sm text-emerald-700">Terhubung dengan transaksi penjualan #{{ selected.sale_id }}.</p>
+    </div>
+
+    <div v-if="showCreate" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+      <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
+        <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Buat Resep</h2><button @click="showCreate = false"><X class="h-5 w-5" /></button></div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <label class="text-sm font-medium sm:col-span-2">Nama pasien *<input v-model="form.patient_name" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <label class="text-sm font-medium">Usia<input v-model="form.patient_age" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <label class="text-sm font-medium">Jenis kelamin<select v-model="form.patient_gender" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">—</option><option value="male">Laki-laki</option><option value="female">Perempuan</option></select></label>
+          <label class="text-sm font-medium">Dokter<select v-model="form.doctor_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih dokter —</option><option v-for="doctor in doctors" :key="doctor.id" :value="String(doctor.id)">{{ doctor.name }}</option></select></label>
+          <label class="text-sm font-medium">Tanggal resep<input v-model="form.prescription_date" type="date" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <label class="text-sm font-medium sm:col-span-2">Obat<select v-model="form.product_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih produk —</option><option v-for="product in products" :key="product.id" :value="String(product.id)">{{ product.sku }} · {{ product.name }}</option></select></label>
+          <label class="text-sm font-medium">Jumlah<input v-model.number="form.quantity" type="number" min="0.001" step="0.001" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <label class="text-sm font-medium">Aturan dosis<input v-model="form.dosage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800" placeholder="Diisi sesuai resep dokter"></label>
+          <label class="text-sm font-medium sm:col-span-2">Aturan pakai<input v-model="form.usage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <label class="text-sm font-medium sm:col-span-2">Catatan<textarea v-model="form.notes" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800" /></label>
+        </div>
+        <p v-if="selectedProduct" class="mt-3 text-xs text-slate-500">Satuan dasar: {{ selectedProduct.unit_name || selectedProduct.unit_abbreviation || selectedProduct.unit_id }}. Untuk resep dengan lebih dari satu obat, buat resep kemudian tambahkan item lanjutan melalui alur edit yang akan disediakan.</p>
+        <div class="mt-5 flex justify-end gap-2"><button class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" @click="showCreate = false">Batal</button><button class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="saving || !form.patient_name.trim() || !selectedProduct" @click="createPrescription">{{ saving ? 'Menyimpan...' : 'Simpan Resep' }}</button></div>
+      </div>
+    </div>
+  </div>
+</template>
