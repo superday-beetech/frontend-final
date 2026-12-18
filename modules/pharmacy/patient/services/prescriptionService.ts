@@ -36,6 +36,17 @@ export interface PrescriptionItem {
   sale_item_id: number | null
 }
 
+export interface PrescriptionEvent {
+  id: number
+  event_type: string
+  from_status: string | null
+  to_status: string | null
+  sale_id: number | null
+  actor_id: number
+  notes: string | null
+  created_at: string
+}
+
 export interface Prescription {
   id: number
   prescription_number: string
@@ -50,6 +61,7 @@ export interface Prescription {
   notes?: string | null
   review_notes?: string | null
   items: PrescriptionItem[]
+  events?: PrescriptionEvent[]
   interaction_warnings?: Array<{
     product_a: string
     product_b: string
