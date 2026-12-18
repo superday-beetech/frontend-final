@@ -6,6 +6,7 @@ export interface CreateLocationPayload {
   location_code: string
   location_name: string
   location_type?: string
+  parent_location_id?: number | null
   is_default?: boolean
 }
 
@@ -43,6 +44,7 @@ export function useInventoryLocation() {
         location_code: payload.location_code.trim(),
         location_name: payload.location_name.trim(),
         location_type: payload.location_type,
+        parent_location_id: payload.parent_location_id,
         is_default: payload.is_default,
       })
 
