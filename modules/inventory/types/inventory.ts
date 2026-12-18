@@ -107,6 +107,41 @@ export interface StockOverviewResult extends PaginatedData<StockOverview> {
   summary: StockValuationSummary
 }
 
+export interface StockValuationRow {
+  balance_id: NumericValue
+  product_id: NumericValue
+  sku: string
+  barcode: string | null
+  product_name: string
+  location_id: NumericValue
+  location_code: string
+  location_name: string
+  batch_id: NumericValue | null
+  batch_number: string | null
+  lot_code: string | null
+  serial_number: string | null
+  expired_at: string | null
+  batch_status: string | null
+  tracking_method: InventoryTrackingMethod
+  issue_strategy: InventoryIssueStrategy
+  costing_method: InventoryCostingMethod
+  quantity_on_hand: NumericValue
+  quantity_reserved: NumericValue
+  quantity_available: NumericValue
+  unit_cost: NumericValue
+  stock_value: NumericValue
+  layer_quantity: NumericValue
+  layer_value: NumericValue
+  layer_count: number
+  quantity_reconciliation_difference: NumericValue
+  valuation_status: 'reconciled' | 'needs_reconciliation'
+  updated_at: string
+}
+
+export interface StockValuationResult extends PaginatedData<StockValuationRow> {
+  summary: StockValuationSummary
+}
+
 export interface StockOverview {
   product_id: NumericValue
   sku: string
