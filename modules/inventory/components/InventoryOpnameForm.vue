@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { ClipboardCheck, X } from 'lucide-vue-next'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import type { InventoryLocation, CreateStockOpnamePayload } from '../types/inventory'
 
 const props = defineProps<{
@@ -29,6 +33,11 @@ const form = reactive({
   opname_date: localDate(),
   notes: '',
 })
+
+const locationOptions = computed(() => props.locations.map((location) => ({
+  label: `${location.parent_location_name ? location.parent_location_name + ' / ' : ''}${location.location_code} · ${location.location_name}`,
+  value: Number(location.id),
+})))
 
 const canSubmit = computed(
   () =>
@@ -92,62 +101,39 @@ function submit(): void {
     </div>
 
     <div class="grid gap-4 p-5 md:grid-cols-2">
-      <label class="space-y-1.5 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Nomor stock opname</span>
-
-        <input
-          v-model="form.opname_number"
-          type="text"
-          maxlength="40"
-          required
-          placeholder="OPN-2026-0001"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-          :disabled="saving"
-        />
-        <span class="text-xs text-slate-500">Nomor harus unik dalam organisasi dan unit aktif.</span>
-      </label>
-
-      <label class="space-y-1.5 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Tanggal opname</span>
-
-        <input
-          v-model="form.opname_date"
-          type="date"
-          required
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-          :disabled="saving"
-        />
-      </label>
-
-      <label class="space-y-1.5 text-sm md:col-span-2">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi inventory</span>
-
-        <select
-          v-model.number="form.location_id"
-          required
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+      <BaseInput
+        v-model="form.opname_number"
+        label="Nomor stock opname"
+        maxlength="40"
+        required
+        placeholder="OPN-2026-0001"
+        :disabled="saving"
+      />
+      <BaseDatePicker
+        v-model="form.opname_date"
+        label="Tanggal opname"
+        required
+        :disabled="saving"
+      />
+      <div class="md:col-span-2">
+        <BaseSelect
+          v-model="form.location_id"
+          label="Lokasi inventory"
+          :options="locationOptions"
+          placeholder="Pilih lokasi inventory"
           :disabled="saving || locations.length === 0"
-        >
-          <option :value="0" disabled>Pilih lokasi inventory</option>
-
-          <option v-for="location in locations" :key="location.id" :value="location.id">
-            {{ location.location_code }} · {{ location.location_name }}
-          </option>
-        </select>
-      </label>
-
-      <label class="space-y-1.5 text-sm md:col-span-2">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
-
-        <textarea
+        />
+      </div>
+      <div class="md:col-span-2">
+        <BaseTextarea
           v-model="form.notes"
-          rows="3"
+          label="Catatan"
+          :rows="3"
           maxlength="1000"
           placeholder="Catatan pemeriksaan (opsional)"
-          class="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           :disabled="saving"
         />
-      </label>
+      </div>
 
       <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-400/10 dark:text-amber-300 md:col-span-2">
         <p class="font-medium">Perhatian sebelum membuat opname</p>
