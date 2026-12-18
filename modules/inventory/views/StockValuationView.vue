@@ -239,7 +239,7 @@ onMounted(() => void loadData())
         </table>
       </div>
 
-      <div class="border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+      <div class="px-4 py-3">
         <TablePaginationBar
           :current-page="pagination.page"
           :total-pages="pagination.total_pages"
