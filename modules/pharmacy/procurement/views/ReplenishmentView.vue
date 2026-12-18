@@ -31,6 +31,7 @@ const form = reactive({
   safety_stock: '0',
   lead_time_days: 7,
   target_cover_days: 30,
+  preferred_supplier_id: '',
 })
 
 const items = computed(() => result.value?.items ?? [])
@@ -168,6 +169,7 @@ function editSettings(item: ReplenishmentItem): void {
   form.safety_stock = String(item.safety_stock)
   form.lead_time_days = item.lead_time_days
   form.target_cover_days = item.target_cover_days
+  form.preferred_supplier_id = item.preferred_supplier_id === null ? '' : String(item.preferred_supplier_id)
 }
 
 function closeSettings(): void {
@@ -185,6 +187,7 @@ async function saveSettings(): Promise<void> {
       safety_stock: Number(form.safety_stock),
       lead_time_days: Number(form.lead_time_days),
       target_cover_days: Number(form.target_cover_days),
+      preferred_supplier_id: form.preferred_supplier_id ? Number(form.preferred_supplier_id) : null,
     })
     toast.success('Parameter pengadaan produk berhasil disimpan.')
     editingProduct.value = null
@@ -378,7 +381,7 @@ onMounted(async () => { await Promise.all([load(), loadSuppliers()]) })
         </div>
         <button type="button" class="text-sm text-slate-500 hover:text-slate-800" @click="closeSettings">Tutup</button>
       </div>
-      <form class="grid grid-cols-1 gap-3 md:grid-cols-5" @submit.prevent="saveSettings">
+      <form class="grid grid-cols-1 gap-3 md:grid-cols-6" @submit.prevent="saveSettings">
         <div>
           <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Stok minimum</label>
           <input v-model="form.minimum_stock" type="number" min="0" step="0.001" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" />
@@ -394,6 +397,13 @@ onMounted(async () => { await Promise.all([load(), loadSuppliers()]) })
         <div>
           <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Target cakupan (hari)</label>
           <input v-model.number="form.target_cover_days" type="number" min="1" max="365" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Supplier utama</label>
+          <select v-model="form.preferred_supplier_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+            <option value="">Belum ditentukan</option>
+            <option v-for="supplier in suppliers" :key="supplier.id" :value="String(supplier.id)">{{ supplier.name }}</option>
+          </select>
         </div>
         <div class="flex items-end gap-2">
           <button type="button" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="closeSettings">Batal</button>
