@@ -598,6 +598,8 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       :status="saleStatus"
       :processing="processing"
       :loading-held="loadingHeldTransactions"
+      :location-id="posLocationId"
+      :location-disabled="processing || cart.length > 0 || !!currentSale"
       :can-hold="!isPosted"
       :can-new="isPosted"
       @back="goToDashboard"
@@ -607,6 +609,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-sound="togglePosSound"
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
       @action="runAction"
+      @update-location="handlePosLocationChange"
     />
     <PosHeader
       v-if="!compactHeader"
