@@ -20,7 +20,7 @@ interface UsePosLifecycleOptions {
 
 export function usePosLifecycle(options: UsePosLifecycleOptions) {
   const onWindowFocus = (): void => {
-    void options.syncOrganization().catch(options.showError)
+    void options.syncOrganization().then(options.refreshCashierShift).catch(options.showError)
   }
 
   const onBeforeUnload = (event: BeforeUnloadEvent): void => {
