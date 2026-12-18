@@ -121,6 +121,16 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/inventory/stock-adjustment',
+        name: 'InventoryStockAdjustment',
+        component: resolveView('inventory/views/StockAdjustmentView'),
+        meta: {
+          requiresAuth: true,
+          permissions: ['inventory.view'],
+          title: 'Stock Adjustment',
+        },
+      },
+      {
         path: '/accounting/journals',
         name: 'AccountingJournal',
         component: resolveView('accounting/views/AccountingJournalView'),
