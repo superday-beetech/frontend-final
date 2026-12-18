@@ -54,7 +54,7 @@ const canSubmit = computed(
 
 watch(
   () => [props.initialLocationId, props.locations] as const,
-  ([locationId, locations]) => {
+  ([locationId]) => {
     if (locationId && leafLocations.value.some((location) => location.id === locationId)) {
       form.location_id = locationId
       return
