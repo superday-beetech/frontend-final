@@ -70,6 +70,14 @@ export const useNavigationStore = defineStore('navigation', () => {
     return loadPromise
   }
 
+  function setOfflineMode(): void {
+    positions.value = { ...EMPTY_NAVIGATION }
+    isLoaded.value = true
+    isLoading.value = false
+    isRoutesLoaded.value = true
+    loadPromise = null
+  }
+
   function setRoutesLoaded(value: boolean): void {
     isRoutesLoaded.value = value
   }
@@ -107,6 +115,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     isRoutesLoaded,
     fetchNavigation,
     setRoutesLoaded,
+    setOfflineMode,
     findByPath,
     clear,
   }
