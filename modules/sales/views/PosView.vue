@@ -866,7 +866,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       <!-- KOLOM 1: KERANJANG                              -->
       <!-- =============================================== -->
       <section class="pos-left">
-        <div class="min-h-0 flex-1">
+        <div class="flex min-h-0 flex-1 flex-col">
           <div class="mb-2 grid shrink-0 grid-cols-3 gap-2" aria-label="Menu kerja kasir">
             <button type="button" class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700" :disabled="processing" @click="showHeldTransactions = true">
               <PosIcon name="pause-circle" :size="14" /> Ditahan <span class="rounded-full bg-slate-100 px-1.5">{{ heldTransactions.length }}</span>
@@ -880,7 +880,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
           </div>
           <PosCart
             :ref="setCartSection"
-            class="h-full"
+            class="min-h-0 flex-1"
             :class="{ 'is-flash': cartFlash }"
             :items="cart"
             :subtotal="subtotal"
