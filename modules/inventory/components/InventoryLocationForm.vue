@@ -29,6 +29,7 @@ function submit() {
   emit('submit', { ...form, location_code: form.location_code.trim(), location_name: form.location_name.trim() })
 }
 </script>
+<template>
   <form class="space-y-4" @submit.prevent="submit">
     <div class="grid gap-4 sm:grid-cols-2">
       <BaseInput v-model="form.location_code" label="Kode lokasi" required maxlength="40" :disabled="saving" />
