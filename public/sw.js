@@ -1,0 +1,66 @@
+const CACHE_NAME = 'acn-erp-shell-v1'
+const APP_SCOPE = self.registration.scope
+const APP_ENTRY = new URL('index.html', APP_SCOPE).toString()
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME)
+    try {
+      await cache.add(new Request(APP_ENTRY, { cache: 'reload' }))
+    } catch {
+      // First install may occur while the app shell is not reachable.
+    }
+    await self.skipWaiting()
+  })())
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    await Promise.all(keys.filter((key) => key.startsWith('acn-erp-shell-') && key !== CACHE_NAME).map((key) => caches.delete(key)))
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request
+  if (request.method !== 'GET') return
+
+  const url = new URL(request.url)
+  if (url.origin !== self.location.origin) return
+
+  // Never cache API, authentication, CSRF, uploads, or dynamic ERP data.
+  if (/\/(api|auth|csrf|uploads)(\/|$)/i.test(url.pathname)) return
+
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request)
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME)
+          await cache.put(APP_ENTRY, response.clone())
+        }
+        return response
+      } catch {
+        const cached = await caches.match(APP_ENTRY)
+        return cached || new Response('Aplikasi ACN belum tersedia offline. Buka aplikasi sekali saat online terlebih dahulu.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        })
+      }
+    })())
+    return
+  }
+
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME)
+      const cached = await cache.match(request)
+      if (cached) return cached
+
+      const response = await fetch(request)
+      if (response.ok) await cache.put(request, response.clone())
+      return response
+    })())
+  }
+})
