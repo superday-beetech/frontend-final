@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick, type ComputedRef, type Ref } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 
 import { salesService } from '../../services/salesService'
@@ -649,6 +649,87 @@ export function usePosSale(options: PosSaleOptions) {
     return { organizationId, organizationUnitId, userId }
   }
 
+  let restoringWorkingCart = false
+
+  async function restoreWorkingCart(): Promise<void> {
+    let context: { organizationId: number; organizationUnitId: number; userId: number }
+    try {
+      context = queueContext()
+    } catch {
+      return
+    }
+
+    if (options.cart.value.length || options.currentSale.value) return
+
+    const scope = `${context.organizationId}:${context.organizationUnitId}:${context.userId}`
+    const snapshot = await posOfflineSyncService.loadWorkingCart(scope)
+    if (!snapshot || !Array.isArray(snapshot.cart) || snapshot.cart.length === 0) return
+
+    const validCart = snapshot.cart.every((raw) => {
+      if (typeof raw !== 'object' || raw === null) return false
+      const item = raw as Record<string, unknown>
+      return Number.isSafeInteger(Number(item.product_id))
+        && Number(item.product_id) > 0
+        && Number.isSafeInteger(Number(item.unit_id))
+        && Number(item.unit_id) > 0
+        && Number.isFinite(Number(item.quantity))
+        && Number(item.quantity) > 0
+        && Number.isFinite(Number(item.unit_price))
+        && Number(item.unit_price) >= 0
+        && typeof item.product_name === 'string'
+    })
+
+    if (!validCart) {
+      await posOfflineSyncService.clearWorkingCart(scope)
+      return
+    }
+
+    restoringWorkingCart = true
+    options.cart.value = snapshot.cart as PosCartItem[]
+    options.selectedCustomerId.value = snapshot.customerId
+    options.notes.value = snapshot.notes || ''
+    options.transactionDiscountMode.value = snapshot.discountMode === 'percent' ? 'percent' : 'amount'
+    options.transactionDiscountValue.value = Number.isFinite(snapshot.discountValue) ? snapshot.discountValue : 0
+    options.taxMode.value = snapshot.taxMode === 'percent' ? 'percent' : 'amount'
+    options.taxValue.value = Number.isFinite(snapshot.taxValue) ? snapshot.taxValue : 0
+    options.additionalCharges.value = Array.isArray(snapshot.additionalCharges)
+      ? snapshot.additionalCharges as PosAdditionalCharge[]
+      : []
+    await nextTick()
+    restoringWorkingCart = false
+  }
+
+  function currentWorkingCartScope(): string {
+    try {
+      const context = queueContext()
+      return `${context.organizationId}:${context.organizationUnitId}:${context.userId}`
+    } catch {
+      return ''
+    }
+  }
+
+  watch(
+    () => ({
+      cart: options.cart.value,
+      customerId: options.selectedCustomerId.value,
+      notes: options.notes.value,
+      discountMode: options.transactionDiscountMode.value,
+      discountValue: options.transactionDiscountValue.value,
+      taxMode: options.taxMode.value,
+      taxValue: options.taxValue.value,
+      additionalCharges: options.additionalCharges.value,
+    }),
+    (snapshot) => {
+      if (restoringWorkingCart || options.processing.value) return
+      const scope = currentWorkingCartScope()
+      if (!scope) return
+      void posOfflineSyncService.saveWorkingCart(scope, snapshot).catch((error) => {
+        console.warn('[POS Offline] Failed to persist working cart:', error)
+      })
+    },
+    { deep: true }
+  )
+
   async function refreshOfflineQueue(): Promise<void> {
     try {
       const summary = await posOfflineSyncService.summary(queueContext())
@@ -1167,8 +1248,9 @@ export function usePosSale(options: PosSaleOptions) {
   onMounted(() => {
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
-    void refreshOfflineQueue()
-    if (navigator.onLine) void syncOfflineSales().catch(() => undefined)
+    void restoreWorkingCart().then(() => refreshOfflineQueue()).then(() => {
+      if (navigator.onLine) void syncOfflineSales().catch(() => undefined)
+    }).catch((error) => console.warn('[POS Offline] Restore failed:', error))
   })
 
   onBeforeUnmount(() => {
