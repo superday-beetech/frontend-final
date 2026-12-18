@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RefreshCw, Search, RotateCcw, AlertTriangle, CheckCircle2, Wallet, Boxes } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import type { InventoryPagination, StockValuationResult, StockValuationRow, StockValuationSummary } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
@@ -73,10 +74,9 @@ function changePage(next: number): void {
   page.value = next
   void loadData()
 }
-function changePageSize(value: string): void {
-  const parsed = Number(value)
-  if (![10, 25, 50, 100].includes(parsed)) return
-  perPage.value = parsed
+function changePageSize(value: number): void {
+  if (![10, 25, 50, 100].includes(value) || value === perPage.value) return
+  perPage.value = value
   page.value = 1
   void loadData()
 }
@@ -147,11 +147,7 @@ onMounted(() => { void loadData() })
           <h2 class="font-semibold text-slate-900 dark:text-white">Rincian valuasi persediaan</h2>
           <p class="text-xs text-slate-500">Per produk, lokasi, dan identitas batch. Layer digunakan sebagai dasar nilai FIFO.</p>
         </div>
-        <label class="flex items-center gap-2 text-xs text-slate-500">Baris
-          <select :value="perPage" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-950" @change="changePageSize(($event.target as HTMLSelectElement).value)">
-            <option :value="10">10</option><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option>
-          </select>
-        </label>
+        <p class="text-xs text-slate-500">Saldo per produk, lokasi, dan batch</p>
       </div>
       <div class="overflow-x-auto">
         <table class="min-w-[1350px] w-full text-sm">
@@ -184,12 +180,17 @@ onMounted(() => { void loadData() })
           </tbody>
         </table>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
-        <p class="text-xs text-slate-500">Menampilkan {{ rows.length }} dari {{ pagination.total }} saldo · Halaman {{ pagination.page }} / {{ pagination.total_pages }}</p>
-        <div class="flex gap-2">
-          <button type="button" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 dark:border-slate-700" :disabled="loading || !pagination.has_prev" @click="changePage(page - 1)">Sebelumnya</button>
-          <button type="button" class="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 dark:border-slate-700" :disabled="loading || !pagination.has_next" @click="changePage(page + 1)">Berikutnya</button>
-        </div>
+      <div class="px-4 py-3">
+        <TablePaginationBar
+          :current-page="pagination.page"
+          :total-pages="pagination.total_pages"
+          :total-items="pagination.total"
+          :per-page="pagination.per_page"
+          :loading="loading"
+          item-label="saldo persediaan"
+          @update:page="changePage"
+          @update:perPage="changePageSize"
+        />
       </div>
     </section>
     <p class="text-xs text-slate-500">
