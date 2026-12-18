@@ -50,6 +50,16 @@ export interface Prescription {
   notes?: string | null
   review_notes?: string | null
   items: PrescriptionItem[]
+  interaction_warnings?: Array<{
+    product_a: string
+    product_b: string
+    ingredient_a: string
+    ingredient_b: string
+    severity: string
+    description: string
+    management: string | null
+    source: string | null
+  }>
 }
 
 export interface PrescriptionListData {
