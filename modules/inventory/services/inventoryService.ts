@@ -89,6 +89,11 @@ export const inventoryService = {
     return requireData(response.data.data, 'Draft stock adjustment gagal dibuat.')
   },
 
+  async cancelAdjustment(id: number): Promise<unknown> {
+    const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/cancel-adjustment/${id}`)
+    return response.data.data
+  },
+
   async postAdjustment(id: number): Promise<unknown> {
     const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/post-adjustment/${id}`)
     return response.data.data
