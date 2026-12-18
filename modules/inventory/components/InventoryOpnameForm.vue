@@ -129,7 +129,7 @@ function submit(): void {
           v-model="form.notes"
           label="Catatan"
           :rows="3"
-          maxlength="1000"
+          :maxlength="1000"
           placeholder="Catatan pemeriksaan (opsional)"
           :disabled="saving"
         />
