@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { MapPin, X } from 'lucide-vue-next'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
@@ -10,6 +10,7 @@ export interface InventoryLocationFormPayload {
   location_name: string
   location_type: string
   is_default: boolean
+  parent_location_id: number | null
 }
 
 const props = withDefaults(
@@ -17,11 +18,13 @@ const props = withDefaults(
     open?: boolean
     initialValue?: Partial<InventoryLocationFormPayload>
     saving?: boolean
+    parentLocations?: Array<{ id: number; location_code: string; location_name: string; location_type: string; is_active: boolean | number }>
   }>(),
   {
     open: false,
     initialValue: () => ({}),
     saving: false,
+    parentLocations: () => [],
   }
 )
 
@@ -29,6 +32,10 @@ const emit = defineEmits<{
   submit: [value: InventoryLocationFormPayload]
   close: []
 }>()
+
+const parentOptions = computed(() => props.parentLocations
+  .filter((item) => Number(item.is_active) === 1 && ['warehouse', 'store', 'rack'].includes(item.location_type))
+  .map((item) => ({ label: `${item.location_code} — ${item.location_name}`, value: Number(item.id) })))
 
 const locationTypeOptions = [
   { label: 'Gudang', value: 'warehouse' },
@@ -43,6 +50,7 @@ const form = reactive<InventoryLocationFormPayload>({
   location_name: '',
   location_type: 'warehouse',
   is_default: false,
+  parent_location_id: null,
 })
 
 watch(
@@ -52,6 +60,7 @@ watch(
     form.location_name = value?.location_name ?? ''
     form.location_type = value?.location_type ?? 'warehouse'
     form.is_default = value?.is_default ?? false
+    form.parent_location_id = value?.parent_location_id ?? null
   },
   { immediate: true, deep: true }
 )
@@ -62,9 +71,10 @@ function submit(): void {
     location_name: form.location_name.trim(),
     location_type: form.location_type,
     is_default: form.is_default,
+    parent_location_id: form.location_type === 'rack' ? form.parent_location_id : null,
   }
 
-  if (!payload.location_code || !payload.location_name || props.saving) {
+  if (!payload.location_code || !payload.location_name || props.saving || (form.location_type === 'rack' && !payload.parent_location_id)) {
     return
   }
 
@@ -109,6 +119,16 @@ function submit(): void {
           label="Jenis lokasi"
           placeholder="Pilih jenis lokasi"
           :options="locationTypeOptions"
+          :disabled="saving"
+        />
+      </div>
+
+      <div v-if="form.location_type === 'rack'" class="sm:col-span-2">
+        <BaseSelect
+          v-model="form.parent_location_id"
+          label="Lokasi induk"
+          placeholder="Pilih gudang / toko / rak induk"
+          :options="parentOptions"
           :disabled="saving"
         />
       </div>
