@@ -26,12 +26,17 @@ const form = ref({
   doctor_id: '',
   prescription_date: new Date().toISOString().slice(0, 10),
   notes: '',
-  product_id: '',
-  quantity: 1,
-  dosage_instruction: '',
-  usage_instruction: '',
+  items: [{ product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '' }],
 })
-const selectedProduct = computed(() => products.value.find(p => p.id === Number(form.value.product_id)) ?? null)
+function productFor(id: string) {
+  return products.value.find(p => p.id === Number(id)) ?? null
+}
+function addItem() {
+  form.value.items.push({ product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '' })
+}
+function removeItem(index: number) {
+  if (form.value.items.length > 1) form.value.items.splice(index, 1)
+}
 
 async function load() {
   loading.value = true
@@ -56,17 +61,17 @@ function resetForm() {
   form.value = {
     patient_name: '', patient_age: '', patient_gender: '', doctor_id: '',
     prescription_date: new Date().toISOString().slice(0, 10), notes: '',
-    product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '',
+    items: [{ product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '' }],
   }
 }
 
 async function createPrescription() {
-  if (!form.value.patient_name.trim() || !selectedProduct.value || form.value.quantity <= 0) return
+  if (!form.value.patient_name.trim() || !form.value.items.length ||
+      form.value.items.some(item => !productFor(item.product_id) || item.quantity <= 0)) return
   saving.value = true
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    const product = selectedProduct.value
     const payload: PrescriptionPayload = {
       patient_name: form.value.patient_name.trim(),
       patient_age: form.value.patient_age || undefined,
@@ -74,14 +79,17 @@ async function createPrescription() {
       doctor_id: form.value.doctor_id ? Number(form.value.doctor_id) : null,
       prescription_date: form.value.prescription_date,
       notes: form.value.notes || undefined,
-      items: [{
-        product_id: product.id,
-        unit_id: product.unit_id,
-        quantity: Number(form.value.quantity),
-        conversion_factor: 1,
-        dosage_instruction: form.value.dosage_instruction || undefined,
-        usage_instruction: form.value.usage_instruction || undefined,
-      }],
+      items: form.value.items.map(item => {
+        const product = productFor(item.product_id)!
+        return {
+          product_id: product.id,
+          unit_id: product.unit_id,
+          quantity: Number(item.quantity),
+          conversion_factor: 1,
+          dosage_instruction: item.dosage_instruction || undefined,
+          usage_instruction: item.usage_instruction || undefined,
+        }
+      }),
     }
     const response = await prescriptionService.create(payload)
     successMessage.value = response.data?.message || 'Resep berhasil dibuat.'
@@ -247,14 +255,19 @@ onMounted(load)
           <label class="text-sm font-medium">Jenis kelamin<select v-model="form.patient_gender" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">—</option><option value="male">Laki-laki</option><option value="female">Perempuan</option></select></label>
           <label class="text-sm font-medium">Dokter<select v-model="form.doctor_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih dokter —</option><option v-for="doctor in doctors" :key="doctor.id" :value="String(doctor.id)">{{ doctor.name }}</option></select></label>
           <label class="text-sm font-medium">Tanggal resep<input v-model="form.prescription_date" type="date" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
-          <label class="text-sm font-medium sm:col-span-2">Obat<select v-model="form.product_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih produk —</option><option v-for="product in products" :key="product.id" :value="String(product.id)">{{ product.sku }} · {{ product.name }}</option></select></label>
-          <label class="text-sm font-medium">Jumlah<input v-model.number="form.quantity" type="number" min="0.001" step="0.001" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
-          <label class="text-sm font-medium">Aturan dosis<input v-model="form.dosage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800" placeholder="Diisi sesuai resep dokter"></label>
-          <label class="text-sm font-medium sm:col-span-2">Aturan pakai<input v-model="form.usage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+          <div class="sm:col-span-2">
+            <div class="mb-2 flex items-center justify-between"><span class="text-sm font-semibold">Item obat</span><button type="button" class="text-sm font-medium text-primary-600" @click="addItem"><Plus class="mr-1 inline h-4 w-4" />Tambah obat</button></div>
+            <div v-for="(item, index) in form.items" :key="index" class="mb-3 grid gap-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700 sm:grid-cols-2">
+              <label class="text-sm font-medium sm:col-span-2">Produk<select v-model="item.product_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih produk —</option><option v-for="product in products" :key="product.id" :value="String(product.id)">{{ product.sku }} · {{ product.name }}</option></select></label>
+              <label class="text-sm font-medium">Jumlah<input v-model.number="item.quantity" type="number" min="0.001" step="0.001" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+              <label class="text-sm font-medium">Aturan dosis<input v-model="item.dosage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800" placeholder="Sesuai resep dokter"></label>
+              <label class="text-sm font-medium">Aturan pakai<input v-model="item.usage_instruction" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
+              <div class="flex items-end justify-end"><button v-if="form.items.length > 1" type="button" class="text-sm text-red-600" @click="removeItem(index)">Hapus item</button></div>
+            </div>
+          </div>
           <label class="text-sm font-medium sm:col-span-2">Catatan<textarea v-model="form.notes" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800" /></label>
         </div>
-        <p v-if="selectedProduct" class="mt-3 text-xs text-slate-500">Satuan dasar: {{ selectedProduct.unit_name || selectedProduct.unit_abbreviation || selectedProduct.unit_id }}. Untuk resep dengan lebih dari satu obat, buat resep kemudian tambahkan item lanjutan melalui alur edit yang akan disediakan.</p>
-        <div class="mt-5 flex justify-end gap-2"><button class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" @click="showCreate = false">Batal</button><button class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="saving || !form.patient_name.trim() || !selectedProduct" @click="createPrescription">{{ saving ? 'Menyimpan...' : 'Simpan Resep' }}</button></div>
+        <div class="mt-5 flex justify-end gap-2"><button class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" @click="showCreate = false">Batal</button><button class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="saving || !form.patient_name.trim() || !form.items.length || form.items.some(item => !productFor(item.product_id) || item.quantity <= 0)" @click="createPrescription">{{ saving ? 'Menyimpan...' : 'Simpan Resep' }}</button></div>
       </div>
     </div>
   </div>
