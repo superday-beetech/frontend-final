@@ -67,6 +67,8 @@ export const INVENTORY_LOCATION_TYPES = [
 }>
 
 export const INVENTORY_MOVEMENT_TYPES = [
+  { value: 'in', label: 'Stok masuk' },
+  { value: 'out', label: 'Stok keluar' },
   { value: 'receipt', label: 'Penerimaan' },
   { value: 'sale', label: 'Penjualan' },
   { value: 'transfer_in', label: 'Transfer masuk' },
