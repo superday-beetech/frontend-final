@@ -838,15 +838,20 @@ export function usePosSale(options: PosSaleOptions) {
         await refreshOfflineQueue()
 
         try {
-          let reservationKey = item.reservationKey || uuidv4()
+          const reservationKey = item.reservationKey || uuidv4()
+          // Persist the key before the request so a lost response cannot orphan
+          // a server-side reservation or allocate another number on retry.
+          item.reservationKey = reservationKey
+          item.updatedAt = new Date().toISOString()
+          await posOfflineSyncService.update(item)
+
           const reservation = await salesService.reserveSaleNumber(reservationKey)
           if (!reservation || !['reserved', 'consumed'].includes(String(reservation.status)) || !reservation.sale_number) {
             throw new Error('Server tidak memberikan reservasi nomor transaksi yang dapat digunakan.')
           }
           const saleNumber = reservation.sale_number
-          reservationKey = reservation.reservation_key || reservationKey
           item.saleNumber = saleNumber
-          item.reservationKey = reservationKey
+          item.reservationKey = reservation.reservation_key || reservationKey
           item.updatedAt = new Date().toISOString()
           await posOfflineSyncService.update(item)
 
