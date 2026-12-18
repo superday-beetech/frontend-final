@@ -336,9 +336,6 @@ onMounted(() => {
           <InventoryLocationSelect :model-value="locationId" :disabled="isBusy" @update:model-value="changeLocation" />
 
           <div class="min-w-0">
-            <label for="batch-search" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Cari batch atau produk
-            </label>
             <BaseInput
               id="batch-search"
               v-model="search"
@@ -352,7 +349,6 @@ onMounted(() => {
           </div>
 
           <div>
-            <label for="batch-status" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Status batch</label>
             <BaseSelect
               v-model="status"
               label="Status batch"
@@ -362,7 +358,6 @@ onMounted(() => {
           </div>
 
           <div>
-            <label for="batch-per-page" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Baris</label>
             <BaseSelect
               :model-value="perPage"
               label="Baris"
