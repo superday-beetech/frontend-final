@@ -73,6 +73,7 @@ const toast = useToast()
 const showHeldTransactions = ref(false)
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
+const cashierShiftInitialized = ref(false)
 
 async function refreshCashierShift(): Promise<void> {
   cashierShiftLoading.value = true
@@ -84,12 +85,17 @@ async function refreshCashierShift(): Promise<void> {
     cashierShift.value = null
   } finally {
     cashierShiftLoading.value = false
+    cashierShiftInitialized.value = true
   }
 }
 
 type PosShortcut =
   'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
 function openCashOut(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
   if (!cashierShift.value) {
     toast.warning('Buka shift kasir terlebih dahulu sebelum mencatat kas keluar.')
     return
@@ -143,6 +149,10 @@ function openPromo(): void {
 }
 
 function openShift(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
   if (cashierShift.value) {
     toast.warning('Shift kasir masih terbuka.')
     return
@@ -169,6 +179,10 @@ function openShiftReport(): void {
 }
 
 function closeShift(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
   if (!cashierShift.value) {
     toast.warning('Tidak ada shift kasir yang sedang terbuka.')
     return
@@ -605,6 +619,10 @@ usePosLifecycle({
 
 function openTransactionModal(): void {
   if (!cart.value.length || processing.value || isPosted.value) return
+  if (!cashierShiftInitialized.value) {
+    toast.info('Status shift kasir sedang dimuat. Coba lagi sebentar.')
+    return
+  }
   if (!cashierShift.value) {
     toast.warning('Buka shift kasir terlebih dahulu sebelum memproses pembayaran.')
     openShift()
@@ -706,7 +724,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       <button type="button" class="rounded-md border border-emerald-300 px-2 py-1 font-semibold hover:bg-emerald-100" @click="closeShift">Tutup shift</button>
     </div>
     <div
-      v-else-if="!cashierShiftLoading"
+      v-else-if="cashierShiftInitialized && !cashierShiftLoading"
       class="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
     >
       <PosIcon name="circle-alert" :size="14" />
