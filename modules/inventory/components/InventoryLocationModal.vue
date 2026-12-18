@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
 import { MapPin, X } from 'lucide-vue-next'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 
 export interface InventoryLocationFormPayload {
   location_code: string
@@ -26,6 +29,14 @@ const emit = defineEmits<{
   submit: [value: InventoryLocationFormPayload]
   close: []
 }>()
+
+const locationTypeOptions = [
+  { label: 'Gudang', value: 'warehouse' },
+  { label: 'Toko', value: 'store' },
+  { label: 'Rak', value: 'rack' },
+  { label: 'Transit', value: 'transit' },
+  { label: 'Lainnya', value: 'other' },
+]
 
 const form = reactive<InventoryLocationFormPayload>({
   location_code: '',
@@ -74,57 +85,42 @@ function submit(): void {
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2">
-      <label class="space-y-1.5 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Kode lokasi</span>
-        <input
-          v-model="form.location_code"
-          type="text"
-          maxlength="30"
-          required
-          autocomplete="off"
-          placeholder="WH-UTAMA"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
-          :disabled="saving"
-        />
-      </label>
+      <BaseInput
+        v-model="form.location_code"
+        label="Kode lokasi"
+        placeholder="WH-UTAMA"
+        maxlength="30"
+        required
+        :disabled="saving"
+      />
 
-      <label class="space-y-1.5 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Nama lokasi</span>
-        <input
-          v-model="form.location_name"
-          type="text"
-          maxlength="120"
-          required
-          placeholder="Gudang Utama"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
-          :disabled="saving"
-        />
-      </label>
+      <BaseInput
+        v-model="form.location_name"
+        label="Nama lokasi"
+        placeholder="Gudang Utama"
+        maxlength="120"
+        required
+        :disabled="saving"
+      />
 
-      <label class="space-y-1.5 text-sm sm:col-span-2">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Jenis lokasi</span>
-        <select
+      <div class="sm:col-span-2">
+        <BaseSelect
           v-model="form.location_type"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950"
-          :disabled="saving"
-        >
-          <option value="warehouse">Gudang</option>
-          <option value="store">Toko</option>
-          <option value="rack">Rak</option>
-          <option value="transit">Transit</option>
-          <option value="other">Lainnya</option>
-        </select>
-      </label>
-
-      <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 sm:col-span-2">
-        <input
-          v-model="form.is_default"
-          type="checkbox"
-          class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          label="Jenis lokasi"
+          placeholder="Pilih jenis lokasi"
+          :options="locationTypeOptions"
           :disabled="saving"
         />
-        Jadikan lokasi default unit
-      </label>
+      </div>
+
+      <div class="sm:col-span-2">
+        <BaseCheckbox
+          v-model="form.is_default"
+          label="Jadikan lokasi default unit"
+          description="Lokasi default digunakan sebagai lokasi awal transaksi bila pengguna tidak memilih lokasi lain."
+          :disabled="saving"
+        />
+      </div>
     </div>
 
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
