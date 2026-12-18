@@ -343,7 +343,6 @@ const { hasUnsavedCart, hasUnsupportedDraftValues, saleStatus, settlementLabel }
   settlementMode,
 })
 onMounted(() => {
-  void refreshCashierShift()
   void loadSaleNumber().catch((error) => {
     console.error('Gagal mengambil nomor transaksi:', error)
   })
