@@ -153,6 +153,14 @@ function startPosHandover() {
   void router.push({ path: '/sales/pos', query: { prescription_id: String(selected.value.id) } })
 }
 
+function eventLabel(value: string) {
+  return ({
+    created: 'Resep dibuat',
+    approved: 'Disetujui apoteker',
+    rejected: 'Resep ditolak',
+    dispensed: 'Obat diserahkan melalui POS',
+  } as Record<string, string>)[value] || value
+}
 function statusLabel(value: string) {
   return ({ pending: 'Menunggu pemeriksaan', reviewed: 'Disetujui', rejected: 'Ditolak', dispensed: 'Diserahkan' } as Record<string, string>)[value] || value
 }
@@ -227,6 +235,19 @@ onMounted(load)
           <div class="font-medium">{{ item.product_name }} <span class="text-slate-500">({{ item.quantity }} {{ item.unit_name || '' }})</span></div>
           <div class="text-slate-500">{{ item.dosage_instruction || 'Aturan dosis belum diisi' }} · {{ item.usage_instruction || 'Aturan pakai belum diisi' }}</div>
         </div>
+      </div>
+      <div v-if="selected.events?.length" class="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <h3 class="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Riwayat aktivitas resep</h3>
+        <ol class="space-y-3">
+          <li v-for="event in selected.events" :key="event.id" class="flex gap-3 text-sm">
+            <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary-500" />
+            <div class="min-w-0 flex-1">
+              <div class="font-medium text-slate-800 dark:text-slate-100">{{ eventLabel(event.event_type) }}</div>
+              <p v-if="event.notes" class="text-slate-600 dark:text-slate-300">{{ event.notes }}</p>
+              <p class="text-xs text-slate-500">{{ event.created_at }} · Petugas #{{ event.actor_id }}<span v-if="event.sale_id"> · Transaksi #{{ event.sale_id }}</span></p>
+            </div>
+          </li>
+        </ol>
       </div>
       <div v-if="selected.interaction_warnings?.length" class="mt-4 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
         <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">Peringatan interaksi obat dari referensi yang tersedia</p>
