@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Plus, RefreshCw, ClipboardList, CheckCircle2 } from 'lucide-vue-next'
+import { Plus, RefreshCw, ClipboardList, CheckCircle2, Trash2 } from 'lucide-vue-next'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
@@ -10,6 +10,7 @@ import productService, { type Product } from '@/modules/master/services/productS
 import { inventoryService } from '../services/inventoryService'
 import type {
   InventoryAdjustment,
+  InventoryAdjustmentItem,
   InventoryAdjustmentPayload,
   InventoryLocation,
   ProductBatch,
@@ -17,13 +18,24 @@ import type {
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 
+interface AdjustmentLine {
+  key: number
+  product_id: number | null
+  tracking_method: 'none' | 'lot' | 'serial'
+  batch_id: number | null
+  direction: 'in' | 'out'
+  quantity: string
+  unit_cost: number
+  notes: string
+  batches: ProductBatch[]
+}
+
 const toast = useToast()
 const loading = ref(false)
 const saving = ref(false)
 const postingId = ref<number | null>(null)
 const products = ref<Product[]>([])
 const locations = ref<InventoryLocation[]>([])
-const batches = ref<ProductBatch[]>([])
 const rows = ref<InventoryAdjustment[]>([])
 const showForm = ref(false)
 
@@ -33,14 +45,22 @@ const form = reactive({
   location_id: null as number | null,
   reason: '',
   notes: '',
-  product_id: null as number | null,
-  tracking_method: 'lot' as 'none' | 'lot' | 'serial',
-  batch_id: null as number | null,
-  direction: 'out' as 'in' | 'out',
-  quantity: '',
-  unit_cost: 0,
-  item_notes: '',
 })
+const itemLines = ref<AdjustmentLine[]>([])
+
+function createLine(): AdjustmentLine {
+  return {
+    key: Date.now() + Math.floor(Math.random() * 100000),
+    product_id: null,
+    tracking_method: 'lot',
+    batch_id: null,
+    direction: 'out',
+    quantity: '',
+    unit_cost: 0,
+    notes: '',
+    batches: [],
+  }
+}
 
 const locationOptions = computed(() => locations.value.map((item) => ({
   label: `${item.location_code} — ${item.location_name}`,
@@ -51,24 +71,28 @@ const productOptions = computed(() => products.value.map((item) => ({
   value: Number(item.id),
   keywords: item.barcode ?? '',
 })))
-const batchOptions = computed(() => batches.value
-  .filter((item) => Number(item.product_id) === Number(form.product_id))
-  .map((item) => ({
+const directionOptions = [
+  { label: 'Penambahan stok', value: 'in' },
+  { label: 'Pengurangan stok', value: 'out' },
+]
+
+function batchOptions(line: AdjustmentLine) {
+  return line.batches.map((item) => ({
     label: item.serial_number
       ? `Serial ${item.serial_number}`
       : `${item.lot_code || item.batch_number || 'Batch'} · Sisa ${item.quantity_remaining}`,
     value: Number(item.id),
     description: item.expired_at ? `Kedaluwarsa: ${item.expired_at}` : undefined,
-  })))
-const trackingLabel = computed(() => ({
-  none: 'Tanpa tracking',
-  lot: 'Lot / Batch',
-  serial: 'Serial number',
-})[form.tracking_method])
-const directionOptions = [
-  { label: 'Penambahan stok', value: 'in' },
-  { label: 'Pengurangan stok', value: 'out' },
-]
+  }))
+}
+
+function trackingLabel(line: AdjustmentLine): string {
+  return ({
+    none: 'Tanpa tracking',
+    lot: 'Lot / Batch',
+    serial: 'Serial number',
+  })[line.tracking_method]
+}
 
 function makeAdjustmentNumber(): string {
   const date = form.adjustment_date.replaceAll('-', '')
@@ -97,100 +121,114 @@ async function loadData(): Promise<void> {
   }
 }
 
-async function onProductChange(value: string | number | null): Promise<void> {
-  form.product_id = value === null || value === '' ? null : Number(value)
-  form.batch_id = null
-  batches.value = []
-  if (!form.product_id) return
+async function onProductChange(line: AdjustmentLine, value: string | number | null): Promise<void> {
+  line.product_id = value === null || value === '' ? null : Number(value)
+  line.batch_id = null
+  line.batches = []
+  if (!line.product_id) return
+
   try {
-    const policy = await inventoryService.getProductPolicy(form.product_id)
+    const policy = await inventoryService.getProductPolicy(line.product_id)
     if (!policy.stock_managed) {
-      form.product_id = null
+      line.product_id = null
       toast.warning('Produk ini tidak menggunakan pengelolaan stok.')
       return
     }
-    form.tracking_method = policy.tracking_method
-    await loadBatches()
+    line.tracking_method = policy.tracking_method
+    if (policy.tracking_method !== 'none') {
+      const result = await inventoryService.getBatches({
+        page: 1,
+        per_page: 100,
+        product_id: line.product_id,
+      })
+      line.batches = result.items ?? []
+    }
   } catch (error) {
-    form.product_id = null
-    toast.error(getApiErrorMessage(error))
-  }
-}
-
-async function loadBatches(): Promise<void> {
-  form.batch_id = null
-  if (!form.product_id) {
-    batches.value = []
-    return
-  }
-  try {
-    const result = await inventoryService.getBatches({
-      page: 1,
-      per_page: 100,
-      product_id: form.product_id,
-    })
-    batches.value = result.items ?? []
-  } catch (error) {
-    batches.value = []
+    line.product_id = null
     toast.error(getApiErrorMessage(error))
   }
 }
 
 function openForm(): void {
-  form.adjustment_number = makeAdjustmentNumber()
   form.adjustment_date = new Date().toISOString().slice(0, 10)
+  form.adjustment_number = makeAdjustmentNumber()
   form.reason = ''
   form.notes = ''
-  form.product_id = null
-  form.tracking_method = 'lot'
-  form.batch_id = null
-  form.direction = 'out'
-  form.quantity = ''
-  form.unit_cost = 0
-  form.item_notes = ''
-  batches.value = []
+  form.location_id = locations.value.find((item) => Number(item.is_default) === 1)?.id ?? null
+  itemLines.value = [createLine()]
   showForm.value = true
+}
+
+function addLine(): void {
+  itemLines.value.push(createLine())
+}
+
+function removeLine(index: number): void {
+  if (itemLines.value.length <= 1) {
+    toast.warning('Dokumen harus memiliki minimal satu item.')
+    return
+  }
+  itemLines.value.splice(index, 1)
+}
+
+function buildItems(): InventoryAdjustmentItem[] | null {
+  const result: InventoryAdjustmentItem[] = []
+  for (let index = 0; index < itemLines.value.length; index++) {
+    const line = itemLines.value[index]
+    const quantity = Number(line.quantity)
+    if (!line.product_id || !Number.isFinite(quantity) || quantity <= 0) {
+      toast.warning(`Produk dan kuantitas item ${index + 1} wajib diisi dengan benar.`)
+      return null
+    }
+    if (line.tracking_method !== 'none' && !line.batch_id) {
+      toast.warning(`Batch atau serial item ${index + 1} wajib dipilih.`)
+      return null
+    }
+    if (line.tracking_method === 'serial' && quantity !== 1) {
+      toast.warning(`Kuantitas item serial ${index + 1} harus tepat satu unit.`)
+      return null
+    }
+
+    const common = {
+      product_id: line.product_id,
+      direction: line.direction,
+      quantity,
+      ...(line.direction === 'in' ? { unit_cost: line.unit_cost } : {}),
+      notes: line.notes.trim() || null,
+    }
+    if (line.tracking_method === 'none') {
+      result.push({ ...common, tracking_method: 'none', batch_id: null })
+    } else if (line.tracking_method === 'lot') {
+      result.push({ ...common, tracking_method: 'lot', batch_id: line.batch_id as number })
+    } else {
+      const serial = line.batches.find((batch) => Number(batch.id) === Number(line.batch_id))?.serial_number
+      if (!serial) {
+        toast.warning(`Serial number item ${index + 1} tidak valid.`)
+        return null
+      }
+      result.push({ ...common, tracking_method: 'serial', serial_number: serial, quantity: 1 })
+    }
+  }
+  return result
 }
 
 async function saveDraft(): Promise<void> {
   if (saving.value) return
-  const quantity = Number(form.quantity)
-  if (!form.location_id || !form.product_id || !form.reason.trim() || !Number.isFinite(quantity) || quantity <= 0) {
-    toast.warning('Lokasi, produk, alasan, dan kuantitas wajib diisi dengan benar.')
+  if (!form.location_id || !form.reason.trim()) {
+    toast.warning('Lokasi dan alasan penyesuaian wajib diisi.')
     return
   }
-  if (form.tracking_method === 'lot' && !form.batch_id) {
-    toast.warning('Pilih batch untuk produk yang menggunakan tracking lot.')
-    return
-  }
-  if (form.tracking_method === 'serial' && !form.batch_id) {
-    toast.warning('Pilih serial number yang akan disesuaikan.')
-    return
-  }
-  if (form.tracking_method === 'serial' && quantity !== 1) {
-    toast.warning('Kuantitas produk serial harus tepat satu unit.')
-    return
-  }
+  const items = buildItems()
+  if (!items) return
 
-  const selectedBatch = batches.value.find((item) => Number(item.id) === Number(form.batch_id))
-  const item = {
-    product_id: form.product_id,
-    tracking_method: form.tracking_method,
-    direction: form.direction,
-    quantity,
-    ...(form.tracking_method === 'lot' ? { batch_id: form.batch_id } : {}),
-    ...(form.tracking_method === 'serial' ? { serial_number: selectedBatch?.serial_number ?? '' } : {}),
-    ...(form.direction === 'in' ? { unit_cost: form.unit_cost } : {}),
-    notes: form.item_notes.trim() || null,
-  }
-  const payload = {
+  const payload: InventoryAdjustmentPayload = {
     adjustment_number: form.adjustment_number,
     adjustment_date: form.adjustment_date,
     location_id: form.location_id,
     reason: form.reason.trim(),
     notes: form.notes.trim() || null,
-    items: [item],
-  } as InventoryAdjustmentPayload
+    items,
+  }
 
   saving.value = true
   try {
@@ -259,19 +297,6 @@ onMounted(loadData)
         <BaseInput v-model="form.adjustment_number" label="Nomor dokumen" readonly />
         <BaseDatePicker v-model="form.adjustment_date" label="Tanggal penyesuaian" />
         <BaseSelect v-model="form.location_id" label="Gudang / lokasi" :options="locationOptions" placeholder="Pilih lokasi" />
-        <BaseSelect :model-value="form.product_id" label="Produk" :options="productOptions" placeholder="Cari produk" searchable @update:model-value="onProductChange" />
-        <BaseInput :model-value="trackingLabel" label="Kebijakan tracking produk" readonly />
-        <BaseSelect
-          v-if="form.tracking_method !== 'none'"
-          v-model="form.batch_id"
-          label="Batch / serial"
-          :options="batchOptions"
-          placeholder="Pilih batch atau serial"
-          searchable
-        />
-        <BaseSelect v-model="form.direction" label="Jenis penyesuaian" :options="directionOptions" />
-        <BaseInput v-model="form.quantity" label="Kuantitas" type="number" placeholder="0.000" />
-        <BaseCurrencyInput v-if="form.direction === 'in'" v-model="form.unit_cost" label="Biaya per unit" />
         <div class="md:col-span-2 xl:col-span-3">
           <BaseInput v-model="form.reason" label="Alasan penyesuaian" placeholder="Barang rusak, ditemukan, hilang, koreksi input..." maxlength="120" />
         </div>
@@ -279,6 +304,43 @@ onMounted(loadData)
           <BaseTextarea v-model="form.notes" label="Catatan dokumen" :rows="2" />
         </div>
       </div>
+
+      <div class="mt-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Item penyesuaian</h3>
+          <button type="button" class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold dark:border-slate-700" @click="addLine">
+            <Plus class="h-3.5 w-3.5" /> Tambah item
+          </button>
+        </div>
+
+        <div v-for="(line, index) in itemLines" :key="line.key" class="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Item {{ index + 1 }}</span>
+            <button type="button" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40" :disabled="itemLines.length <= 1" @click="removeLine(index)">
+              <Trash2 class="h-3.5 w-3.5" /> Hapus
+            </button>
+          </div>
+          <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <BaseSelect :model-value="line.product_id" label="Produk" :options="productOptions" placeholder="Cari produk" searchable @update:model-value="onProductChange(line, $event)" />
+            <BaseInput :model-value="trackingLabel(line)" label="Kebijakan tracking" readonly />
+            <BaseSelect
+              v-if="line.tracking_method !== 'none'"
+              v-model="line.batch_id"
+              label="Batch / serial"
+              :options="batchOptions(line)"
+              placeholder="Pilih batch atau serial"
+              searchable
+            />
+            <BaseSelect v-model="line.direction" label="Jenis penyesuaian" :options="directionOptions" />
+            <BaseInput v-model="line.quantity" label="Kuantitas" type="number" placeholder="0.000" />
+            <BaseCurrencyInput v-if="line.direction === 'in'" v-model="line.unit_cost" label="Biaya per unit" />
+            <div class="md:col-span-2">
+              <BaseInput v-model="line.notes" label="Catatan item" placeholder="Keterangan khusus item (opsional)" />
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="mt-5 flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
         <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-slate-700" :disabled="saving" @click="showForm = false">Batal</button>
         <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="saving" @click="saveDraft">{{ saving ? 'Menyimpan...' : 'Simpan draft' }}</button>
