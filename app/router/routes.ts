@@ -148,6 +148,15 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Analisis ABC-VEN',
         },
       },
+      {
+        path: '/pharmacy/slow-moving-stock',
+        name: 'PharmacySlowMovingStock',
+        component: resolveView('pharmacy/report/views/SlowMovingStockView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Slow & Dead Stock',
+        },
+      },
     ],
   },
   {
