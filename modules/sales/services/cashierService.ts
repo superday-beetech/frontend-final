@@ -34,6 +34,10 @@ export interface CashierDailySales {
 
 export interface CashierDailyStock {
   report_date: string
+  product_id: number
+  sku: string
+  product_name: string
+  unit: string
   quantity_in: number | string
   quantity_out: number | string
   net_quantity: number | string
