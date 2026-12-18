@@ -68,6 +68,7 @@ export const inventoryService = {
     location_code: string
     location_name: string
     location_type?: string
+    parent_location_id?: number | null
     is_default?: boolean
   }): Promise<{ id: number }> {
     const response = await api.post<ApiResponse<{ id: number }>>(`${BASE_URL}/create-location`, payload)
