@@ -121,6 +121,15 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Akuntansi',
         },
       },
+      {
+        path: '/pharmacy/recall',
+        name: 'PharmacyProductRecall',
+        component: resolveView('pharmacy/recall/views/ProductRecallView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Product Recall',
+        },
+      },
     ],
   },
   {
