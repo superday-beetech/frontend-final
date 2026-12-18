@@ -694,6 +694,27 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
     />
 
+    <div
+      v-if="cashierShift"
+      class="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900"
+    >
+      <PosIcon name="clock-3" :size="14" />
+      <strong>Shift {{ cashierShift.shift_number }}</strong>
+      <span class="text-emerald-800">Mulai {{ cashierShift.opened_at }}</span>
+      <span class="text-emerald-800">Saldo awal Rp {{ Number(cashierShift.opening_cash).toLocaleString('id-ID') }}</span>
+      <span class="ml-auto font-semibold">SHIFT AKTIF</span>
+      <button type="button" class="rounded-md border border-emerald-300 px-2 py-1 font-semibold hover:bg-emerald-100" @click="closeShift">Tutup shift</button>
+    </div>
+    <div
+      v-else-if="!cashierShiftLoading"
+      class="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+    >
+      <PosIcon name="circle-alert" :size="14" />
+      <span class="flex-1">Belum ada shift aktif. Buka shift sebelum memproses pembayaran POS.</span>
+      <button type="button" class="rounded-md bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700" @click="openShift">Buka shift</button>
+    </div>
+    <div v-else class="shrink-0 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Memuat status shift kasir…</div>
+
     <PosShortcutHelp :visible="shortcutHelp" @close="shortcutHelp = false" />
 
     <!-- NOTIFIKASI -->
