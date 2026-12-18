@@ -170,7 +170,7 @@ export const inventoryService = {
   },
 
   async getStockValuation(params: InventoryListParams = {}): Promise<StockValuationResult> {
-    const response = await api.get<ApiResponse<StockValuationResult>>(`${BASE_URL}/stock-valuation`, { params })
+    const response = await api.get<ApiResponse<StockValuationResult>>(`${BASE_URL}/stock-overview`, { params: { ...params, valuation_detail: true } })
     return requireData(response.data.data, 'Laporan valuasi persediaan tidak tersedia.')
   },
 
