@@ -822,7 +822,12 @@ export function usePosSale(options: PosSaleOptions) {
       const items = await posOfflineSyncService.list(context)
 
       for (const item of items) {
-        if (item.status === 'syncing') continue
+        if (item.status === 'syncing') {
+          const lastUpdate = Date.parse(item.updatedAt)
+          if (Number.isFinite(lastUpdate) && Date.now() - lastUpdate < 120_000) continue
+          // Recover a queue entry left in syncing after a tab/browser crash.
+          item.status = 'pending'
+        }
 
         item.status = 'syncing'
         item.attempts += 1
