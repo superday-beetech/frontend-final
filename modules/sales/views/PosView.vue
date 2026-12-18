@@ -680,6 +680,20 @@ function handleResumeHeldSale(sale: Sale): void {
   handleResumeSale(sale)
 }
 
+async function linkPendingPrescription(): Promise<boolean> {
+  if (!pendingPrescriptionId.value || !isPosted.value || !currentSale.value?.id) return true
+  try {
+    await prescriptionService.dispense(pendingPrescriptionId.value, Number(currentSale.value.id))
+    pendingPrescriptionId.value = null
+    toast.success('Transaksi berhasil dikaitkan dengan resep.')
+    return true
+  } catch (error) {
+    console.error('[POS] Prescription link failed:', error)
+    toast.warning('Penjualan sudah berhasil, tetapi pengaitan resep belum selesai. Gunakan tombol coba lagi.')
+    return false
+  }
+}
+
 async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'): Promise<void> {
   if (processing.value) return
 
@@ -690,15 +704,8 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
 
   if (action === 'process') {
     await handleProcessSale()
-    if (isPosted.value && pendingPrescriptionId.value && currentSale.value?.id) {
-      try {
-        await prescriptionService.dispense(pendingPrescriptionId.value, Number(currentSale.value.id))
-        toast.success('Transaksi berhasil diposting dan otomatis dikaitkan ke resep.')
-        pendingPrescriptionId.value = null
-      } catch (error) {
-        console.error('[POS] Prescription link failed:', error)
-        toast.warning('Penjualan berhasil, tetapi pengaitan resep belum terkonfirmasi. Buka detail resep untuk menyelesaikan pengaitan.')
-      }
+    if (isPosted.value && pendingPrescriptionId.value) {
+      await linkPendingPrescription()
     }
     if (isPosted.value || cart.value.length === 0) {
       showTransactionModal.value = false
