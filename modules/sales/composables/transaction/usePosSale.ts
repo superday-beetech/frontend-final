@@ -657,6 +657,7 @@ export function usePosSale(options: PosSaleOptions) {
   }
 
   let restoringWorkingCart = false
+  let workingCartWrite: Promise<void> = Promise.resolve()
 
   async function restoreWorkingCart(): Promise<void> {
     let context: { organizationId: number; organizationUnitId: number; userId: number }
@@ -734,9 +735,13 @@ export function usePosSale(options: PosSaleOptions) {
       if (restoringWorkingCart || options.processing.value) return
       const scope = currentWorkingCartScope()
       if (!scope) return
-      void posOfflineSyncService.saveWorkingCart(scope, snapshot).catch((error) => {
-        console.warn('[POS Offline] Failed to persist working cart:', error)
-      })
+      const persistedSnapshot = JSON.parse(JSON.stringify(snapshot))
+      workingCartWrite = workingCartWrite
+        .catch(() => undefined)
+        .then(() => posOfflineSyncService.saveWorkingCart(scope, persistedSnapshot))
+        .catch((error) => {
+          console.warn('[POS Offline] Failed to persist working cart:', error)
+        })
     },
     { deep: true }
   )
