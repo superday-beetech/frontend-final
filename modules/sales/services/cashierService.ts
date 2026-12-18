@@ -22,6 +22,30 @@ export interface CashierShift {
   totals: CashierShiftTotals
 }
 
+export interface CashierDailySales {
+  report_date: string
+  transaction_count: number
+  sales_total: number | string
+  paid_total: number | string
+  receivable_total: number | string
+}
+
+export interface CashierDailyStock {
+  report_date: string
+  quantity_in: number | string
+  quantity_out: number | string
+  net_quantity: number | string
+}
+
+export interface CashierShiftReport {
+  items: CashierShift[]
+  daily_sales: CashierDailySales[]
+  daily_stock_movements: CashierDailyStock[]
+  date_from: string
+  date_to: string
+  total: number
+}
+
 export interface CashierShiftResponse {
   shift: CashierShift | null
 }
@@ -36,8 +60,8 @@ export const cashierService = {
   close(payload: { shift_id: number; closing_cash: number; closing_note?: string | null }): Promise<CashierShiftResponse> {
     return apiPost<CashierShiftResponse>('/sales/sales-api/close-cashier-shift', payload)
   },
-  report(params: { date_from: string; date_to: string }) {
-    return apiGet<{ items: CashierShift[]; total: number }>('/sales/sales-api/cashier-shift-report', { params })
+  report(params: { date_from: string; date_to: string }): Promise<CashierShiftReport> {
+    return apiGet<CashierShiftReport>('/sales/sales-api/cashier-shift-report', { params })
   },
   movement(payload: { shift_id: number; transaction_type: 'in' | 'out'; payment_method: string; amount: number; description: string }): Promise<CashierShiftResponse> {
     return apiPost<CashierShiftResponse>('/sales/sales-api/cashier-shift-movement', payload)
