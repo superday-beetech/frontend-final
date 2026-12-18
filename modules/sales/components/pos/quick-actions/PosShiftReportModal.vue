@@ -3,7 +3,8 @@ import { onMounted, ref } from 'vue'
 import cashierService, { type CashierDailySales, type CashierDailyStock, type CashierShift } from '../../../services/cashierService'
 
 const emit = defineEmits<{ close: [] }>()
-const today = new Date().toISOString().slice(0, 10)
+const now = new Date()
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 const dateFrom = ref(today)
 const dateTo = ref(today)
 const shifts = ref<CashierShift[]>([])
