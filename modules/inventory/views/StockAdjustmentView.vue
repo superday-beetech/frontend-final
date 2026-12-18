@@ -292,8 +292,8 @@ onMounted(loadData)
               </td>
               <td class="px-4 py-3">{{ item.location_name || item.location_code || '-' }}</td>
               <td class="px-4 py-3">{{ item.reason }}</td>
-              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency((item as any).total_gain_value) }}</td>
-              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency((item as any).total_loss_value) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.total_gain_value) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.total_loss_value) }}</td>
               <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs" :class="item.status === 'posted' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">{{ item.status }}</span></td>
               <td class="px-4 py-3 text-right">
                 <button v-if="item.status === 'draft'" type="button" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="postingId !== null" @click="postDraft(item)">
