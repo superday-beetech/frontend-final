@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { AlertCircle, Check, Eye, Plus, RefreshCw, Search, ShieldCheck, Truck, X } from 'lucide-vue-next'
 import prescriptionService, { type Prescription, type PrescriptionPayload } from '../services/prescriptionService'
 import productService, { type Product } from '@/modules/master/services/productService'
 import doctorService, { type Doctor } from '@/modules/master/services/doctorService'
 
+const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const showCreate = ref(false)
@@ -155,6 +157,11 @@ async function dispense() {
   }
 }
 
+function startPosHandover() {
+  if (!selected.value || selected.value.status !== 'reviewed') return
+  void router.push({ path: '/sales/pos', query: { prescription_id: String(selected.value.id) } })
+}
+
 function statusLabel(value: string) {
   return ({ pending: 'Menunggu pemeriksaan', reviewed: 'Disetujui', rejected: 'Ditolak', dispensed: 'Diserahkan' } as Record<string, string>)[value] || value
 }
@@ -247,11 +254,9 @@ onMounted(load)
           <button class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !reviewNotes.trim()" @click="review('rejected')"><X class="mr-1 inline h-4 w-4" /> Tolak</button>
         </div>
       </div>
-      <div v-if="selected.status === 'reviewed'" class="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-        <label class="min-w-48 flex-1 text-sm font-medium">ID transaksi POS posted
-          <input v-model.number="saleId" type="number" min="1" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-800" placeholder="Masukkan sale_id">
-        </label>
-        <button class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !saleId" @click="dispense"><Truck class="mr-1 inline h-4 w-4" /> Kaitkan penyerahan</button>
+      <div v-if="selected.status === 'reviewed'" class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <p class="text-sm text-slate-600 dark:text-slate-300">Resep disetujui. Muat item obat ke POS untuk pemeriksaan akhir dan pembayaran.</p>
+        <button class="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white" @click="startPosHandover"><Truck class="mr-1 inline h-4 w-4" /> Mulai penyerahan di POS</button>
       </div>
       <p v-if="selected.sale_id" class="mt-3 text-sm text-emerald-700">Terhubung dengan transaksi penjualan #{{ selected.sale_id }}.</p>
     </div>
