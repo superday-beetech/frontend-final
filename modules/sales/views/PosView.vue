@@ -63,12 +63,28 @@ import { useToast } from '@/shared/composables/useToast'
 import financeService from '@/modules/pharmacy/finance/services/financeService'
 import type { ExpensePayload } from '@/modules/pharmacy/finance/types/finance'
 import type { Sale } from '../types/sales.ts'
+import cashierService, { type CashierShift } from '../services/cashierService'
 
 defineOptions({ name: 'PosView' })
 
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
+const cashierShift = ref<CashierShift | null>(null)
+const cashierShiftLoading = ref(false)
+
+async function refreshCashierShift(): Promise<void> {
+  cashierShiftLoading.value = true
+  try {
+    const response = await cashierService.getCurrent()
+    cashierShift.value = response.shift
+  } catch (error) {
+    console.error('[POS] Gagal memuat shift kasir:', error)
+    cashierShift.value = null
+  } finally {
+    cashierShiftLoading.value = false
+  }
+}
 
 type PosShortcut =
   'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'hold-transaction' | 'held-transactions'
@@ -92,7 +108,7 @@ function openCashOut(): void {
       const payload = value as ExpensePayload
 
       try {
-        await financeService.createExpense(payload)
+        await financeService.createExpense({ ...payload, cashier_shift_id: cashierShift.value?.id ?? null })
 
         toast.success('Pengeluaran berhasil dicatat.')
       } catch (error) {
@@ -127,6 +143,10 @@ function openShift(): void {
     component: PosOpenShiftModal,
     size: 'lg',
     centered: true,
+    onSelect: async () => {
+      await refreshCashierShift()
+      toast.success('Shift kasir berhasil dibuka.')
+    },
   })
 }
 
@@ -136,6 +156,11 @@ function closeShift(): void {
     component: PosCloseShiftModal,
     size: 'lg',
     centered: true,
+    props: { shift: cashierShift.value },
+    onSelect: async () => {
+      cashierShift.value = null
+      toast.success('Shift kasir berhasil ditutup.')
+    },
   })
 }
 
@@ -292,6 +317,7 @@ const { hasUnsavedCart, hasUnsupportedDraftValues, saleStatus, settlementLabel }
   settlementMode,
 })
 onMounted(() => {
+  void refreshCashierShift()
   void loadSaleNumber().catch((error) => {
     console.error('Gagal mengambil nomor transaksi:', error)
   })
