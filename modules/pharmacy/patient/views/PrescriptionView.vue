@@ -19,7 +19,6 @@ const status = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
 const reviewNotes = ref('')
-const saleId = ref<number | null>(null)
 
 const form = ref({
   patient_name: '',
@@ -30,6 +29,15 @@ const form = ref({
   notes: '',
   items: [{ product_id: '', quantity: 1, dosage_instruction: '', usage_instruction: '' }],
 })
+function apiMessage(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && value.trim()) return value
+  if (Array.isArray(value)) {
+    const messages = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    if (messages.length) return messages.join(' · ')
+  }
+  return fallback
+}
+
 function productFor(id: string) {
   return products.value.find(p => p.id === Number(id)) ?? null
 }
@@ -53,7 +61,7 @@ async function load() {
     products.value = productResult.data?.data?.items ?? []
     doctors.value = doctorResult.data?.data?.items ?? []
   } catch (error: any) {
-    errorMessage.value = error?.response?.data?.message || 'Data resep gagal dimuat.'
+    errorMessage.value = apiMessage(error?.response?.data?.message, 'Data resep gagal dimuat.')
   } finally {
     loading.value = false
   }
@@ -94,13 +102,13 @@ async function createPrescription() {
       }),
     }
     const response = await prescriptionService.create(payload)
-    successMessage.value = response.data?.message || 'Resep berhasil dibuat.'
+    successMessage.value = apiMessage(response.data?.message, 'Resep berhasil dibuat.')
     showCreate.value = false
     resetForm()
     await load()
     if (response.data?.data) selected.value = response.data.data
   } catch (error: any) {
-    errorMessage.value = error?.response?.data?.message || 'Resep gagal dibuat.'
+    errorMessage.value = apiMessage(error?.response?.data?.message, 'Resep gagal dibuat.')
   } finally {
     saving.value = false
   }
@@ -112,9 +120,8 @@ async function openDetail(row: Prescription) {
     const response = await prescriptionService.detail(row.id)
     selected.value = response.data?.data ?? null
     reviewNotes.value = selected.value?.review_notes ?? ''
-    saleId.value = null
   } catch (error: any) {
-    errorMessage.value = error?.response?.data?.message || 'Detail resep gagal dimuat.'
+    errorMessage.value = apiMessage(error?.response?.data?.message, 'Detail resep gagal dimuat.')
   }
 }
 
@@ -132,26 +139,10 @@ async function review(decision: 'reviewed' | 'rejected') {
       review_notes: reviewNotes.value,
     })
     selected.value = response.data?.data ?? selected.value
-    successMessage.value = response.data?.message || 'Pemeriksaan resep disimpan.'
+    successMessage.value = apiMessage(response.data?.message, 'Pemeriksaan resep disimpan.')
     await load()
   } catch (error: any) {
-    errorMessage.value = error?.response?.data?.message || 'Pemeriksaan resep gagal.'
-  } finally {
-    saving.value = false
-  }
-}
-
-async function dispense() {
-  if (!selected.value || !saleId.value || saleId.value < 1) return
-  saving.value = true
-  errorMessage.value = ''
-  try {
-    const response = await prescriptionService.dispense(selected.value.id, saleId.value)
-    selected.value = response.data?.data ?? selected.value
-    successMessage.value = response.data?.message || 'Penyerahan obat berhasil dikaitkan.'
-    await load()
-  } catch (error: any) {
-    errorMessage.value = error?.response?.data?.message || 'Penyerahan obat gagal dikaitkan.'
+    errorMessage.value = apiMessage(error?.response?.data?.message, 'Pemeriksaan resep gagal.')
   } finally {
     saving.value = false
   }
