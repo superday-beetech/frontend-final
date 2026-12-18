@@ -47,8 +47,8 @@ onMounted(() => { void load() })
       <h3 class="mb-2 text-sm font-bold text-slate-800">Rekap penjualan harian</h3>
       <div class="overflow-x-auto rounded-lg border border-slate-200">
         <table class="min-w-full text-xs">
-          <thead class="bg-slate-50"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-right">Transaksi</th><th class="p-2 text-right">Penjualan</th><th class="p-2 text-right">Dibayar</th><th class="p-2 text-right">Piutang</th></tr></thead>
-          <tbody><tr v-for="row in dailySales" :key="row.report_date" class="border-t"><td class="p-2">{{ row.report_date }}</td><td class="p-2 text-right">{{ row.transaction_count }}</td><td class="p-2 text-right">Rp {{ money(row.sales_total) }}</td><td class="p-2 text-right">Rp {{ money(row.paid_total) }}</td><td class="p-2 text-right">Rp {{ money(row.receivable_total) }}</td></tr><tr v-if="!dailySales.length"><td colspan="5" class="p-4 text-center text-slate-500">Belum ada transaksi pada rentang ini.</td></tr></tbody>
+          <thead class="bg-slate-50"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-right">Transaksi</th><th class="p-2 text-right">Penjualan</th><th class="p-2 text-right">Kas masuk</th><th class="p-2 text-right">Piutang</th></tr></thead>
+          <tbody><tr v-for="row in dailySales" :key="row.report_date" class="border-t"><td class="p-2">{{ row.report_date }}</td><td class="p-2 text-right">{{ row.transaction_count }}</td><td class="p-2 text-right">Rp {{ money(row.sales_total) }}</td><td class="p-2 text-right">Rp {{ money(row.cash_in_total) }}</td><td class="p-2 text-right">Rp {{ money(row.receivable_total) }}</td></tr><tr v-if="!dailySales.length"><td colspan="5" class="p-4 text-center text-slate-500">Belum ada transaksi pada rentang ini.</td></tr></tbody>
         </table>
       </div>
     </div>
