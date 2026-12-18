@@ -126,7 +126,6 @@ export const staticRoutes: RouteRecordRaw[] = [
         component: resolveView('inventory/views/StockAdjustmentView'),
         meta: {
           requiresAuth: true,
-          permissions: ['inventory.view'],
           title: 'Stock Adjustment',
         },
       },
