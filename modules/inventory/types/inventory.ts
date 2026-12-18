@@ -268,6 +268,10 @@ export interface InventoryAdjustment {
   status: InventoryRecordStatus
   reason?: string | null
   notes?: string | null
+  location_code?: string
+  location_name?: string
+  total_gain_value?: NumericValue
+  total_loss_value?: NumericValue
   created_by?: NumericValue
   created_at?: string
   updated_at?: string
