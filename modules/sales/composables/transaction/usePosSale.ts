@@ -753,10 +753,13 @@ export function usePosSale(options: PosSaleOptions) {
     }
   }
 
-  function isNetworkFailure(error: unknown): boolean {
-    if (!isOnline.value) return true
+  function isRetryableSyncFailure(error: unknown): boolean {
+    if (!isOnline.value || !navigator.onLine) return true
     if (typeof error === 'object' && error !== null && 'response' in error) {
-      return (error as { response?: unknown }).response == null
+      const response = (error as { response?: { status?: number } }).response
+      if (!response) return true
+      const status = Number(response.status)
+      return status === 429 || status >= 500
     }
     return error instanceof TypeError
   }
@@ -861,7 +864,7 @@ export function usePosSale(options: PosSaleOptions) {
           await posOfflineSyncService.remove(item.id)
           synced += 1
         } catch (error) {
-          item.status = isNetworkFailure(error) ? 'pending' : 'failed'
+          item.status = isRetryableSyncFailure(error) ? 'pending' : 'failed'
           item.lastError = error instanceof Error ? error.message : 'Sinkronisasi transaksi gagal.'
           item.updatedAt = new Date().toISOString()
           await posOfflineSyncService.update(item)
