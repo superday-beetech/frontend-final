@@ -211,6 +211,30 @@ function closeShift(): void {
   })
 }
 
+async function handleOfflineSync(): Promise<void> {
+  if (isSyncingOfflineSales.value) return
+
+  if (!isOnline.value || !navigator.onLine) {
+    toast.warning('Perangkat sedang offline. Transaksi tetap aman di antrean lokal dan akan dikirim saat koneksi pulih.')
+    return
+  }
+
+  try {
+    const result = await syncOfflineSales()
+    if (result.failed > 0) {
+      toast.warning(`${result.synced} transaksi tersinkron. ${result.failed} transaksi perlu diperiksa; antrean gagal tetap tersimpan.`)
+    } else if (result.pending > 0) {
+      toast.info(`${result.synced} transaksi tersinkron. ${result.pending} transaksi masih menunggu.`)
+    } else if (result.synced > 0) {
+      toast.success(`${result.synced} transaksi offline berhasil disinkronkan ke server.`)
+    } else {
+      toast.info('Tidak ada transaksi offline yang perlu disinkronkan.')
+    }
+  } catch (error) {
+    showError(error)
+  }
+}
+
 async function handleCancelTransaction(): Promise<void> {
   if (processing.value || isPosted.value) {
     toast.warning('Transaksi yang sudah diposting tidak dapat dibatalkan dari POS. Gunakan proses retur.')
@@ -396,6 +420,11 @@ const {
   saleNumber,
   loadingSaleNumber,
   loadSaleNumber,
+  isOnline,
+  isSyncingOfflineSales,
+  offlineQueueCount,
+  offlineQueueFailedCount,
+  syncOfflineSales,
 } = usePos({ searchProducts: searchPosProductsAtLocation, getLocationId: () => posLocationId.value })
 
 const { hasUnsavedCart, hasUnsupportedDraftValues, saleStatus, settlementLabel } = usePosTransactionState({
@@ -905,6 +934,9 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             :sale-number="currentSale?.sale_number ?? saleNumber"
             :sale-loading="loadingSaleNumber"
             :loading-search="loadingSearch"
+            :syncing="isSyncingOfflineSales"
+            :pending-sync-count="offlineQueueCount"
+            :failed-sync-count="offlineQueueFailedCount"
             @update:keyword="keyword = $event"
             @search="handleSearch"
             @enter="handleBarcodeEnter"
@@ -918,7 +950,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @clear="handleClearCart"
             @held-transactions="showHeldTransactions = true"
             @sales-history="openPage('page-sales')"
-            @sync="handleRefreshHeld"
+            @sync="handleOfflineSync"
           />
         </div>
       </section>
