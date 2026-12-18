@@ -52,7 +52,7 @@ function hasExpiredStock(item: StockOverview): boolean {
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full min-w-[820px] border-collapse text-sm">
+      <table class="w-full min-w-[940px] border-collapse text-sm">
         <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
           <tr>
             <th class="w-14 px-4 py-3 text-center">No.</th>
@@ -61,13 +61,14 @@ function hasExpiredStock(item: StockOverview): boolean {
             <th class="px-4 py-3 text-right">Stok tersedia</th>
             <th class="px-4 py-3 text-right">Stok kedaluwarsa</th>
             <th class="px-4 py-3 text-right">Nilai persediaan</th>
+            <th class="px-4 py-3 text-center">Metode biaya</th>
             <th class="w-24 px-4 py-3 text-center">Batch</th>
           </tr>
         </thead>
 
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
           <tr v-if="loading">
-            <td colspan="7" class="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
+            <td colspan="8" class="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-2">
                 <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
                 Memuat persediaan...
@@ -76,7 +77,7 @@ function hasExpiredStock(item: StockOverview): boolean {
           </tr>
 
           <tr v-else-if="rows.length === 0">
-            <td colspan="7" class="px-4 py-12 text-center">
+            <td colspan="8" class="px-4 py-12 text-center">
               <div class="flex flex-col items-center gap-2 text-slate-400">
                 <PackageSearch class="h-8 w-8" />
                 <span class="text-sm">Belum ada data persediaan.</span>
@@ -114,6 +115,9 @@ function hasExpiredStock(item: StockOverview): boolean {
             </td>
             <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-700 dark:text-slate-200">
               {{ formatCurrency(item.stock_value) }}
+            </td>
+            <td class="px-4 py-3 text-center text-xs font-medium uppercase text-slate-600 dark:text-slate-300">
+              {{ item.costing_method === 'weighted_average' ? 'Average' : 'FIFO' }}
             </td>
             <td class="px-4 py-3 text-center tabular-nums text-slate-600 dark:text-slate-300">
               {{ formatNumber(item.batch_count) }}
