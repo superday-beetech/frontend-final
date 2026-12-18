@@ -12,6 +12,7 @@ const dailyStock = ref<CashierDailyStock[]>([])
 const loading = ref(false)
 const error = ref('')
 const money = (value: number | string) => Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
+const expenseTotal = (shift: CashierShift) => (shift.expenses ?? []).reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
 const qty = (value: number | string) => Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 })
 
 async function load(): Promise<void> {
@@ -63,8 +64,8 @@ onMounted(() => { void load() })
       <h3 class="mb-2 text-sm font-bold text-slate-800">Riwayat shift kasir</h3>
       <div class="max-h-56 overflow-auto rounded-lg border border-slate-200">
         <table class="min-w-full text-xs">
-          <thead class="sticky top-0 bg-slate-50"><tr><th class="p-2 text-left">Shift / Kasir</th><th class="p-2 text-left">Mulai</th><th class="p-2 text-left">Status</th><th class="p-2 text-right">Selisih kas</th></tr></thead>
-          <tbody><tr v-for="shift in shifts" :key="shift.id" class="border-t"><td class="p-2">{{ shift.shift_number }}<div class="text-slate-500">User #{{ shift.cashier_user_id }}</div></td><td class="p-2">{{ shift.opened_at }}</td><td class="p-2">{{ shift.status }}</td><td class="p-2 text-right">{{ shift.cash_difference == null ? '—' : 'Rp ' + money(shift.cash_difference) }}</td></tr><tr v-if="!shifts.length"><td colspan="4" class="p-4 text-center text-slate-500">Belum ada shift pada rentang ini.</td></tr></tbody>
+          <thead class="sticky top-0 bg-slate-50"><tr><th class="p-2 text-left">Shift / Kasir</th><th class="p-2 text-left">Mulai</th><th class="p-2 text-left">Status</th><th class="p-2 text-right">Penjualan</th><th class="p-2 text-right">Pengeluaran</th><th class="p-2 text-right">Selisih kas</th></tr></thead>
+          <tbody><tr v-for="shift in shifts" :key="shift.id" class="border-t"><td class="p-2">{{ shift.shift_number }}<div class="text-slate-500">User #{{ shift.cashier_user_id }}</div></td><td class="p-2">{{ shift.opened_at }}</td><td class="p-2">{{ shift.status }}</td><td class="p-2 text-right">{{ shift.sales_summary?.transaction_count ?? 0 }} / Rp {{ money(shift.sales_summary?.sales_total ?? 0) }}</td><td class="p-2 text-right">Rp {{ money(expenseTotal(shift)) }}</td><td class="p-2 text-right">{{ shift.cash_difference == null ? '—' : 'Rp ' + money(shift.cash_difference) }}</td></tr><tr v-if="!shifts.length"><td colspan="6" class="p-4 text-center text-slate-500">Belum ada shift pada rentang ini.</td></tr></tbody>
         </table>
       </div>
     </div>
