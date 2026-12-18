@@ -139,6 +139,15 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Defekta & Pengadaan',
         },
       },
+      {
+        path: '/pharmacy/abc-ven',
+        name: 'PharmacyAbcVen',
+        component: resolveView('pharmacy/report/views/AbcVenView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Analisis ABC-VEN',
+        },
+      },
     ],
   },
   {
