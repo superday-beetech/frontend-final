@@ -22,6 +22,8 @@ export type InventoryExpiryPolicy = 'required' | 'optional' | 'not_required'
 export type InventoryRecordStatus = 'draft' | 'posted' | 'cancelled' | 'active' | 'inactive' | 'closed'
 
 export type InventoryMovementType =
+  | 'in'
+  | 'out'
   | 'receipt'
   | 'sale'
   | 'transfer_in'
