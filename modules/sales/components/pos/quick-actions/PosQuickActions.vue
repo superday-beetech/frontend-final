@@ -3,7 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
 
 type ShortcutAction =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'held-transactions'
 
 type ShortcutItem = {
   id: ShortcutAction
