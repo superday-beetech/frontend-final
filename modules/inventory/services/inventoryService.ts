@@ -14,6 +14,10 @@ import type {
   InventoryLocation,
   InventoryTransfer,
   InventoryTransferDraftPayload,
+  InventoryAdjustment,
+  InventoryAdjustmentPayload,
+  InventoryAdjustmentDetail,
+  InventoryAdjustmentResult,
 } from '../types/inventory'
 
 const BASE_URL = '/inventory/inventory-api'
@@ -67,6 +71,26 @@ export const inventoryService = {
   }): Promise<{ id: number }> {
     const response = await api.post<ApiResponse<{ id: number }>>(`${BASE_URL}/create-location`, payload)
     return requireData(response.data.data, 'Lokasi inventory gagal dibuat.')
+  },
+
+  async getAdjustments(params: InventoryListParams = {}): Promise<PaginatedData<InventoryAdjustment>> {
+    const response = await api.get<ApiResponse<PaginatedData<InventoryAdjustment>>>(`${BASE_URL}/adjustments`, { params })
+    return requireData(response.data.data, 'Daftar stock adjustment tidak tersedia.')
+  },
+
+  async getAdjustmentDetail(id: number): Promise<InventoryAdjustmentDetail> {
+    const response = await api.get<ApiResponse<InventoryAdjustmentDetail>>(`${BASE_URL}/adjustment/${id}`)
+    return requireData(response.data.data, 'Detail stock adjustment tidak tersedia.')
+  },
+
+  async createAdjustment(payload: InventoryAdjustmentPayload): Promise<InventoryAdjustmentResult> {
+    const response = await api.post<ApiResponse<InventoryAdjustmentResult>>(`${BASE_URL}/create-adjustment`, payload)
+    return requireData(response.data.data, 'Draft stock adjustment gagal dibuat.')
+  },
+
+  async postAdjustment(id: number): Promise<unknown> {
+    const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/post-adjustment/${id}`)
+    return response.data.data
   },
 
   async getTransfers(params: InventoryListParams = {}): Promise<PaginatedData<InventoryTransfer>> {
