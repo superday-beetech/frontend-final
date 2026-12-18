@@ -20,6 +20,7 @@ import PosTaxInput from '../components/pos/transaction/PosTaxInput.vue'
 // import PosTotalPanel from '../components/pos/PosTotalPanel.vue'
 import PosTransactionNotes from '../components/pos/transaction/PosTransactionNotes.vue'
 import PosDock from '../components/pos/layout/PosDock.vue'
+import PosCashierWorkspacePlaceholder from '../components/pos/layout/PosCashierWorkspacePlaceholder.vue'
 
 import { usePos } from '../composables/usePos.ts'
 import { usePosAdditionalCharges } from '../composables/pricing/usePosAdditionalCharges.ts'
@@ -95,7 +96,7 @@ async function refreshCashierShift(): Promise<void> {
 }
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'held-transactions'
 function openCashOut(): void {
   if (!cashierShiftInitialized.value) {
     toast.info('Tunggu sampai status shift kasir selesai dimuat.')
@@ -241,10 +242,6 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
     case 'shift-report':
       openShiftReport()
       break
-    case 'hold-transaction':
-      void handleHoldSale()
-      break
-
     case 'held-transactions':
       showHeldTransactions.value = true
       break
@@ -496,7 +493,7 @@ const { handlePaymentAmount, handleExactPayment, handleResetPayment } = usePosPa
   setPaymentConfirmed,
 })
 
-const { handleProcessSale, handleHoldSale, handleResumeSale, handleNewTransaction, handleRefreshHeld } = usePosTransactionActions({
+const { handleProcessSale, handleHoldSale, handleResumeSale, handleNewTransaction, handleRefreshHeld, handleCancelDraft } = usePosTransactionActions({
   hasUnsupportedDraftValues: () => hasUnsupportedDraftValues.value,
   isDraft: () => isDraft.value,
   canPostSale: () => canPostSale.value,
@@ -680,6 +677,22 @@ function handleResumeHeldSale(sale: Sale): void {
   handleResumeSale(sale)
 }
 
+function openCashierWorkspacePlaceholder(kind: 'history' | 'offline'): void {
+  const config = kind === 'history'
+    ? { title: 'Riwayat Penjualan', description: 'Halaman riwayat penjualan kasir belum tersedia. Template ini disiapkan untuk pencarian transaksi, detail pembayaran, cetak ulang struk, dan status penjualan.' }
+    : { title: 'Sinkronisasi Offline Orders Queue', description: 'Antrean offline belum memiliki halaman pengelolaan. Template ini disiapkan untuk melihat transaksi tertunda, status sinkronisasi, percobaan ulang, dan konflik data.' }
+  modalStore.open({ title: config.title, component: PosCashierWorkspacePlaceholder, size: 'xl', centered: true, props: config })
+}
+
+async function handleCancelCurrentTransaction(): Promise<void> {
+  if (processing.value || isPosted.value || !cart.value.length) return
+  if (isDraft.value) {
+    await handleCancelDraft()
+    return
+  }
+  handleClearCart()
+}
+
 async function linkPendingPrescription(): Promise<boolean> {
   if (!pendingPrescriptionId.value || !isPosted.value || !currentSale.value?.id) return true
   try {
@@ -854,6 +867,17 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       <!-- =============================================== -->
       <section class="pos-left">
         <div class="min-h-0 flex-1">
+          <div class="mb-2 grid shrink-0 grid-cols-3 gap-2" aria-label="Menu kerja kasir">
+            <button type="button" class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700" :disabled="processing" @click="showHeldTransactions = true">
+              <PosIcon name="pause-circle" :size="14" /> Ditahan <span class="rounded-full bg-slate-100 px-1.5">{{ heldTransactions.length }}</span>
+            </button>
+            <button type="button" class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700" @click="openCashierWorkspacePlaceholder('history')">
+              <PosIcon name="history" :size="14" /> Riwayat Penjualan
+            </button>
+            <button type="button" class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700" @click="openCashierWorkspacePlaceholder('offline')">
+              <PosIcon name="refresh-cw" :size="14" /> Offline Queue
+            </button>
+          </div>
           <PosCart
             :ref="setCartSection"
             class="h-full"
@@ -1094,6 +1118,15 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
                 <span class="rounded bg-white/20 px-2 py-0.5 text-[10px] font-bold">F12</span>
               </template>
             </button>
+
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" class="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50" :disabled="!cart.length || processing || isPosted" @click="handleHoldSale">
+                <PosIcon name="pause" :size="14" /> Tahan Transaksi
+              </button>
+              <button type="button" class="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50" :disabled="!cart.length || processing || isPosted" @click="handleCancelCurrentTransaction">
+                <PosIcon name="x-circle" :size="14" /> Batalkan Transaksi
+              </button>
+            </div>
 
             <!-- Teks dinamis saat tombol disabled -->
             <p class="mt-2 text-center text-[11px] text-slate-600">
