@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ClipboardCheck, Save, CheckCircle2, AlertTriangle, RefreshCw, Package } from 'lucide-vue-next'
 
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { inventoryService } from '../services/inventoryService'
@@ -414,17 +415,15 @@ onMounted(loadDetail)
                 </td>
 
                 <td class="px-5 py-4">
-                  <input
+                  <BaseInput
+                    :model-value="item.counted_quantity !== null && item.counted_quantity !== undefined ? Number(item.counted_quantity) : ''"
                     type="number"
                     min="0"
                     step="0.001"
-                    inputmode="decimal"
-                    :value="item.counted_quantity !== null && item.counted_quantity !== undefined ? Number(item.counted_quantity) : ''"
                     :disabled="!isDraft || isBusy"
                     :aria-label="`Jumlah fisik ${item.product_name || item.sku || item.product_id}`"
                     placeholder="Jumlah fisik"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm tabular-nums text-slate-800 outline-none transition placeholder:text-left placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
-                    @input="updateCount(item, ($event.target as HTMLInputElement).value)"
+                    @update:model-value="updateCount(item, String($event))"
                   />
                 </td>
 
@@ -446,13 +445,12 @@ onMounted(loadDetail)
                 </td>
 
                 <td class="px-5 py-4">
-                  <input
+                  <BaseInput
                     v-model="item.notes"
                     type="text"
-                    maxlength="500"
+                    :maxlength="500"
                     placeholder="Catatan item"
                     :disabled="!isDraft || isBusy"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
                   />
                 </td>
               </tr>
