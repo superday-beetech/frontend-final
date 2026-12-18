@@ -216,6 +216,9 @@ export interface InventoryLocation {
   location_code: string
   location_name: string
   location_type: string
+  parent_location_id?: NumericValue | null
+  parent_location_code?: string | null
+  parent_location_name?: string | null
   is_default: boolean | number
   is_active: boolean | number
   address?: string | null
@@ -397,6 +400,7 @@ export interface CreateInventoryLocationPayload {
   location_code: string
   location_name: string
   location_type?: string
+  parent_location_id?: number | null
   is_default?: boolean
   address?: string | null
   notes?: string | null
