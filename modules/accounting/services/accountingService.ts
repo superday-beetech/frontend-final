@@ -45,6 +45,12 @@ const accountingService = {
   getGeneralLedger(accountId: number, params: AccountingDateFilter = {}) {
     return api.get(`${BASE_URL}/general-ledger/${accountId}`, { params })
   },
+  getReconciliation(params: AccountingDateFilter = {}) {
+    return api.get(`${BASE_URL}/reconciliation`, { params })
+  },
+  getTaxReport(params: AccountingDateFilter = {}) {
+    return api.get(`${BASE_URL}/tax-report`, { params })
+  },
 }
 
 export default accountingService
