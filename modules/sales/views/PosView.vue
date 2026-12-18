@@ -56,6 +56,7 @@ import PosPriceCheckModal from '../components/pos/quick-actions/PosPriceCheckMod
 import PosPromoModal from '../components/pos/quick-actions/PosPromoModal.vue'
 import PosOpenShiftModal from '../components/pos/quick-actions/PosOpenShiftModal.vue'
 import PosCloseShiftModal from '../components/pos/quick-actions/PosCloseShiftModal.vue'
+import PosShiftReportModal from '../components/pos/quick-actions/PosShiftReportModal.vue'
 
 import ExpenseFormModal from '@/modules/pharmacy/finance/views/ExpenseFormModal.vue'
 import { useModal } from '@/shared/composables/useModal'
@@ -63,16 +64,36 @@ import { useToast } from '@/shared/composables/useToast'
 import financeService from '@/modules/pharmacy/finance/services/financeService'
 import type { ExpensePayload } from '@/modules/pharmacy/finance/types/finance'
 import type { Sale } from '../types/sales.ts'
+import cashierService, { type CashierShift } from '../services/cashierService'
 
 defineOptions({ name: 'PosView' })
 
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
+const cashierShift = ref<CashierShift | null>(null)
+const cashierShiftLoading = ref(false)
+
+async function refreshCashierShift(): Promise<void> {
+  cashierShiftLoading.value = true
+  try {
+    const response = await cashierService.getCurrent()
+    cashierShift.value = response.shift
+  } catch (error) {
+    console.error('[POS] Gagal memuat shift kasir:', error)
+    cashierShift.value = null
+  } finally {
+    cashierShiftLoading.value = false
+  }
+}
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
 function openCashOut(): void {
+  if (!cashierShift.value) {
+    toast.warning('Buka shift kasir terlebih dahulu sebelum mencatat kas keluar.')
+    return
+  }
   // Nomor pengeluaran mengikuti pola yang sudah digunakan
   // pada modul Finance. Backend tetap menjadi sumber pencatatan.
   const expenseNumber = `EXP-${new Date()
@@ -92,7 +113,7 @@ function openCashOut(): void {
       const payload = value as ExpensePayload
 
       try {
-        await financeService.createExpense(payload)
+        await financeService.createExpense({ ...payload, cashier_shift_id: cashierShift.value?.id ?? null })
 
         toast.success('Pengeluaran berhasil dicatat.')
       } catch (error) {
@@ -122,20 +143,46 @@ function openPromo(): void {
 }
 
 function openShift(): void {
+  if (cashierShift.value) {
+    toast.warning('Shift kasir masih terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Buka Shift Kasir',
     component: PosOpenShiftModal,
     size: 'lg',
     centered: true,
+    onSelect: async () => {
+      await refreshCashierShift()
+      toast.success('Shift kasir berhasil dibuka.')
+    },
+  })
+}
+
+function openShiftReport(): void {
+  modalStore.open({
+    title: 'Laporan Kasir & Stok Harian',
+    component: PosShiftReportModal,
+    size: 'xl',
+    centered: true,
   })
 }
 
 function closeShift(): void {
+  if (!cashierShift.value) {
+    toast.warning('Tidak ada shift kasir yang sedang terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Tutup Shift Kasir',
     component: PosCloseShiftModal,
     size: 'lg',
     centered: true,
+    props: { shift: cashierShift.value },
+    onSelect: async () => {
+      cashierShift.value = null
+      toast.success('Shift kasir berhasil ditutup.')
+    },
   })
 }
 
@@ -164,6 +211,10 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
 
     case 'close-shift':
       closeShift()
+      break
+
+    case 'shift-report':
+      openShiftReport()
       break
     case 'hold-transaction':
       void handleHoldSale()
@@ -541,6 +592,7 @@ usePosLifecycle({
   focusBarcode,
   rememberOrganization,
   syncOrganization,
+  refreshCashierShift,
   syncFullscreen,
   hasUnsavedCart: () => hasUnsavedCart.value,
 })
