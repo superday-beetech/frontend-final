@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import cashierService, { type CashierShift } from '../../services/cashierService'
+import cashierService, { type CashierShift } from '../../../services/cashierService'
 
 interface DailySales {
   report_date: string
