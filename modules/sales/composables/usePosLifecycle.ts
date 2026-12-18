@@ -12,6 +12,7 @@ interface UsePosLifecycleOptions {
 
   rememberOrganization: () => void
   syncOrganization: () => Promise<void>
+  refreshCashierShift: () => Promise<unknown>
   syncFullscreen: () => void
 
   hasUnsavedCart: () => boolean
@@ -34,6 +35,7 @@ export function usePosLifecycle(options: UsePosLifecycleOptions) {
       options.rememberOrganization()
 
       await options.syncOrganization()
+      await options.refreshCashierShift()
 
       await options.loadSaleNumber()
       await options.loadHeldTransactions()
