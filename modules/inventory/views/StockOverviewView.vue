@@ -6,13 +6,14 @@ import InventoryStockTable from '../components/InventoryStockTable.vue'
 import InventoryStockCard from '../components/InventoryStockCard.vue'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { inventoryService } from '../services/inventoryService'
-import type { InventoryPagination, StockOverview } from '../types/inventory'
+import type { InventoryPagination, StockOverview, StockValuationSummary } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
 
 const rows = ref<StockOverview[]>([])
+const valuationSummary = ref<StockValuationSummary | null>(null)
 const loading = ref(false)
 const exporting = ref(false)
 const search = ref('')
@@ -46,6 +47,7 @@ async function loadData(): Promise<void> {
     if (requestId !== latestRequestId) return
 
     rows.value = result.items ?? []
+    valuationSummary.value = result.summary ?? null
     pagination.value = result.pagination
     page.value = result.pagination.page
   } catch (error: unknown) {
@@ -216,7 +218,7 @@ onMounted(() => {
       </div>
     </header>
 
-    <InventoryStockCard :items="rows" :total-products="pagination.total" :loading="loading" />
+    <InventoryStockCard :items="rows" :total-products="pagination.total" :summary="valuationSummary" :loading="loading" />
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="border-b border-slate-200 p-4 dark:border-slate-800 sm:p-5">
