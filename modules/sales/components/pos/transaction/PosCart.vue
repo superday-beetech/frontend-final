@@ -30,6 +30,9 @@ const emit = defineEmits<{
   search: []
   enter: []
   select: [product: ProductSearchResult, unitId: number]
+  sync: []
+  heldTransactions: []
+  salesHistory: []
 }>()
 
 const host = usePosHost()
@@ -278,6 +281,22 @@ onMounted(() => {
           <PosIcon name="trash-2" :size="14" />
         </button>
       </div>
+    </div>
+
+    <!-- AKSI CEPAT DI BAWAH BARCODE -->
+    <div class="flex shrink-0 flex-wrap items-center gap-2 px-2">
+      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="disabled" @click="emit('heldTransactions')">
+        <PosIcon name="clipboard-list" :size="14" />
+        Transaksi Ditahan
+      </button>
+      <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('salesHistory')">
+        <PosIcon name="history" :size="14" />
+        Riwayat Penjualan
+      </button>
+      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="loadingSearch" @click="emit('sync')">
+        <PosIcon name="refresh-cw" :size="14" :class="{ 'animate-spin': loadingSearch }" />
+        Sync
+      </button>
     </div>
 
     <!-- AREA KONTEN -->
