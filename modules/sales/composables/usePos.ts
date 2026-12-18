@@ -5,6 +5,9 @@ import { usePosAdjustments } from './pricing/usePosAdjustments'
 import { usePosCalculation } from './pricing/usePosCalculation'
 import { usePosPayment } from './payment/usePosPayment'
 import { usePosSale } from './transaction/usePosSale'
+import { posOfflineSyncService } from '../services/posOfflineSyncService'
+import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
 import type { SettlementMode, PaymentMethod, Sale, ProductSearchResult } from '../types/sales'
 
@@ -30,6 +33,19 @@ interface UsePosOptions {
 // =============================================================
 
 export function usePos(options: UsePosOptions) {
+  const organizationStore = useOrganizationStore()
+  const authStore = useAuthStore()
+
+  function offlineSearchScope(): string {
+    const context = organizationStore.activeContext
+    const organizationId = Number(context?.organization?.id)
+    const unitId = Number(context?.unit?.id)
+    const userId = Number(authStore.user?.id ?? context?.membership?.user_id)
+    return [organizationId, unitId, userId].every((value) => Number.isSafeInteger(value) && value > 0)
+      ? `${organizationId}:${unitId}:${userId}`
+      : ''
+  }
+
   // =========================================================
   // TRANSACTION STATE
   // =========================================================
@@ -79,6 +95,14 @@ export function usePos(options: UsePosOptions) {
       }
 
       searchResults.value = results
+      await posOfflineSyncService.cacheProductSearch(offlineSearchScope(), searchKeyword, results)
+    } catch (error) {
+      const cached = await posOfflineSyncService.getCachedProductSearch(offlineSearchScope(), searchKeyword).catch(() => null)
+      if (cached) {
+        if (sequence === searchSequence) searchResults.value = cached
+      } else {
+        throw error
+      }
     } finally {
       if (sequence === searchSequence) {
         loadingSearch.value = false
