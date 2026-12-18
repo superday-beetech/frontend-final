@@ -65,7 +65,8 @@ function createLine(): AdjustmentLine {
   }
 }
 
-const locationOptions = computed(() => locations.value.map((item) => ({
+const leafLocations = computed(() => locations.value.filter((location) => !locations.value.some((child) => Number(child.parent_location_id) === Number(location.id))))
+const locationOptions = computed(() => leafLocations.value.map((item) => ({
   label: `${item.location_code} — ${item.location_name}`,
   value: Number(item.id),
 })))
@@ -173,7 +174,7 @@ function openForm(): void {
   form.adjustment_number = makeAdjustmentNumber()
   form.reason = ''
   form.notes = ''
-  form.location_id = locations.value.find((item) => Number(item.is_default) === 1)?.id ?? null
+  form.location_id = leafLocations.value.find((item) => Number(item.is_default) === 1)?.id ?? leafLocations.value[0]?.id ?? null
   itemLines.value = [createLine()]
   showForm.value = true
 }
