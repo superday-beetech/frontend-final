@@ -17,6 +17,8 @@ import {
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -48,6 +50,12 @@ const pagination = ref<InventoryPagination>({
   has_next: false,
   has_prev: false,
 })
+
+const statusOptions = [
+  { label: 'Semua status', value: '' },
+  { label: 'Tersedia', value: 'available' },
+]
+const perPageOptions = [10, 25, 50].map((value) => ({ label: String(value), value }))
 
 const isBusy = computed(() => loading.value || exporting.value)
 
@@ -331,44 +339,37 @@ onMounted(() => {
             <label for="batch-search" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
               Cari batch atau produk
             </label>
-            <input
+            <BaseInput
               id="batch-search"
               v-model="search"
               type="search"
               autocomplete="off"
+              label="Cari batch atau produk"
               placeholder="Nomor batch, SKU, atau nama produk..."
               :disabled="isBusy"
-              class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800"
               @keyup.enter="searchData"
             />
           </div>
 
           <div>
             <label for="batch-status" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Status batch</label>
-            <select
-              id="batch-status"
+            <BaseSelect
               v-model="status"
+              label="Status batch"
+              :options="statusOptions"
               :disabled="isBusy"
-              class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
-            >
-              <option value="">Semua status</option>
-              <option value="available">Tersedia</option>
-            </select>
+            />
           </div>
 
           <div>
             <label for="batch-per-page" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Baris</label>
-            <select
-              id="batch-per-page"
-              :value="perPage"
+            <BaseSelect
+              :model-value="perPage"
+              label="Baris"
+              :options="perPageOptions"
               :disabled="isBusy"
-              class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
-              @change="changePerPage(($event.target as HTMLSelectElement).value)"
-            >
-              <option :value="10">10</option>
-              <option :value="25">25</option>
-              <option :value="50">50</option>
-            </select>
+              @update:model-value="changePerPage($event)"
+            />
           </div>
 
           <button
