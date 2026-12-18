@@ -106,6 +106,8 @@ export const INVENTORY_DEFAULTS = {
 } as const
 
 export const INVENTORY_MOVEMENT_LABELS: Record<InventoryMovementType, string> = {
+  in: 'Stok masuk',
+  out: 'Stok keluar',
   receipt: 'Penerimaan',
   sale: 'Penjualan',
   transfer_in: 'Transfer masuk',
