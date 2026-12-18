@@ -16,6 +16,9 @@ const props = defineProps<{
   results: ProductSearchResult[]
   loadingSearch?: boolean
   saleNumber?: string | null
+  syncing?: boolean
+  pendingSyncCount?: number
+  failedSyncCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -293,9 +296,10 @@ onMounted(() => {
         <PosIcon name="history" :size="14" />
         Riwayat Penjualan
       </button>
-      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="loadingSearch" @click="emit('sync')">
-        <PosIcon name="refresh-cw" :size="14" :class="{ 'animate-spin': loadingSearch }" />
-        Sync
+      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="syncing" @click="emit('sync')">
+        <PosIcon name="refresh-cw" :size="14" :class="{ 'animate-spin': syncing }" />
+        {{ syncing ? 'Menyinkronkan...' : `Sync${pendingSyncCount ? ` (${pendingSyncCount})` : ''}` }}
+        <span v-if="failedSyncCount" class="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{{ failedSyncCount }} gagal</span>
       </button>
     </div>
 
