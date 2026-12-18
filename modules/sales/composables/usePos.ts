@@ -352,6 +352,13 @@ export function usePos(options: UsePosOptions) {
 
     heldTransactions,
     loadingHeldTransactions,
+    isOnline,
+    isSyncingOfflineSales,
+    offlineQueueCount,
+    offlineQueueFailedCount,
+    offlineQueueSyncingCount,
+    refreshOfflineQueue,
+    syncOfflineSales,
 
     createDraft,
     postCurrentSale,
@@ -617,6 +624,15 @@ export function usePos(options: UsePosOptions) {
     // Held transactions
     heldTransactions,
     loadingHeldTransactions,
+
+    // Offline-first POS synchronization
+    isOnline,
+    isSyncingOfflineSales,
+    offlineQueueCount,
+    offlineQueueFailedCount,
+    offlineQueueSyncingCount,
+    refreshOfflineQueue,
+    syncOfflineSales,
 
     loadHeldTransactions,
     holdCurrentSale,
