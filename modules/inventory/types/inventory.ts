@@ -90,6 +90,21 @@ export interface InventoryBalance {
 /**
  * Aggregate product stock across locations.
  */
+export interface StockValuationSummary {
+  product_count: number
+  quantity_on_hand: NumericValue
+  quantity_available: NumericValue
+  stock_value: NumericValue
+  fifo_stock_value: NumericValue
+  weighted_average_stock_value: NumericValue
+  fifo_product_count: number
+  weighted_average_product_count: number
+}
+
+export interface StockOverviewResult extends PaginatedData<StockOverview> {
+  summary: StockValuationSummary
+}
+
 export interface StockOverview {
   product_id: NumericValue
   sku: string
