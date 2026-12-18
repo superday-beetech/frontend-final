@@ -122,6 +122,15 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/pharmacy/settings/operating-mode',
+        name: 'PharmacyOperatingSettings',
+        component: resolveView('pharmacy/settings/views/OperatingSettingsView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Mode Operasional Farmasi',
+        },
+      },
+      {
         path: '/pharmacy/recall',
         name: 'PharmacyProductRecall',
         component: resolveView('pharmacy/recall/views/ProductRecallView'),
