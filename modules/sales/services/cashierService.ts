@@ -1,0 +1,47 @@
+import { apiGet, apiPost } from '@/core/api/request'
+
+export interface CashierShiftTotals {
+  cash_in: number
+  cash_out: number
+  non_cash_in: number
+  non_cash_out: number
+}
+
+export interface CashierShift {
+  id: number
+  shift_number: string
+  cashier_user_id: number
+  status: 'open' | 'closed'
+  opened_at: string
+  opening_cash: number | string
+  closed_at?: string | null
+  closing_cash?: number | string | null
+  expected_cash?: number | string | null
+  cash_difference?: number | string | null
+  expected_cash_live: number
+  totals: CashierShiftTotals
+}
+
+export interface CashierShiftResponse {
+  shift: CashierShift | null
+}
+
+export const cashierService = {
+  getCurrent(): Promise<CashierShiftResponse> {
+    return apiGet<CashierShiftResponse>('/sales/sales-api/cashier-shift')
+  },
+  open(payload: { opening_cash: number; opening_note?: string | null }): Promise<CashierShiftResponse> {
+    return apiPost<CashierShiftResponse>('/sales/sales-api/open-cashier-shift', payload)
+  },
+  close(payload: { shift_id: number; closing_cash: number; closing_note?: string | null }): Promise<CashierShiftResponse> {
+    return apiPost<CashierShiftResponse>('/sales/sales-api/close-cashier-shift', payload)
+  },
+  report(params: { date_from: string; date_to: string }) {
+    return apiGet<{ items: CashierShift[]; total: number }>('/sales/sales-api/cashier-shift-report', { params })
+  },
+  movement(payload: { shift_id: number; transaction_type: 'in' | 'out'; payment_method: string; amount: number; description: string }): Promise<CashierShiftResponse> {
+    return apiPost<CashierShiftResponse>('/sales/sales-api/cashier-shift-movement', payload)
+  },
+}
+
+export default cashierService
