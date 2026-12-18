@@ -2,6 +2,9 @@
 import { computed, reactive, watch } from 'vue'
 import { ArrowLeftRight, X } from 'lucide-vue-next'
 import InventoryTransferItems from './InventoryTransferItems.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import type { InventoryLocation, ProductBatch, StockOverview } from '../types/inventory'
 
 interface TransferPayload {
@@ -41,6 +44,19 @@ const form = reactive({
 })
 
 const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
+
+const locationOptions = computed(() => props.locations.map((location) => ({
+  label: `${location.parent_location_name ? location.parent_location_name + ' / ' : ''}${location.location_code} · ${location.location_name}`,
+  value: Number(location.id),
+})))
+const destinationOptions = computed(() => destinationLocations.value.map((location) => ({
+  label: `${location.parent_location_name ? location.parent_location_name + ' / ' : ''}${location.location_code} · ${location.location_name}`,
+  value: Number(location.id),
+})))
+const untrackedProductOptions = computed(() => props.untrackedProducts.map((product) => ({
+  label: `${product.product_name} · tersedia ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number(product.available_stock))}`,
+  value: Number(product.product_id),
+})))
 
 const selectedBatch = computed(() => form.batch_id === null ? null : props.batches.find((batch) => Number(batch.id) === form.batch_id) ?? null)
 const selectedUntrackedProduct = computed(() => props.untrackedProducts.find((product) => Number(product.product_id) === form.untracked_product_id) ?? null)
@@ -164,34 +180,27 @@ watch(
         <label class="space-y-1.5 text-sm">
           <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi asal</span>
 
-          <select
-            v-model.number="form.from_location_id"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          <BaseSelect
+            :model-value="form.from_location_id"
+            label="Lokasi asal"
+            :options="locationOptions"
+            placeholder="Pilih lokasi asal"
             :disabled="saving || loadingBatches"
-            @change="changeFromLocation"
-          >
-            <option :value="0" disabled>Pilih lokasi asal</option>
-            <option v-for="location in locations" :key="location.id" :value="location.id">
-              {{ location.location_name }}
-            </option>
-          </select>
+            @update:model-value="(value) => { form.from_location_id = Number(value); changeFromLocation() }"
+          />
         </label>
 
         <label class="space-y-1.5 text-sm">
           <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi tujuan</span>
 
-          <select
-            v-model.number="form.to_location_id"
-            required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          <BaseSelect
+            :model-value="form.to_location_id"
+            label="Lokasi tujuan"
+            :options="destinationOptions"
+            placeholder="Pilih lokasi tujuan"
             :disabled="saving"
-          >
-            <option :value="0" disabled>Pilih lokasi tujuan</option>
-            <option v-for="location in destinationLocations" :key="location.id" :value="location.id">
-              {{ location.location_name }}
-            </option>
-          </select>
+            @update:model-value="(value) => { form.to_location_id = Number(value) }"
+          />
         </label>
       </div>
 
@@ -209,17 +218,13 @@ watch(
 
         <label v-if="untrackedProducts.length > 0" class="block space-y-1.5 text-sm">
           <span class="font-medium text-slate-700 dark:text-slate-300">Atau produk tanpa tracking</span>
-          <select
-            v-model.number="form.untracked_product_id"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          <BaseSelect
+            :model-value="form.untracked_product_id"
+            :options="untrackedProductOptions"
+            placeholder="Pilih produk tanpa tracking"
             :disabled="saving || loadingBatches"
-            @change="form.batch_id = null"
-          >
-            <option :value="0">Pilih produk tanpa tracking</option>
-            <option v-for="product in untrackedProducts" :key="Number(product.product_id)" :value="Number(product.product_id)">
-              {{ product.product_name }} · tersedia {{ new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number(product.available_stock)) }}
-            </option>
-          </select>
+            @update:model-value="(value) => { form.untracked_product_id = Number(value); form.batch_id = null }"
+          />
         </label>
 
         <label
@@ -227,15 +232,15 @@ watch(
           class="block space-y-1.5 text-sm"
         >
           <span class="font-medium text-slate-700 dark:text-slate-300">Jumlah transfer</span>
-          <input
-            v-model.number="form.quantity"
+          <BaseInput
+            :model-value="form.quantity"
             type="number"
             min="0.001"
             step="0.001"
             :max="availableQuantity"
             required
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             :disabled="saving || loadingBatches"
+            @update:model-value="form.quantity = Number($event)"
           />
           <span class="block text-xs text-slate-500">
             Stok tersedia:
@@ -246,18 +251,14 @@ watch(
         </label>
       </div>
 
-      <label class="block space-y-1.5 text-sm">
-        <span class="font-medium text-slate-700 dark:text-slate-300">Catatan</span>
-
-        <input
-          v-model="form.notes"
-          type="text"
-          maxlength="500"
-          placeholder="Catatan transfer (opsional)"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-          :disabled="saving"
-        />
-      </label>
+      <BaseTextarea
+        v-model="form.notes"
+        label="Catatan"
+        :rows="2"
+        maxlength="500"
+        placeholder="Catatan transfer (opsional)"
+        :disabled="saving"
+      />
 
       <div class="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
         <div class="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
