@@ -17,6 +17,7 @@ const props = defineProps<{
   loadingSearch?: boolean
   saleNumber?: string | null
   syncing?: boolean
+  online?: boolean
   pendingSyncCount?: number
   failedSyncCount?: number
 }>()
@@ -298,7 +299,7 @@ onMounted(() => {
       </button>
       <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="syncing" @click="emit('sync')">
         <PosIcon name="refresh-cw" :size="14" :class="{ 'animate-spin': syncing }" />
-        {{ syncing ? 'Menyinkronkan...' : `Sync${pendingSyncCount ? ` (${pendingSyncCount})` : ''}` }}
+        {{ syncing ? 'Menyinkronkan...' : `${online === false ? 'Sync (Offline)' : 'Sync'}${pendingSyncCount ? ` (${pendingSyncCount})` : ''}` }}
         <span v-if="failedSyncCount" class="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{{ failedSyncCount }} gagal</span>
       </button>
     </div>
