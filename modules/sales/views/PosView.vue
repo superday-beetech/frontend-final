@@ -935,6 +935,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             :sale-loading="loadingSaleNumber"
             :loading-search="loadingSearch"
             :syncing="isSyncingOfflineSales"
+            :online="isOnline"
             :pending-sync-count="offlineQueueCount"
             :failed-sync-count="offlineQueueFailedCount"
             @update:keyword="keyword = $event"
