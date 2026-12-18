@@ -37,7 +37,17 @@ export interface RecallList {
 }
 const BASE = '/inventory/inventory-api'
 function data<T>(response: { data: ApiResponse<T> }, fallback: string): T {
-  if (response.data.error || response.data.data == null) throw new Error(response.data.message || fallback)
+  if (response.data.error || response.data.data == null) {
+    const message = response.data.message
+    const errorMessage = Array.isArray(message)
+      ? message.filter((item): item is string => typeof item === 'string').join(', ')
+      : typeof message === 'string'
+        ? message
+        : fallback
+
+    throw new Error(errorMessage || fallback)
+  }
+
   return response.data.data
 }
 export const productRecallService = {
