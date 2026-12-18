@@ -130,12 +130,14 @@ async function loadBatches(): Promise<void> {
         page: 1,
         per_page: 100,
         location_id: form.value.from_location_id,
+        exact_location: true,
         status: 'available',
       }),
       inventoryService.getStockOverview({
         page: 1,
         per_page: 100,
         location_id: form.value.from_location_id,
+        exact_location: true,
       }),
     ])
 
