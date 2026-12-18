@@ -255,7 +255,7 @@ onMounted(loadData)
               :model-value="perPage"
               label="Per halaman"
               :options="perPageOptions"
-              @update:model-value="changePerPage($event ?? 10)
+              @update:model-value="changePerPage($event ?? 10)"
             />
           </div>
 
