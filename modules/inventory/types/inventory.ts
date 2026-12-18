@@ -306,11 +306,44 @@ export type InventoryAdjustmentItem =
     }
 
 export interface InventoryAdjustmentPayload {
+  adjustment_number: string
   location_id: number
   adjustment_date: string
   reason: string
   notes?: string | null
   items: InventoryAdjustmentItem[]
+}
+
+export interface InventoryAdjustmentDetail {
+  adjustment: InventoryAdjustment & {
+    location_code?: string
+    location_name?: string
+    total_gain_value?: NumericValue
+    total_loss_value?: NumericValue
+    posted_by?: NumericValue | null
+    posted_at?: string | null
+  }
+  items: Array<{
+    id: NumericValue
+    product_id: NumericValue
+    batch_id: NumericValue | null
+    serial_number?: string | null
+    tracking_method: InventoryTrackingMethod
+    direction: 'in' | 'out'
+    quantity: NumericValue
+    unit_cost: NumericValue | null
+    cost_amount: NumericValue
+    notes?: string | null
+    sku?: string
+    product_name?: string
+    batch_number?: string | null
+    lot_code?: string | null
+    expired_at?: string | null
+  }>
+}
+
+export interface InventoryAdjustmentResult {
+  id: number
 }
 
 export interface InventoryListParams {
