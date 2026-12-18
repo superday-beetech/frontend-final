@@ -1,18 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { PackageX, RefreshCw, Save, Settings2 } from 'lucide-vue-next'
+import { PackageX, RefreshCw, Save, Settings2, ShoppingCart } from 'lucide-vue-next'
+import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
+import { useModal } from '@/shared/composables/useModal'
+import { createEnvelopeError, getApiErrorMessage } from '@/core/api/errors'
+import PurchaseOrderFormModal from '../components/PurchaseOrderFormModal.vue'
+import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue'
+import purchaseOrderService from './purchaseOrderService'
+import type { CreatePurchaseOrderPayload } from './types/purchaseOrder'
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import replenishmentService, { type ReplenishmentItem, type ReplenishmentResult } from '../services/replenishmentService'
 
 defineOptions({ name: 'PharmacyReplenishmentView' })
 
 const toast = useToast()
+const modalStore = useModal()
 const loading = ref(false)
 const saving = ref(false)
 const result = ref<ReplenishmentResult | null>(null)
 const search = ref('')
 const historyDays = ref(90)
+const selectedProductIds = ref<number[]>([])
+const selectedSupplierId = ref('')
+const suppliers = ref<Array<{ id: number; name: string; code?: string }>>([])
 const editingProduct = ref<ReplenishmentItem | null>(null)
 const form = reactive({
   minimum_stock: '0',
@@ -22,6 +33,7 @@ const form = reactive({
 })
 
 const items = computed(() => result.value?.items ?? [])
+const selectedItems = computed(() => items.value.filter((item) => selectedProductIds.value.includes(item.product_id)))
 
 async function load(): Promise<void> {
   if (loading.value || saving.value) return
@@ -36,6 +48,86 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function extractList<T>(response: any): T[] {
+  const data = response?.data?.data ?? response?.data ?? response
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.data)) return data.data
+  return []
+}
+
+async function loadSuppliers(): Promise<void> {
+  try {
+    const response = await api.get('/master/supplier-api')
+    suppliers.value = extractList<{ id: number; name: string; code?: string }>(response)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat daftar supplier.'))
+  }
+}
+
+async function createPurchaseOrderFromSelection(): Promise<void> {
+  if (selectedItems.value.length === 0 || !selectedSupplierId.value) {
+    toast.warning('Pilih produk dan supplier terlebih dahulu.')
+    return
+  }
+
+  const selected = selectedItems.value
+  const supplierId = Number(selectedSupplierId.value)
+  const products = selected.map((item) => ({
+    id: item.product_id,
+    name: item.product_name,
+    sku: item.sku,
+    purchase_price: item.purchase_price,
+  }))
+
+  await modalStore.open({
+    title: 'Purchase Order dari Rekomendasi Defekta',
+    component: PurchaseOrderFormModal,
+    size: 'xl',
+    centered: true,
+    props: {
+      suppliers: suppliers.value,
+      products,
+      initialSupplierId: supplierId,
+      initialItems: selected.map((item) => ({
+        product_id: item.product_id,
+        unit_id: item.unit_id,
+        quantity: item.suggested_order_quantity,
+        unit_cost: item.purchase_price,
+      })),
+    },
+    onSelect: async (value: unknown) => {
+      const payload = value as CreatePurchaseOrderPayload
+      modalStore.setBusy(true)
+      try {
+        const created = await purchaseOrderService.create(payload)
+        if (created.error || !created.data?.id) {
+          throw createEnvelopeError(created.message || 'Purchase Order tidak berhasil disimpan.')
+        }
+
+        toast.success(`Purchase Order ${created.data.order_number} berhasil dibuat sebagai Draft.`)
+        selectedProductIds.value = []
+        await load()
+
+        const detail = await purchaseOrderService.getById(Number(created.data.id))
+        if (!detail.error && detail.data) {
+          await modalStore.open({
+            title: `Purchase Order - ${detail.data.order_number}`,
+            component: PurchaseOrderDetailModal,
+            size: 'xl',
+            centered: true,
+            props: { order: detail.data },
+          })
+        }
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Gagal membuat Purchase Order dari rekomendasi.'))
+      } finally {
+        modalStore.setBusy(false)
+      }
+    },
+  })
 }
 
 function editSettings(item: ReplenishmentItem): void {
@@ -84,7 +176,7 @@ function urgencyClass(value: ReplenishmentItem['urgency']): string {
       : 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
 }
 
-onMounted(load)
+onMounted(async () => { await Promise.all([load(), loadSuppliers()]) })
 </script>
 
 <template>
@@ -159,6 +251,21 @@ onMounted(load)
       </p>
     </div>
 
+    <div class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div class="min-w-[220px] flex-1">
+        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Supplier Purchase Order</label>
+        <select v-model="selectedSupplierId" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+          <option value="">Pilih supplier</option>
+          <option v-for="supplier in suppliers" :key="supplier.id" :value="String(supplier.id)">{{ supplier.name }}{{ supplier.code ? ' · ' + supplier.code : '' }}</option>
+        </select>
+      </div>
+      <div class="text-sm text-slate-500">{{ selectedItems.length }} produk dipilih</div>
+      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="selectedItems.length === 0 || !selectedSupplierId || loading || suppliers.length === 0" @click="createPurchaseOrderFromSelection">
+        <ShoppingCart class="h-4 w-4" />
+        Buat Purchase Order
+      </button>
+    </div>
+
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <div>
@@ -172,6 +279,7 @@ onMounted(load)
         <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
           <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-950/50">
             <tr>
+              <th class="px-3 py-3 text-center">Pilih</th>
               <th class="px-3 py-3 text-left">Produk</th>
               <th class="px-3 py-3 text-right">Stok tersedia</th>
               <th class="px-3 py-3 text-right">Dalam PO</th>
@@ -185,7 +293,7 @@ onMounted(load)
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-if="loading">
-              <td colspan="9" class="px-3 py-8 text-center text-slate-500">Menghitung kebutuhan pengadaan...</td>
+              <td colspan="10" class="px-3 py-8 text-center text-slate-500">Menghitung kebutuhan pengadaan...</td>
             </tr>
             <tr v-else-if="items.length === 0">
               <td colspan="9" class="px-3 py-10 text-center text-slate-500">
@@ -196,6 +304,9 @@ onMounted(load)
               </td>
             </tr>
             <tr v-for="item in items" :key="item.product_id" class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="px-3 py-3 text-center">
+                <input v-model="selectedProductIds" type="checkbox" :value="item.product_id" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+              </td>
               <td class="px-3 py-3">
                 <div class="font-medium text-slate-900 dark:text-slate-100">{{ item.product_name }}</div>
                 <div class="text-xs text-slate-500">{{ item.sku }} · {{ item.unit_abbreviation || '-' }}</div>
