@@ -5,7 +5,6 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
-import BaseCurrencyInput from '@/shared/components/ui/form/BaseCurrencyInput.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { inventoryService } from '../services/inventoryService'
 import type {
@@ -88,6 +87,14 @@ function batchOptions(line: AdjustmentLine) {
     value: Number(item.id),
     description: item.expired_at ? `Kedaluwarsa: ${item.expired_at}` : undefined,
   }))
+}
+
+function onBatchChange(line: AdjustmentLine, value: string | number | null): void {
+  line.batch_id = value === null || value === '' ? null : Number(value)
+  if (line.direction === 'in' && line.batch_id) {
+    const batch = line.batches.find((item) => Number(item.id) === Number(line.batch_id))
+    if (batch) line.unit_cost = Number(batch.unit_cost ?? 0)
+  }
 }
 
 function trackingLabel(line: AdjustmentLine): string {
@@ -190,6 +197,10 @@ function buildItems(): InventoryAdjustmentItem[] | null {
     }
     if (line.tracking_method === 'serial' && quantity !== 1) {
       toast.warning(`Kuantitas item serial ${index + 1} harus tepat satu unit.`)
+      return null
+    }
+    if (line.direction === 'in' && (!Number.isFinite(line.unit_cost) || line.unit_cost <= 0)) {
+      toast.warning(`Biaya per unit item masuk ${index + 1} harus diisi lebih dari nol.`)
       return null
     }
 
@@ -358,15 +369,16 @@ onMounted(loadData)
             <BaseInput :model-value="trackingLabel(line)" label="Kebijakan tracking" readonly />
             <BaseSelect
               v-if="line.tracking_method !== 'none'"
-              v-model="line.batch_id"
+              :model-value="line.batch_id"
               label="Batch / serial"
               :options="batchOptions(line)"
               placeholder="Pilih batch atau serial"
               searchable
+              @update:model-value="onBatchChange(line, $event)"
             />
             <BaseSelect v-model="line.direction" label="Jenis penyesuaian" :options="directionOptions" />
             <BaseInput v-model="line.quantity" label="Kuantitas" type="number" placeholder="0.000" />
-            <BaseCurrencyInput v-if="line.direction === 'in'" v-model="line.unit_cost" label="Biaya per unit" />
+            <BaseInput v-if="line.direction === 'in'" :model-value="line.unit_cost" label="Biaya per unit" type="number" step="0.000001" placeholder="0.000000" @update:model-value="line.unit_cost = Number($event)" />
             <div class="md:col-span-2">
               <BaseInput v-model="line.notes" label="Catatan item" placeholder="Keterangan khusus item (opsional)" />
             </div>
