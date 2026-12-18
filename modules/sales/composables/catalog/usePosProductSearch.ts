@@ -85,9 +85,15 @@ export function usePosProductSearch(options: UsePosProductSearchOptions) {
       const products = await searchPosProducts(barcode)
       const needle = barcode.toLowerCase()
 
-      const product =
-        products.find((item) => item.barcode?.trim().toLowerCase() === needle) ??
-        products.find((item) => item.sku?.trim().toLowerCase() === needle)
+      const baseBarcodeProduct = products.find((item) => item.barcode?.trim().toLowerCase() === needle)
+      const unitBarcodeMatch = products
+        .map((item) => ({
+          product: item,
+          unit: item.units?.find((unit) => unit.barcode?.trim().toLowerCase() === needle),
+        }))
+        .find((match) => Boolean(match.unit))
+      const skuProduct = products.find((item) => item.sku?.trim().toLowerCase() === needle)
+      const product = baseBarcodeProduct ?? unitBarcodeMatch?.product ?? skuProduct
 
       if (!product) {
         await options.searchProduct()
