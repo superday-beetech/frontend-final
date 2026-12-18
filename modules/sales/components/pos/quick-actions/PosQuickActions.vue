@@ -24,7 +24,6 @@ const actions: ShortcutItem[] = [
   { id: 'open-shift', label: 'Open Shift', icon: 'panel-top-open', key: 'S' },
   { id: 'close-shift', label: 'Close Shift', icon: 'panel-top-close', key: 'X' },
   { id: 'shift-report', label: 'Laporan Kasir', icon: 'chart-column', key: 'R' },
-  { id: 'hold-transaction', label: 'Tahan Transaksi', icon: 'pause', key: 'K' },
   {
     id: 'held-transactions',
     label: 'Transaksi Ditahan',
