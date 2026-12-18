@@ -56,6 +56,7 @@ import PosPriceCheckModal from '../components/pos/quick-actions/PosPriceCheckMod
 import PosPromoModal from '../components/pos/quick-actions/PosPromoModal.vue'
 import PosOpenShiftModal from '../components/pos/quick-actions/PosOpenShiftModal.vue'
 import PosCloseShiftModal from '../components/pos/quick-actions/PosCloseShiftModal.vue'
+import PosShiftReportModal from '../components/pos/quick-actions/PosShiftReportModal.vue'
 
 import ExpenseFormModal from '@/modules/pharmacy/finance/views/ExpenseFormModal.vue'
 import { useModal } from '@/shared/composables/useModal'
@@ -63,16 +64,42 @@ import { useToast } from '@/shared/composables/useToast'
 import financeService from '@/modules/pharmacy/finance/services/financeService'
 import type { ExpensePayload } from '@/modules/pharmacy/finance/types/finance'
 import type { Sale } from '../types/sales.ts'
+import cashierService, { type CashierShift } from '../services/cashierService'
 
 defineOptions({ name: 'PosView' })
 
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
+const cashierShift = ref<CashierShift | null>(null)
+const cashierShiftLoading = ref(false)
+const cashierShiftInitialized = ref(false)
+
+async function refreshCashierShift(): Promise<void> {
+  cashierShiftLoading.value = true
+  try {
+    const response = await cashierService.getCurrent()
+    cashierShift.value = response.shift
+  } catch (error) {
+    console.error('[POS] Gagal memuat shift kasir:', error)
+    cashierShift.value = null
+  } finally {
+    cashierShiftLoading.value = false
+    cashierShiftInitialized.value = true
+  }
+}
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
 function openCashOut(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
+  if (!cashierShift.value) {
+    toast.warning('Buka shift kasir terlebih dahulu sebelum mencatat kas keluar.')
+    return
+  }
   // Nomor pengeluaran mengikuti pola yang sudah digunakan
   // pada modul Finance. Backend tetap menjadi sumber pencatatan.
   const expenseNumber = `EXP-${new Date()
@@ -92,7 +119,7 @@ function openCashOut(): void {
       const payload = value as ExpensePayload
 
       try {
-        await financeService.createExpense(payload)
+        await financeService.createExpense({ ...payload, cashier_shift_id: cashierShift.value?.id ?? null })
 
         toast.success('Pengeluaran berhasil dicatat.')
       } catch (error) {
@@ -122,20 +149,60 @@ function openPromo(): void {
 }
 
 function openShift(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
+  if (cashierShift.value) {
+    toast.warning('Shift kasir masih terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Buka Shift Kasir',
     component: PosOpenShiftModal,
     size: 'lg',
     centered: true,
+    onSelect: async () => {
+      await refreshCashierShift()
+      toast.success('Shift kasir berhasil dibuka.')
+    },
+  })
+}
+
+function openShiftReport(): void {
+  modalStore.open({
+    title: 'Laporan Kasir & Stok Harian',
+    component: PosShiftReportModal,
+    size: 'xl',
+    centered: true,
   })
 }
 
 function closeShift(): void {
+  if (!cashierShiftInitialized.value) {
+    toast.info('Tunggu sampai status shift kasir selesai dimuat.')
+    return
+  }
+  if (!cashierShift.value) {
+    toast.warning('Tidak ada shift kasir yang sedang terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Tutup Shift Kasir',
     component: PosCloseShiftModal,
     size: 'lg',
     centered: true,
+    props: { shift: cashierShift.value },
+    onSelect: async (value: unknown) => {
+      const closedShift = value as CashierShift
+      cashierShift.value = null
+      const difference = Number(closedShift?.cash_difference ?? 0)
+      if (difference === 0) {
+        toast.success('Shift ditutup. Kas aktual sesuai dengan kas seharusnya.')
+      } else {
+        toast.warning(`Shift ditutup dengan selisih kas Rp ${Math.abs(difference).toLocaleString('id-ID')}.`)
+      }
+    },
   })
 }
 
@@ -164,6 +231,10 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
 
     case 'close-shift':
       closeShift()
+      break
+
+    case 'shift-report':
+      openShiftReport()
       break
     case 'hold-transaction':
       void handleHoldSale()
@@ -541,12 +612,22 @@ usePosLifecycle({
   focusBarcode,
   rememberOrganization,
   syncOrganization,
+  refreshCashierShift,
   syncFullscreen,
   hasUnsavedCart: () => hasUnsavedCart.value,
 })
 
 function openTransactionModal(): void {
   if (!cart.value.length || processing.value || isPosted.value) return
+  if (!cashierShiftInitialized.value) {
+    toast.info('Status shift kasir sedang dimuat. Coba lagi sebentar.')
+    return
+  }
+  if (!cashierShift.value) {
+    toast.warning('Buka shift kasir terlebih dahulu sebelum memproses pembayaran.')
+    openShift()
+    return
+  }
   showTransactionModal.value = true
 }
 
@@ -630,6 +711,27 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-sound="togglePosSound"
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
     />
+
+    <div
+      v-if="cashierShift"
+      class="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900"
+    >
+      <PosIcon name="clock-3" :size="14" />
+      <strong>Shift {{ cashierShift.shift_number }}</strong>
+      <span class="text-emerald-800">Mulai {{ cashierShift.opened_at }}</span>
+      <span class="text-emerald-800">Saldo awal Rp {{ Number(cashierShift.opening_cash).toLocaleString('id-ID') }}</span>
+      <span class="ml-auto font-semibold">SHIFT AKTIF</span>
+      <button type="button" class="rounded-md border border-emerald-300 px-2 py-1 font-semibold hover:bg-emerald-100" @click="closeShift">Tutup shift</button>
+    </div>
+    <div
+      v-else-if="cashierShiftInitialized && !cashierShiftLoading"
+      class="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+    >
+      <PosIcon name="circle-alert" :size="14" />
+      <span class="flex-1">Belum ada shift aktif. Buka shift sebelum memproses pembayaran POS.</span>
+      <button type="button" class="rounded-md bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700" @click="openShift">Buka shift</button>
+    </div>
+    <div v-else class="shrink-0 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Memuat status shift kasir…</div>
 
     <PosShortcutHelp :visible="shortcutHelp" @close="shortcutHelp = false" />
 
