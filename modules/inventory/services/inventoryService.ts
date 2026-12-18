@@ -8,6 +8,7 @@ import type {
   StockOpname,
   StockOpnameDetail,
   StockOverviewResult,
+  StockValuationResult,
   CreateStockOpnamePayload,
   StockOpnameResult,
   SaveStockOpnameCountsPayload,
@@ -166,6 +167,11 @@ export const inventoryService = {
     const response = await api.get<ApiResponse<StockOverviewResult>>(`${BASE_URL}/stock-overview`, { params })
 
     return requireData(response.data.data, 'Response Inventory tidak memiliki data.')
+  },
+
+  async getStockValuation(params: InventoryListParams = {}): Promise<StockValuationResult> {
+    const response = await api.get<ApiResponse<StockValuationResult>>(`${BASE_URL}/stock-valuation`, { params })
+    return requireData(response.data.data, 'Laporan valuasi persediaan tidak tersedia.')
   },
 
   async getProductPolicy(productId: number): Promise<ProductInventoryPolicy> {
