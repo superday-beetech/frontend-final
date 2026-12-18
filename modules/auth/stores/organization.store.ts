@@ -54,6 +54,7 @@ export const useOrganizationStore = defineStore('organization', () => {
   const isOrganizationMember = computed(() => hasContext.value)
 
   function persistOfflineOrganizationContext(): void {
+    if (!activeContext.value) return
     try {
       localStorage.setItem(OFFLINE_ORGANIZATION_CACHE_KEY, JSON.stringify({
         availableOrganizations: availableOrganizations.value,
@@ -154,6 +155,7 @@ export const useOrganizationStore = defineStore('organization', () => {
     await organizationApi.clearContext()
     assertCurrent(requestGeneration)
     activeContext.value = null
+    try { localStorage.removeItem(OFFLINE_ORGANIZATION_CACHE_KEY) } catch { /* ignore unavailable storage */ }
   }
 
   async function initialize(force = false): Promise<void> {
