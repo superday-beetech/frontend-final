@@ -141,6 +141,10 @@ async function printReport(): Promise<void> {
     const blob = await salesService.exportPdf({
       search: filters.search.trim() || undefined,
       status: filters.status || undefined,
+      date_from: filters.date_from || undefined,
+      date_to: filters.date_to || undefined,
+      cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
+      shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
     })
     const url = URL.createObjectURL(blob)
     printWindow.location.href = url
@@ -220,7 +224,7 @@ onMounted(() => {
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-if="loading"><td colspan="9" class="px-4 py-10 text-center text-slate-500">Memuat transaksi...</td></tr>
-            <tr v-else-if="sales.length === 0"><td colspan="7" class="px-4 py-10 text-center text-slate-500">Tidak ada transaksi sesuai filter.</td></tr>
+            <tr v-else-if="sales.length === 0"><td colspan="9" class="px-4 py-10 text-center text-slate-500">Tidak ada transaksi sesuai filter.</td></tr>
             <tr v-for="sale in sales" :key="sale.id" class="text-slate-700 dark:text-slate-200">
               <td class="whitespace-nowrap px-4 py-3 font-semibold">{{ sale.sale_number }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ formatDateTime(sale.sale_date) }}</td>
