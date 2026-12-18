@@ -91,7 +91,7 @@ export interface PosProductUnit {
   unit_name: string
   abbreviation: string
   conversion_factor: number
-  selling_price: number | string
+  selling_price: number | string | null
   barcode?: string | null
 }
 
