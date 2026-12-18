@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { RefreshCw, ShieldCheck, AlertTriangle, FileText } from 'lucide-vue-next'
+import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
+import { useToast } from '@/shared/composables/useToast'
+import accountingService from '../services/accountingService'
+
+const toast = useToast()
+const loading = ref(false)
+const dateFrom = ref(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01')
+const dateTo = ref(new Date().toISOString().slice(0, 10))
+const reconciliation = ref<any>(null)
+const taxReport = ref<any>(null)
+
+function unwrap<T>(response: any): T {
+  const body = response?.data
+  return (body?.data ?? body) as T
+}
+
+function currency(value: string | number | null | undefined): string {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(value ?? 0))
+}
+
+async function loadReports(): Promise<void> {
+  if (!dateFrom.value || !dateTo.value || dateFrom.value > dateTo.value) {
+    toast.error('Rentang tanggal laporan tidak valid.')
+    return
+  }
+  loading.value = true
+  try {
+    const params = { date_from: dateFrom.value, date_to: dateTo.value }
+    const [reconcileResponse, taxResponse] = await Promise.all([
+      accountingService.getReconciliation(params),
+      accountingService.getTaxReport(params),
+    ])
+    reconciliation.value = unwrap(reconcileResponse)
+    taxReport.value = unwrap(taxResponse)
+  } catch (error: any) {
+    toast.error(error.response?.data?.message ?? 'Gagal memuat laporan akuntansi.')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => { void loadReports() })
+</script>
+
+<template>
+  <div class="w-full space-y-5">
+    <PageHeader title="Rekonsiliasi & Laporan Pajak" subtitle="Pemeriksaan keseimbangan jurnal dan ringkasan akun pajak dari transaksi yang sudah diposting." :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Akuntansi', to: '/accounting/journals' }, { label: 'Rekonsiliasi & Pajak' }]" />
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label class="text-sm text-slate-600 dark:text-slate-300">Dari tanggal
+          <input v-model="dateFrom" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+        </label>
+        <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal
+          <input v-model="dateTo" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+        </label>
+        <button type="button" :disabled="loading" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" @click="loadReports">
+          <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Terapkan
+        </button>
+      </div>
+    </section>
+
+    <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2"><ShieldCheck class="size-5 text-slate-500" /><h2 class="font-semibold text-slate-900 dark:text-white">Rekonsiliasi Jurnal</h2></div>
+        <span v-if="reconciliation?.summary?.is_reconciled" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Seimbang</span>
+        <span v-else-if="reconciliation" class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">Perlu diperiksa</span>
+      </div>
+      <div v-if="reconciliation" class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Jumlah jurnal</p><p class="mt-1 text-xl font-semibold">{{ reconciliation.summary?.journal_count ?? 0 }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Debit header</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.header_debit) }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Kredit header</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.header_credit) }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Debit rincian</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.line_debit) }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Kredit rincian</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.line_credit) }}</p></div>
+      </div>
+      <div v-if="reconciliation?.exceptions?.length" class="overflow-x-auto">
+        <div class="mb-2 flex items-center gap-2 text-sm font-medium text-rose-700 dark:text-rose-300"><AlertTriangle class="size-4" /> Jurnal yang memerlukan pemeriksaan</div>
+        <table class="min-w-full text-sm">
+          <thead><tr class="border-b text-left text-xs uppercase text-slate-500"><th class="py-2 pr-3">Nomor jurnal</th><th class="py-2 pr-3">Tanggal</th><th class="py-2 pr-3">Debit header</th><th class="py-2 pr-3">Debit rincian</th><th class="py-2 pr-3">Kredit header</th><th class="py-2">Kredit rincian</th></tr></thead>
+          <tbody><tr v-for="row in reconciliation.exceptions" :key="row.id" class="border-b border-slate-100 dark:border-slate-800"><td class="py-2 pr-3 font-medium">{{ row.journal_number }}</td><td class="py-2 pr-3">{{ row.journal_date }}</td><td class="py-2 pr-3">{{ currency(row.header_debit) }}</td><td class="py-2 pr-3">{{ currency(row.line_debit) }}</td><td class="py-2 pr-3">{{ currency(row.header_credit) }}</td><td class="py-2">{{ currency(row.line_credit) }}</td></tr></tbody>
+        </table>
+      </div>
+      <p v-else-if="reconciliation" class="text-sm text-slate-500">Tidak ditemukan selisih antara total jurnal dan rincian jurnal pada rentang ini.</p>
+    </section>
+
+    <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex items-center gap-2"><FileText class="size-5 text-slate-500" /><h2 class="font-semibold text-slate-900 dark:text-white">Ringkasan Pajak Akuntansi</h2></div>
+      <div v-if="taxReport" class="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Pajak Masukan · {{ taxReport.input_tax?.account?.code ?? '-' }}</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.input_tax?.debit) }}</p><p class="text-xs text-slate-500">{{ taxReport.input_tax?.account?.name ?? '' }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Pajak Keluaran · {{ taxReport.output_tax?.account?.code ?? '-' }}</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.output_tax?.credit) }}</p><p class="text-xs text-slate-500">{{ taxReport.output_tax?.account?.name ?? '' }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Posisi Pajak Bersih</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.net_tax_position) }}</p><p class="text-xs text-slate-500">Pajak keluaran dikurangi pajak masukan</p></div>
+      </div>
+      <p v-if="taxReport?.disclaimer" class="text-xs leading-5 text-amber-700 dark:text-amber-300">{{ taxReport.disclaimer }}</p>
+    </section>
+  </div>
+</template>
