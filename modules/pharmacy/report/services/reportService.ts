@@ -50,6 +50,44 @@ export interface AbcVenReport {
     items: AbcVenItem[];
 }
 
+export interface SlowMovingStockFilter {
+    keyword?: string;
+    stale_days?: number;
+    status?: "all" | "dead" | "slow" | "new" | "moving";
+}
+
+export interface SlowMovingStockItem {
+    product_id: number;
+    sku: string;
+    barcode: string | null;
+    product_name: string;
+    category_name: string | null;
+    unit_abbreviation: string | null;
+    available_stock: number;
+    estimated_stock_value: number;
+    last_issue_date: string | null;
+    days_since_last_issue: number | null;
+    last_receipt_date: string | null;
+    days_since_last_receipt: number | null;
+    nearest_expiry: string | null;
+    days_until_expiry: number | null;
+    movement_status: "dead" | "slow" | "new" | "moving";
+}
+
+export interface SlowMovingStockReport {
+    filters: { stale_days: number; status: string };
+    summary: {
+        product_count: number;
+        dead_count: number;
+        slow_count: number;
+        new_count: number;
+        moving_count: number;
+        total_available_stock: number;
+        estimated_stock_value: number;
+    };
+    items: SlowMovingStockItem[];
+}
+
 export interface StockSummaryFilter {
     keyword?: string;
     product_id?: number;
@@ -242,6 +280,10 @@ async function downloadReport(
 }
 
 const reportService = {
+    getSlowMovingStock(filters: SlowMovingStockFilter = {}): Promise<SlowMovingStockReport> {
+        return getReport("slow-moving-stock", filters);
+    },
+
     getAbcVen(filters: AbcVenFilters = {}): Promise<AbcVenReport> {
         return getReport("abc-ven", filters);
     },
