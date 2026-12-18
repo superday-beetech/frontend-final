@@ -1,60 +1,50 @@
 <script setup lang="ts">
-import type { Unit } from '../services/unitService'
+import type { Doctor } from '../services/doctorService'
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 
-defineProps<{
-  unit: Unit
-}>()
-
-const emit = defineEmits<{
-  select: [value: Unit]
-  close: []
-}>()
+defineProps<{ doctor: Doctor }>()
+const emit = defineEmits<{ select: [value: Doctor]; close: [] }>()
 </script>
 
 <template>
-  <div v-if="unit">
-    <div class="mb-3">
-      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nama Satuan</label>
-      <div class="font-semibold">{{ unit.name }}</div>
+  <div v-if="doctor" class="space-y-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nama dokter</p>
+        <p class="font-semibold text-slate-900 dark:text-white">{{ doctor.name || '-' }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nomor SIP</p>
+        <p class="font-semibold text-slate-900 dark:text-white">{{ doctor.sip_number || '-' }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Spesialisasi</p>
+        <p>{{ doctor.specialization || '-' }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Nomor kontak</p>
+        <p>{{ doctor.phone || '-' }}</p>
+      </div>
+      <div class="sm:col-span-2">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Alamat praktik</p>
+        <p class="whitespace-pre-line">{{ doctor.address || '-' }}</p>
+      </div>
+      <div class="sm:col-span-2">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Catatan</p>
+        <p class="whitespace-pre-line">{{ doctor.notes || '-' }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Status</p>
+        <p>{{ doctor.is_active === 0 || doctor.is_active === false ? 'Nonaktif' : 'Aktif' }}</p>
+      </div>
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Diperbarui</p>
+        <p>{{ doctor.updated_at || '-' }}</p>
+      </div>
     </div>
-
-    <div class="mb-3">
-      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Singkatan</label>
-      <div class="font-semibold">{{ unit.abbreviation }}</div>
-    </div>
-
-    <div class="mb-3">
-      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">ID</label>
-      <div>{{ unit.id }}</div>
-    </div>
-
-    <div class="mb-3">
-      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Dibuat</label>
-      <div>{{ unit.created_at || '-' }}</div>
-    </div>
-
-    <div class="mb-3">
-      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Terakhir Diperbarui</label>
-      <div>{{ unit.updated_at || '-' }}</div>
-    </div>
-
-    <div class="flex justify-end gap-2">
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-        @click="emit('close')"
-      >
-        Tutup
-      </button>
-
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        @click="emit('select', unit)"
-      >
-        <i class="ti ti-edit me-1"></i>
-        Ubah
-      </button>
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+      <BaseButton variant="secondary" @click="emit('close')">Tutup</BaseButton>
+      <BaseButton variant="primary" @click="emit('select', doctor)">Ubah</BaseButton>
     </div>
   </div>
 </template>
