@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { AlertTriangle, PackageX, RefreshCw, Save, Settings2 } from 'lucide-vue-next'
+import { PackageX, RefreshCw, Save, Settings2 } from 'lucide-vue-next'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import replenishmentService, { type ReplenishmentItem, type ReplenishmentResult } from '../services/replenishmentService'
