@@ -1,20 +1,26 @@
-# Dashboard Frontend Menu Mapping
+# Dashboard Registry
 
-Dashboard pages are resolved by the dynamic menu system. No URL or route entry is hard-coded for the module dashboards in this folder. Set the menu `path` to any URL you prefer and set `component_key` to one of the exact values below.
+Semua halaman dashboard ditempatkan di `modules/dashboard/views/`. Service, composable, type, dan domain API tetap berada di modul pemilik datanya; pemindahan view tidak memindahkan kepemilikan data bisnis.
 
-| Menu | component_key | View |
+## Daftar dashboard dan component key
+
+| Menu | component_key | File dashboard |
 |---|---|---|
 | Dashboard utama | `dashboard/DashboardView` | `modules/dashboard/views/DashboardView.vue` |
-| Data Induk / Master Data | `dashboard/MasterDataDashboardView` | `modules/dashboard/views/MasterDataDashboardView.vue` |
+| Master Data | `dashboard/MasterDataDashboardView` | `modules/dashboard/views/MasterDataDashboardView.vue` |
 | Inventory | `dashboard/InventoryDashboardView` | `modules/dashboard/views/InventoryDashboardView.vue` |
 | Procurement | `dashboard/ProcurementDashboardView` | `modules/dashboard/views/ProcurementDashboardView.vue` |
 | Distribution | `dashboard/DistributionDashboardView` | `modules/dashboard/views/DistributionDashboardView.vue` |
-| Sales / POS | `sales/DashboardView` | `modules/sales/views/DashboardView.vue` |
-| Finance | `finance/FinanceDashboardView` | `modules/finance/views/FinanceDashboardView.vue` (modul mandiri, bukan bagian Pharmacy) |
+| Sales / POS | `dashboard/SalesDashboardView` | `modules/dashboard/views/SalesDashboardView.vue` |
+| Finance | `dashboard/FinanceDashboardView` | `modules/dashboard/views/FinanceDashboardView.vue` |
 | Accounting | `dashboard/AccountingDashboardView` | `modules/dashboard/views/AccountingDashboardView.vue` |
-| Pharmacy | `pharmacy/DashboardView` | `modules/pharmacy/views/DashboardView.vue` (wrapper ke dashboard farmasi yang saat ini masih berada di Master) |
+| Pharmacy | `dashboard/PharmacyDashboardView` | `modules/dashboard/views/PharmacyDashboardView.vue` |
 
-Example menu configuration (adjust the URL path and menu identifiers to your own database):
+## Aturan menu dinamis
+
+URL menu tetap dapat diatur dari database. `path` menentukan URL, sedangkan `component_key` menentukan view. Jangan memasukkan URL ke dalam komponen dashboard.
+
+Contoh:
 
 ```json
 {
@@ -24,4 +30,14 @@ Example menu configuration (adjust the URL path and menu identifiers to your own
 }
 ```
 
-Finance berdiri sendiri di `modules/finance`; tidak ada dependensi atau path `modules/pharmacy` untuk dashboard Finance. Dashboard Pharmacy saat ini menggunakan hook `usePharmacyDashboard` dan service Master lama; wrapper di `modules/pharmacy/views/DashboardView.vue` disediakan agar menu Pharmacy memakai component key sesuai domainnya.\n\nThe dashboard views call existing authenticated APIs. Organization and unit scope are resolved by the backend session; do not send tenant IDs from the browser. KPI values are only shown where an existing endpoint provides the underlying data. The Inventory page explicitly labels its first-page stock sample and does not present that sample as a whole-organization stock valuation.
+Resolver pada `app/router/views.ts` sudah mencari komponen melalui glob `modules/**/views/**/*.vue`, sehingga semua dashboard terpusat ini tetap dapat dipanggil dengan component key dinamis.
+
+## Batas tanggung jawab
+
+- Semua file halaman dashboard berada di folder ini.
+- Service dan tipe data tetap memakai modul domain masing-masing, misalnya `modules/finance/services`, `modules/inventory/services`, dan `modules/sales/services`.
+- Dashboard utama mengambil ringkasan lintas operasional.
+- Finance tetap dashboard Finance tersendiri; bukan bagian Pharmacy.
+- Pharmacy tetap dashboard Pharmacy tersendiri.
+- Angka dashboard harus berasal dari API. Jangan menampilkan angka contoh atau nilai statis sebagai data operasional.
+- URL tidak boleh di-hardcode pada dashboard.
