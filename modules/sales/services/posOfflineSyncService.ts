@@ -1,0 +1,75 @@
+import localforage from 'localforage'
+import type { CreateSalePayload, PostSalePayload } from '../types/sales'
+
+export type OfflineSaleStatus = 'pending' | 'syncing' | 'failed'
+
+export type OfflineSalePayload = Omit<CreateSalePayload, 'sale_number' | 'reservation_key'>
+
+export interface OfflineSaleQueueItem {
+  id: string
+  organizationId: number
+  organizationUnitId: number
+  userId: number
+  createdAt: string
+  updatedAt: string
+  status: OfflineSaleStatus
+  attempts: number
+  payload: OfflineSalePayload
+  payment: PostSalePayload
+  idempotencyKey: string
+  reservationKey: string | null
+  saleNumber: string | null
+  lastError: string | null
+}
+
+const store = localforage.createInstance({
+  name: 'acn-erp',
+  storeName: 'pos_offline_sales',
+  description: 'Durable POS checkout outbox',
+})
+
+function assertContext(context: { organizationId: number; organizationUnitId: number; userId: number }): void {
+  if (![context.organizationId, context.organizationUnitId, context.userId].every((value) => Number.isSafeInteger(value) && value > 0)) {
+    throw new Error('Konteks pengguna, organisasi, atau unit tidak valid untuk antrean offline.')
+  }
+}
+
+function contextMatches(item: OfflineSaleQueueItem, context: { organizationId: number; organizationUnitId: number; userId: number }): boolean {
+  return item.organizationId === context.organizationId
+    && item.organizationUnitId === context.organizationUnitId
+    && item.userId === context.userId
+}
+
+export const posOfflineSyncService = {
+  async enqueue(item: OfflineSaleQueueItem): Promise<void> {
+    assertContext(item)
+    await store.setItem(item.id, item)
+  },
+
+  async update(item: OfflineSaleQueueItem): Promise<void> {
+    assertContext(item)
+    await store.setItem(item.id, item)
+  },
+
+  async remove(id: string): Promise<void> {
+    await store.removeItem(id)
+  },
+
+  async list(context: { organizationId: number; organizationUnitId: number; userId: number }): Promise<OfflineSaleQueueItem[]> {
+    assertContext(context)
+    const items: OfflineSaleQueueItem[] = []
+    await store.iterate<OfflineSaleQueueItem, void>((value) => {
+      if (value && contextMatches(value, context)) items.push(value)
+    })
+    return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  },
+
+  async summary(context: { organizationId: number; organizationUnitId: number; userId: number }): Promise<{ pending: number; failed: number; syncing: number }> {
+    const items = await this.list(context)
+    return {
+      pending: items.filter((item) => item.status === 'pending').length,
+      failed: items.filter((item) => item.status === 'failed').length,
+      syncing: items.filter((item) => item.status === 'syncing').length,
+    }
+  },
+}
