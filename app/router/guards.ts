@@ -54,6 +54,12 @@ export function installRouterGuards(router: Router): void {
 
     if (to.meta.guestOnly) return { name: 'Dashboard' }
 
+    // A cached session is a read-only bootstrap for the POS route only.
+    // All writes still require the server session and are held in the IndexedDB outbox.
+    if (auth.isOfflineSession && to.name !== 'SalesPos') {
+      return { name: 'SalesPos' }
+    }
+
     const organization = useOrganizationStore()
     const isOrganizationSelection = to.name === 'OrganizationSelection'
 
@@ -76,6 +82,14 @@ export function installRouterGuards(router: Router): void {
 
       if (!isOrganizationSelection) return { name: 'OrganizationSelection' }
       return true
+    }
+
+    if (
+      auth.isOfflineSession
+      && Number(organization.activeContext?.membership?.user_id) !== Number(auth.user?.id)
+    ) {
+      auth.clearSession()
+      return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
     // Session dapat habis ketika initialize() masih menunggu respons API.
@@ -114,7 +128,9 @@ export function installRouterGuards(router: Router): void {
     lastOrganizationContextKey = currentOrganizationContextKey
 
     if (!navigation.isLoaded) {
-      try {
+      if (auth.isOfflineSession && to.name === 'SalesPos') {
+        navigation.setOfflineMode()
+      } else try {
         await navigation.fetchNavigation()
       } catch {
         if (!auth.isAuthenticated) {
@@ -193,6 +209,19 @@ export function installRouterGuards(router: Router): void {
     }
 
     return true
+  })
+
+  window.addEventListener('online', () => {
+    const auth = useAuthStore()
+    if (!auth.isOfflineSession) return
+
+    void auth.restoreSession().then(() => {
+      if (!auth.isAuthenticated || auth.isOfflineSession) return
+      useOrganizationStore().reset()
+      useNavigationStore().clear()
+      useSettingsStore().reset()
+      void router.replace(router.currentRoute.value.fullPath)
+    }).catch(() => undefined)
   })
 
   router.afterEach((to) => {
