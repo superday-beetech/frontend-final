@@ -2,6 +2,10 @@
 import { onMounted, ref } from 'vue'
 import { RefreshCw, Search } from 'lucide-vue-next'
 import { inventoryService } from '../services/inventoryService'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
+import { INVENTORY_MOVEMENT_TYPES } from '../constants/inventory'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
@@ -30,6 +34,9 @@ const pagination = ref<InventoryPagination>({
   has_next: false,
   has_prev: false,
 })
+
+const movementTypeOptions = [{ label: 'Semua jenis', value: '' }, ...INVENTORY_MOVEMENT_TYPES]
+const perPageOptions = [10, 25, 50].map((value) => ({ label: String(value), value }))
 
 async function loadData(): Promise<void> {
   loading.value = true
@@ -218,57 +225,38 @@ onMounted(loadData)
       <div class="p-5">
         <div class="grid grid-cols-12 g-3 items-end mb-3">
           <div class="col-span-12 md:col-span-4">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cari Mutasi</label>
-            <input
+            <BaseInput
               v-model="search"
+              label="Cari mutasi"
               type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               placeholder="SKU, produk, lot, serial, atau catatan..."
               @keyup.enter="searchData"
             />
           </div>
 
           <div class="col-span-12 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Jenis Mutasi</label>
-            <select
+            <BaseSelect
               v-model="movementType"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <option value="">Semua</option>
-              <option value="in">Stok Masuk</option>
-              <option value="out">Stok Keluar</option>
-            </select>
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Dari Tanggal</label>
-            <input
-              v-model="dateFrom"
-              type="date"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              label="Jenis mutasi"
+              :options="movementTypeOptions"
             />
           </div>
 
           <div class="col-span-12 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Sampai Tanggal</label>
-            <input
-              v-model="dateTo"
-              type="date"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
+            <BaseDatePicker v-model="dateFrom" label="Dari tanggal" />
           </div>
 
           <div class="col-span-12 md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Per Halaman</label>
-            <select
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              :value="perPage"
-              @change="changePerPage(($event.target as HTMLSelectElement).value)"
-            >
-              <option :value="10">10</option>
-              <option :value="25">25</option>
-              <option :value="50">50</option>
-            </select>
+            <BaseDatePicker v-model="dateTo" label="Sampai tanggal" />
+          </div>
+
+          <div class="col-span-12 md:col-span-2">
+            <BaseSelect
+              :model-value="perPage"
+              label="Per halaman"
+              :options="perPageOptions"
+              @update:model-value="changePerPage($event)"
+            />
           </div>
 
           <div class="col-span-12 flex gap-2">
