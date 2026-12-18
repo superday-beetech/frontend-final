@@ -34,6 +34,7 @@ export interface CashTransferPayload {
 
 export interface CustomerPaymentPayload {
   customer_id: number;
+  cashier_shift_id?: number | null;
   distribution_order_id?: number | null;
   sale_id?: number | null;
   payment_date: string;
