@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
+import InventoryLocationSelect from '@/modules/inventory/components/InventoryLocationSelect.vue'
 
 type PosMenuItem = {
   id?: string
@@ -41,7 +42,9 @@ const props = withDefaults(
     canNew?: boolean
     clockTime?: string
     soundEnabled?: boolean
-  }>(),
+    locationId?: number | null
+    locationDisabled?: boolean
+    }>(),
   {
     canHold: true,
     canNew: true,
@@ -58,6 +61,7 @@ const emit = defineEmits<{
   back: []
   toggleSound: []
   toggleShortcuts: []
+  updateLocation: [value: number | null]
 }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -183,6 +187,16 @@ onBeforeUnmount(() => {
             </li>
           </template>
         </ul>
+      </div>
+
+      <!-- Lokasi stok untuk transaksi POS -->
+      <div class="pos-location-select">
+        <InventoryLocationSelect
+          empty-label="Gunakan lokasi default"
+          :model-value="locationId ?? null"
+          :disabled="locationDisabled"
+          @update:model-value="emit('updateLocation', $event)"
+        />
       </div>
 
       <!-- Informasi transaksi -->
