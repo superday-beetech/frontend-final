@@ -916,6 +916,9 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @note-change="handleItemNoteChange"
             @remove="handleRemoveProduct"
             @clear="handleClearCart"
+            @held-transactions="showHeldTransactions = true"
+            @sales-history="openPage('page-sales')"
+            @sync="handleRefreshHeld"
           />
         </div>
       </section>
@@ -1137,6 +1140,26 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             <p class="mt-2 text-center text-[11px] text-slate-600">
               {{ !cart.length ? 'Tambahkan produk untuk membayar' : 'Periksa transaksi sebelum melanjutkan pembayaran' }}
             </p>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="pos-button pos-button-secondary pos-button-sm justify-center"
+                :disabled="processing || isPosted || (!cart.length && !currentSale)"
+                @click="handleQuickAction('hold-transaction')"
+              >
+                <PosIcon name="pause" :size="14" />
+                Tahan Transaksi
+              </button>
+              <button
+                type="button"
+                class="pos-button pos-button-soft-danger pos-button-sm justify-center"
+                :disabled="processing || isPosted || (!cart.length && !currentSale)"
+                @click="handleQuickAction('cancel-transaction')"
+              >
+                <PosIcon name="x" :size="14" />
+                Batal
+              </button>
+            </div>
           </div>
         </aside>
       </section>
