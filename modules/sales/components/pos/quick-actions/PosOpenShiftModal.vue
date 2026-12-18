@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { cashierService } from '../../services/cashierService'
+import { cashierService } from '../../../services/cashierService'
 
 const emit = defineEmits<{ close: []; select: [value: unknown] }>()
 const openingCash = ref(0)
