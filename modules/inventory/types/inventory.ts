@@ -367,6 +367,7 @@ export interface InventoryListParams {
   date_from?: string
   date_to?: string
   location_id?: NumericValue
+  exact_location?: boolean
   tracking_method?: InventoryTrackingMethod
 }
 
