@@ -256,7 +256,7 @@ onMounted(loadData)
           <BaseInput v-model="form.reason" label="Alasan penyesuaian" placeholder="Barang rusak, ditemukan, hilang, koreksi input..." maxlength="120" />
         </div>
         <div class="md:col-span-2 xl:col-span-3">
-          <BaseTextarea v-model="form.notes" label="Catatan dokumen" rows="2" />
+          <BaseTextarea v-model="form.notes" label="Catatan dokumen" :rows="2" />
         </div>
       </div>
       <div class="mt-5 flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
