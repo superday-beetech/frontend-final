@@ -592,6 +592,7 @@ usePosLifecycle({
   focusBarcode,
   rememberOrganization,
   syncOrganization,
+  refreshCashierShift,
   syncFullscreen,
   hasUnsavedCart: () => hasUnsavedCart.value,
 })
