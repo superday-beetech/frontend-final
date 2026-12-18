@@ -10,6 +10,7 @@ import productService, { type Product } from '@/modules/master/services/productS
 import { inventoryService } from '../services/inventoryService'
 import type {
   InventoryAdjustment,
+  InventoryAdjustmentDetail,
   InventoryAdjustmentItem,
   InventoryAdjustmentPayload,
   InventoryLocation,
@@ -38,6 +39,8 @@ const cancellingId = ref<number | null>(null)
 const products = ref<Product[]>([])
 const locations = ref<InventoryLocation[]>([])
 const rows = ref<InventoryAdjustment[]>([])
+const selectedDetail = ref<InventoryAdjustmentDetail | null>(null)
+const detailLoading = ref(false)
 const showForm = ref(false)
 
 const form = reactive({
@@ -244,6 +247,19 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+async function openDetail(item: InventoryAdjustment): Promise<void> {
+  const id = Number(item.id)
+  if (!Number.isSafeInteger(id) || id < 1 || detailLoading.value) return
+  detailLoading.value = true
+  try {
+    selectedDetail.value = await inventoryService.getAdjustmentDetail(id)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
 async function postDraft(item: InventoryAdjustment): Promise<void> {
   const id = Number(item.id)
   if (!Number.isSafeInteger(id) || id < 1 || postingId.value !== null) return
@@ -364,6 +380,40 @@ onMounted(loadData)
       </div>
     </div>
 
+    <div v-if="selectedDetail" class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Detail {{ selectedDetail.adjustment.adjustment_number }}</h2>
+          <p class="mt-1 text-xs text-slate-500">{{ selectedDetail.adjustment.location_name }} · {{ selectedDetail.adjustment.adjustment_date }} · {{ selectedDetail.adjustment.status }}</p>
+        </div>
+        <button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-950">
+            <tr>
+              <th class="px-4 py-3">Produk</th>
+              <th class="px-4 py-3">Identitas</th>
+              <th class="px-4 py-3">Arah</th>
+              <th class="px-4 py-3 text-right">Kuantitas</th>
+              <th class="px-4 py-3 text-right">Biaya/unit</th>
+              <th class="px-4 py-3 text-right">Nilai</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="line in selectedDetail.items" :key="line.id">
+              <td class="px-4 py-3"><p class="font-medium">{{ line.product_name }}</p><p class="text-xs text-slate-500">{{ line.sku }}</p></td>
+              <td class="px-4 py-3">{{ line.serial_number || line.lot_code || line.batch_number || 'Tanpa batch' }}</td>
+              <td class="px-4 py-3">{{ line.direction === 'in' ? 'Masuk' : 'Keluar' }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ line.quantity }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(line.unit_cost) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(line.cost_amount) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div class="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Riwayat penyesuaian persediaan</h2>
@@ -386,7 +436,7 @@ onMounted(loadData)
             <tr v-else-if="!rows.length"><td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada stock adjustment.</td></tr>
             <tr v-for="item in rows" :key="item.id">
               <td class="px-4 py-3">
-                <p class="font-medium text-slate-900 dark:text-white">{{ item.adjustment_number }}</p>
+                <button type="button" class="font-medium text-primary-700 hover:underline dark:text-primary-300" :disabled="detailLoading" @click="openDetail(item)">{{ item.adjustment_number }}</button>
                 <p class="text-xs text-slate-500">{{ item.adjustment_date }}</p>
               </td>
               <td class="px-4 py-3">{{ item.location_name || item.location_code || '-' }}</td>
