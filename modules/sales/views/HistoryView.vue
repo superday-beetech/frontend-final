@@ -15,7 +15,9 @@ const reportMode = computed(() => route.query.mode === 'report')
 const loading = ref(false)
 const exporting = ref(false)
 const sales = ref<Sale[]>([])
-const filters = reactive({ search: '', status: '' })
+const selectedSale = ref<Sale | null>(null)
+const detailLoading = ref(false)
+const filters = reactive({ search: '', status: '', date_from: '', date_to: '', cashier_id: '', shift_id: '' })
 const pagination = reactive({ current_page: 1, per_page: 10, total: 0, last_page: 1 })
 
 const statusOptions: Array<{ value: SaleStatus | ''; label: string }> = [
@@ -59,6 +61,10 @@ async function loadSales(page = 1): Promise<void> {
       per_page: pagination.per_page,
       search: filters.search.trim() || undefined,
       status: filters.status || undefined,
+      date_from: filters.date_from || undefined,
+      date_to: filters.date_to || undefined,
+      cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
+      shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
     })
     if (!result || !Array.isArray(result.data) || !result.pagination) {
       throw new Error('Format daftar penjualan dari server tidak valid.')
@@ -78,7 +84,21 @@ async function loadSales(page = 1): Promise<void> {
 function resetFilters(): void {
   filters.search = ''
   filters.status = ''
+  filters.date_from = ''
+  filters.date_to = ''
+  filters.cashier_id = ''
+  filters.shift_id = ''
+  selectedSale.value = null
   void loadSales(1)
+}
+
+async function openDetail(sale: Sale): Promise<void> {
+  if (detailLoading.value) return
+  if (selectedSale.value?.id === sale.id) { selectedSale.value = null; return }
+  detailLoading.value = true
+  try { selectedSale.value = await salesService.getSale(sale.id) }
+  catch (error) { toast.error(getApiErrorMessage(error, 'Gagal memuat detail transaksi.')) }
+  finally { detailLoading.value = false }
 }
 
 function saveBlob(blob: Blob, extension: string): void {
@@ -96,7 +116,7 @@ async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
   if (loading.value || exporting.value) return
   exporting.value = true
   try {
-    const params = { search: filters.search.trim() || undefined, status: filters.status || undefined }
+    const params = { search: filters.search.trim() || undefined, status: filters.status || undefined, date_from: filters.date_from || undefined, date_to: filters.date_to || undefined, cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined, shift_id: filters.shift_id ? Number(filters.shift_id) : undefined }
     const blob = format === 'csv' ? await salesService.exportCsv(params) : await salesService.exportExcel(params)
     saveBlob(blob, format === 'csv' ? 'csv' : 'xlsx')
     toast.success(`Ekspor penjualan ${format.toUpperCase()} berhasil disiapkan.`)
@@ -158,7 +178,7 @@ onMounted(() => {
     </header>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input
           v-model="filters.search"
           type="search"
@@ -169,6 +189,10 @@ onMounted(() => {
         <select v-model="filters.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" @change="loadSales(1)">
           <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
+        <label class="text-xs text-slate-500">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label class="text-xs text-slate-500">Sampai tanggal<input v-model="filters.date_to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label class="text-xs text-slate-500">ID kasir<input v-model="filters.cashier_id" type="number" min="1" placeholder="Semua kasir" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label class="text-xs text-slate-500">ID shift<input v-model="filters.shift_id" type="number" min="1" placeholder="Semua shift" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="loading || exporting" @click="loadSales(1)">Cari</button>
         <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="resetFilters">Reset</button>
       </div>
@@ -186,23 +210,27 @@ onMounted(() => {
               <th class="px-4 py-3 text-left">Nomor</th>
               <th class="px-4 py-3 text-left">Tanggal</th>
               <th class="px-4 py-3 text-left">Pelanggan</th>
+              <th class="px-4 py-3 text-left">Kasir / Shift</th>
               <th class="px-4 py-3 text-right">Total</th>
               <th class="px-4 py-3 text-right">Dibayar</th>
               <th class="px-4 py-3 text-left">Pembayaran</th>
               <th class="px-4 py-3 text-center">Status</th>
+              <th class="px-4 py-3 text-center">Detail</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="loading"><td colspan="7" class="px-4 py-10 text-center text-slate-500">Memuat transaksi...</td></tr>
+            <tr v-if="loading"><td colspan="9" class="px-4 py-10 text-center text-slate-500">Memuat transaksi...</td></tr>
             <tr v-else-if="sales.length === 0"><td colspan="7" class="px-4 py-10 text-center text-slate-500">Tidak ada transaksi sesuai filter.</td></tr>
             <tr v-for="sale in sales" :key="sale.id" class="text-slate-700 dark:text-slate-200">
               <td class="whitespace-nowrap px-4 py-3 font-semibold">{{ sale.sale_number }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ formatDateTime(sale.sale_date) }}</td>
               <td class="px-4 py-3">{{ sale.customer_name || 'Pelanggan Umum' }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-xs">{{ sale.cashier_user_id || sale.created_by ? 'Kasir #' + (sale.cashier_user_id || sale.created_by) : '-' }}<span class="block text-slate-500">{{ sale.cashier_shift_number || (sale.cashier_shift_id ? 'Shift #' + sale.cashier_shift_id : 'Tanpa shift') }}</span></td>
               <td class="whitespace-nowrap px-4 py-3 text-right font-semibold">{{ formatCurrency(sale.total_amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3 text-right">{{ formatCurrency(sale.paid_amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ sale.payment_method || sale.settlement_mode || '-' }}</td>
               <td class="px-4 py-3 text-center"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="statusClass(sale.status)">{{ statusLabel(sale.status) }}</span></td>
+              <td class="px-4 py-3 text-center"><button type="button" class="font-semibold text-primary-600 hover:underline" :disabled="detailLoading" @click="openDetail(sale)">{{ selectedSale?.id === sale.id ? 'Tutup' : 'Lihat' }}</button></td>
             </tr>
           </tbody>
         </table>
@@ -214,6 +242,24 @@ onMounted(() => {
           <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-slate-700" :disabled="loading || pagination.current_page >= totalPages" @click="loadSales(pagination.current_page + 1)">Berikutnya</button>
         </div>
       </footer>
+    </section>
+    <section v-if="selectedSale" class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 class="font-bold text-slate-900 dark:text-white">Detail {{ selectedSale.sale_number }}</h2><p class="text-xs text-slate-500">{{ formatDateTime(selectedSale.sale_date) }} · {{ selectedSale.cashier_shift_number || 'Tanpa shift' }}</p></div>
+        <button type="button" class="rounded-lg border px-3 py-1.5 text-sm" @click="selectedSale = null">Tutup detail</button>
+      </div>
+      <div class="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+        <p>Total: <strong>{{ formatCurrency(selectedSale.total_amount) }}</strong></p>
+        <p>Dibayar: <strong>{{ formatCurrency(selectedSale.paid_amount) }}</strong></p>
+        <p>Status pembayaran: <strong>{{ selectedSale.payment_status }}</strong></p>
+      </div>
+      <div class="mt-3 overflow-x-auto"><table class="min-w-full text-sm">
+        <thead><tr class="border-b text-left text-slate-500"><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3 text-right">Qty</th><th class="py-2 pr-3 text-right">Harga</th><th class="py-2 text-right">Subtotal</th></tr></thead>
+        <tbody>
+          <tr v-for="item in selectedSale.items || []" :key="item.id" class="border-b border-slate-100 dark:border-slate-800"><td class="py-2 pr-3">{{ item.product_name || item.sku || ('Produk #' + item.product_id) }}</td><td class="py-2 pr-3 text-right">{{ item.quantity }}</td><td class="py-2 pr-3 text-right">{{ formatCurrency(item.unit_price) }}</td><td class="py-2 text-right">{{ formatCurrency(item.subtotal) }}</td></tr>
+          <tr v-if="!selectedSale.items?.length"><td colspan="4" class="py-4 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
+        </tbody>
+      </table></div>
     </section>
   </div>
 </template>
