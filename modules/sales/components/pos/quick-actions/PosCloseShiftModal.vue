@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cashierService, type CashierShift } from '../../services/cashierService'
+import { cashierService, type CashierShift } from '../../../services/cashierService'
 
 const props = defineProps<{ shift: CashierShift }>()
 const emit = defineEmits<{ close: []; select: [value: unknown] }>()
