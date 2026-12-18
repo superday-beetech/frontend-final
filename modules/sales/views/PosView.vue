@@ -229,14 +229,15 @@ async function handleCancelTransaction(): Promise<void> {
   )
   if (!confirmation) return
 
-  const cancelled = isDraft.value
+  const wasDraft = isDraft.value
+  const cancelled = wasDraft
     ? await handleCancelDraft()
     : await handleNewTransaction()
 
   if (cancelled) {
     showTransactionModal.value = false
     pendingPrescriptionId.value = null
-    toast.success('Transaksi aktif berhasil dibatalkan.')
+    if (!wasDraft) toast.success('Transaksi aktif berhasil dibatalkan.')
   }
 }
 
