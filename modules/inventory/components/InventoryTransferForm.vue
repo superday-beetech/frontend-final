@@ -43,9 +43,10 @@ const form = reactive({
   notes: '',
 })
 
-const destinationLocations = computed(() => props.locations.filter((location) => location.id !== form.from_location_id))
+const leafLocations = computed(() => props.locations.filter((location) => !props.locations.some((child) => Number(child.parent_location_id) === Number(location.id))))
+const destinationLocations = computed(() => leafLocations.value.filter((location) => location.id !== form.from_location_id))
 
-const locationOptions = computed(() => props.locations.map((location) => ({
+const locationOptions = computed(() => leafLocations.value.map((location) => ({
   label: `${location.parent_location_name ? location.parent_location_name + ' / ' : ''}${location.location_code} · ${location.location_name}`,
   value: Number(location.id),
 })))
@@ -127,7 +128,7 @@ function submit(action: 'draft' | 'post'): void {
 watch(
   () => props.initialFromLocationId,
   (value) => {
-    if (value && props.locations.some((location) => location.id === value)) {
+    if (value && leafLocations.value.some((location) => location.id === value)) {
       form.from_location_id = value
 
       if (form.to_location_id === value) {
@@ -141,12 +142,13 @@ watch(
 watch(
   () => props.locations,
   (locations) => {
-    if (!locations.some((location) => location.id === form.from_location_id)) {
-      form.from_location_id = locations[0]?.id ?? 0
+    const leafs = locations.filter((location) => !locations.some((child) => Number(child.parent_location_id) === Number(location.id)))
+    if (!leafs.some((location) => location.id === form.from_location_id)) {
+      form.from_location_id = leafs[0]?.id ?? 0
     }
 
-    if (!locations.some((location) => location.id === form.to_location_id) || form.to_location_id === form.from_location_id) {
-      form.to_location_id = locations.find((location) => location.id !== form.from_location_id)?.id ?? 0
+    if (!leafs.some((location) => location.id === form.to_location_id) || form.to_location_id === form.from_location_id) {
+      form.to_location_id = leafs.find((location) => location.id !== form.from_location_id)?.id ?? 0
     }
   },
   { immediate: true }
