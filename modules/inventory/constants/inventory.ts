@@ -54,8 +54,11 @@ export const INVENTORY_COSTING_METHODS = [
 
 export const INVENTORY_LOCATION_TYPES = [
   { value: 'warehouse', label: 'Gudang' },
-  { value: 'store', label: 'Toko' },
+  { value: 'zone', label: 'Zona' },
+  { value: 'aisle', label: 'Lorong' },
   { value: 'rack', label: 'Rak' },
+  { value: 'bin', label: 'Bin / Slot' },
+  { value: 'store', label: 'Toko' },
   { value: 'transit', label: 'Transit' },
   { value: 'other', label: 'Lainnya' },
 ] as const satisfies ReadonlyArray<{
