@@ -112,6 +112,15 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/sales/history',
+        name: 'SalesHistory',
+        component: resolveView('sales/HistoryView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Riwayat Penjualan',
+        },
+      },
+      {
         path: '/accounting/journals',
         name: 'AccountingJournal',
         component: resolveView('accounting/views/AccountingJournalView'),
