@@ -38,7 +38,7 @@ function submit() {
     <BaseSelect
       v-model="form.location_type"
       label="Jenis lokasi"
-      :options="INVENTORY_LOCATION_TYPES"
+      :options="[...INVENTORY_LOCATION_TYPES]"
       :disabled="saving"
     />
     <BaseCheckbox v-model="form.is_default" label="Jadikan lokasi default" :disabled="saving" />
