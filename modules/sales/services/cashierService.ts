@@ -20,7 +20,7 @@ export interface CashierShift {
   cash_difference?: number | string | null
   expected_cash_live: number
   totals: CashierShiftTotals
-  sales_summary?: { transaction_count: number; sales_total: number; paid_total: number; receivable_total: number }
+  sales_summary?: { transaction_count: number; sales_total: number }
   expenses?: Array<{ id: number; expense_date: string; expense_number: string; category: string; description: string; amount: number | string; payment_method: string }>
 }
 
