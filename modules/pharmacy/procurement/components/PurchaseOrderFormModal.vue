@@ -44,6 +44,8 @@ const props = defineProps<{
   suppliers: SupplierOption[]
   products: ProductOption[]
   order?: PurchaseOrder
+  initialSupplierId?: number
+  initialItems?: Array<{ product_id: number; unit_id: number; quantity: number; unit_cost: number }>
 }>()
 
 const emit = defineEmits<{
@@ -65,7 +67,7 @@ let numberPreviewSequence = 0
 function buildFormState(order?: PurchaseOrder): PurchaseOrderFormState {
   return {
     order_number: order?.order_number ?? '',
-    supplier_id: order?.supplier_id ?? '',
+    supplier_id: order?.supplier_id ?? props.initialSupplierId ?? '',
     order_date: order?.order_date?.slice(0, 10) ?? getLocalDate(),
     expected_date: order?.expected_date?.slice(0, 10) ?? '',
     purchase_mode: order?.purchase_mode === 'pickup' ? 'pickup' : 'delivery',
@@ -89,7 +91,17 @@ function buildFormState(order?: PurchaseOrder): PurchaseOrderFormState {
           discount_mode: 'amount',
           notes: item.notes ?? '',
         }))
-      : [],
+      : (props.initialItems ?? []).map((item): FormItem => ({
+          _key: createItemKey(),
+          product_id: Number(item.product_id),
+          unit_id: Number(item.unit_id) || '',
+          quantity: toNumber(item.quantity),
+          unit_cost: toNumber(item.unit_cost),
+          cost_manual: true,
+          discount_amount: 0,
+          discount_mode: 'amount',
+          notes: 'Rekomendasi defekta',
+        })),
   }
 }
 
