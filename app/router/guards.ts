@@ -70,6 +70,11 @@ export function installRouterGuards(router: Router): void {
     } catch (error) {
       console.error('[Organization Context] Initialization failed:', error)
 
+      if (auth.isOfflineSession) {
+        auth.clearSession()
+        return { name: 'Login', query: { redirect: to.fullPath } }
+      }
+
       // 401 dari endpoint organisasi sudah ditangani HTTP interceptor.
       // Tidak perlu mengirim request logout kedua.
       if (!auth.isAuthenticated) {
@@ -216,7 +221,11 @@ export function installRouterGuards(router: Router): void {
     if (!auth.isOfflineSession) return
 
     void auth.restoreSession().then(() => {
-      if (!auth.isAuthenticated || auth.isOfflineSession) return
+      if (!auth.isAuthenticated) {
+        void router.replace({ name: 'Login' })
+        return
+      }
+      if (auth.isOfflineSession) return
       useOrganizationStore().reset()
       useNavigationStore().clear()
       useSettingsStore().reset()
