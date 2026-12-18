@@ -39,6 +39,7 @@ export const useOrganizationStore = defineStore('organization', () => {
   const switching = ref(false)
   const initialized = ref(false)
   const errorMessage = ref<string | null>(null)
+  const OFFLINE_ORGANIZATION_CACHE_KEY = 'acn:offline:organization-context'
 
   let initializePromise: Promise<void> | null = null
   let generation = 0
@@ -52,6 +53,49 @@ export const useOrganizationStore = defineStore('organization', () => {
   const needsOrganizationSelection = computed(() => hasOrganizations.value && !hasContext.value)
   const isOrganizationMember = computed(() => hasContext.value)
 
+  function persistOfflineOrganizationContext(): void {
+    try {
+      localStorage.setItem(OFFLINE_ORGANIZATION_CACHE_KEY, JSON.stringify({
+        availableOrganizations: availableOrganizations.value,
+        activeContext: activeContext.value,
+        savedAt: new Date().toISOString(),
+      }))
+    } catch {
+      // Cached context is a best-effort bootstrap aid for POS only.
+    }
+  }
+
+  function restoreOfflineOrganizationContext(): boolean {
+    try {
+      const raw = localStorage.getItem(OFFLINE_ORGANIZATION_CACHE_KEY)
+      if (!raw) return false
+      const cached = JSON.parse(raw) as {
+        availableOrganizations?: AvailableOrganization[]
+        activeContext?: OrganizationContext | null
+      }
+      if (!cached.activeContext?.organization || !cached.activeContext?.unit || !cached.activeContext?.membership) {
+        return false
+      }
+      availableOrganizations.value = Array.isArray(cached.availableOrganizations)
+        ? cached.availableOrganizations.map(normalizeAvailableOrganization)
+        : []
+      activeContext.value = normalizeContext(cached.activeContext)
+      initialized.value = true
+      errorMessage.value = null
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function isNetworkFailure(error: unknown): boolean {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return true
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+      return (error as { response?: unknown }).response == null
+    }
+    return error instanceof TypeError
+  }
+
   function assertCurrent(requestGeneration: number): void {
     if (requestGeneration !== generation) {
       throw new Error('Permintaan organisasi dibatalkan karena sesi atau konteks telah berubah.')
@@ -63,6 +107,7 @@ export const useOrganizationStore = defineStore('organization', () => {
     const data = await organizationApi.getAvailable()
     assertCurrent(requestGeneration)
     availableOrganizations.value = Array.isArray(data) ? data.map(normalizeAvailableOrganization) : []
+    persistOfflineOrganizationContext()
   }
 
   async function fetchCurrentContext(): Promise<void> {
@@ -70,6 +115,7 @@ export const useOrganizationStore = defineStore('organization', () => {
     const data = await organizationApi.getCurrentContext()
     assertCurrent(requestGeneration)
     activeContext.value = data ? normalizeContext(data) : null
+    persistOfflineOrganizationContext()
   }
 
   async function switchOrganization(organizationId: number): Promise<OrganizationContext> {
@@ -93,6 +139,7 @@ export const useOrganizationStore = defineStore('organization', () => {
       }
 
       activeContext.value = normalizeContext(data)
+      persistOfflineOrganizationContext()
       return activeContext.value
     } catch (error) {
       if (requestGeneration === generation) errorMessage.value = getErrorMessage(error)
@@ -111,6 +158,7 @@ export const useOrganizationStore = defineStore('organization', () => {
 
   async function initialize(force = false): Promise<void> {
     if (initialized.value && !force) return
+    if (typeof navigator !== 'undefined' && !navigator.onLine && restoreOfflineOrganizationContext()) return
     if (initializePromise) return initializePromise
 
     const requestGeneration = generation
@@ -140,6 +188,7 @@ export const useOrganizationStore = defineStore('organization', () => {
 
         initialized.value = true
       } catch (error) {
+        if (requestGeneration === generation && isNetworkFailure(error) && restoreOfflineOrganizationContext()) return
         if (requestGeneration === generation) {
           errorMessage.value = getErrorMessage(error)
           initialized.value = false
