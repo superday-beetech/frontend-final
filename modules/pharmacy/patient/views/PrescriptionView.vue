@@ -230,6 +230,16 @@ onMounted(load)
           <div class="text-slate-500">{{ item.dosage_instruction || 'Aturan dosis belum diisi' }} · {{ item.usage_instruction || 'Aturan pakai belum diisi' }}</div>
         </div>
       </div>
+      <div v-if="selected.interaction_warnings?.length" class="mt-4 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+        <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">Peringatan interaksi obat dari referensi yang tersedia</p>
+        <div v-for="(warning, index) in selected.interaction_warnings" :key="index" class="text-sm text-amber-900 dark:text-amber-100">
+          <p class="font-medium">{{ warning.ingredient_a }} + {{ warning.ingredient_b }} · {{ warning.severity }}</p>
+          <p>{{ warning.description }}</p>
+          <p v-if="warning.management" class="text-xs">Catatan referensi: {{ warning.management }}</p>
+          <p v-if="warning.source" class="text-xs">Sumber: {{ warning.source }}</p>
+        </div>
+        <p class="text-xs text-amber-800 dark:text-amber-200">Peringatan bukan keputusan klinis otomatis; apoteker wajib menilai sumber dan kondisi pasien.</p>
+      </div>
       <div v-if="selected.status === 'pending'" class="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
         <label class="block text-sm font-medium">Catatan pemeriksaan apoteker<textarea v-model="reviewNotes" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-800" /></label>
         <div class="flex flex-wrap gap-2">
