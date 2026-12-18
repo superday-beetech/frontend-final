@@ -363,7 +363,7 @@ onMounted(() => {
               label="Baris"
               :options="perPageOptions"
               :disabled="isBusy"
-              @update:model-value="changePerPage($event)"
+              @update:model-value="changePerPage(String($event ?? perPage))"
             />
           </div>
 
