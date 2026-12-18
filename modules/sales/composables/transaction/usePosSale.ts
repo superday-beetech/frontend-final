@@ -487,6 +487,7 @@ export function usePosSale(options: PosSaleOptions) {
       }
 
       options.currentSale.value = created
+      await clearPersistedWorkingCart()
 
       saleNumber.value = created.sale_number || payload.sale_number
 
@@ -717,6 +718,13 @@ export function usePosSale(options: PosSaleOptions) {
     }
   }
 
+  async function clearPersistedWorkingCart(): Promise<void> {
+    const scope = currentWorkingCartScope()
+    if (!scope) return
+    await workingCartWrite.catch(() => undefined)
+    await posOfflineSyncService.clearWorkingCart(scope)
+  }
+
   watch(
     () => ({
       cart: options.cart.value,
@@ -796,7 +804,7 @@ export function usePosSale(options: PosSaleOptions) {
 
     // Persist first. Cart is cleared only after IndexedDB confirms the write.
     await posOfflineSyncService.enqueue(item)
-    await posOfflineSyncService.clearWorkingCart(`${context.organizationId}:${context.organizationUnitId}:${context.userId}`)
+    await clearPersistedWorkingCart()
     retireCurrentReservation()
     clearCheckoutIdempotency(queuedReservationKey)
     clearTransactionState()
@@ -958,6 +966,7 @@ export function usePosSale(options: PosSaleOptions) {
         }
 
         options.currentSale.value = result
+        await clearPersistedWorkingCart()
         saleNumber.value = result.sale_number || payload.sale_number
         options.isResumedSale.value = false
         clearCheckoutIdempotency(payload.reservation_key)
@@ -1117,6 +1126,7 @@ export function usePosSale(options: PosSaleOptions) {
       heldTransactions.value = [heldSale, ...heldTransactions.value.filter((item) => Number(item.id) !== Number(heldSale!.id))]
 
       // Hold sudah dikonfirmasi server.
+      await clearPersistedWorkingCart()
       clearTransactionState()
 
       // Reservasi nomor transaksi berikutnya.
@@ -1199,7 +1209,8 @@ export function usePosSale(options: PosSaleOptions) {
 
       const restoredCharges = mapSaleAdditionalCharges(finalSale)
 
-      // Seluruh validasi selesai. Baru mutasikan state lokal.
+      // Seluruh validasi selesai. Bersihkan snapshot kerja lama sebelum memuat draft server.
+      await clearPersistedWorkingCart()
       options.cart.value = finalItems
       options.selectedCustomerId.value = detail.customer_id ?? null
 
@@ -1252,6 +1263,7 @@ export function usePosSale(options: PosSaleOptions) {
     try {
       await salesService.cancelSale(current.id, { restoreHeld })
 
+      await clearPersistedWorkingCart()
       clearTransactionState()
     } finally {
       options.processing.value = false
