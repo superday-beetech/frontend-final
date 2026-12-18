@@ -7,7 +7,6 @@ import type {
   StockMovement,
   StockOpname,
   StockOpnameDetail,
-  StockOverview,
   StockOverviewResult,
   CreateStockOpnamePayload,
   StockOpnameResult,
