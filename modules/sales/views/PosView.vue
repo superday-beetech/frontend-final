@@ -252,10 +252,6 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
     case 'sales-history':
       openPage('page-sales')
       break
-
-    case 'sales-history':
-      openPage('page-sales')
-      break
   }
 }
 
