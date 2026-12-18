@@ -222,7 +222,7 @@ async function handleOfflineSync(): Promise<void> {
   try {
     const result = await syncOfflineSales()
     if (result.failed > 0) {
-      toast.warning(`${result.synced} transaksi tersinkron. ${result.failed} transaksi perlu diperiksa; antrean gagal tetap tersimpan.`)
+      toast.warning(`${result.synced} transaksi tersinkron. ${result.failed} transaksi perlu diperiksa; ${result.errors[0] ?? 'antrean gagal tetap tersimpan.'}`)
     } else if (result.pending > 0) {
       toast.info(`${result.synced} transaksi tersinkron. ${result.pending} transaksi masih menunggu.`)
     } else if (result.synced > 0) {
