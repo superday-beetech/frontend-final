@@ -251,7 +251,7 @@ watch(
         v-model="form.notes"
         label="Catatan"
         :rows="2"
-        maxlength="500"
+        :maxlength="500"
         placeholder="Catatan transfer (opsional)"
         :disabled="saving"
       />
