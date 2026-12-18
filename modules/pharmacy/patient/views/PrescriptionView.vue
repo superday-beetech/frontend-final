@@ -55,7 +55,7 @@ async function load() {
     const [rx, productResult, doctorResult] = await Promise.all([
       prescriptionService.list({ per_page: 100, search: search.value || undefined, status: status.value || undefined }),
       productService.getAll({ per_page: 100, is_active: 1 }),
-      doctorService.getAll({ per_page: 100, active_only: true }),
+      doctorService.getAll({ per_page: 100 }),
     ])
     rows.value = rx.data?.data?.items ?? []
     products.value = productResult.data?.data?.items ?? []
@@ -280,7 +280,7 @@ onMounted(load)
           <label class="text-sm font-medium sm:col-span-2">Nama pasien *<input v-model="form.patient_name" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
           <label class="text-sm font-medium">Usia<input v-model="form.patient_age" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
           <label class="text-sm font-medium">Jenis kelamin<select v-model="form.patient_gender" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">—</option><option value="male">Laki-laki</option><option value="female">Perempuan</option></select></label>
-          <label class="text-sm font-medium">Dokter<select v-model="form.doctor_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih dokter —</option><option v-for="doctor in doctors" :key="doctor.id" :value="String(doctor.id)">{{ doctor.name }}</option></select></label>
+          <label class="text-sm font-medium">Dokter<select v-model="form.doctor_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"><option value="">— Pilih dokter —</option><option v-for="doctor in doctors" :key="doctor.id" :value="String(doctor.id)" :disabled="Number(doctor.is_active) !== 1">{{ doctor.name }}{{ Number(doctor.is_active) === 1 ? "" : " (Nonaktif)" }}</option></select></label>
           <label class="text-sm font-medium">Tanggal resep<input v-model="form.prescription_date" type="date" class="mt-1 w-full rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-800"></label>
           <div class="sm:col-span-2">
             <div class="mb-2 flex items-center justify-between"><span class="text-sm font-semibold">Item obat</span><button type="button" class="text-sm font-medium text-primary-600" @click="addItem"><Plus class="mr-1 inline h-4 w-4" />Tambah obat</button></div>
