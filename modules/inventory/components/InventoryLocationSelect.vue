@@ -301,7 +301,7 @@ watch(query, () => {
           >
             <Check :size="13" :class="Number(location.id) === Number(props.modelValue) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate">
-              {{ location.parent_location_name ? `${location.parent_location_name} / ` : '' }}{{ location.location_code }} · {{ location.location_name }}
+              {{ location.parent_location_name ? location.parent_location_name + ' / ' : '' }}{{ location.location_code }} · {{ location.location_name }}
             </span>
             <span
               v-if="Number(location.is_default) === 1"
