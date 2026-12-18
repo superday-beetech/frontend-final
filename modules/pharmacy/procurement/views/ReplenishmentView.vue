@@ -82,6 +82,32 @@ async function createPurchaseOrderFromSelection(): Promise<void> {
     purchase_price: item.purchase_price,
   }))
 
+  const initialItems = await Promise.all(selected.map(async (item) => {
+    const response = await api.get(`/master/product-api/purchaseUnits/${item.product_id}`)
+    const units = extractList<{
+      unit_id: number
+      conversion_factor: number | string
+      is_active: number | string
+      is_purchase_unit: number | string
+    }>(response).filter((unit) =>
+      Number(unit.is_active) === 1
+      && Number(unit.is_purchase_unit) === 1
+      && Number(unit.unit_id) > 0
+      && Number(unit.conversion_factor) > 0
+    )
+    const unit = units.find((candidate) => Number(candidate.unit_id) === item.unit_id) ?? units[0]
+    if (!unit) {
+      throw new Error(`Produk ${item.product_name} belum memiliki satuan pembelian aktif.`)
+    }
+
+    return {
+      product_id: item.product_id,
+      unit_id: Number(unit.unit_id),
+      quantity: item.suggested_order_quantity,
+      unit_cost: Number((item.purchase_price * Number(unit.conversion_factor)).toFixed(4)),
+    }
+  }))
+
   await modalStore.open({
     title: 'Purchase Order dari Rekomendasi Defekta',
     component: PurchaseOrderFormModal,
@@ -91,12 +117,7 @@ async function createPurchaseOrderFromSelection(): Promise<void> {
       suppliers: suppliers.value,
       products,
       initialSupplierId: supplierId,
-      initialItems: selected.map((item) => ({
-        product_id: item.product_id,
-        unit_id: item.unit_id,
-        quantity: item.suggested_order_quantity,
-        unit_cost: item.purchase_price,
-      })),
+      initialItems,
     },
     onSelect: async (value: unknown) => {
       const payload = value as CreatePurchaseOrderPayload
@@ -296,7 +317,7 @@ onMounted(async () => { await Promise.all([load(), loadSuppliers()]) })
               <td colspan="10" class="px-3 py-8 text-center text-slate-500">Menghitung kebutuhan pengadaan...</td>
             </tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="9" class="px-3 py-10 text-center text-slate-500">
+              <td colspan="10" class="px-3 py-10 text-center text-slate-500">
                 <div class="flex flex-col items-center gap-2">
                   <PackageX class="h-8 w-8 text-slate-400" />
                   <span>Tidak ada produk yang perlu dipesan berdasarkan parameter saat ini.</span>
