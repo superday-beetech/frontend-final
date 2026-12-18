@@ -2,16 +2,18 @@
 import { computed } from 'vue'
 import { Archive, AlertTriangle, Boxes, Package, Wallet } from 'lucide-vue-next'
 
-import type { StockOverview } from '../types/inventory'
+import type { StockOverview, StockValuationSummary } from '../types/inventory'
 
 const props = withDefaults(
   defineProps<{
     items: StockOverview[]
     totalProducts?: number
+    summary?: StockValuationSummary | null
     loading?: boolean
   }>(),
   {
     totalProducts: 0,
+    summary: null,
     loading: false,
   }
 )
@@ -67,8 +69,8 @@ const cards = computed(() => [
   },
   {
     label: 'Nilai persediaan',
-    value: formatCurrency(pageSummary.value.stockValue),
-    description: 'Nilai stok pada halaman ini',
+    value: formatCurrency(toNumber(props.summary?.stock_value ?? pageSummary.value.stockValue)),
+    description: props.summary ? 'Total seluruh produk sesuai filter' : 'Nilai stok pada halaman ini',
     icon: Wallet,
     iconClass: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
   },
