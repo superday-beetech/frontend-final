@@ -620,7 +620,7 @@ export function usePosSale(options: PosSaleOptions) {
   function clearCheckoutIdempotency(reservation?: string): void {
     const storageKey = reservation ? `acn:pos:checkout:${reservation}` : ''
 
-    if (storageKey) {
+    if (reservation !== undefined) {
       try {
         localStorage.removeItem(storageKey)
       } catch {
@@ -776,6 +776,7 @@ export function usePosSale(options: PosSaleOptions) {
 
     // Persist first. Cart is cleared only after IndexedDB confirms the write.
     await posOfflineSyncService.enqueue(item)
+    await posOfflineSyncService.clearWorkingCart(`${context.organizationId}:${context.organizationUnitId}:${context.userId}`)
     retireCurrentReservation()
     clearCheckoutIdempotency(queuedReservationKey)
     clearTransactionState()
@@ -821,7 +822,7 @@ export function usePosSale(options: PosSaleOptions) {
 
           if (!saleNumber || !item.reservationKey) {
             const reservation = await salesService.reserveSaleNumber(reservationKey)
-            if (!reservation || reservation.status !== 'reserved' || !reservation.sale_number) {
+            if (!reservation || !['reserved', 'consumed'].includes(String(reservation.status)) || !reservation.sale_number) {
               throw new Error('Server tidak memberikan reservasi nomor transaksi yang aktif.')
             }
             saleNumber = reservation.sale_number
@@ -910,6 +911,7 @@ export function usePosSale(options: PosSaleOptions) {
           idempotencyKey = getCheckoutIdempotencyKey(payload, paymentData)
         } catch (error) {
           if (isNetworkFailure(error)) {
+            payload.reservation_key = reservationKey.value || payload.reservation_key
             return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
           }
           throw error
