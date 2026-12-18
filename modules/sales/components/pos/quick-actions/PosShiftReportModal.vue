@@ -1,27 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import cashierService, { type CashierShift } from '../../../services/cashierService'
+import cashierService, { type CashierDailySales, type CashierDailyStock, type CashierShift } from '../../../services/cashierService'
 
-interface DailySales {
-  report_date: string
-  transaction_count: number
-  sales_total: number | string
-  paid_total: number | string
-  receivable_total: number | string
-}
-interface DailyStock {
-  report_date: string
-  quantity_in: number | string
-  quantity_out: number | string
-  net_quantity: number | string
-}
 const emit = defineEmits<{ close: [] }>()
 const today = new Date().toISOString().slice(0, 10)
 const dateFrom = ref(today)
 const dateTo = ref(today)
 const shifts = ref<CashierShift[]>([])
-const dailySales = ref<DailySales[]>([])
-const dailyStock = ref<DailyStock[]>([])
+const dailySales = ref<CashierDailySales[]>([])
+const dailyStock = ref<CashierDailyStock[]>([])
 const loading = ref(false)
 const error = ref('')
 const money = (value: number | string) => Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
@@ -32,7 +19,7 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const result = await cashierService.report({ date_from: dateFrom.value, date_to: dateTo.value }) as any
+    const result = await cashierService.report({ date_from: dateFrom.value, date_to: dateTo.value })
     shifts.value = result.items ?? []
     dailySales.value = result.daily_sales ?? []
     dailyStock.value = result.daily_stock_movements ?? []
