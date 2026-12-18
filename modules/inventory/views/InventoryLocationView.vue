@@ -19,7 +19,7 @@ async function refresh() {
     toast.error(getApiErrorMessage(cause))
   }
 }
-async function createLocation(payload: { location_code: string; location_name: string; location_type: string; is_default: boolean }) {
+async function createLocation(payload: { location_code: string; location_name: string; location_type: string; parent_location_id: number | null; is_default: boolean }) {
   if (saving.value) return
   saving.value = true
   try {
@@ -79,23 +79,25 @@ onMounted(refresh)
             <th class="px-4 py-3">Kode</th>
             <th class="px-4 py-3">Nama lokasi</th>
             <th class="px-4 py-3">Jenis</th>
+            <th class="px-4 py-3">Induk</th>
             <th class="px-4 py-3">Default</th>
             <th class="px-4 py-3">Status</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-          <tr v-if="loading"><td colspan="5" class="px-4 py-8 text-center text-slate-500">Memuat lokasi...</td></tr>
+          <tr v-if="loading"><td colspan="6" class="px-4 py-8 text-center text-slate-500">Memuat lokasi...</td></tr>
           <tr v-else-if="!locations.length"><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada lokasi.</td></tr>
           <tr v-for="item in locations" :key="item.id">
             <td class="px-4 py-3 font-medium">{{ item.location_code }}</td>
             <td class="px-4 py-3">{{ item.location_name }}</td>
             <td class="px-4 py-3">{{ item.location_type }}</td>
+            <td class="px-4 py-3">{{ item.parent_location_name || '-' }}</td>
             <td class="px-4 py-3">{{ Number(item.is_default) === 1 ? 'Ya' : 'Tidak' }}</td>
             <td class="px-4 py-3">{{ statusLabel(item) }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <InventoryLocationModal :open="showCreate" :saving="saving" @submit="createLocation" @close="showCreate = false" />
+    <InventoryLocationModal :open="showCreate" :saving="saving" :parent-locations="locations" @submit="createLocation" @close="showCreate = false" />
   </section>
 </template>
