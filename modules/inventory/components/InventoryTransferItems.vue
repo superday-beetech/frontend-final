@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import type { ProductBatch } from '../types/inventory'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 
 const props = defineProps<{
   batches: ProductBatch[]
@@ -16,6 +18,11 @@ const emit = defineEmits<{
 }>()
 
 const selectedBatch = computed(() => props.batchId === null ? null : props.batches.find((batch) => Number(batch.id) === props.batchId) ?? null)
+
+const batchOptions = computed(() => props.batches.map((batch) => ({
+  label: `${batch.product_name} · ${batch.serial_number ? 'Serial ' + batch.serial_number : 'Lot ' + (batch.batch_number || batch.lot_code || '-') } · tersedia ${formatQuantity(batch.location_available ?? 0)}`,
+  value: Number(batch.id),
+})))
 
 const availableQuantity = computed(() => Number(selectedBatch.value?.location_available ?? 0))
 const selectedSerial = computed(() => Boolean(selectedBatch.value?.serial_number))
@@ -35,52 +42,40 @@ function formatQuantity(value: number | string): string {
 
 <template>
   <div class="grid gap-4 md:grid-cols-2">
-    <label class="space-y-1.5 text-sm md:col-span-2">
-      <span class="font-medium text-slate-700 dark:text-slate-300">Lot / serial yang dipindahkan</span>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="md:col-span-2">
+        <BaseSelect
+          :model-value="batchId"
+          label="Lot / serial yang dipindahkan"
+          :options="batchOptions"
+          placeholder="Pilih lot atau serial tersedia"
+          searchable
+          :disabled="!canEdit || batches.length === 0"
+          @update:model-value="emit('update:batchId', $event === null || $event === '' ? null : Number($event))"
+        />
+        <span v-if="!loading && batches.length === 0" class="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+          Tidak ada lot atau serial dengan stok tersedia pada lokasi asal.
+        </span>
+      </div>
 
-      <select
-        :value="batchId ?? ''"
-        required
-        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-        :disabled="!canEdit || batches.length === 0"
-        @change="emit('update:batchId', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))"
-      >
-        <option value="" disabled>
-          {{ loading ? 'Memuat lot/serial...' : 'Pilih lot atau serial tersedia' }}
-        </option>
-
-        <option v-for="batch in batches" :key="Number(batch.id)" :value="Number(batch.id)">
-          {{ batch.product_name }} · {{ batch.serial_number ? 'Serial ' + batch.serial_number : 'Lot ' + (batch.batch_number || batch.lot_code || '-') }} · tersedia {{ formatQuantity(batch.location_available ?? 0) }}
-        </option>
-      </select>
-
-      <span v-if="!loading && batches.length === 0" class="block text-xs text-amber-600 dark:text-amber-400">
-        Tidak ada lot atau serial dengan stok tersedia pada lokasi asal.
-      </span>
-    </label>
-
-    <label class="space-y-1.5 text-sm">
-      <span class="font-medium text-slate-700 dark:text-slate-300">Jumlah transfer</span>
-
-      <input
-        :value="quantity"
-        type="number"
-        min="0.001"
-        step="0.001"
-        :max="availableQuantity"
-        required
-        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-        :disabled="!canEdit || !selectedBatch || selectedSerial"
-        @input="emit('update:quantity', Number(($event.target as HTMLInputElement).value))"
-      />
-
-      <span class="block text-xs text-slate-500">
-        Stok tersedia:
-        <strong class="font-semibold text-slate-700 dark:text-slate-300">
-          {{ formatQuantity(availableQuantity) }}
-        </strong>
-      </span>
-    </label>
+      <div>
+        <BaseInput
+          :model-value="quantity"
+          label="Jumlah transfer"
+          type="number"
+          min="0.001"
+          step="0.001"
+          :max="availableQuantity"
+          required
+          :disabled="!canEdit || !selectedBatch || selectedSerial"
+          @update:model-value="emit('update:quantity', Number($event))"
+        />
+        <span class="mt-1 block text-xs text-slate-500">
+          Stok tersedia:
+          <strong class="font-semibold text-slate-700 dark:text-slate-300">{{ formatQuantity(availableQuantity) }}</strong>
+        </span>
+      </div>
+    </div>
 
     <div v-if="selectedBatch" class="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950">
       <p class="font-medium text-slate-700 dark:text-slate-200">
