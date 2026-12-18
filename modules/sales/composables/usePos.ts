@@ -9,7 +9,7 @@ import { posOfflineSyncService } from '../services/posOfflineSyncService'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
-import type { SettlementMode, PaymentMethod, Sale, ProductSearchResult } from '../types/sales'
+import type { SettlementMode, PaymentMethod, Sale, ProductSearchResult, PostSalePayload } from '../types/sales'
 
 import { getToday } from '../utils/format'
 import { roundMoney, toNumber } from '../utils/posMath'
@@ -356,6 +356,18 @@ export function usePos(options: UsePosOptions) {
       isValid: isPaymentValid,
       validationErrors: paymentValidationErrors,
       buildPaymentData,
+      restorePaymentData: (data: PostSalePayload) => {
+        settlementMode.value = data.settlement_mode
+        paymentAmount.value = Number(data.amount_received ?? data.amount ?? 0)
+        paymentAmountTouched.value = true
+        paymentMethod.value = data.payment_method
+        dueDate.value = data.due_date ?? ''
+        paymentReferenceNumber.value = data.reference_number ?? ''
+        paymentConfirmed.value = data.payment_confirmed === true
+        buyerName.value = data.buyer_name ?? ''
+        buyerPhone.value = data.buyer_phone ?? ''
+        collateralNote.value = data.collateral_note ?? ''
+      },
     },
 
     validateQuantity,
