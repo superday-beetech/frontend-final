@@ -89,6 +89,7 @@ export const posOfflineSyncService = {
     taxMode: string
     taxValue: number
     additionalCharges: unknown[]
+    payment?: PostSalePayload
   }): Promise<void> {
     if (!scope) return
     if (!snapshot.cart.length) {
@@ -110,6 +111,7 @@ export const posOfflineSyncService = {
     taxMode: string
     taxValue: number
     additionalCharges: unknown[]
+    payment?: PostSalePayload
   } | null> {
     if (!scope) return null
     const record = await store.getItem<{ snapshot: {
@@ -121,6 +123,7 @@ export const posOfflineSyncService = {
       taxMode: string
       taxValue: number
       additionalCharges: unknown[]
+      payment?: PostSalePayload
     } }>(`working-cart:${scope}`)
     return record?.snapshot ?? null
   },
