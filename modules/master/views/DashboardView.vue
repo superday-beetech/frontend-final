@@ -107,8 +107,8 @@ onMounted(() => {
     <!-- Header -->
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h4 class="mb-1 font-bold">Dashboard Pharmacy</h4>
-        <p class="mb-0 text-slate-500">Ringkasan operasional dan keuangan apotek.</p>
+        <h4 class="mb-1 font-bold">Dashboard Operasional</h4>
+        <p class="mb-0 text-slate-500">Ringkasan operasional dan keuangan unit aktif.</p>
       </div>
 
       <button
