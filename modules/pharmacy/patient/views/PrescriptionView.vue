@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { AlertCircle, Check, ClipboardList, Eye, Plus, RefreshCw, Search, ShieldCheck, Truck, X } from 'lucide-vue-next'
+import { AlertCircle, Check, Eye, Plus, RefreshCw, Search, ShieldCheck, Truck, X } from 'lucide-vue-next'
 import prescriptionService, { type Prescription, type PrescriptionPayload } from '../services/prescriptionService'
 import productService, { type Product } from '@/modules/master/services/productService'
 import doctorService, { type Doctor } from '@/modules/master/services/doctorService'
