@@ -192,6 +192,7 @@ onBeforeUnmount(() => {
       <!-- Lokasi stok untuk transaksi POS -->
       <div class="pos-location-select">
         <InventoryLocationSelect
+          compact
           empty-label="Gunakan lokasi default"
           :model-value="locationId ?? null"
           :disabled="locationDisabled"
