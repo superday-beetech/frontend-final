@@ -49,16 +49,18 @@ function handleClickOutside(event: MouseEvent) {
   }
 }
 
+async function loadNotifications() {
+  loadError.value = false
+  try {
+    await refresh()
+  } catch {
+    loadError.value = true
+  }
+}
+
 async function toggleOpen() {
   isOpen.value = !isOpen.value
-  if (isOpen.value) {
-    loadError.value = false
-    try {
-      await refresh()
-    } catch {
-      loadError.value = true
-    }
-  }
+  if (isOpen.value) await loadNotifications()
 }
 
 async function onMarkAllRead() {
@@ -165,7 +167,7 @@ onUnmounted(() => {
 
         <div v-else-if="loadError" class="px-4 py-8 text-center text-xs text-rose-600 dark:text-rose-300">
           Notifikasi gagal dimuat.
-          <button type="button" class="ml-1 font-semibold underline" @click="toggleOpen">Coba lagi</button>
+          <button type="button" class="ml-1 font-semibold underline" @click="loadNotifications">Coba lagi</button>
         </div>
 
         <div v-else-if="notifications.length === 0" class="px-4 py-9 text-center">
