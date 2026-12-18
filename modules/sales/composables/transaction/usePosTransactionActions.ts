@@ -76,10 +76,16 @@ export function usePosTransactionActions(options: UsePosTransactionActionsOption
     }
 
     try {
-      await options.checkoutCurrentSale()
+      const result = await options.checkoutCurrentSale() as { status?: string } | null
+
+      if (result?.status === 'queued') {
+        options.showSuccess('Transaksi tersimpan di antrean offline. Penjualan BELUM tercatat di server dan menunggu sinkronisasi.')
+        options.focusBarcode()
+        return true
+      }
 
       options.playTransactionSound()
-      options.showSuccess('Penjualan berhasil diposting.')
+      options.showSuccess('Penjualan berhasil diposting dan dikonfirmasi server.')
 
       await options.loadHeldTransactions()
       options.focusBarcode()
