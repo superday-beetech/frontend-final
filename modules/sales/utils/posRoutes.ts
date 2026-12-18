@@ -2,6 +2,6 @@
 export const POS_ROUTES = {
   pos: "/sales/pos",
   dashboard: "/sales/dashboard",
-  salesReport: "/reports/sales",
+  salesReport: "/sales/history",
   login: "/login",
 } as const;
