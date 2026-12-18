@@ -380,6 +380,12 @@ export function usePosSale(options: PosSaleOptions) {
   // BUILD SALE PAYLOAD
   // ===========================================================
 
+  function localSaleDateTime(): string {
+    const now = new Date()
+    const pad = (value: number) => String(value).padStart(2, '0')
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  }
+
   function buildSalePayload(allowUnreserved = false): CreateSalePayload {
     if (options.cart.value.length === 0) {
       throw new Error('Keranjang masih kosong.')
@@ -437,6 +443,7 @@ export function usePosSale(options: PosSaleOptions) {
     return {
       sale_number: saleNumber.value.trim(),
       reservation_key: reservationKey.value,
+      sale_date: localSaleDateTime(),
       location_id: options.getLocationId?.() ?? undefined,
       customer_id: options.selectedCustomerId.value,
       discount_amount: roundMoney(transactionDiscountValueForPayload()),
@@ -823,20 +830,16 @@ export function usePosSale(options: PosSaleOptions) {
 
         try {
           let reservationKey = item.reservationKey || uuidv4()
-          let saleNumber = item.saleNumber || ''
-
-          if (!saleNumber || !item.reservationKey) {
-            const reservation = await salesService.reserveSaleNumber(reservationKey)
-            if (!reservation || !['reserved', 'consumed'].includes(String(reservation.status)) || !reservation.sale_number) {
-              throw new Error('Server tidak memberikan reservasi nomor transaksi yang aktif.')
-            }
-            saleNumber = reservation.sale_number
-            reservationKey = reservation.reservation_key || reservationKey
-            item.saleNumber = saleNumber
-            item.reservationKey = reservationKey
-            item.updatedAt = new Date().toISOString()
-            await posOfflineSyncService.update(item)
+          const reservation = await salesService.reserveSaleNumber(reservationKey)
+          if (!reservation || !['reserved', 'consumed'].includes(String(reservation.status)) || !reservation.sale_number) {
+            throw new Error('Server tidak memberikan reservasi nomor transaksi yang dapat digunakan.')
           }
+          const saleNumber = reservation.sale_number
+          reservationKey = reservation.reservation_key || reservationKey
+          item.saleNumber = saleNumber
+          item.reservationKey = reservationKey
+          item.updatedAt = new Date().toISOString()
+          await posOfflineSyncService.update(item)
 
           const result = requireSale(
             await salesService.checkout(
