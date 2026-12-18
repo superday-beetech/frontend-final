@@ -90,6 +90,7 @@ export interface PosSaleOptions {
     isValid: ComputedRef<boolean>
     validationErrors: ComputedRef<string[]>
     buildPaymentData: () => PostSalePayload
+    restorePaymentData?: (data: PostSalePayload) => void
   }
 
   validateQuantity: (quantity: number, productName: string) => void
@@ -695,6 +696,7 @@ export function usePosSale(options: PosSaleOptions) {
     options.additionalCharges.value = Array.isArray(snapshot.additionalCharges)
       ? snapshot.additionalCharges as PosAdditionalCharge[]
       : []
+    if (snapshot.payment) options.payment.restorePaymentData?.(snapshot.payment)
     await nextTick()
     restoringWorkingCart = false
   }
@@ -718,6 +720,9 @@ export function usePosSale(options: PosSaleOptions) {
       taxMode: options.taxMode.value,
       taxValue: options.taxValue.value,
       additionalCharges: options.additionalCharges.value,
+      payment: (() => {
+        try { return options.payment.buildPaymentData() } catch { return undefined }
+      })(),
     }),
     (snapshot) => {
       if (restoringWorkingCart || options.processing.value) return
