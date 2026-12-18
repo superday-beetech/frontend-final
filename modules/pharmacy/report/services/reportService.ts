@@ -12,6 +12,44 @@ export interface ReportPagination {
     total_pages: number;
 }
 
+export interface AbcVenFilters extends ReportDateFilter {
+    keyword?: string;
+    abc_class?: "A" | "B" | "C" | "";
+    ven_class?: "V" | "E" | "N" | "UNCLASSIFIED" | "";
+}
+
+export interface AbcVenItem {
+    product_id: number;
+    sku: string;
+    barcode: string | null;
+    product_name: string;
+    category_name: string | null;
+    unit_abbreviation: string | null;
+    purchase_price: number;
+    consumed_quantity: number;
+    consumption_value: number;
+    abc_class: "A" | "B" | "C";
+    consumption_share_pct: number;
+    cumulative_share_pct: number;
+    ven_class: "V" | "E" | "N" | null;
+    matrix_code: string | null;
+    ven_notes: string | null;
+    ven_reviewed_at: string | null;
+}
+
+export interface AbcVenReport {
+    period: { date_from: string; date_to: string };
+    thresholds: { A: number; B: number; C: number };
+    summary: {
+        product_count: number;
+        total_consumption_value: number;
+        abc: Record<"A" | "B" | "C", { count: number; value: number }>;
+        ven: { V: number; E: number; N: number; unclassified: number };
+        matrix: Record<string, number>;
+    };
+    items: AbcVenItem[];
+}
+
 export interface StockSummaryFilter {
     keyword?: string;
     product_id?: number;
@@ -204,6 +242,21 @@ async function downloadReport(
 }
 
 const reportService = {
+    getAbcVen(filters: AbcVenFilters = {}): Promise<AbcVenReport> {
+        return getReport("abc-ven", filters);
+    },
+
+    async saveVenClassification(payload: { product_id: number; ven_class: "V" | "E" | "N"; notes?: string }): Promise<void> {
+        const response = await api.post<ApiResponse<unknown>>(
+            `${BASE_URL}/save-ven-classification`,
+            payload,
+        );
+        if (response.data.status !== "success") {
+            throw new Error(response.data.message || "Gagal menyimpan klasifikasi VEN.");
+        }
+    },
+
+
     getStockSummary(
         filters: StockSummaryFilter = {},
     ): Promise<StockSummaryReport> {
