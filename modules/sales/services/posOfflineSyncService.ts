@@ -1,5 +1,5 @@
 import localforage from 'localforage'
-import type { CreateSalePayload, PostSalePayload } from '../types/sales'
+import type { CreateSalePayload, PostSalePayload, ProductSearchResult } from '../types/sales'
 
 export type OfflineSaleStatus = 'pending' | 'syncing' | 'failed'
 
@@ -62,6 +62,22 @@ export const posOfflineSyncService = {
       if (value && contextMatches(value, context)) items.push(value)
     })
     return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  },
+
+  async cacheProductSearch(scope: string, keyword: string, results: ProductSearchResult[]): Promise<void> {
+    const normalized = keyword.trim().toLocaleLowerCase()
+    if (!scope || !normalized || !Array.isArray(results)) return
+    await store.setItem(`product-search:${scope}:${normalized}`, {
+      savedAt: new Date().toISOString(),
+      results,
+    })
+  },
+
+  async getCachedProductSearch(scope: string, keyword: string): Promise<ProductSearchResult[] | null> {
+    const normalized = keyword.trim().toLocaleLowerCase()
+    if (!scope || !normalized) return null
+    const cached = await store.getItem<{ savedAt: string; results: ProductSearchResult[] }>(`product-search:${scope}:${normalized}`)
+    return Array.isArray(cached?.results) ? cached.results : null
   },
 
   async summary(context: { organizationId: number; organizationUnitId: number; userId: number }): Promise<{ pending: number; failed: number; syncing: number }> {
