@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import '../styles/pos.css'
 import PosIcon from '../components/pos/shared/PosIcon.vue'
-import InventoryLocationSelect from '@/modules/inventory/components/InventoryLocationSelect.vue'
 
 import { ref, computed, onMounted } from 'vue'
 
@@ -628,17 +627,6 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-sound="togglePosSound"
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
     />
-
-    <div class="flex shrink-0 items-center justify-end px-1">
-      <div class="w-full max-w-xs">
-        <InventoryLocationSelect
-          empty-label="Gunakan lokasi default"
-          :model-value="posLocationId"
-          :disabled="processing || cart.length > 0 || !!currentSale"
-          @update:model-value="handlePosLocationChange"
-        />
-      </div>
-    </div>
 
     <PosShortcutHelp :visible="shortcutHelp" @close="shortcutHelp = false" />
 
