@@ -60,11 +60,11 @@ const batchOptions = computed(() => batches.value
     value: Number(item.id),
     description: item.expired_at ? `Kedaluwarsa: ${item.expired_at}` : undefined,
   })))
-const trackingOptions = [
-  { label: 'Tanpa tracking', value: 'none' },
-  { label: 'Lot / Batch', value: 'lot' },
-  { label: 'Serial number', value: 'serial' },
-]
+const trackingLabel = computed(() => ({
+  none: 'Tanpa tracking',
+  lot: 'Lot / Batch',
+  serial: 'Serial number',
+})[form.tracking_method])
 const directionOptions = [
   { label: 'Penambahan stok', value: 'in' },
   { label: 'Pengurangan stok', value: 'out' },
@@ -94,6 +94,26 @@ async function loadData(): Promise<void> {
     toast.error(getApiErrorMessage(error))
   } finally {
     loading.value = false
+  }
+}
+
+async function onProductChange(value: string | number | null): Promise<void> {
+  form.product_id = value === null || value === '' ? null : Number(value)
+  form.batch_id = null
+  batches.value = []
+  if (!form.product_id) return
+  try {
+    const policy = await inventoryService.getProductPolicy(form.product_id)
+    if (!policy.stock_managed) {
+      form.product_id = null
+      toast.warning('Produk ini tidak menggunakan pengelolaan stok.')
+      return
+    }
+    form.tracking_method = policy.tracking_method
+    await loadBatches()
+  } catch (error) {
+    form.product_id = null
+    toast.error(getApiErrorMessage(error))
   }
 }
 
@@ -239,8 +259,8 @@ onMounted(loadData)
         <BaseInput v-model="form.adjustment_number" label="Nomor dokumen" readonly />
         <BaseDatePicker v-model="form.adjustment_date" label="Tanggal penyesuaian" />
         <BaseSelect v-model="form.location_id" label="Gudang / lokasi" :options="locationOptions" placeholder="Pilih lokasi" />
-        <BaseSelect v-model="form.product_id" label="Produk" :options="productOptions" placeholder="Cari produk" searchable @update:model-value="loadBatches" />
-        <BaseSelect v-model="form.tracking_method" label="Tracking produk" :options="trackingOptions" />
+        <BaseSelect :model-value="form.product_id" label="Produk" :options="productOptions" placeholder="Cari produk" searchable @update:model-value="onProductChange" />
+        <BaseInput :model-value="trackingLabel" label="Kebijakan tracking produk" readonly />
         <BaseSelect
           v-if="form.tracking_method !== 'none'"
           v-model="form.batch_id"
