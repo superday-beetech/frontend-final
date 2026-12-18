@@ -28,7 +28,7 @@ export interface CashierDailySales {
   report_date: string
   transaction_count: number
   sales_total: number | string
-  paid_total: number | string
+  cash_in_total: number | string
   receivable_total: number | string
 }
 
