@@ -60,11 +60,11 @@ import PosOpenShiftModal from '../components/pos/quick-actions/PosOpenShiftModal
 import PosCloseShiftModal from '../components/pos/quick-actions/PosCloseShiftModal.vue'
 import PosShiftReportModal from '../components/pos/quick-actions/PosShiftReportModal.vue'
 
-import ExpenseFormModal from '@/modules/pharmacy/finance/views/ExpenseFormModal.vue'
+import ExpenseFormModal from '@/modules/finance/views/ExpenseFormModal.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useToast } from '@/shared/composables/useToast'
-import financeService from '@/modules/pharmacy/finance/services/financeService'
-import type { ExpensePayload } from '@/modules/pharmacy/finance/types/finance'
+import financeService from '@/modules/finance/services/financeService'
+import type { ExpensePayload } from '@/modules/finance/types/finance'
 import type { Sale } from '../types/sales.ts'
 import cashierService, { type CashierShift } from '../services/cashierService'
 
@@ -95,7 +95,7 @@ async function refreshCashierShift(): Promise<void> {
 }
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions' | 'sales-history'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions' | 'sales-history' | 'cancel-transaction'
 function openCashOut(): void {
   if (!cashierShiftInitialized.value) {
     toast.info('Tunggu sampai status shift kasir selesai dimuat.')
@@ -211,6 +211,35 @@ function closeShift(): void {
   })
 }
 
+async function handleCancelTransaction(): Promise<void> {
+  if (processing.value || isPosted.value) {
+    toast.warning('Transaksi yang sudah diposting tidak dapat dibatalkan dari POS. Gunakan proses retur.')
+    return
+  }
+
+  if (!cart.value.length && !currentSale.value) {
+    toast.info('Tidak ada transaksi aktif untuk dibatalkan.')
+    return
+  }
+
+  const confirmation = window.confirm(
+    isDraft.value
+      ? 'Batalkan draft transaksi ini? Data draft akan dibatalkan dan tidak dapat dipulihkan.'
+      : 'Kosongkan transaksi yang sedang berjalan? Semua item dan penyesuaian pada keranjang akan dihapus.',
+  )
+  if (!confirmation) return
+
+  const cancelled = isDraft.value
+    ? await handleCancelDraft()
+    : await handleNewTransaction()
+
+  if (cancelled) {
+    showTransactionModal.value = false
+    pendingPrescriptionId.value = null
+    toast.success('Transaksi aktif berhasil dibatalkan.')
+  }
+}
+
 async function handleQuickAction(action: PosShortcut): Promise<void> {
   switch (action) {
     case 'new-transaction':
@@ -251,6 +280,10 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
 
     case 'sales-history':
       openPage('page-sales')
+      break
+
+    case 'cancel-transaction':
+      await handleCancelTransaction()
       break
   }
 }
@@ -500,7 +533,7 @@ const { handlePaymentAmount, handleExactPayment, handleResetPayment } = usePosPa
   setPaymentConfirmed,
 })
 
-const { handleProcessSale, handleHoldSale, handleResumeSale, handleNewTransaction, handleRefreshHeld } = usePosTransactionActions({
+const { handleProcessSale, handleHoldSale, handleResumeSale, handleNewTransaction, handleRefreshHeld, handleCancelDraft } = usePosTransactionActions({
   hasUnsupportedDraftValues: () => hasUnsupportedDraftValues.value,
   isDraft: () => isDraft.value,
   canPostSale: () => canPostSale.value,
