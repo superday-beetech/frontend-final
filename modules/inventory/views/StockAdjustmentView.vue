@@ -97,6 +97,14 @@ function onBatchChange(line: AdjustmentLine, value: string | number | null): voi
   }
 }
 
+function onDirectionChange(line: AdjustmentLine, value: string | number | null): void {
+  line.direction = value === 'in' ? 'in' : 'out'
+  if (line.direction === 'in' && line.batch_id) {
+    const batch = line.batches.find((item) => Number(item.id) === Number(line.batch_id))
+    if (batch) line.unit_cost = Number(batch.unit_cost ?? 0)
+  }
+}
+
 function trackingLabel(line: AdjustmentLine): string {
   return ({
     none: 'Tanpa tracking',
@@ -376,7 +384,7 @@ onMounted(loadData)
               searchable
               @update:model-value="onBatchChange(line, $event)"
             />
-            <BaseSelect v-model="line.direction" label="Jenis penyesuaian" :options="directionOptions" />
+            <BaseSelect :model-value="line.direction" label="Jenis penyesuaian" :options="directionOptions" @update:model-value="onDirectionChange(line, $event)" />
             <BaseInput v-model="line.quantity" label="Kuantitas" type="number" placeholder="0.000" />
             <BaseInput v-if="line.direction === 'in'" :model-value="line.unit_cost" label="Biaya per unit" type="number" step="0.000001" placeholder="0.000000" @update:model-value="line.unit_cost = Number($event)" />
             <div class="md:col-span-2">
