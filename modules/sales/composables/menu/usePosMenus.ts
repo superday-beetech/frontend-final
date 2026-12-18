@@ -114,7 +114,6 @@ export function usePosMenus(options: UsePosMenusOptions) {
     { id: 'customer', icon: 'user', label: 'Pelanggan', shortcut: 'F2' },
     { id: 'discount', icon: 'badge-percent', label: 'Diskon', shortcut: 'F4' },
     { id: 'exact', icon: 'check', label: 'Uang pas', shortcut: 'F9', disabled: options.settlementMode() !== 'paid' },
-    { id: 'hold', icon: 'pause', label: 'Tahan', shortcut: 'F10', disabled: !options.isDraft() },
     { id: 'new', icon: 'plus', label: 'Transaksi baru', shortcut: 'F11' },
     {
       id: 'process',
