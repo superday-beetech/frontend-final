@@ -20,6 +20,35 @@ self.addEventListener('install', (event) => {
             // A missing lazy chunk can be cached after it is first visited online.
           }
         }))
+
+        // Vite's production manifest includes lazy POS routes and their chunks.
+        try {
+          const manifestUrl = new URL('.vite/manifest.json', APP_SCOPE).toString()
+          const manifestResponse = await fetch(manifestUrl, { cache: 'reload' })
+          if (manifestResponse.ok) {
+            const manifest = await manifestResponse.json()
+            const manifestAssets = new Set()
+            for (const entry of Object.values(manifest)) {
+              if (entry && typeof entry === 'object') {
+                if (typeof entry.file === 'string') manifestAssets.add(entry.file)
+                for (const file of [...(entry.css || []), ...(entry.assets || [])]) {
+                  if (typeof file === 'string') manifestAssets.add(file)
+                }
+              }
+            }
+            await Promise.all([...manifestAssets].map(async (file) => {
+              try {
+                const assetUrl = new URL(file, APP_SCOPE).toString()
+                const assetResponse = await fetch(assetUrl, { cache: 'reload' })
+                if (assetResponse.ok) await cache.put(assetUrl, assetResponse)
+              } catch {
+                // Keep the install resilient if a nonessential asset is unavailable.
+              }
+            }))
+          }
+        } catch {
+          // Manifest may be disabled on some deployments; runtime caching remains active.
+        }
       }
     } catch {
       // First install may occur while the app shell is not reachable.
