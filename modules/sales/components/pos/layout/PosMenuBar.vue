@@ -44,7 +44,7 @@ const props = withDefaults(
     soundEnabled?: boolean
     locationId?: number | null
     locationDisabled?: boolean
-    }>(),
+  }>(),
   {
     canHold: true,
     canNew: true,
