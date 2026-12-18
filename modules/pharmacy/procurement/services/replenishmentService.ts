@@ -78,7 +78,7 @@ export const replenishmentService = {
   },
 
   async saveSettings(payload: ReplenishmentSettingsPayload): Promise<void> {
-    const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/replenishment-settings`, payload)
+    const response = await api.post<ApiResponse<unknown>>(`${BASE_URL}/save-replenishment-settings`, payload)
     requireData(response.data, 'Gagal menyimpan pengaturan pengadaan.')
   },
 }
