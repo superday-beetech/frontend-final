@@ -177,9 +177,7 @@ watch(
 
     <div class="space-y-5 p-5">
       <div class="grid gap-4 md:grid-cols-2">
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi asal</span>
-
+        <div>
           <BaseSelect
             :model-value="form.from_location_id"
             label="Lokasi asal"
@@ -188,11 +186,9 @@ watch(
             :disabled="saving || loadingBatches"
             @update:model-value="(value) => { form.from_location_id = Number(value); changeFromLocation() }"
           />
-        </label>
+        </div>
 
-        <label class="space-y-1.5 text-sm">
-          <span class="font-medium text-slate-700 dark:text-slate-300">Lokasi tujuan</span>
-
+        <div>
           <BaseSelect
             :model-value="form.to_location_id"
             label="Lokasi tujuan"
@@ -201,7 +197,7 @@ watch(
             :disabled="saving"
             @update:model-value="(value) => { form.to_location_id = Number(value) }"
           />
-        </label>
+        </div>
       </div>
 
       <div class="space-y-3">
