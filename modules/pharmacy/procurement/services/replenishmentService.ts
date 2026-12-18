@@ -3,6 +3,7 @@ import type { ApiResponse } from '@/core/api/types'
 
 export interface ReplenishmentItem {
   product_id: number
+  unit_id: number
   sku: string
   barcode: string | null
   product_name: string
