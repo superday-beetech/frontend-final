@@ -18,6 +18,7 @@ const toast = useToast()
 const modalStore = useModal()
 const loading = ref(false)
 const saving = ref(false)
+const creatingPO = ref(false)
 const result = ref<ReplenishmentResult | null>(null)
 const search = ref('')
 const historyDays = ref(90)
@@ -68,87 +69,97 @@ async function loadSuppliers(): Promise<void> {
 }
 
 async function createPurchaseOrderFromSelection(): Promise<void> {
+  if (creatingPO.value) return
   if (selectedItems.value.length === 0 || !selectedSupplierId.value) {
     toast.warning('Pilih produk dan supplier terlebih dahulu.')
     return
   }
 
-  const selected = selectedItems.value
-  const supplierId = Number(selectedSupplierId.value)
-  const products = selected.map((item) => ({
-    id: item.product_id,
-    name: item.product_name,
-    sku: item.sku,
-    purchase_price: item.purchase_price,
-  }))
+  creatingPO.value = true
+  try {
+    const selected = selectedItems.value
+    const supplierId = Number(selectedSupplierId.value)
+    const products = selected.map((item) => ({
+      id: item.product_id,
+      name: item.product_name,
+      sku: item.sku,
+      purchase_price: item.purchase_price,
+    }))
 
-  const initialItems = await Promise.all(selected.map(async (item) => {
-    const response = await api.get(`/master/product-api/purchaseUnits/${item.product_id}`)
-    const units = extractList<{
-      unit_id: number
-      conversion_factor: number | string
-      is_active: number | string
-      is_purchase_unit: number | string
-    }>(response).filter((unit) =>
-      Number(unit.is_active) === 1
-      && Number(unit.is_purchase_unit) === 1
-      && Number(unit.unit_id) > 0
-      && Number(unit.conversion_factor) > 0
-    )
-    const unit = units.find((candidate) => Number(candidate.unit_id) === item.unit_id) ?? units[0]
-    if (!unit) {
-      throw new Error(`Produk ${item.product_name} belum memiliki satuan pembelian aktif.`)
-    }
-
-    return {
-      product_id: item.product_id,
-      unit_id: Number(unit.unit_id),
-      quantity: item.suggested_order_quantity,
-      unit_cost: Number((item.purchase_price * Number(unit.conversion_factor)).toFixed(4)),
-    }
-  }))
-
-  await modalStore.open({
-    title: 'Purchase Order dari Rekomendasi Defekta',
-    component: PurchaseOrderFormModal,
-    size: 'xl',
-    centered: true,
-    props: {
-      suppliers: suppliers.value,
-      products,
-      initialSupplierId: supplierId,
-      initialItems,
-    },
-    onSelect: async (value: unknown) => {
-      const payload = value as CreatePurchaseOrderPayload
-      modalStore.setBusy(true)
-      try {
-        const created = await purchaseOrderService.create(payload)
-        if (created.error || !created.data?.id) {
-          throw createEnvelopeError(created.message || 'Purchase Order tidak berhasil disimpan.')
-        }
-
-        toast.success(`Purchase Order ${created.data.order_number} berhasil dibuat sebagai Draft.`)
-        selectedProductIds.value = []
-        await load()
-
-        const detail = await purchaseOrderService.getById(Number(created.data.id))
-        if (!detail.error && detail.data) {
-          await modalStore.open({
-            title: `Purchase Order - ${detail.data.order_number}`,
-            component: PurchaseOrderDetailModal,
-            size: 'xl',
-            centered: true,
-            props: { order: detail.data },
-          })
-        }
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, 'Gagal membuat Purchase Order dari rekomendasi.'))
-      } finally {
-        modalStore.setBusy(false)
+    // Rekomendasi dihitung dalam satuan dasar. Konversikan ke satuan beli PO.
+    const initialItems = await Promise.all(selected.map(async (item) => {
+      const response = await api.get(`/master/product-api/purchaseUnits/${item.product_id}`)
+      const units = extractList<{
+        unit_id: number
+        conversion_factor: number | string
+        is_active: number | string
+        is_purchase_unit: number | string
+      }>(response).filter((unit) =>
+        Number(unit.is_active) === 1
+        && Number(unit.is_purchase_unit) === 1
+        && Number(unit.unit_id) > 0
+        && Number(unit.conversion_factor) > 0
+      )
+      const unit = units.find((candidate) => Number(candidate.unit_id) === item.unit_id) ?? units[0]
+      if (!unit) {
+        throw new Error(`Produk ${item.product_name} belum memiliki satuan pembelian aktif.`)
       }
-    },
-  })
+
+      const conversionFactor = Number(unit.conversion_factor)
+      return {
+        product_id: item.product_id,
+        unit_id: Number(unit.unit_id),
+        quantity: Number((item.suggested_order_quantity / conversionFactor).toFixed(3)),
+        unit_cost: Number((item.purchase_price * conversionFactor).toFixed(2)),
+      }
+    }))
+
+    await modalStore.open({
+      title: 'Purchase Order dari Rekomendasi Defekta',
+      component: PurchaseOrderFormModal,
+      size: 'xl',
+      centered: true,
+      props: {
+        suppliers: suppliers.value,
+        products,
+        initialSupplierId: supplierId,
+        initialItems,
+      },
+      onSelect: async (value: unknown) => {
+        const payload = value as CreatePurchaseOrderPayload
+        modalStore.setBusy(true)
+        try {
+          const created = await purchaseOrderService.create(payload)
+          if (created.error || !created.data?.id) {
+            throw createEnvelopeError(created.message || 'Purchase Order tidak berhasil disimpan.')
+          }
+
+          toast.success(`Purchase Order ${created.data.order_number} berhasil dibuat sebagai Draft.`)
+          selectedProductIds.value = []
+          await load()
+
+          const detail = await purchaseOrderService.getById(Number(created.data.id))
+          if (!detail.error && detail.data) {
+            await modalStore.open({
+              title: `Purchase Order - ${detail.data.order_number}`,
+              component: PurchaseOrderDetailModal,
+              size: 'xl',
+              centered: true,
+              props: { order: detail.data },
+            })
+          }
+        } catch (error) {
+          toast.error(getApiErrorMessage(error, 'Gagal membuat Purchase Order dari rekomendasi.'))
+        } finally {
+          modalStore.setBusy(false)
+        }
+      },
+    })
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal menyiapkan Purchase Order dari rekomendasi.'))
+  } finally {
+    creatingPO.value = false
+  }
 }
 
 function editSettings(item: ReplenishmentItem): void {
@@ -281,9 +292,9 @@ onMounted(async () => { await Promise.all([load(), loadSuppliers()]) })
         </select>
       </div>
       <div class="text-sm text-slate-500">{{ selectedItems.length }} produk dipilih</div>
-      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="selectedItems.length === 0 || !selectedSupplierId || loading || suppliers.length === 0" @click="createPurchaseOrderFromSelection">
+      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="selectedItems.length === 0 || !selectedSupplierId || loading || creatingPO || suppliers.length === 0" @click="createPurchaseOrderFromSelection">
         <ShoppingCart class="h-4 w-4" />
-        Buat Purchase Order
+        {{ creatingPO ? 'Menyiapkan...' : 'Buat Purchase Order' }}
       </button>
     </div>
 
