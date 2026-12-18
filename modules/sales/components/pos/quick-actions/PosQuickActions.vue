@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
 
 type ShortcutAction =
@@ -34,6 +34,14 @@ const actions: ShortcutItem[] = [
   { id: 'sales-history', label: 'Riwayat Penjualan', icon: 'history', key: 'H' },
   { id: 'cancel-transaction', label: 'Batalkan Transaksi', icon: 'x', key: 'B' },
 ]
+
+// Aksi transaksi utama ditampilkan di area kasir khusus, bukan di toolbar bawah.
+const visibleActions = computed(() => actions.filter((item) => ![
+  'hold-transaction',
+  'held-transactions',
+  'sales-history',
+  'cancel-transaction',
+].includes(item.id)))
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -75,7 +83,7 @@ onUnmounted(() => {
     class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
   >
     <button
-      v-for="item in actions"
+      v-for="item in visibleActions"
       :key="item.id"
       type="button"
       class="relative inline-flex min-h-9 shrink-0 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 pr-12 text-xs font-semibold text-slate-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:flex-none"
