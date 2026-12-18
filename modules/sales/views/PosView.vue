@@ -95,7 +95,7 @@ async function refreshCashierShift(): Promise<void> {
 }
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions' | 'sales-history' | 'sales-history'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions' | 'sales-history'
 function openCashOut(): void {
   if (!cashierShiftInitialized.value) {
     toast.info('Tunggu sampai status shift kasir selesai dimuat.')
