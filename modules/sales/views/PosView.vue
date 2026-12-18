@@ -89,6 +89,10 @@ async function refreshCashierShift(): Promise<void> {
 type PosShortcut =
   'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'hold-transaction' | 'held-transactions'
 function openCashOut(): void {
+  if (!cashierShift.value) {
+    toast.warning('Buka shift kasir terlebih dahulu sebelum mencatat kas keluar.')
+    return
+  }
   // Nomor pengeluaran mengikuti pola yang sudah digunakan
   // pada modul Finance. Backend tetap menjadi sumber pencatatan.
   const expenseNumber = `EXP-${new Date()
@@ -138,6 +142,10 @@ function openPromo(): void {
 }
 
 function openShift(): void {
+  if (cashierShift.value) {
+    toast.warning('Shift kasir masih terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Buka Shift Kasir',
     component: PosOpenShiftModal,
@@ -151,6 +159,10 @@ function openShift(): void {
 }
 
 function closeShift(): void {
+  if (!cashierShift.value) {
+    toast.warning('Tidak ada shift kasir yang sedang terbuka.')
+    return
+  }
   modalStore.open({
     title: 'Tutup Shift Kasir',
     component: PosCloseShiftModal,
