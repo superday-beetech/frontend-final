@@ -65,9 +65,7 @@ export const cashierService = {
   report(params: { date_from: string; date_to: string }): Promise<CashierShiftReport> {
     return apiGet<CashierShiftReport>('/sales/sales-api/cashier-shift-report', { params })
   },
-  movement(payload: { shift_id: number; transaction_type: 'in' | 'out'; payment_method: string; amount: number; description: string }): Promise<CashierShiftResponse> {
-    return apiPost<CashierShiftResponse>('/sales/sales-api/cashier-shift-movement', payload)
-  },
+
 }
 
 export default cashierService
