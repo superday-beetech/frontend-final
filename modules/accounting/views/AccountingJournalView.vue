@@ -287,6 +287,11 @@ onMounted(() => { void loadData() })
 <template>
   <div class="w-full space-y-5">
     <PageHeader title="Akuntansi" subtitle="Chart of Accounts, jurnal umum, neraca saldo, dan pemetaan akun otomatis." :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Akuntansi' }]" />
+    <div class="flex justify-end">
+      <a href="/accounting/reports" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+        Rekonsiliasi & Laporan Pajak
+      </a>
+    </div>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-wrap gap-2">
