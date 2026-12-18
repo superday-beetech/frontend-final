@@ -3,7 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
 
 type ShortcutAction =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions' | 'sales-history'
 
 type ShortcutItem = {
   id: ShortcutAction
@@ -31,6 +31,7 @@ const actions: ShortcutItem[] = [
     icon: 'clipboard-list',
     key: 'T',
   },
+  { id: 'sales-history', label: 'Riwayat Penjualan', icon: 'history', key: 'H' },
 ]
 
 function isTypingTarget(target: EventTarget | null): boolean {

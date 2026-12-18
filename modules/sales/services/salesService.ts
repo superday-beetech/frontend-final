@@ -17,7 +17,13 @@ export interface SalesFilters {
   per_page?: number
   search?: string
   status?: string
+  date_from?: string
+  date_to?: string
+  cashier_id?: number
+  shift_id?: number
 }
+
+export type SalesExportFilters = Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id'>
 
 export interface SaleNumberReservationResponse {
   sale_number: string
@@ -32,15 +38,15 @@ export interface SaleNumberReservationResponse {
 
 export const salesService = {
 
-  exportCsv(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
+  exportCsv(filters: SalesExportFilters = {}): Promise<Blob> {
     return api.get<Blob>(`${BASE_URL}/export-csv`, { params: filters, responseType: 'blob' }).then((response) => response.data)
   },
 
-  exportExcel(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
+  exportExcel(filters: SalesExportFilters = {}): Promise<Blob> {
     return api.get<Blob>(`${BASE_URL}/export-excel`, { params: filters, responseType: 'blob' }).then((response) => response.data)
   },
 
-  exportPdf(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
+  exportPdf(filters: SalesExportFilters = {}): Promise<Blob> {
     return api.get<Blob>(`${BASE_URL}/export-pdf`, { params: filters, responseType: 'blob' }).then((response) => response.data)
   },
 

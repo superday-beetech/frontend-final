@@ -102,6 +102,10 @@ export interface Sale {
   sale_number: string
   customer_id: number | null
   customer_name?: string | null
+  created_by?: number | null
+  cashier_user_id?: number | null
+  cashier_shift_id?: number | null
+  cashier_shift_number?: string | null
 
   sale_date: string
   status: SaleStatus
