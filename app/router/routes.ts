@@ -131,6 +131,16 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/accounting/reports',
+        name: 'AccountingReports',
+        component: resolveView('accounting/views/AccountingReportsView'),
+        meta: {
+          requiresAuth: true,
+          permissions: ['accounting.view'],
+          title: 'Rekonsiliasi & Laporan Pajak',
+        },
+      },
+      {
         path: '/pharmacy/prescriptions',
         name: 'PharmacyPrescriptions',
         component: resolveView('pharmacy/patient/views/PrescriptionView'),
