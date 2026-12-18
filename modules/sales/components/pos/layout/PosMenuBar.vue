@@ -189,17 +189,6 @@ onBeforeUnmount(() => {
         </ul>
       </div>
 
-      <!-- Lokasi stok untuk transaksi POS -->
-      <div class="pos-location-select">
-        <InventoryLocationSelect
-          compact
-          empty-label="Gunakan lokasi default"
-          :model-value="locationId ?? null"
-          :disabled="locationDisabled"
-          @update:model-value="emit('updateLocation', $event)"
-        />
-      </div>
-
       <!-- Informasi transaksi -->
       <!--  <div class="pos-menubar-transaction">
         <div class="pos-menubar-trx">
@@ -300,7 +289,17 @@ onBeforeUnmount(() => {
         >
           <PosIcon :name="fullscreen ? 'minimize' : 'maximize'" />
         </button>
-
+        <!-- Lokasi stok untuk transaksi POS -->
+        <div class="pos-location-select">
+          <InventoryLocationSelect
+            compact
+            empty-label="Semua Lokasi"
+            :model-value="locationId ?? null"
+            :disabled="locationDisabled"
+            :searchable="false"
+            @update:model-value="emit('updateLocation', $event)"
+          />
+        </div>
         <!-- ============ IDENTITAS (2 varian) ============ -->
 
         <!-- VARIAN 1: inline (pill statis, seperti awal) -->
