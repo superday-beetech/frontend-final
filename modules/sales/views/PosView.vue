@@ -179,9 +179,15 @@ function closeShift(): void {
     size: 'lg',
     centered: true,
     props: { shift: cashierShift.value },
-    onSelect: async () => {
+    onSelect: async (value: unknown) => {
+      const closedShift = value as CashierShift
       cashierShift.value = null
-      toast.success('Shift kasir berhasil ditutup.')
+      const difference = Number(closedShift?.cash_difference ?? 0)
+      if (difference === 0) {
+        toast.success('Shift ditutup. Kas aktual sesuai dengan kas seharusnya.')
+      } else {
+        toast.warning(`Shift ditutup dengan selisih kas Rp ${Math.abs(difference).toLocaleString('id-ID')}.`)
+      }
     },
   })
 }
