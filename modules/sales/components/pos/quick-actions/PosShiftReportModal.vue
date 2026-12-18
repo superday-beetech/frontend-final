@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import cashierService, { type CashierDailySales, type CashierDailyStock, type CashierShift } from '../../../services/cashierService'
 
 const emit = defineEmits<{ close: [] }>()
@@ -12,6 +12,7 @@ const dailySales = ref<CashierDailySales[]>([])
 const dailyStock = ref<CashierDailyStock[]>([])
 const loading = ref(false)
 const error = ref('')
+const allExpenses = computed(() => shifts.value.flatMap((shift) => (shift.expenses ?? []).map((expense) => ({ ...expense, shift_number: shift.shift_number, cashier_user_id: shift.cashier_user_id }))))
 const money = (value: number | string) => Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })
 const expenseTotal = (shift: CashierShift) => (shift.expenses ?? []).reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
 const qty = (value: number | string) => Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 })
@@ -67,6 +68,15 @@ onMounted(() => { void load() })
         <table class="min-w-full text-xs">
           <thead class="sticky top-0 bg-slate-50"><tr><th class="p-2 text-left">Shift / Kasir</th><th class="p-2 text-left">Mulai</th><th class="p-2 text-left">Status</th><th class="p-2 text-right">Penjualan</th><th class="p-2 text-right">Pengeluaran</th><th class="p-2 text-right">Selisih kas</th></tr></thead>
           <tbody><tr v-for="shift in shifts" :key="shift.id" class="border-t"><td class="p-2">{{ shift.shift_number }}<div class="text-slate-500">User #{{ shift.cashier_user_id }}</div></td><td class="p-2">{{ shift.opened_at }}</td><td class="p-2">{{ shift.status }}</td><td class="p-2 text-right">{{ shift.sales_summary?.transaction_count ?? 0 }} / Rp {{ money(shift.sales_summary?.sales_total ?? 0) }}</td><td class="p-2 text-right">Rp {{ money(expenseTotal(shift)) }}</td><td class="p-2 text-right">{{ shift.cash_difference == null ? '—' : 'Rp ' + money(shift.cash_difference) }}</td></tr><tr v-if="!shifts.length"><td colspan="6" class="p-4 text-center text-slate-500">Belum ada shift pada rentang ini.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h3 class="mb-2 text-sm font-bold text-slate-800">Rincian pengeluaran per kasir</h3>
+      <div class="max-h-56 overflow-auto rounded-lg border border-slate-200">
+        <table class="min-w-full text-xs">
+          <thead class="sticky top-0 bg-slate-50"><tr><th class="p-2 text-left">Kasir / Shift</th><th class="p-2 text-left">Tanggal / Nomor</th><th class="p-2 text-left">Kategori / Keterangan</th><th class="p-2 text-left">Metode</th><th class="p-2 text-right">Nominal</th></tr></thead>
+          <tbody><tr v-for="expense in allExpenses" :key="expense.id" class="border-t"><td class="p-2">User #{{ expense.cashier_user_id }}<div class="text-slate-500">{{ expense.shift_number }}</div></td><td class="p-2">{{ expense.expense_date }}<div class="text-slate-500">{{ expense.expense_number }}</div></td><td class="p-2">{{ expense.category }}<div class="text-slate-500">{{ expense.description }}</div></td><td class="p-2">{{ expense.payment_method }}</td><td class="p-2 text-right">Rp {{ money(expense.amount) }}</td></tr><tr v-if="!allExpenses.length"><td colspan="5" class="p-4 text-center text-slate-500">Belum ada pengeluaran pada rentang ini.</td></tr></tbody>
         </table>
       </div>
     </div>
