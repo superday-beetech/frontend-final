@@ -95,7 +95,7 @@ export function usePos(options: UsePosOptions) {
       }
 
       searchResults.value = results
-      await posOfflineSyncService.cacheProductSearch(offlineSearchScope(), searchKeyword, results)
+      await posOfflineSyncService.cacheProductSearch(offlineSearchScope(), searchKeyword, results).catch(() => undefined)
     } catch (error) {
       const cached = await posOfflineSyncService.getCachedProductSearch(offlineSearchScope(), searchKeyword).catch(() => null)
       if (cached) {
