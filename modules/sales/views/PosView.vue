@@ -3,6 +3,8 @@ import '../styles/pos.css'
 import PosIcon from '../components/pos/shared/PosIcon.vue'
 
 import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import prescriptionService from '@/modules/pharmacy/patient/services/prescriptionService'
 
 import CustomerAutocomplete from '../components/pos/customer/posCustomerAutocomplete.vue'
 import PosAdditionalCharges from '../components/pos/transaction/PosAdditionalCharges.vue'
@@ -68,6 +70,9 @@ import cashierService, { type CashierShift } from '../services/cashierService'
 
 defineOptions({ name: 'PosView' })
 
+const route = useRoute()
+const router = useRouter()
+const pendingPrescriptionId = ref<number | null>(null)
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
@@ -362,10 +367,49 @@ const { hasUnsavedCart, hasUnsupportedDraftValues, saleStatus, settlementLabel }
   additionalChargesTotal,
   settlementMode,
 })
-onMounted(() => {
-  void loadSaleNumber().catch((error) => {
-    console.error('Gagal mengambil nomor transaksi:', error)
-  })
+async function loadApprovedPrescription(): Promise<void> {
+  const prescriptionId = Number(route.query.prescription_id)
+  if (!Number.isSafeInteger(prescriptionId) || prescriptionId < 1) return
+  if (cart.value.length || currentSale.value) {
+    toast.warning('Keranjang POS tidak kosong. Selesaikan transaksi sebelum memuat resep.')
+    return
+  }
+  try {
+    const response = await prescriptionService.detail(prescriptionId)
+    const prescription = response.data?.data
+    if (!prescription || prescription.status !== 'reviewed') {
+      throw new Error('Resep tidak ditemukan atau belum disetujui apoteker.')
+    }
+    if (!Array.isArray(prescription.items) || !prescription.items.length) {
+      throw new Error('Resep tidak memiliki item obat.')
+    }
+    for (const rxItem of prescription.items) {
+      const results = await searchPosProducts(rxItem.sku || rxItem.product_name, posLocationId.value ?? undefined)
+      const product = results.find(item => Number(item.id) === Number(rxItem.product_id))
+      if (!product) throw new Error(`Produk ${rxItem.product_name} tidak tersedia di lokasi POS aktif.`)
+      addProduct(product, Number(rxItem.unit_id))
+      updateQuantity(product.id, Number(rxItem.unit_id), Number(rxItem.quantity))
+      if (rxItem.dosage_instruction || rxItem.usage_instruction) {
+        updateItemNotes(product.id, Number(rxItem.unit_id), [rxItem.dosage_instruction, rxItem.usage_instruction].filter(Boolean).join(' · '))
+      }
+    }
+    notes.value = [`Resep: ${prescription.prescription_number}`, `Pasien: ${prescription.patient_name}`, prescription.notes].filter(Boolean).join(' | ')
+    pendingPrescriptionId.value = prescriptionId
+    toast.success('Item resep berhasil dimuat ke keranjang POS. Periksa kembali sebelum pembayaran.')
+    await router.replace({ path: route.path, query: {} })
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat resep ke POS.')
+    await router.replace({ path: route.path, query: {} })
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadSaleNumber()
+    await loadApprovedPrescription()
+  } catch (error) {
+    console.error('Gagal menginisialisasi POS:', error)
+  }
 })
 const canCheckout = computed(() => cart.value.length > 0 && isPaymentValid.value && !processing.value)
 
@@ -646,6 +690,16 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
 
   if (action === 'process') {
     await handleProcessSale()
+    if (isPosted.value && pendingPrescriptionId.value && currentSale.value?.id) {
+      try {
+        await prescriptionService.dispense(pendingPrescriptionId.value, Number(currentSale.value.id))
+        toast.success('Transaksi berhasil diposting dan otomatis dikaitkan ke resep.')
+        pendingPrescriptionId.value = null
+      } catch (error) {
+        console.error('[POS] Prescription link failed:', error)
+        toast.warning('Penjualan berhasil, tetapi pengaitan resep belum terkonfirmasi. Buka detail resep untuk menyelesaikan pengaitan.')
+      }
+    }
     if (isPosted.value || cart.value.length === 0) {
       showTransactionModal.value = false
     }
