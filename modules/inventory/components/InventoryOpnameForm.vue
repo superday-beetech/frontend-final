@@ -34,7 +34,10 @@ const form = reactive({
   notes: '',
 })
 
-const locationOptions = computed(() => props.locations.map((location) => ({
+const leafLocations = computed(() => props.locations.filter((location) =>
+  !props.locations.some((child) => Number(child.parent_location_id) === Number(location.id))
+))
+const locationOptions = computed(() => leafLocations.value.map((location) => ({
   label: `${location.parent_location_name ? location.parent_location_name + ' / ' : ''}${location.location_code} · ${location.location_name}`,
   value: Number(location.id),
 })))
@@ -45,22 +48,22 @@ const canSubmit = computed(
     form.opname_number.trim().length <= 40 &&
     form.location_id > 0 &&
     form.opname_date !== '' &&
-    props.locations.some((location) => location.id === form.location_id) &&
+    leafLocations.value.some((location) => location.id === form.location_id) &&
     !props.saving
 )
 
 watch(
   () => [props.initialLocationId, props.locations] as const,
   ([locationId, locations]) => {
-    if (locationId && locations.some((location) => location.id === locationId)) {
+    if (locationId && leafLocations.value.some((location) => location.id === locationId)) {
       form.location_id = locationId
       return
     }
 
-    if (!locations.some((location) => location.id === form.location_id)) {
-      const defaultLocation = locations.find((location) => Number(location.is_default) === 1 || location.is_default === true)
+    if (!leafLocations.value.some((location) => location.id === form.location_id)) {
+      const defaultLocation = leafLocations.value.find((location) => Number(location.is_default) === 1 || location.is_default === true)
 
-      form.location_id = defaultLocation?.id ?? locations[0]?.id ?? 0
+      form.location_id = defaultLocation?.id ?? leafLocations.value[0]?.id ?? 0
     }
   },
   { immediate: true }
