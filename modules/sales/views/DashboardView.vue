@@ -1,163 +1,55 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
-import PosIcon from '../components/pos/shared/PosIcon.vue'
+import { computed, onMounted, ref } from 'vue'
+import { RefreshCw, Receipt, Banknote, Clock3, TrendingUp } from 'lucide-vue-next'
+import { salesService } from '@/modules/sales/services/salesService'
+import type { Sale } from '@/modules/sales/types/sales'
 
-const today = computed(() =>
-  new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date())
-)
-
-const statistics = [
-  { label: 'Penjualan Hari Ini', value: '—', description: 'Total nilai penjualan', icon: 'banknote', tone: 'primary' },
-  { label: 'Transaksi Hari Ini', value: '—', description: 'Jumlah transaksi berhasil', icon: 'receipt', tone: 'success' },
-  { label: 'Transaksi Draft', value: '—', description: 'Menunggu penyelesaian', icon: 'clock-3', tone: 'warning' },
-  { label: 'Rata-rata Transaksi', value: '—', description: 'Nilai rata-rata penjualan', icon: 'chart-column', tone: 'info' },
-]
-const shortcuts = [
-  { title: 'Transaksi Baru', description: 'Mulai melayani pelanggan.', icon: 'shopping-cart', path: '/sales/pos', tone: 'primary' },
-  { title: 'Riwayat Penjualan', description: 'Lihat transaksi penjualan.', icon: 'receipt', path: '/sales/history', tone: 'success' },
-  { title: 'Daftar Produk', description: 'Cari informasi produk.', icon: 'package', path: '/pharmacy/master/products', tone: 'info' },
-  {
-    title: 'Laporan Penjualan',
-    description: 'Lihat laporan penjualan.',
-    icon: 'chart-line',
-    path: '/sales/history?mode=report',
-    tone: 'warning',
-  },
-]
+const loading = ref(false)
+const error = ref('')
+const sales = ref<Sale[]>([])
+const from = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString('en-CA'))
+const to = ref(new Date().toLocaleDateString('en-CA'))
+const number = (value: unknown) => Number(value ?? 0).toLocaleString('id-ID')
+const money = (value: unknown) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value ?? 0))
+const posted = computed(() => sales.value.filter((row) => row.status === 'posted'))
+const pending = computed(() => sales.value.filter((row) => ['draft', 'held'].includes(row.status)))
+const totalSales = computed(() => posted.value.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0))
+const averageSale = computed(() => posted.value.length ? totalSales.value / posted.value.length : 0)
+const recentSales = computed(() => [...sales.value].sort((a, b) => String(b.sale_date).localeCompare(String(a.sale_date))).slice(0, 10))
+async function loadDashboard(): Promise<void> {
+  if (from.value > to.value) { error.value = 'Rentang tanggal tidak valid.'; return }
+  loading.value = true
+  error.value = ''
+  try {
+    const first = await salesService.getSales({ page: 1, per_page: 100, date_from: from.value, date_to: to.value })
+    const all = [...(first.data ?? [])]
+    const lastPage = Math.max(1, Number(first.pagination?.last_page ?? 1))
+    for (let page = 2; page <= lastPage; page += 1) {
+      const result = await salesService.getSales({ page, per_page: 100, date_from: from.value, date_to: to.value })
+      all.push(...(result.data ?? []))
+    }
+    sales.value = all
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Gagal memuat ringkasan penjualan.'
+  } finally { loading.value = false }
+}
+function statusLabel(status: string): string {
+  return ({ posted: 'Posted', draft: 'Draft', held: 'Ditahan', cancelled: 'Dibatalkan' } as Record<string, string>)[status] ?? status
+}
+onMounted(() => { void loadDashboard() })
 </script>
 
 <template>
-  <div class="space-y-6 pb-6">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <div class="mb-1 text-xs font-bold tracking-[.18em] text-primary-600">POINT OF SALE</div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Dashboard POS</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Selamat datang di sistem kasir apotek.</p>
-      </div>
-      <div class="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-        <PosIcon name="calendar-days" :size="15" />
-        {{ today }}
-      </div>
-    </header>
-
-    <section
-      class="relative isolate flex min-h-52 items-center justify-between overflow-hidden rounded-3xl bg-linear-to-br from-slate-950 via-blue-950 to-primary-700 px-6 py-8 text-white shadow-lg sm:px-9"
-    >
-      <div class="relative z-10 max-w-xl">
-        <span class="text-[10px] font-extrabold tracking-[.22em] text-blue-200">PHARMACY POINT OF SALE</span>
-        <h2 class="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Kelola Penjualan Lebih Mudah</h2>
-        <p class="mt-2 max-w-lg text-sm leading-6 text-blue-100">
-          Mulai transaksi, kelola pembayaran, dan pantau aktivitas penjualan apotek dari satu tempat.
-        </p>
-        <RouterLink
-          to="/sales/pos"
-          class="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-primary-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50"
-        >
-          <PosIcon name="shopping-cart" :size="17" />
-          Mulai Transaksi
-          <PosIcon name="arrow-right" :size="16" />
-        </RouterLink>
-      </div>
-      <PosIcon name="hospital" :size="150" class="absolute -right-2 bottom-0 z-0 text-white/10 sm:right-10" />
-    </section>
-
-    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <article
-        v-for="item in statistics"
-        :key="item.label"
-        class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ item.label }}</div>
-            <div class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{{ item.value }}</div>
-            <small class="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">{{ item.description }}</small>
-          </div>
-          <div
-            class="flex size-11 shrink-0 items-center justify-center rounded-xl"
-            :class="{
-              'bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300': item.tone === 'primary',
-              'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300': item.tone === 'success',
-              'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300': item.tone === 'warning',
-              'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300': item.tone === 'info',
-            }"
-          >
-            <PosIcon :name="item.icon" :size="22" />
-          </div>
-        </div>
-      </article>
-    </section>
-
-    <section class="space-y-3">
-      <div>
-        <h2 class="text-base font-bold text-slate-900 dark:text-white">Akses Cepat</h2>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pilih aktivitas yang ingin dilakukan.</p>
-      </div>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <RouterLink
-          v-for="item in shortcuts"
-          :key="item.title"
-          :to="item.path"
-          class="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-800"
-        >
-          <div
-            class="flex size-11 shrink-0 items-center justify-center rounded-xl"
-            :class="{
-              'bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300': item.tone === 'primary',
-              'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300': item.tone === 'success',
-              'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300': item.tone === 'info',
-              'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300': item.tone === 'warning',
-            }"
-          >
-            <PosIcon :name="item.icon" :size="20" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ item.title }}</h3>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ item.description }}</p>
-          </div>
-          <PosIcon name="chevron-right" class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-primary-600" />
-        </RouterLink>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Aktivitas Penjualan</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Ringkasan aktivitas transaksi terbaru.</p>
-          </div>
-          <PosIcon name="activity" :size="22" class="text-primary-600" />
-        </div>
-        <div class="flex min-h-48 flex-col items-center justify-center py-8 text-center">
-          <PosIcon name="receipt" :size="36" class="mb-3 text-slate-300 dark:text-slate-600" />
-          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">Belum ada data aktivitas</h3>
-          <p class="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-            Aktivitas penjualan akan ditampilkan setelah data transaksi dihubungkan.
-          </p>
-        </div>
-      </article>
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h2 class="text-base font-bold text-slate-900 dark:text-white">Transaksi Ditahan</h2>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Draft yang belum diselesaikan.</p>
-        <div class="flex min-h-36 flex-col items-center justify-center py-6 text-center">
-          <PosIcon name="clock-3" :size="32" class="mb-3 text-slate-300 dark:text-slate-600" />
-          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">Belum ada transaksi ditahan</h3>
-          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Transaksi draft akan muncul di bagian ini.</p>
-        </div>
-        <RouterLink
-          to="/pharmacy/sales/pos"
-          class="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-primary-200 px-3 py-2 text-xs font-bold text-primary-700 transition hover:bg-primary-50 dark:border-primary-900 dark:text-primary-300 dark:hover:bg-primary-500/10"
-        >
-          Buka Kasir
-        </RouterLink>
-      </article>
-    </section>
-  </div>
+  <section class="space-y-5 pb-6">
+    <header class="flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.18em] text-primary-600">Sales & POS</p><h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Dashboard Penjualan</h1><p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Ringkasan transaksi berdasarkan periode penjualan.</p></div><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadDashboard"><RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Refresh</button></header>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end"><label class="text-sm text-slate-600 dark:text-slate-300">Dari tanggal<input v-model="from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label><label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal<input v-model="to" type="date" :min="from" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label><button type="button" :disabled="loading" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" @click="loadDashboard">Terapkan</button></div>
+    <div v-if="error" role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">{{ error }}</div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div class="flex items-center justify-between text-sm text-slate-500">Penjualan posted <Banknote class="size-5" /></div><p class="mt-2 text-xl font-bold">{{ money(totalSales) }}</p></article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div class="flex items-center justify-between text-sm text-slate-500">Transaksi berhasil <Receipt class="size-5" /></div><p class="mt-2 text-2xl font-bold">{{ number(posted.length) }}</p></article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div class="flex items-center justify-between text-sm text-slate-500">Draft / ditahan <Clock3 class="size-5" /></div><p class="mt-2 text-2xl font-bold">{{ number(pending.length) }}</p></article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div class="flex items-center justify-between text-sm text-slate-500">Rata-rata transaksi <TrendingUp class="size-5" /></div><p class="mt-2 text-xl font-bold">{{ money(averageSale) }}</p></article>
+    </div>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold">Transaksi Terbaru</h2><p class="mt-1 text-xs text-slate-500">{{ number(sales.length) }} transaksi dimuat pada periode ini.</p></div><div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="bg-slate-50 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th class="px-5 py-3">Nomor</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pelanggan</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Total</th></tr></thead><tbody><tr v-for="row in recentSales" :key="row.id" class="border-t border-slate-100 dark:border-slate-800"><td class="px-5 py-3 font-medium">{{ row.sale_number }}</td><td class="px-5 py-3">{{ row.sale_date }}</td><td class="px-5 py-3">{{ row.customer_name || 'Pelanggan umum' }}</td><td class="px-5 py-3">{{ statusLabel(row.status) }}</td><td class="px-5 py-3 text-right font-semibold">{{ money(row.total_amount) }}</td></tr><tr v-if="!loading && !recentSales.length"><td colspan="5" class="px-5 py-8 text-center text-slate-500">Belum ada transaksi pada periode ini.</td></tr></tbody></table></div></section>
+  </section>
 </template>
