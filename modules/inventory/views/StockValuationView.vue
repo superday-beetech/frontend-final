@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, Search, AlertTriangle, CheckCircle2, Boxes, Wallet, Layers3 } from 'lucide-vue-next'
 
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { inventoryService } from '../services/inventoryService'
 import type {
   InventoryPagination,
@@ -90,6 +91,13 @@ function changeLocation(value: number | null): void {
 function changePage(next: number): void {
   if (next < 1 || next > pagination.value.total_pages || next === page.value) return
   page.value = next
+  void loadData()
+}
+
+function changePageSize(value: number): void {
+  if (![10, 25, 50, 100].includes(value) || value === perPage.value) return
+  perPage.value = value
+  page.value = 1
   void loadData()
 }
 
@@ -231,13 +239,18 @@ onMounted(() => void loadData())
         </table>
       </div>
 
-      <footer class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-slate-500">Menampilkan {{ rows.length }} dari {{ pagination.total }} saldo · Halaman {{ pagination.page }} / {{ Math.max(1, pagination.total_pages) }}</p>
-        <div class="flex items-center gap-2">
-          <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200" :disabled="loading || !pagination.has_prev" @click="changePage(page - 1)">Sebelumnya</button>
-          <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200" :disabled="loading || !pagination.has_next" @click="changePage(page + 1)">Berikutnya</button>
-        </div>
-      </footer>
+      <div class="border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+        <TablePaginationBar
+          :current-page="pagination.page"
+          :total-pages="pagination.total_pages"
+          :total-items="pagination.total"
+          :per-page="pagination.per_page"
+          :loading="loading"
+          item-label="saldo persediaan"
+          @update:page="changePage"
+          @update:perPage="changePageSize"
+        />
+      </div>
     </section>
   </section>
 </template>
