@@ -65,6 +65,13 @@ const form = reactive<InventoryLocationFormPayload>({
 })
 
 watch(
+  () => form.location_type,
+  () => {
+    form.parent_location_id = null
+  }
+)
+
+watch(
   () => props.initialValue,
   (value) => {
     form.location_code = value?.location_code ?? ''
