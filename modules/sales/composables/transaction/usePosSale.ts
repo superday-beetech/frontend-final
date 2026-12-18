@@ -443,7 +443,6 @@ export function usePosSale(options: PosSaleOptions) {
     return {
       sale_number: saleNumber.value.trim(),
       reservation_key: reservationKey.value,
-      sale_date: localSaleDateTime(),
       location_id: options.getLocationId?.() ?? undefined,
       customer_id: options.selectedCustomerId.value,
       discount_amount: roundMoney(transactionDiscountValueForPayload()),
@@ -770,6 +769,7 @@ export function usePosSale(options: PosSaleOptions) {
     idempotencyKey: string
   ): Promise<{ status: 'queued'; queueId: string }> {
     const context = queueContext()
+    payload.sale_date = payload.sale_date || localSaleDateTime()
     const now = new Date().toISOString()
     const id = uuidv4()
     const { sale_number: queuedSaleNumber, reservation_key: queuedReservationKey, ...salePayload } = payload
