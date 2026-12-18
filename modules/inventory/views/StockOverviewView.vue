@@ -173,9 +173,9 @@ onMounted(() => {
   <section class="w-full space-y-5">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">Ringkasan Stok</h1>
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">Ringkasan Stok & Valuasi</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Pantau ketersediaan persediaan produk berdasarkan lokasi.
+          Pantau kuantitas dan nilai persediaan berdasarkan lokasi serta metode costing produk.
         </p>
       </div>
 
