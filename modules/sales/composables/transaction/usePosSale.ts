@@ -921,7 +921,7 @@ export function usePosSale(options: PosSaleOptions) {
           payload.reservation_key = reservationKey.value
           idempotencyKey = getCheckoutIdempotencyKey(payload, paymentData)
         } catch (error) {
-          if (isNetworkFailure(error)) {
+          if (isRetryableSyncFailure(error)) {
             payload.reservation_key = reservationKey.value || payload.reservation_key
             return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
           }
@@ -947,7 +947,7 @@ export function usePosSale(options: PosSaleOptions) {
 
         return { status: 'synced', sale: result }
       } catch (error) {
-        if (isNetworkFailure(error)) {
+        if (isRetryableSyncFailure(error)) {
           return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
         }
         throw error
