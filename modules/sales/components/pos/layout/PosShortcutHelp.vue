@@ -15,6 +15,8 @@ const shortcuts = [
   { key: 'F10', label: 'Tahan transaksi' },
   { key: 'F11', label: 'Transaksi baru' },
   { key: 'F12', label: 'Proses transaksi' },
+  { key: 'Alt+B', label: 'Batalkan transaksi aktif' },
+  { key: 'Alt+H', label: 'Riwayat penjualan' },
   { key: 'ESC', label: 'Tutup bantuan' },
 ]
 </script>
