@@ -830,6 +830,15 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
         <strong class="block text-xs text-emerald-800">Transaksi berhasil diselesaikan</strong>
         <small class="text-[11px] text-emerald-700">{{ currentSale?.sale_number }}</small>
       </div>
+      <button
+        v-if="pendingPrescriptionId"
+        type="button"
+        class="pos-button pos-button-secondary pos-button-sm"
+        @click="linkPendingPrescription"
+      >
+        <PosIcon name="refresh-cw" :size="13" />
+        Coba kaitkan resep lagi
+      </button>
       <button type="button" class="pos-button pos-button-primary pos-button-sm" @click="handleNewTransaction">
         <PosIcon name="plus" :size="13" />
         Transaksi baru
