@@ -599,6 +599,11 @@ usePosLifecycle({
 
 function openTransactionModal(): void {
   if (!cart.value.length || processing.value || isPosted.value) return
+  if (!cashierShift.value) {
+    toast.warning('Buka shift kasir terlebih dahulu sebelum memproses pembayaran.')
+    openShift()
+    return
+  }
   showTransactionModal.value = true
 }
 
