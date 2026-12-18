@@ -56,6 +56,7 @@ import PosPriceCheckModal from '../components/pos/quick-actions/PosPriceCheckMod
 import PosPromoModal from '../components/pos/quick-actions/PosPromoModal.vue'
 import PosOpenShiftModal from '../components/pos/quick-actions/PosOpenShiftModal.vue'
 import PosCloseShiftModal from '../components/pos/quick-actions/PosCloseShiftModal.vue'
+import PosShiftReportModal from '../components/pos/quick-actions/PosShiftReportModal.vue'
 
 import ExpenseFormModal from '@/modules/pharmacy/finance/views/ExpenseFormModal.vue'
 import { useModal } from '@/shared/composables/useModal'
@@ -87,7 +88,7 @@ async function refreshCashierShift(): Promise<void> {
 }
 
 type PosShortcut =
-  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'hold-transaction' | 'held-transactions'
+  'new-transaction' | 'cash-out' | 'promo' | 'price-check' | 'open-shift' | 'close-shift' | 'shift-report' | 'hold-transaction' | 'held-transactions'
 function openCashOut(): void {
   if (!cashierShift.value) {
     toast.warning('Buka shift kasir terlebih dahulu sebelum mencatat kas keluar.')
@@ -158,6 +159,15 @@ function openShift(): void {
   })
 }
 
+function openShiftReport(): void {
+  modalStore.open({
+    title: 'Laporan Kasir & Stok Harian',
+    component: PosShiftReportModal,
+    size: 'xl',
+    centered: true,
+  })
+}
+
 function closeShift(): void {
   if (!cashierShift.value) {
     toast.warning('Tidak ada shift kasir yang sedang terbuka.')
@@ -201,6 +211,10 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
 
     case 'close-shift':
       closeShift()
+      break
+
+    case 'shift-report':
+      openShiftReport()
       break
     case 'hold-transaction':
       void handleHoldSale()
