@@ -48,7 +48,7 @@ const selected = computed(() => locations.value.find((l) => Number(l.id) === Num
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return locations.value
-  return locations.value.filter((l) => l.location_name.toLowerCase().includes(q))
+  return locations.value.filter((l) => `${l.location_code} ${l.location_name} ${l.parent_location_name ?? ''}`.toLowerCase().includes(q))
 })
 
 const hasLocations = computed(() => locations.value.length > 0)
@@ -58,7 +58,7 @@ const isDisabled = computed(() => props.disabled || loading.value)
 
 const displayLabel = computed(() => {
   if (selected.value) {
-    return `${selected.value.location_name}${Number(selected.value.is_default) === 1 ? ' · Default' : ''}`
+    return `${selected.value.parent_location_name ? selected.value.parent_location_name + ' / ' : ''}${selected.value.location_code} · ${selected.value.location_name}${Number(selected.value.is_default) === 1 ? ' · Default' : ''}`
   }
   return props.emptyLabel ?? 'Semua lokasi'
 })
@@ -301,7 +301,7 @@ watch(query, () => {
           >
             <Check :size="13" :class="Number(location.id) === Number(props.modelValue) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate">
-              {{ location.location_name }}
+              {{ location.parent_location_name ? `${location.parent_location_name} / ` : '' }}{{ location.location_code }} · {{ location.location_name }}
             </span>
             <span
               v-if="Number(location.is_default) === 1"
