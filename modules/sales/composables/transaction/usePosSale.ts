@@ -804,9 +804,9 @@ export function usePosSale(options: PosSaleOptions) {
     return { status: 'queued', queueId: id }
   }
 
-  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number }> {
+  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
     if (isSyncingOfflineSales.value) {
-      return { synced: 0, pending: offlineQueueCount.value, failed: offlineQueueFailedCount.value }
+      return { synced: 0, pending: offlineQueueCount.value, failed: offlineQueueFailedCount.value, errors: [] }
     }
     if (!navigator.onLine) {
       isOnline.value = false
@@ -816,6 +816,7 @@ export function usePosSale(options: PosSaleOptions) {
     isOnline.value = true
     isSyncingOfflineSales.value = true
     let synced = 0
+    const errors: string[] = []
 
     try {
       const context = queueContext()
@@ -871,6 +872,7 @@ export function usePosSale(options: PosSaleOptions) {
         } catch (error) {
           item.status = isRetryableSyncFailure(error) ? 'pending' : 'failed'
           item.lastError = error instanceof Error ? error.message : 'Sinkronisasi transaksi gagal.'
+          errors.push(`${item.saleNumber || item.id}: ${item.lastError}`)
           item.updatedAt = new Date().toISOString()
           await posOfflineSyncService.update(item)
           if (item.status === 'pending') break
@@ -883,6 +885,7 @@ export function usePosSale(options: PosSaleOptions) {
         synced,
         pending: offlineQueueCount.value,
         failed: offlineQueueFailedCount.value,
+        errors,
       }
     } finally {
       isSyncingOfflineSales.value = false
