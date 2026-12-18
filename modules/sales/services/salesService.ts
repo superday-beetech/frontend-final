@@ -17,6 +17,10 @@ export interface SalesFilters {
   per_page?: number
   search?: string
   status?: string
+  date_from?: string
+  date_to?: string
+  cashier_id?: number
+  shift_id?: number
 }
 
 export interface SaleNumberReservationResponse {
@@ -32,7 +36,7 @@ export interface SaleNumberReservationResponse {
 
 export const salesService = {
 
-  exportCsv(filters: Pick<SalesFilters, 'search' | 'status'> = {}): Promise<Blob> {
+  exportCsv(filters: Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id'> = {}): Promise<Blob> {
     return api.get<Blob>(`${BASE_URL}/export-csv`, { params: filters, responseType: 'blob' }).then((response) => response.data)
   },
 
