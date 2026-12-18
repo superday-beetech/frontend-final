@@ -33,14 +33,25 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const allowedParentTypes: Record<string, string[]> = {
+  zone: ['warehouse'],
+  aisle: ['zone'],
+  rack: ['warehouse', 'zone', 'aisle'],
+  bin: ['rack'],
+  other: ['warehouse', 'store', 'zone', 'aisle', 'rack', 'bin'],
+}
 const parentOptions = computed(() => props.parentLocations
-  .filter((item) => Number(item.is_active) === 1 && ['warehouse', 'store', 'rack'].includes(item.location_type))
+  .filter((item) => Number(item.is_active) === 1 && (allowedParentTypes[form.location_type] ?? []).includes(item.location_type))
   .map((item) => ({ label: `${item.location_code} — ${item.location_name}`, value: Number(item.id) })))
+const needsParent = computed(() => ['zone', 'aisle', 'rack', 'bin'].includes(form.location_type))
 
 const locationTypeOptions = [
   { label: 'Gudang', value: 'warehouse' },
-  { label: 'Toko', value: 'store' },
+  { label: 'Zona', value: 'zone' },
+  { label: 'Lorong', value: 'aisle' },
   { label: 'Rak', value: 'rack' },
+  { label: 'Bin / Slot', value: 'bin' },
+  { label: 'Toko', value: 'store' },
   { label: 'Transit', value: 'transit' },
   { label: 'Lainnya', value: 'other' },
 ]
@@ -71,10 +82,10 @@ function submit(): void {
     location_name: form.location_name.trim(),
     location_type: form.location_type,
     is_default: form.is_default,
-    parent_location_id: form.location_type === 'rack' ? form.parent_location_id : null,
+    parent_location_id: needsParent.value || form.parent_location_id ? form.parent_location_id : null,
   }
 
-  if (!payload.location_code || !payload.location_name || props.saving || (form.location_type === 'rack' && !payload.parent_location_id)) {
+  if (!payload.location_code || !payload.location_name || props.saving || (needsParent.value && !payload.parent_location_id)) {
     return
   }
 
@@ -123,7 +134,7 @@ function submit(): void {
         />
       </div>
 
-      <div v-if="form.location_type === 'rack'" class="sm:col-span-2">
+      <div v-if="needsParent" class="sm:col-span-2">
         <BaseSelect
           v-model="form.parent_location_id"
           label="Lokasi induk"
