@@ -56,6 +56,7 @@ export interface ReplenishmentSettingsPayload {
   safety_stock: number
   lead_time_days: number
   target_cover_days: number
+  preferred_supplier_id?: number | null
 }
 
 const BASE_URL = '/pharmacy/pharmacy-api'
