@@ -80,6 +80,55 @@ export const posOfflineSyncService = {
     return Array.isArray(cached?.results) ? cached.results : null
   },
 
+  async saveWorkingCart(scope: string, snapshot: {
+    cart: unknown[]
+    customerId: number | null
+    notes: string
+    discountMode: string
+    discountValue: number
+    taxMode: string
+    taxValue: number
+    additionalCharges: unknown[]
+  }): Promise<void> {
+    if (!scope) return
+    if (!snapshot.cart.length) {
+      await store.removeItem(`working-cart:${scope}`)
+      return
+    }
+    await store.setItem(`working-cart:${scope}`, {
+      savedAt: new Date().toISOString(),
+      snapshot,
+    })
+  },
+
+  async loadWorkingCart(scope: string): Promise<{
+    cart: unknown[]
+    customerId: number | null
+    notes: string
+    discountMode: string
+    discountValue: number
+    taxMode: string
+    taxValue: number
+    additionalCharges: unknown[]
+  } | null> {
+    if (!scope) return null
+    const record = await store.getItem<{ snapshot: {
+      cart: unknown[]
+      customerId: number | null
+      notes: string
+      discountMode: string
+      discountValue: number
+      taxMode: string
+      taxValue: number
+      additionalCharges: unknown[]
+    } }>(`working-cart:${scope}`)
+    return record?.snapshot ?? null
+  },
+
+  async clearWorkingCart(scope: string): Promise<void> {
+    if (scope) await store.removeItem(`working-cart:${scope}`)
+  },
+
   async summary(context: { organizationId: number; organizationUnitId: number; userId: number }): Promise<{ pending: number; failed: number; syncing: number }> {
     const items = await this.list(context)
     return {
