@@ -1,7 +1,9 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type ComputedRef, type Ref } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 
 import { salesService } from '../../services/salesService'
+import { posOfflineSyncService, type OfflineSaleQueueItem } from '../../services/posOfflineSyncService'
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 
 import type {
@@ -244,6 +246,12 @@ function clearPostIdempotencyKey(saleId: number): void {
 
 export function usePosSale(options: PosSaleOptions) {
   const organizationStore = useOrganizationStore()
+  const authStore = useAuthStore()
+  const isOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+  const isSyncingOfflineSales = ref(false)
+  const offlineQueueCount = ref(0)
+  const offlineQueueFailedCount = ref(0)
+  const offlineQueueSyncingCount = ref(0)
 
   const activeLocationCode = computed(() => {
     const context = organizationStore.activeContext
@@ -371,16 +379,16 @@ export function usePosSale(options: PosSaleOptions) {
   // BUILD SALE PAYLOAD
   // ===========================================================
 
-  function buildSalePayload(): CreateSalePayload {
+  function buildSalePayload(allowUnreserved = false): CreateSalePayload {
     if (options.cart.value.length === 0) {
       throw new Error('Keranjang masih kosong.')
     }
 
-    if (!saleNumber.value.trim()) {
+    if (!allowUnreserved && !saleNumber.value.trim()) {
       throw new Error('Nomor transaksi belum tersedia. Silakan reservasi nomor transaksi.')
     }
 
-    if (!reservationKey.value.trim()) {
+    if (!allowUnreserved && !reservationKey.value.trim()) {
       throw new Error('Kunci reservasi transaksi belum tersedia.')
     }
 
@@ -628,9 +636,168 @@ export function usePosSale(options: PosSaleOptions) {
   // CHECKOUT
   // ===========================================================
 
+  function queueContext(): { organizationId: number; organizationUnitId: number; userId: number } {
+    const context = organizationStore.activeContext
+    const organizationId = Number(context?.organization?.id)
+    const organizationUnitId = Number(context?.unit?.id)
+    const userId = Number(authStore.user?.id ?? context?.membership?.user_id)
+
+    if (![organizationId, organizationUnitId, userId].every((value) => Number.isSafeInteger(value) && value > 0)) {
+      throw new Error('Konteks kasir belum lengkap. Pilih organisasi dan unit sebelum menggunakan antrean offline.')
+    }
+
+    return { organizationId, organizationUnitId, userId }
+  }
+
+  async function refreshOfflineQueue(): Promise<void> {
+    try {
+      const summary = await posOfflineSyncService.summary(queueContext())
+      offlineQueueCount.value = summary.pending
+      offlineQueueFailedCount.value = summary.failed
+      offlineQueueSyncingCount.value = summary.syncing
+    } catch {
+      // IndexedDB/context tidak siap tidak boleh memblokir transaksi online.
+    }
+  }
+
+  function isNetworkFailure(error: unknown): boolean {
+    if (!isOnline.value) return true
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+      return (error as { response?: unknown }).response == null
+    }
+    return error instanceof TypeError
+  }
+
+  async function enqueueOfflineCheckout(
+    payload: CreateSalePayload,
+    payment: PostSalePayload,
+    idempotencyKey: string
+  ): Promise<{ status: 'queued'; queueId: string }> {
+    const context = queueContext()
+    const now = new Date().toISOString()
+    const id = uuidv4()
+    const { sale_number: queuedSaleNumber, reservation_key: queuedReservationKey, ...salePayload } = payload
+
+    const item: OfflineSaleQueueItem = {
+      id,
+      ...context,
+      createdAt: now,
+      updatedAt: now,
+      status: 'pending',
+      attempts: 0,
+      payload: salePayload,
+      payment,
+      idempotencyKey,
+      reservationKey: queuedReservationKey || null,
+      saleNumber: queuedSaleNumber || null,
+      lastError: null,
+    }
+
+    // Persist first. Cart is cleared only after IndexedDB confirms the write.
+    await posOfflineSyncService.enqueue(item)
+    retireCurrentReservation()
+    clearCheckoutIdempotency(queuedReservationKey)
+    clearTransactionState()
+    await refreshOfflineQueue()
+
+    if (isOnline.value) {
+      void loadSaleNumber(true).catch(() => undefined)
+    }
+
+    return { status: 'queued', queueId: id }
+  }
+
+  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number }> {
+    if (isSyncingOfflineSales.value) {
+      return { synced: 0, pending: offlineQueueCount.value, failed: offlineQueueFailedCount.value }
+    }
+    if (!navigator.onLine) {
+      isOnline.value = false
+      throw new Error('Perangkat sedang offline. Antrean tetap tersimpan dan akan dikirim saat koneksi pulih.')
+    }
+
+    isOnline.value = true
+    isSyncingOfflineSales.value = true
+    let synced = 0
+
+    try {
+      const context = queueContext()
+      const items = await posOfflineSyncService.list(context)
+
+      for (const item of items) {
+        if (item.status === 'syncing') continue
+
+        item.status = 'syncing'
+        item.attempts += 1
+        item.updatedAt = new Date().toISOString()
+        item.lastError = null
+        await posOfflineSyncService.update(item)
+        await refreshOfflineQueue()
+
+        try {
+          let reservationKey = item.reservationKey || uuidv4()
+          let saleNumber = item.saleNumber || ''
+
+          if (!saleNumber || !item.reservationKey) {
+            const reservation = await salesService.reserveSaleNumber(reservationKey)
+            if (!reservation || reservation.status !== 'reserved' || !reservation.sale_number) {
+              throw new Error('Server tidak memberikan reservasi nomor transaksi yang aktif.')
+            }
+            saleNumber = reservation.sale_number
+            reservationKey = reservation.reservation_key || reservationKey
+            item.saleNumber = saleNumber
+            item.reservationKey = reservationKey
+            item.updatedAt = new Date().toISOString()
+            await posOfflineSyncService.update(item)
+          }
+
+          const result = requireSale(
+            await salesService.checkout(
+              {
+                ...item.payload,
+                sale_number: saleNumber,
+                reservation_key: reservationKey,
+              },
+              item.payment,
+              item.idempotencyKey
+            ),
+            'Server belum mengonfirmasi hasil checkout offline.'
+          )
+
+          if (result.status !== 'posted') {
+            throw new Error('Checkout tersinkron tetapi status penjualan belum posted. Periksa transaksi di server.')
+          }
+
+          await posOfflineSyncService.remove(item.id)
+          synced += 1
+        } catch (error) {
+          item.status = isNetworkFailure(error) ? 'pending' : 'failed'
+          item.lastError = error instanceof Error ? error.message : 'Sinkronisasi transaksi gagal.'
+          item.updatedAt = new Date().toISOString()
+          await posOfflineSyncService.update(item)
+          if (item.status === 'pending') break
+        }
+
+        await refreshOfflineQueue()
+      }
+
+      return {
+        synced,
+        pending: offlineQueueCount.value,
+        failed: offlineQueueFailedCount.value,
+      }
+    } finally {
+      isSyncingOfflineSales.value = false
+      await refreshOfflineQueue()
+    }
+  }
+
   async function checkoutCurrentSale(): Promise<{
     status: 'synced'
     sale: Sale
+  } | {
+    status: 'queued'
+    queueId: string
   } | null> {
     if (options.processing.value) return null
 
@@ -645,31 +812,51 @@ export function usePosSale(options: PosSaleOptions) {
     options.processing.value = true
 
     try {
-      const payload = buildSalePayload()
+      // Build a complete immutable snapshot even if no server number is available.
+      const payload = buildSalePayload(true)
       const paymentData = options.payment.buildPaymentData()
+      let idempotencyKey = getCheckoutIdempotencyKey(payload, paymentData)
 
-      // Key dipertahankan jika request gagal.
-      // Percobaan ulang dengan payload sama memakai key yang sama.
-      const idempotencyKey = getCheckoutIdempotencyKey(payload, paymentData)
+      if (!isOnline.value || !navigator.onLine) {
+        return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
+      }
 
-      const result = requireSale(
-        await salesService.checkout(payload, paymentData, idempotencyKey),
-        'Respons checkout tidak valid. Periksa transaksi di server sebelum mencoba ulang.'
-      )
+      if (!payload.sale_number || !payload.reservation_key) {
+        try {
+          await loadSaleNumber()
+          payload.sale_number = saleNumber.value
+          payload.reservation_key = reservationKey.value
+          idempotencyKey = getCheckoutIdempotencyKey(payload, paymentData)
+        } catch (error) {
+          if (isNetworkFailure(error)) {
+            return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
+          }
+          throw error
+        }
+      }
 
-      options.currentSale.value = result
+      try {
+        const result = requireSale(
+          await salesService.checkout(payload, paymentData, idempotencyKey),
+          'Respons checkout tidak valid. Periksa transaksi di server sebelum mencoba ulang.'
+        )
 
-      saleNumber.value = result.sale_number || payload.sale_number
+        if (result.status !== 'posted') {
+          throw new Error('Server belum mengonfirmasi transaksi berstatus posted.')
+        }
 
-      options.isResumedSale.value = false
+        options.currentSale.value = result
+        saleNumber.value = result.sale_number || payload.sale_number
+        options.isResumedSale.value = false
+        clearCheckoutIdempotency(payload.reservation_key)
+        retireCurrentReservation()
 
-      clearCheckoutIdempotency(payload.reservation_key)
-
-      retireCurrentReservation()
-
-      return {
-        status: 'synced',
-        sale: result,
+        return { status: 'synced', sale: result }
+      } catch (error) {
+        if (isNetworkFailure(error)) {
+          return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
+        }
+        throw error
       }
     } finally {
       options.processing.value = false
@@ -965,6 +1152,31 @@ export function usePosSale(options: PosSaleOptions) {
     }
   }
   // ===========================================================
+  // OFFLINE OUTBOX LIFECYCLE
+  // ===========================================================
+
+  function handleOnline(): void {
+    isOnline.value = true
+    void syncOfflineSales().catch(() => undefined)
+  }
+
+  function handleOffline(): void {
+    isOnline.value = false
+  }
+
+  onMounted(() => {
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+    void refreshOfflineQueue()
+    if (navigator.onLine) void syncOfflineSales().catch(() => undefined)
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener('online', handleOnline)
+    window.removeEventListener('offline', handleOffline)
+  })
+
+  // ===========================================================
   // PUBLIC API
   // ===========================================================
 
@@ -979,6 +1191,13 @@ export function usePosSale(options: PosSaleOptions) {
 
     heldTransactions,
     loadingHeldTransactions,
+    isOnline,
+    isSyncingOfflineSales,
+    offlineQueueCount,
+    offlineQueueFailedCount,
+    offlineQueueSyncingCount,
+    refreshOfflineQueue,
+    syncOfflineSales,
 
     buildSalePayload,
 
