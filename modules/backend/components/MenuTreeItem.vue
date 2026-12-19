@@ -96,13 +96,13 @@ onBeforeUnmount(() => {
             <span class="truncate text-xs font-semibold text-slate-900 dark:text-white">{{ menu.title }}</span>
 
             <span
-              v-if="menu.is_active"
+              v-if="!(menu.is_active === true || ['1', 'true'].includes(String(menu.is_active).toLowerCase()))"
               class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
             >
               Nonaktif
             </span>
             <span
-              v-if="String(menu.is_divider) === '1'"
+              v-if="menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'"
               class="shrink-0 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
             >
               Divider
