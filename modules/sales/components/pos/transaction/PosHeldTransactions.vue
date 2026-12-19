@@ -25,7 +25,7 @@ async function openDetails(sale: Sale): Promise<void> {
   detailLoading.value = true
   detailError.value = ''
   try {
-    const detail = await salesService.getSale(Number(sale.id))
+    const detail = await salesService.getSale(Number(sale.id), { cashierScope: 'mine' })
     if (!detail || Number(detail.id) !== Number(sale.id)) {
       throw new Error('Detail transaksi tidak valid.')
     }
