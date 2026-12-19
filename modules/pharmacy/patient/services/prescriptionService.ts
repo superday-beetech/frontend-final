@@ -42,8 +42,9 @@ export interface PrescriptionEvent {
   from_status: string | null
   to_status: string | null
   sale_id: number | null
-  actor_id: number
+  actor_id: number | null
   notes: string | null
+  metadata: Record<string, unknown> | null
   created_at: string
 }
 
