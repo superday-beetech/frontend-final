@@ -194,27 +194,33 @@ async function submit() {
     <!-- Judul -->
     <BaseInput v-model="form.title" label="Judul Menu" placeholder="Contoh: Dashboard" required />
 
-    <!-- URL & Divider -->
-    <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <BaseInput
-        v-model="form.url"
-        label="URL"
-        placeholder="/backend/dashboard"
-        :disabled="form.is_divider"
-        :hint="form.is_divider ? 'URL dikunci karena menu ini merupakan divider.' : 'Alamat tujuan saat menu diklik.'"
-      />
-      <label
-        class="mb-0.5 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-700"
-        :class="form.is_divider ? 'border-primary-300 bg-primary-50/70 dark:border-primary-700 dark:bg-primary-500/10' : 'bg-white dark:bg-slate-800/50'"
-      >
-        <input
-          v-model="form.is_divider"
-          type="checkbox"
-          class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-          @change="toggleDivider"
+    <!-- URL + Divider: segmented button group -->
+    <div>
+      <label class="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">URL Menu</label>
+      <div class="flex items-stretch">
+        <BaseInput
+          v-model="form.url"
+          class="min-w-0 flex-1 [&>div>div]:rounded-r-none [&>div>div]:border-r-0"
+          placeholder="/backend/dashboard"
+          :disabled="form.is_divider"
         />
-        <span class="whitespace-nowrap text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan Divider</span>
-      </label>
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="form.is_divider"
+          class="inline-flex shrink-0 items-center gap-2 rounded-r-xl border px-3 text-xs font-semibold transition-colors focus:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          :class="form.is_divider
+            ? 'border-primary-600 bg-primary-600 text-white'
+            : 'border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
+          @click="form.is_divider = !form.is_divider; toggleDivider()"
+        >
+          <span class="h-2 w-2 rounded-sm" :class="form.is_divider ? 'bg-white' : 'bg-slate-400'" />
+          Divider
+        </button>
+      </div>
+      <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+        {{ form.is_divider ? 'Divider aktif — kolom URL dikunci.' : 'Masukkan alamat tujuan atau aktifkan Divider.' }}
+      </p>
     </div>
 
     <!-- Icon -->
