@@ -19,10 +19,10 @@ const totalValue = computed(() =>
   props.transactions.reduce((sum, sale) => sum + Number(sale.total_amount || 0), 0)
 )
 
-function itemCount(sale: Sale): number {
-  return Array.isArray(sale.items)
-    ? sale.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
-    : Number(sale.items_count || 0)
+function itemCount(sale: Sale): string {
+  if (!Array.isArray(sale.items)) return 'Lihat detail'
+  const quantity = sale.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+  return `${quantity} item`
 }
 </script>
 
@@ -98,7 +98,7 @@ function itemCount(sale: Sale): number {
             </div>
             <div class="min-w-0 text-right">
               <p class="text-[10px] font-medium text-slate-400">Jumlah item</p>
-              <p class="mt-1 text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ itemCount(sale) }} item</p>
+              <p class="mt-1 text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ itemCount(sale) }}</p>
             </div>
           </div>
 
