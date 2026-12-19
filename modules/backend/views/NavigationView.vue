@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 
 import { useAdminNavigation } from '../stores/navigation'
 import type { MenuHierarchy, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
@@ -45,6 +45,7 @@ const sectionOptions: { label: string; value: MenuSection }[] = [
 
 // ── State ──
 const treeContainer = ref<HTMLElement | null>(null)
+const activeMenuId = ref<string | null>(null)
 const menuItems = computed<NavigationMenu[]>(() => (Array.isArray(store.menus) ? store.menus : []))
 const menuCount = computed(() => menuItems.value.length)
 const activeCount = computed(() => menuItems.value.filter((menu) => menu.is_active === '1').length)
@@ -183,8 +184,28 @@ function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: 'add' | 
       parentOptions: validParents,
       position: store.position,
       section: store.section,
-      onSaved: async () => {
-        await store.loadNavigation()
+      onSaved: async (savedPayload: MenuFormPayload) => {
+        // Menu baru mungkin belum memiliki ID pada respons create; cocokkan
+        // berdasarkan data yang baru disimpan setelah daftar dimuat ulang.
+        await store.loadNavigation(savedPayload.position, savedPayload.section)
+        const savedMenu = savedPayload.id
+          ? menuItems.value.find((item) => item.id === savedPayload.id)
+          : [...menuItems.value].reverse().find((item) =>
+              item.title === savedPayload.title &&
+              item.url === savedPayload.url &&
+              String(item.parent_id || '0') === String(savedPayload.parent_id || '0')
+            )
+
+        if (!savedMenu) return
+        activeMenuId.value = savedMenu.id
+        await nextTick()
+        const target = treeContainer.value?.querySelector<HTMLElement>(
+          `.menu-item[data-menu-id="${CSS.escape(savedMenu.id)}"]`
+        )
+        if (!target) return
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        target.setAttribute('tabindex', '-1')
+        target.focus({ preventScroll: true })
       },
     },
     size: 'lg',
