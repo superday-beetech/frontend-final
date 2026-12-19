@@ -13,6 +13,7 @@ import PosDiscountInput from '../components/pos/shared/PosDiscountInput.vue'
 import type { DockItem } from '../composables/menu/usePosMenus.ts'
 import PosHeader from '../components/pos/layout/PosHeader.vue'
 import PosHeldTransactions from '../components/pos/transaction/PosHeldTransactions.vue'
+import PosSyncOrdersModal from '../components/pos/transaction/PosSyncOrdersModal.vue'
 import PosMenuBar from '../components/pos/layout/PosMenuBar.vue'
 import PosShortcutHelp from '../components/pos/layout/PosShortcutHelp.vue'
 import PosSummary from '../components/pos/transaction/PosSummary.vue'
@@ -76,6 +77,7 @@ const pendingPrescriptionId = ref<number | null>(null)
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
+const showSyncOrders = ref(false)
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
 const cashierShiftInitialized = ref(false)
@@ -216,6 +218,11 @@ async function openHeldTransactions(): Promise<void> {
   await handleRefreshHeld()
 }
 
+async function openOfflineSync(): Promise<void> {
+  await refreshOfflineQueue()
+  showSyncOrders.value = true
+}
+
 async function handleOfflineSync(): Promise<void> {
   if (isSyncingOfflineSales.value) return
 
@@ -226,6 +233,7 @@ async function handleOfflineSync(): Promise<void> {
 
   try {
     const result = await syncOfflineSales()
+    await refreshOfflineQueue()
     if (result.failed > 0) {
       toast.warning(`${result.synced} transaksi tersinkron. ${result.failed} transaksi perlu diperiksa; ${result.errors[0] ?? 'antrean gagal tetap tersimpan.'}`)
     } else if (result.pending > 0) {
@@ -429,6 +437,9 @@ const {
   isSyncingOfflineSales,
   offlineQueueCount,
   offlineQueueFailedCount,
+  offlineQueueItems,
+  offlineSyncProgress,
+  refreshOfflineQueue,
   syncOfflineSales,
 } = usePos({ searchProducts: searchPosProductsAtLocation, getLocationId: () => posLocationId.value })
 
@@ -960,7 +971,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @clear="handleClearCart"
             @held-transactions="openHeldTransactions"
             @sales-history="openPage('page-sales')"
-            @sync="handleOfflineSync"
+            @sync="openOfflineSync"
           />
         </div>
       </section>
@@ -1276,4 +1287,15 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       </div>
     </PosModal>
   </div>
+    <PosModal :open="showSyncOrders" title="Sinkronisasi Order" @close="showSyncOrders = false">
+      <PosSyncOrdersModal
+        :items="offlineQueueItems"
+        :online="isOnline"
+        :syncing="isSyncingOfflineSales"
+        :progress="offlineSyncProgress"
+        @close="showSyncOrders = false"
+        @refresh="refreshOfflineQueue"
+        @sync="handleOfflineSync"
+      />
+    </PosModal>
 </template>
