@@ -39,7 +39,7 @@ const emit = defineEmits<{
   select: [product: ProductSearchResult, unitId: number]
   sync: []
   heldTransactions: []
-  salesHistory: []
+  'sales-history': []
 }>()
 
 const host = usePosHost()
@@ -317,7 +317,7 @@ onMounted(() => {
         type="button"
         class="group flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-700"
         title="Buka riwayat penjualan"
-        @click="emit('salesHistory')"
+        @click="emit('sales-history')"
       >
         <span
           class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
