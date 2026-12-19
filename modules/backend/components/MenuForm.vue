@@ -18,7 +18,7 @@ const props = defineProps<{
   parentOptions: NavigationMenu[]
   position: MenuPosition
   section: MenuSection
-  onSaved?: () => void | Promise<void>
+  onSaved?: (payload: MenuFormPayload) => void | Promise<void>
 }>()
 
 const store = useAdminNavigation()
