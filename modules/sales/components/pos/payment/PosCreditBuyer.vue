@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 defineProps<{
   buyerName: string
   buyerPhone: string
@@ -25,23 +26,21 @@ const emit = defineEmits<{
         Nama pembeli
         <span class="text-rose-600">*</span>
       </label>
-      <input
-        class="pos-input"
-        :value="buyerName"
+      <BaseInput
+        :model-value="buyerName"
         :disabled="disabled"
         placeholder="Nama lengkap"
-        @input="emit('update:buyerName', ($event.target as HTMLInputElement).value)"
+        @update:model-value="emit('update:buyerName', $event)"
       />
     </div>
 
     <div class="space-y-1">
       <label class="pos-label text-xs">Telepon</label>
-      <input
-        class="pos-input"
-        :value="buyerPhone"
+      <BaseInput
+        :model-value="buyerPhone"
         :disabled="disabled"
         placeholder="0812xxxxxxx"
-        @input="emit('update:buyerPhone', ($event.target as HTMLInputElement).value)"
+        @update:model-value="emit('update:buyerPhone', $event)"
       />
     </div>
 
@@ -50,12 +49,11 @@ const emit = defineEmits<{
         Jaminan
         <span class="text-rose-600">*</span>
       </label>
-      <input
-        class="pos-input"
-        placeholder="mis. KTP, STNK, jam tangan"
-        :value="collateralNote"
+      <BaseInput
+        :model-value="collateralNote"
         :disabled="disabled"
-        @input="emit('update:collateralNote', ($event.target as HTMLInputElement).value)"
+        placeholder="mis. KTP, STNK, jam tangan"
+        @update:model-value="emit('update:collateralNote', $event)"
       />
     </div>
   </section>
