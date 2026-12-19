@@ -10,11 +10,12 @@ export interface ParentOption {
 export function useParentOptions(parentOptions: NavigationMenu[], currentId: () => string) {
   const availableParents = computed<ParentOption[]>(() => {
     const current = currentId()
-    const items = parentOptions.filter((item) => item.id !== current)
+    const items = parentOptions.filter((item) => String(item.id) !== current)
 
     const childrenMap = new Map<string, NavigationMenu[]>()
     for (const item of items) {
-      const pid = item.parent_id && item.parent_id !== '0' ? item.parent_id : 'root'
+      const rawParentId = item.parent_id == null ? '0' : String(item.parent_id)
+      const pid = rawParentId !== '0' ? rawParentId : 'root'
       const list = childrenMap.get(pid) ?? []
       list.push(item)
       childrenMap.set(pid, list)
@@ -25,14 +26,14 @@ export function useParentOptions(parentOptions: NavigationMenu[], currentId: () 
     const walk = (pid: string, level: number) => {
       for (const child of childrenMap.get(pid) ?? []) {
         flat.push({ item: child, level })
-        walk(child.id, level + 1)
+        walk(String(child.id), level + 1)
       }
     }
     walk('root', 0)
 
     // Orphan nodes (parent tidak ditemukan di list)
     for (const item of items) {
-      if (!flat.some((h) => h.item.id === item.id)) {
+      if (!flat.some((h) => String(h.item.id) === String(item.id))) {
         flat.push({ item, level: 0 })
       }
     }
