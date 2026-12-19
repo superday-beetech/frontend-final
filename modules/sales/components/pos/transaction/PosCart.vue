@@ -283,23 +283,21 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- AKSI CEPAT DI BAWAH BARCODE -->
-    <div class="flex shrink-0 flex-wrap items-center gap-2 px-2">
-      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="disabled" @click="emit('heldTransactions')">
-        <PosIcon name="clipboard-list" :size="14" />
-        Transaksi Ditahan
+    <!-- AKSI UTAMA POS -->
+    <nav aria-label="Aksi transaksi" class="grid shrink-0 grid-cols-3 gap-2 px-2">
+      <button type="button" class="group flex min-w-0 items-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white px-2.5 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-900/70 dark:from-amber-950/50 dark:to-slate-900 dark:hover:border-amber-700" :disabled="disabled" title="Lihat dan lanjutkan transaksi yang ditahan" @click="emit('heldTransactions')">
+        <span class="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300"><PosIcon name="pause-circle" :size="17" /><span v-if="heldCount" class="absolute -right-1.5 -top-1.5 flex min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[9px] font-extrabold leading-[13px] text-white dark:border-slate-900">{{ heldCount > 99 ? '99+' : heldCount }}</span></span>
+        <span class="min-w-0"><span class="block truncate text-[11px] font-bold text-slate-800 dark:text-slate-100">Ditahan</span><span class="block truncate text-[9px] font-medium text-slate-500 dark:text-slate-400">{{ heldCount ? heldCount + ' transaksi' : 'Tidak ada' }}</span></span>
       </button>
-      <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('salesHistory')">
-        <PosIcon name="history" :size="14" />
-        Riwayat Penjualan
+      <button type="button" class="group flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-1 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-700" title="Buka riwayat penjualan" @click="emit('salesHistory')">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"><PosIcon name="history" :size="17" /></span>
+        <span class="min-w-0"><span class="block truncate text-[11px] font-bold text-slate-800 dark:text-slate-100">Riwayat</span><span class="block truncate text-[9px] font-medium text-slate-500 dark:text-slate-400">Penjualan</span></span>
       </button>
-      <button type="button" class="pos-button pos-button-secondary pos-button-sm" :disabled="syncing" @click="emit('sync')">
-        <PosIcon name="refresh-cw" :size="14" :class="{ 'animate-spin': syncing }" />
-        {{ syncing ? 'Menyinkronkan...' : `${online === false ? 'Sync (Offline)' : 'Sync'}${pendingSyncCount ? ` (${pendingSyncCount})` : ''}` }}
-        <span v-if="failedSyncCount" class="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{{ failedSyncCount }} gagal</span>
+      <button type="button" class="group flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-1 disabled:cursor-wait disabled:opacity-60 dark:bg-slate-900" :class="failedSyncCount ? 'border-rose-200 bg-rose-50/70 hover:border-rose-300 dark:border-rose-900/70 dark:bg-rose-950/30' : 'border-emerald-200 bg-emerald-50/70 hover:border-emerald-300 dark:border-emerald-900/70 dark:bg-emerald-950/30'" :disabled="syncing || online === false || (!pendingSyncCount && !failedSyncCount)" :title="online === false ? 'Perangkat offline. Antrean akan tersinkron saat koneksi pulih.' : 'Sinkronkan transaksi offline'" @click="emit('sync')">
+        <span class="relative flex size-8 shrink-0 items-center justify-center rounded-lg" :class="failedSyncCount ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'"><PosIcon name="refresh-cw" :size="17" :class="{ 'animate-spin': syncing }" /><span v-if="pendingSyncCount || failedSyncCount" class="absolute -right-1.5 -top-1.5 flex min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-slate-800 px-1 text-[9px] font-extrabold leading-[13px] text-white dark:border-slate-900">{{ (pendingSyncCount || 0) + (failedSyncCount || 0) > 99 ? '99+' : (pendingSyncCount || 0) + (failedSyncCount || 0) }}</span></span>
+        <span class="min-w-0"><span class="block truncate text-[11px] font-bold text-slate-800 dark:text-slate-100">{{ syncing ? 'Sync...' : 'Sync' }}</span><span class="block truncate text-[9px] font-medium text-slate-500 dark:text-slate-400">{{ online === false ? 'Offline' : failedSyncCount ? failedSyncCount + ' gagal' : pendingSyncCount ? pendingSyncCount + ' antre' : 'Terkini' }}</span></span>
       </button>
-    </div>
-
+    </nav>
     <!-- AREA KONTEN -->
     <div
       class="min-h-0 flex-1 flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm"
