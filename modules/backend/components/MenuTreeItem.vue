@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
               Nonaktif
             </span>
             <span
-              v-if="menu.is_divider === '1'"
+              v-if="String(menu.is_divider) === '1'"
               class="shrink-0 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
             >
               Divider
