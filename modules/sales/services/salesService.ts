@@ -60,8 +60,10 @@ export const salesService = {
   },
 
   // DETAIL
-  getSale(id: number): Promise<Sale> {
-    return apiGet<Sale>(`${BASE_URL}/show/${id}`)
+  getSale(id: number, options: { cashierScope?: 'mine' } = {}): Promise<Sale> {
+    return apiGet<Sale>(`${BASE_URL}/show/${id}`, {
+      params: options.cashierScope ? { cashier_scope: options.cashierScope } : undefined,
+    })
   },
 
   // CREATE DRAFT
