@@ -667,6 +667,15 @@ const { handleKeyboard, handleDenominationShortcut } = usePosKeyboard({
   },
 })
 
+function openPosPage(id: string, query?: Record<string, string>): void {
+  if (id === 'page-sales') {
+    showSalesHistory.value = true
+    return
+  }
+
+  openPage(id, query)
+}
+
 const { runAction } = usePosMenuActions({
   handleNewTransaction: async () => {
     await handleNewTransaction()
@@ -699,7 +708,7 @@ const { runAction } = usePosMenuActions({
   toggleFullscreen,
   toggleCompact,
   handleLogout,
-  openPage,
+  openPage: openPosPage,
   openUrl,
 })
 
