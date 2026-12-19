@@ -273,7 +273,7 @@ const bodyScrollClass = computed(() => (props.scrollable ? 'min-h-0 overflow-y-a
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex bg-slate-900/50 p-4 backdrop-blur-[1px]"
+        class="fixed inset-0 z-[120] flex bg-slate-900/50 p-4 backdrop-blur-[1px]"
         :class="containerAlignment"
         @click.self="closeOnBackdrop && !busy && emit('close')"
       >
