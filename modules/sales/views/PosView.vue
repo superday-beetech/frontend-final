@@ -317,7 +317,7 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
       break
 
     case 'sales-history':
-      openPage('page-sales')
+      openPage('page-sales', { mode: 'pos' })
       break
 
     case 'cancel-transaction':
@@ -970,7 +970,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @remove="handleRemoveProduct"
             @clear="handleClearCart"
             @held-transactions="openHeldTransactions"
-            @sales-history="openPage('page-sales')"
+            @sales-history="openPage('page-sales', { mode: 'pos' })"
             @sync="openOfflineSync"
           />
         </div>
