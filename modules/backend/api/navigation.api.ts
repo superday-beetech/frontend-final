@@ -3,6 +3,7 @@ import { apiGet, apiPost } from '@/core/api/request'
 
 import type {
   NavigationGroups,
+  NavigationMenu,
   MenuFormPayload,
   MenuHierarchy,
   MenuPosition,
@@ -45,6 +46,25 @@ export interface RouteRegistrySaveResponse {
     inserted?: unknown[]
     skipped?: unknown[]
     [key: string]: unknown
+  }
+}
+
+function toBoolean(value: unknown): boolean {
+  return value === true || ['1', 'true', 'on'].includes(String(value).toLowerCase())
+}
+
+function normalizeNavigationMenu(menu: NavigationMenu): NavigationMenu {
+  const rawParentId = menu.parent_id == null ? '0' : String(menu.parent_id)
+
+  return {
+    ...menu,
+    id: String(menu.id),
+    parent_id: rawParentId === '0' ? null : rawParentId,
+    icon: String(menu.icon ?? ''),
+    sequence: Number(menu.sequence ?? 0),
+    is_active: toBoolean(menu.is_active),
+    is_divider: toBoolean(menu.is_divider) || menu.url === 'divider',
+    selected_groups: Array.isArray(menu.selected_groups) ? menu.selected_groups.map(String) : [],
   }
 }
 
@@ -108,7 +128,11 @@ export const navigationApi = {
       throw new Error('Format respons navigasi tidak valid.')
     }
 
-    return response.data
+    return {
+      ...response.data,
+      menus: Array.isArray(response.data.menus) ? response.data.menus.map(normalizeNavigationMenu) : [],
+      roles: Array.isArray(response.data.roles) ? response.data.roles.map(String) : [],
+    }
   },
 
   /**
