@@ -123,6 +123,7 @@ function populateForm(menu: NavigationMenu | null) {
   form.section = menu.section
   form.is_active = String(menu.is_active) === '1'
   form.is_divider = String(menu.is_divider) === '1'
+  if (form.is_divider) form.url = 'divider'
   form.groups = [...(menu.selected_groups ?? [])]
 }
 
@@ -137,6 +138,14 @@ watch(
   (menu) => populateForm(menu),
   { immediate: true }
 )
+
+function toggleDivider() {
+  if (form.is_divider) {
+    form.url = 'divider'
+  } else if (form.url === 'divider') {
+    form.url = ''
+  }
+}
 
 function validate(): boolean {
   validationError.value = ''
@@ -185,8 +194,28 @@ async function submit() {
     <!-- Judul -->
     <BaseInput v-model="form.title" label="Judul Menu" placeholder="Contoh: Dashboard" required />
 
-    <!-- URL -->
-    <BaseInput v-model="form.url" label="URL" placeholder="/backend/dashboard" />
+    <!-- URL & Divider -->
+    <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <BaseInput
+        v-model="form.url"
+        label="URL"
+        placeholder="/backend/dashboard"
+        :disabled="form.is_divider"
+        :hint="form.is_divider ? 'URL dikunci karena menu ini merupakan divider.' : 'Alamat tujuan saat menu diklik.'"
+      />
+      <label
+        class="mb-0.5 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-700"
+        :class="form.is_divider ? 'border-primary-300 bg-primary-50/70 dark:border-primary-700 dark:bg-primary-500/10' : 'bg-white dark:bg-slate-800/50'"
+      >
+        <input
+          v-model="form.is_divider"
+          type="checkbox"
+          class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          @change="toggleDivider"
+        />
+        <span class="whitespace-nowrap text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan Divider</span>
+      </label>
+    </div>
 
     <!-- Icon -->
     <BaseInput v-model="form.icon" label="Icon" placeholder="ti ti-home">
@@ -265,15 +294,6 @@ async function submit() {
           <span v-if="form.groups.includes(role)" class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary-500" />
         </label>
       </div>
-    </div>
-
-    <!-- Tipe Menu -->
-    <div class="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-      <label class="flex items-center gap-3">
-        <input v-model="form.is_divider" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
-        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan Divider (pemisah menu)</span>
-      </label>
-      <p class="text-xs text-slate-500">Divider ditampilkan sebagai pemisah dan tidak berfungsi sebagai tautan navigasi.</p>
     </div>
 
     <!-- Toggle Aktif -->
