@@ -547,7 +547,7 @@ export function usePosSale(options: PosSaleOptions) {
         // Request dapat timeout setelah server berhasil commit.
         // Baca status aktual sebelum mengizinkan pengguna mencoba lagi.
         try {
-          const latest = await salesService.getSale(current.id)
+          const latest = await salesService.getSale(current.id, { cashierScope: 'mine' })
 
           if (Number(latest.id) === Number(current.id) && latest.status === 'posted') {
             posted = latest
@@ -1178,7 +1178,7 @@ export function usePosSale(options: PosSaleOptions) {
     options.processing.value = true
 
     try {
-      const detail = requireSale(await salesService.getSale(id), 'Detail transaksi tidak ditemukan.')
+      const detail = requireSale(await salesService.getSale(id, { cashierScope: 'mine' }), 'Detail transaksi tidak ditemukan.')
 
       if (detail.status !== 'held') {
         throw new Error('Transaksi tidak berstatus held.')
