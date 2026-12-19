@@ -45,6 +45,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
 
   const errors = reactive<MenuFormErrors>({})
   const validationError = ref('')
+  const previousUrl = ref('')
   const isEdit = computed(() => Boolean(form.id))
 
   function clearErrors() {
@@ -55,6 +56,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
   }
 
   function reset() {
+    previousUrl.value = ''
     Object.assign(form, {
       id: '',
       title: '',
@@ -84,12 +86,20 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     // Support legacy divider rows that only used the reserved URL sentinel.
     form.is_divider = menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'
     form.url = form.is_divider ? 'divider' : menu.url
+    previousUrl.value = form.is_divider ? '' : menu.url
     form.groups = [...(menu.selected_groups ?? [])]
   }
 
   function toggleDivider(): void {
-    form.is_divider = !form.is_divider
-    form.url = form.is_divider ? 'divider' : (form.url === 'divider' ? '' : form.url)
+    if (form.is_divider) {
+      form.is_divider = false
+      form.url = previousUrl.value
+      previousUrl.value = ''
+    } else {
+      previousUrl.value = form.url === 'divider' ? '' : form.url
+      form.is_divider = true
+      form.url = 'divider'
+    }
     errors.url = undefined
   }
 
