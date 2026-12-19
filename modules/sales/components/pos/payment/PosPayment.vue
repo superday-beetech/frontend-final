@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { CheckCircle2, Wallet, CalendarDays, Info } from 'lucide-vue-next'
 
 import PosPaymentMethod from './PosPaymentMethod.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import PosCashDenominations from './PosCashDenominations.vue'
 import PosPaymentInformation from './PosPaymentInformation.vue'
 import PosCurrencyInput from '../shared/PosCurrencyInput.vue'
@@ -97,15 +99,15 @@ function setDenomination(value: number): void {
     <template v-if="mode !== 'paid'">
       <div class="flex items-center justify-between gap-2">
         <label class="text-sm font-medium text-slate-700 dark:text-slate-300" for="pos-due-date">Jatuh tempo</label>
-        <input
+        <BaseInput
           id="pos-due-date"
           type="date"
-          class="w-full max-w-45 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          :class="{ 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20': !!dueDateError }"
-          :value="dueDate"
+          size="sm"
+          class="w-full max-w-45"
+          :model-value="dueDate"
           :disabled="disabled"
-          :aria-invalid="!!dueDateError"
-          @change="emit('update:dueDate', ($event.target as HTMLInputElement).value)"
+          :error="dueDateError || undefined"
+          @update:model-value="emit('update:dueDate', $event)"
         />
       </div>
       <p v-if="dueDateError" class="text-xs text-rose-600 dark:text-rose-400">{{ dueDateError }}</p>
@@ -186,19 +188,17 @@ function setDenomination(value: number): void {
       />
 
       <!-- CONFIRMATION -->
-      <label
+      <div
         v-if="requiresConfirmation && paymentAmount > 0"
-        class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-800"
+        class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
       >
-        <input
-          type="checkbox"
-          class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600 dark:bg-slate-900"
-          :checked="paymentConfirmed"
+        <BaseCheckbox
+          :model-value="paymentConfirmed"
           :disabled="disabled"
-          @change="emit('update:paymentConfirmed', ($event.target as HTMLInputElement).checked)"
+          :label="`Pembayaran ${paymentMethod === 'qris' ? 'QRIS' : 'transfer'} sudah diterima`"
+          @update:model-value="emit('update:paymentConfirmed', Boolean($event))"
         />
-        <span>Pembayaran {{ paymentMethod === 'qris' ? 'QRIS' : 'transfer' }} sudah diterima</span>
-      </label>
+      </div>
     </template>
 
     <!-- ============================================ -->
