@@ -21,6 +21,7 @@ export interface SalesFilters {
   date_to?: string
   cashier_id?: number
   shift_id?: number
+  cashier_scope?: 'mine'
 }
 
 export type SalesExportFilters = Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id'>
