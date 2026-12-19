@@ -24,7 +24,7 @@ export interface SalesFilters {
   cashier_scope?: 'mine'
 }
 
-export type SalesExportFilters = Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id'>
+export type SalesExportFilters = Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id' | 'cashier_scope'>
 
 export interface SaleNumberReservationResponse {
   sale_number: string
