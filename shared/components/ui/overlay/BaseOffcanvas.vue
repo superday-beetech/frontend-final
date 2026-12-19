@@ -280,7 +280,7 @@ defineExpose({ close })
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="modelValue" class="fixed inset-0 z-100 bg-slate-900/60 backdrop-blur-sm" @click="onBackdropClick">
+      <div v-if="modelValue" class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm" @click="onBackdropClick">
         <transition
           appear
           enter-active-class="transition duration-300 transform ease-out"
@@ -300,7 +300,7 @@ defineExpose({ close })
             :aria-labelledby="title ? titleId : undefined"
             tabindex="-1"
             data-inner-dialog="true"
-            class="absolute flex flex-col bg-white dark:bg-slate-900 shadow-2xl border-slate-200 dark:border-slate-800 z-110 outline-none"
+            class="absolute z-[110] flex flex-col bg-white dark:bg-slate-900 shadow-2xl border-slate-200 dark:border-slate-800 outline-none"
             :class="[positionClass, panelScrollClass, autoSideClass, widthClass, panelClass]"
             :style="useLegacyWidth ? undefined : sizeStyle"
             @click.stop
