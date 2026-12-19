@@ -177,7 +177,7 @@ onMounted(() => {
           {{ posMode ? 'Riwayat Kasir' : reportMode ? 'Laporan Penjualan' : 'Riwayat Penjualan' }}
         </h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan milik kasir yang sedang login.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
+          {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan pada shift aktif kasir yang sedang login. Riwayat shift sebelumnya tidak ditampilkan.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
         </p>
       </div>
       <div v-if="!posMode" class="flex flex-wrap gap-2">
