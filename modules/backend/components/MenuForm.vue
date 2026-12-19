@@ -13,6 +13,7 @@ import { AlertCircle } from 'lucide-vue-next'
 
 const props = defineProps<{
   menu: NavigationMenu | null
+  clone?: boolean
   roles: string[]
   parent_id?: string | number | null
   parentOptions: NavigationMenu[]
@@ -37,6 +38,7 @@ const form = reactive({
   position: 'sidebar' as MenuPosition,
   section: 'backend' as MenuSection,
   is_active: true,
+  is_divider: false,
   groups: [] as string[],
 })
 
@@ -101,6 +103,7 @@ function resetForm() {
   form.position = props.position
   form.section = props.section
   form.is_active = true
+  form.is_divider = false
   form.groups = []
   validationError.value = ''
 }
@@ -111,14 +114,15 @@ function populateForm(menu: NavigationMenu | null) {
     form.parent_id = props.parent_id ?? ''
     return
   }
-  form.id = menu.id
-  form.title = menu.title
+  form.id = props.clone ? '' : menu.id
+  form.title = props.clone ? `${menu.title} (Salinan)` : menu.title
   form.url = menu.url
   form.icon = menu.icon
   form.parent_id = menu.parent_id === '0' ? '' : menu.parent_id
   form.position = menu.position
   form.section = menu.section
-  form.is_active = menu.is_active === '1'
+  form.is_active = String(menu.is_active) === '1'
+  form.is_divider = String(menu.is_divider) === '1'
   form.groups = [...(menu.selected_groups ?? [])]
 }
 
@@ -161,6 +165,7 @@ async function submit() {
       position: form.position,
       section: form.section,
       is_active: form.is_active,
+      is_divider: form.is_divider,
       groups: [...form.groups],
     }
     await store.saveMenu(payload)
