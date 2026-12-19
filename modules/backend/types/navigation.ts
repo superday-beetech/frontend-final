@@ -34,7 +34,7 @@ export interface NavigationGroups {
   position: MenuPosition
   section: MenuSection
   menus: NavigationMenu[]
-  available_roles: string[]
+  roles: string[]
 }
 
 // ── API ──
