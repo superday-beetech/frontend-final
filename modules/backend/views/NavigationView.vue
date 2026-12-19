@@ -187,7 +187,6 @@ function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: 'add' | 
       onSaved: async (savedPayload: MenuFormPayload) => {
         // Menu baru mungkin belum memiliki ID pada respons create; cocokkan
         // berdasarkan data yang baru disimpan setelah daftar dimuat ulang.
-        await store.loadNavigation(savedPayload.position, savedPayload.section)
         const savedMenu = savedPayload.id
           ? menuItems.value.find((item) => item.id === savedPayload.id)
           : [...menuItems.value].reverse().find((item) =>
