@@ -45,7 +45,9 @@ const sectionOptions: { label: string; value: MenuSection }[] = [
 const treeContainer = ref<HTMLElement | null>(null)
 const menuItems = computed<NavigationMenu[]>(() => (Array.isArray(store.menus) ? store.menus : []))
 const menuCount = computed(() => menuItems.value.length)
-const activeCount = computed(() => menuItems.value.filter((menu) => menu.is_active).length)
+const activeCount = computed(() =>
+  menuItems.value.filter((menu) => menu.is_active === true || ['1', 'true'].includes(String(menu.is_active).toLowerCase())).length
+)
 
 // ── Preferences ──
 function getSavedPreferences(): NavigationPreferences {
@@ -104,7 +106,7 @@ function serializeTree(): MenuHierarchy[] | null {
 }
 
 function applyHierarchyToStore(tree: MenuHierarchy[]) {
-  const menuMap = new Map<string, NavigationMenu>(menuItems.value.map((menu) => [menu.id, menu] as const))
+  const menuMap = new Map<string, NavigationMenu>(menuItems.value.map((menu) => [String(menu.id), menu] as const))
   const flattened: NavigationMenu[] = []
 
   function walk(nodes: MenuHierarchy[]) {
@@ -167,13 +169,13 @@ function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: MenuForm
   const excluded = new Set<string>()
 
   function collectDescendants(item: NavigationMenu) {
-    excluded.add(item.id)
+    excluded.add(String(item.id))
     for (const child of item.children ?? []) collectDescendants(child)
   }
 
   if (mode === 'edit' && menuOrParent) collectDescendants(menuOrParent)
 
-  const validParents = menuItems.value.filter((item) => !excluded.has(item.id))
+  const validParents = menuItems.value.filter((item) => !excluded.has(String(item.id)))
   const menuData = mode === 'edit' || mode === 'clone' ? menuOrParent : null
   const initialParentId = mode === 'add-child' && menuOrParent ? menuOrParent.id : null
 
