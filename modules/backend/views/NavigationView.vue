@@ -192,7 +192,7 @@ function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: MenuForm
       section: store.section,
       onSaved: async (savedPayload: MenuFormPayload) => {
         const savedMenu = savedPayload.id
-          ? menuItems.value.find((item) => item.id === savedPayload.id)
+          ? menuItems.value.find((item) => String(item.id) === String(savedPayload.id))
           : [...menuItems.value]
               .reverse()
               .find(
