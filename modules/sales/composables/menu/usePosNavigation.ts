@@ -43,13 +43,13 @@ export function usePosNavigation(options: UsePosNavigationOptions) {
     openInNewTab(isAbsolute ? url : router.resolve(url.startsWith('/') ? url : `/${url}`).href)
   }
 
-  function openPage(id: string): void {
+  function openPage(id: string, query?: Record<string, string>): void {
     const link = PAGE_LINKS[id]
 
     if (!link) return
 
     if (link.newTab) {
-      openInNewTab(router.resolve(link.to).href)
+      openInNewTab(router.resolve({ path: link.to, query }).href)
       return
     }
 
