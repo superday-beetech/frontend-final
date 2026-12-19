@@ -253,6 +253,8 @@ export function usePosSale(options: PosSaleOptions) {
   const offlineQueueCount = ref(0)
   const offlineQueueFailedCount = ref(0)
   const offlineQueueSyncingCount = ref(0)
+  const offlineQueueItems = ref<OfflineSaleQueueItem[]>([])
+  const offlineSyncProgress = ref({ current: 0, total: 0, activeId: null as string | null })
 
   const activeLocationCode = computed(() => {
     const context = organizationStore.activeContext
@@ -762,10 +764,11 @@ export function usePosSale(options: PosSaleOptions) {
 
   async function refreshOfflineQueue(): Promise<void> {
     try {
-      const summary = await posOfflineSyncService.summary(queueContext())
-      offlineQueueCount.value = summary.pending
-      offlineQueueFailedCount.value = summary.failed
-      offlineQueueSyncingCount.value = summary.syncing
+      const items = await posOfflineSyncService.list(queueContext())
+      offlineQueueItems.value = items
+      offlineQueueCount.value = items.filter((item) => item.status === 'pending').length
+      offlineQueueFailedCount.value = items.filter((item) => item.status === 'failed').length
+      offlineQueueSyncingCount.value = items.filter((item) => item.status === 'syncing').length
     } catch {
       // IndexedDB/context tidak siap tidak boleh memblokir transaksi online.
     }
@@ -840,6 +843,7 @@ export function usePosSale(options: PosSaleOptions) {
     try {
       const context = queueContext()
       const items = await posOfflineSyncService.list(context)
+      offlineSyncProgress.value = { current: 0, total: items.length, activeId: null }
 
       for (const item of items) {
         if (item.status === 'syncing') {
@@ -850,6 +854,7 @@ export function usePosSale(options: PosSaleOptions) {
         }
 
         item.status = 'syncing'
+        offlineSyncProgress.value = { ...offlineSyncProgress.value, activeId: item.id }
         item.attempts += 1
         item.updatedAt = new Date().toISOString()
         item.lastError = null
@@ -902,6 +907,7 @@ export function usePosSale(options: PosSaleOptions) {
           if (item.status === 'pending') break
         }
 
+        offlineSyncProgress.value = { ...offlineSyncProgress.value, current: Math.min(offlineSyncProgress.value.current + 1, offlineSyncProgress.value.total), activeId: null }
         await refreshOfflineQueue()
       }
 
@@ -913,6 +919,7 @@ export function usePosSale(options: PosSaleOptions) {
       }
     } finally {
       isSyncingOfflineSales.value = false
+      offlineSyncProgress.value = { ...offlineSyncProgress.value, activeId: null }
       await refreshOfflineQueue()
     }
   }
@@ -1327,6 +1334,8 @@ export function usePosSale(options: PosSaleOptions) {
     offlineQueueCount,
     offlineQueueFailedCount,
     offlineQueueSyncingCount,
+    offlineQueueItems,
+    offlineSyncProgress,
     refreshOfflineQueue,
     syncOfflineSales,
 
