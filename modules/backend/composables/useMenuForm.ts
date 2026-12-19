@@ -80,10 +80,17 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     form.parent_id = String(menu.parent_id) === '0' || menu.parent_id === null ? '0' : String(menu.parent_id)
     form.position = menu.position
     form.section = menu.section
-    form.is_active = String(menu.is_active) === '1' || menu.is_active === true
-    form.is_divider = String(menu.is_divider) === '1' || menu.is_divider === true
+    form.is_active = menu.is_active === true || ['1', 'true'].includes(String(menu.is_active).toLowerCase())
+    // Support legacy divider rows that only used the reserved URL sentinel.
+    form.is_divider = menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'
     form.url = form.is_divider ? 'divider' : menu.url
     form.groups = [...(menu.selected_groups ?? [])]
+  }
+
+  function toggleDivider(): void {
+    form.is_divider = !form.is_divider
+    form.url = form.is_divider ? 'divider' : (form.url === 'divider' ? '' : form.url)
+    errors.url = undefined
   }
 
   function validate(): boolean {
@@ -137,6 +144,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     isEdit,
     validate,
     toPayload,
+    toggleDivider,
     populate,
     reset,
     clearErrors,
