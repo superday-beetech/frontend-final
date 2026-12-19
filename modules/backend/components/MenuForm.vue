@@ -165,8 +165,8 @@ async function submit() {
     }
     await store.saveMenu(payload)
     toast.success(isEdit.value ? 'Menu berhasil diperbarui.' : 'Menu berhasil ditambahkan.')
-    await props.onSaved?.()
     modalStore.close()
+    await props.onSaved?.(payload)
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Gagal menyimpan menu.')
   } finally {
