@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, computed } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import { formatCurrency, formatNumber } from '../../../utils/format.ts'
 import PosCartItem from '../transaction/PosCartItem.vue'
 import PosConfirmDialog from '../shared/PosConfirmDialog.vue'
@@ -236,16 +238,16 @@ onMounted(() => {
             :size="18"
           />
 
-          <input
+          <BaseInput
             ref="searchInputRef"
             id="pos-search-input"
-            :value="keyword"
-            type="text"
-            class="pos-input w-full bg-white dark:bg-slate-800 pl-11 pr-20 py-2 text-sm border border-slate-300 dark:border-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-900/30 rounded-lg transition-all"
+            :model-value="keyword"
+            size="sm"
+            class="w-full"
             autocomplete="off"
             placeholder="Scan barcode / SKU / cari nama item..."
             :disabled="disabled"
-            @input="handleInput"
+            @update:model-value="handleInputValue"
             @keydown.down.prevent="move(1)"
             @keydown.up.prevent="move(-1)"
             @keydown.enter.prevent="handleEnter"
