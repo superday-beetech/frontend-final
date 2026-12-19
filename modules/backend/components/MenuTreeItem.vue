@@ -2,7 +2,7 @@
 import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import Sortable from 'sortablejs'
 import type { NavigationMenu } from '../types/navigation'
-import { GripVertical, Plus, Pencil, Trash2, Circle } from 'lucide-vue-next'
+import { GripVertical, Plus, Pencil, Trash2, Circle, Copy } from 'lucide-vue-next'
 
 defineOptions({ name: 'MenuTreeItem' })
 
@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<Props>(), { depth: 0 })
 const emit = defineEmits<{
   (e: 'add', menu: NavigationMenu): void
   (e: 'edit', menu: NavigationMenu): void
+  (e: 'clone', menu: NavigationMenu): void
   (e: 'delete', menu: NavigationMenu): void
   (e: 'treeChange'): void
 }>()
@@ -140,6 +141,14 @@ onBeforeUnmount(() => {
             </button>
             <button
               type="button"
+              class="flex h-6 w-6 items-center justify-center rounded border border-transparent text-slate-500 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-600 dark:hover:border-sky-700 dark:hover:bg-sky-900/20"
+              title="Clone Menu"
+              @click="emit('clone', menu)"
+            >
+              <Copy class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
               class="flex h-6 w-6 items-center justify-center rounded border border-transparent text-slate-500 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-700 dark:hover:bg-rose-900/20"
               title="Hapus Menu"
               @click="emit('delete', menu)"
@@ -156,6 +165,7 @@ onBeforeUnmount(() => {
         :depth="depth + 1"
         @add="(item) => emit('add', item)"
         @edit="(item) => emit('edit', item)"
+        @clone="(item) => emit('clone', item)"
         @delete="(item) => emit('delete', item)"
         @tree-change="emit('treeChange')"
       />
