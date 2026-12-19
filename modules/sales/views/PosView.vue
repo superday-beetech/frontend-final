@@ -1291,15 +1291,12 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       v-model="showSalesHistory"
       title="Riwayat Penjualan Kasir"
       position="end"
-      size="xl"
-      scroll="none"
-      panel-class="!w-[min(1100px,100vw)]"
+      size="min(1100px, 100vw)"
+      scroll="body"
       body-class="!p-0"
       @closed="showSalesHistory = false"
     >
-      <div class="h-full min-h-0 overflow-y-auto">
-        <HistoryView v-if="showSalesHistory" :pos-mode="true" />
-      </div>
+      <HistoryView v-if="showSalesHistory" :pos-mode="true" />
     </BaseOffcanvas>
     <PosModal :open="showHeldTransactions" title="Transaksi Ditahan" @close="showHeldTransactions = false">
       <div class="h-full overflow-y-auto p-3 sm:p-4">
