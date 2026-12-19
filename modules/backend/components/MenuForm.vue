@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useAdminNavigation } from '../stores/navigation'
 import type { MenuFormPayload, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
 import { useMenuForm, POSITION_OPTIONS, SECTION_OPTIONS } from '../composables/useMenuForm'
 import { useParentOptions } from '../composables/useParentOptions'
@@ -12,6 +13,8 @@ import { useToast } from '@/shared/composables/useToast'
 import { AlertCircle } from 'lucide-vue-next'
 import MenuRoleSelector from './MenuRoleSelector.vue'
 import MenuActiveToggle from './MenuActiveToggle.vue'
+
+const store = useAdminNavigation()
 
 const props = defineProps<{
   menu: NavigationMenu | null
