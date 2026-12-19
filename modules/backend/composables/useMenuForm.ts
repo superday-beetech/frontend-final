@@ -74,7 +74,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     reset()
     if (!menu) return
 
-    form.id = opts.clone ? '' : menu.id
+    form.id = opts.clone ? '' : String(menu.id)
     form.title = opts.clone ? `${menu.title} (Salinan)` : menu.title
     form.icon = menu.icon
     form.parent_id = String(menu.parent_id) === '0' || menu.parent_id === null ? '0' : String(menu.parent_id)
