@@ -37,6 +37,18 @@ async function openDetails(sale: Sale): Promise<void> {
   }
 }
 
+function retryDetails(): void {
+  const sale = detailSale.value
+  if (sale) void openDetails(sale)
+}
+
+function resumeDetails(): void {
+  const sale = detailSale.value
+  if (!sale || detailLoading.value || detailError.value || props.disabled) return
+  emit('resume', sale)
+  closeDetails()
+}
+
 function closeDetails(): void {
   if (detailLoading.value) return
   detailSale.value = null
@@ -203,7 +215,7 @@ function itemCount(sale: Sale): string {
             </div>
             <div v-else-if="detailError" class="flex min-h-48 flex-col items-center justify-center text-center">
               <p class="text-sm font-semibold text-rose-600 dark:text-rose-400">{{ detailError }}</p>
-              <button type="button" class="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-slate-700" @click="openDetails(detailSale!)">Coba lagi</button>
+              <button type="button" class="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-slate-700" @click="retryDetails">Coba lagi</button>
             </div>
             <template v-else>
               <div class="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 sm:p-4 dark:border-slate-800 dark:bg-slate-950/60">
@@ -285,7 +297,7 @@ function itemCount(sale: Sale): string {
 
           <footer class="flex flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:justify-end sm:px-6 dark:border-slate-800 dark:bg-slate-900">
             <button type="button" class="h-10 rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="detailLoading" @click="closeDetails">Tutup</button>
-            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-xs font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="disabled || detailLoading || !!detailError" @click="emit('resume', detailSale!); closeDetails()">
+            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-xs font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="disabled || detailLoading || !!detailError" @click="resumeDetails">
               <PosIcon name="play" :size="14" />
               Lanjutkan transaksi
             </button>
