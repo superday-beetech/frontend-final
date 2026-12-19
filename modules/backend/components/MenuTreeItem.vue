@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
             <span class="truncate text-xs font-semibold text-slate-900 dark:text-white">{{ menu.title }}</span>
 
             <span
-              v-if="menu.is_active !== '1'"
+              v-if="menu.is_active"
               class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
             >
               Nonaktif

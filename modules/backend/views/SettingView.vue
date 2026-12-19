@@ -490,9 +490,11 @@ onMounted(() => {
 
                 <BaseSwitch
                   v-else-if="fieldFor(row).input === 'switch'"
-                  :model-value="checkboxValue(row)"
+                  :model-value="checkboxValue(row) ? 1 : 0"
+                  :true-value="1"
+                  :false-value="0"
                   :label="checkboxValue(row) ? 'Aktif' : 'Nonaktif'"
-                  @update:model-value="setCheckboxValue(row, $event)"
+                  @update:model-value="setCheckboxValue(row, $event === 1)"
                 />
 
                 <!-- Radio -->

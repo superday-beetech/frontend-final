@@ -1,23 +1,32 @@
+// ── Primitives ──
 export type MenuPosition = 'sidebar' | 'topbar' | 'down' | 'quick_links' | 'apps'
-
 export type MenuSection = 'backend' | 'frontend'
 
+// ── Domain ──
 export interface NavigationMenu {
   id: string
   title: string
   slug: string | null
   url: string
   icon: string
-  parent_id: string
+  /** null = root (mapper konversi dari '0' backend) */
+  parent_id: string | null
   position: MenuPosition
   section: MenuSection
-  sequence: string
-  is_divider: string
-  is_active: string
+  sequence: number
+  is_divider: boolean
+  is_active: boolean
   created_at: string | null
   updated_at: string | null
   selected_groups: string[]
   children?: NavigationMenu[]
+}
+
+export interface MenuHierarchy {
+  id: string
+  parent_id: string | null
+  sequence: number
+  children: MenuHierarchy[]
 }
 
 export interface NavigationGroups {
@@ -25,32 +34,27 @@ export interface NavigationGroups {
   position: MenuPosition
   section: MenuSection
   menus: NavigationMenu[]
-  roles: string[]
+  available_roles: string[]
 }
 
-export interface NavigationResponse {
+// ── API ──
+export interface ApiEnvelope<T> {
   status: number
   error: boolean
   message: string
-  data: {
-    data: NavigationGroups
-  }
+  data: T
   csrf_token?: string
 }
 
-export interface MenuHierarchy {
-  id: number
-  parent_id: number
-  sequence: number
-  children: MenuHierarchy[]
-}
+export interface NavigationResponse extends ApiEnvelope<{ data: NavigationGroups }> {}
 
-export interface MenuFormPayload {
-  id?: string
+// ── Form ──
+export interface MenuFormState {
+  id: string
   title: string
   url: string
   icon: string
-  parent_id: string
+  parent_id: string // '0' = root
   position: MenuPosition
   section: MenuSection
   is_active: boolean
@@ -58,12 +62,46 @@ export interface MenuFormPayload {
   groups: string[]
 }
 
+export interface MenuFormPayload {
+  id?: string
+  title: string
+  url: string
+  icon: string
+  parent_id: string // '0' = root (kontrak backend)
+  position: MenuPosition
+  section: MenuSection
+  is_active: boolean
+  is_divider: boolean
+  groups: string[]
+}
+
+// ── Store ──
+export interface NavigationState {
+  menus: NavigationMenu[]
+  roles: string[]
+  title: string
+  position: MenuPosition
+  section: MenuSection
+  loading: boolean
+  saving: boolean
+  error: string | null
+}
+
+export interface SaveMenuResult {
+  status: number
+  error: boolean
+  message: string
+  data?: NavigationMenu
+}
+
+// ── Route Registry ──
 export interface RouteRegistryCandidate {
   id: string | number
   title: string
   url: string
   exists: boolean
-  [key: string]: unknown
+  method?: string
+  controller?: string
 }
 
 export interface RouteRegistryPreview {
@@ -75,16 +113,6 @@ export interface RouteRegistryPreview {
 export interface RouteRegistrySaveItem {
   route_menu_id: number
   position: MenuPosition
-  groups: string[]
-}
-
-export interface NavigationState {
-  menus: NavigationMenu[]
-  roles: string[]
-  title: string
-  position: MenuPosition
   section: MenuSection
-  loading: boolean
-  saving: boolean
-  error: string | null
+  groups: string[]
 }

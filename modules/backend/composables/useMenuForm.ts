@@ -1,0 +1,144 @@
+import { computed, reactive, ref, watch } from 'vue'
+import type { SelectOption } from '@/shared/components/ui/form/BaseSelect.vue'
+import type { MenuFormPayload, MenuFormState, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
+
+interface UseMenuFormOptions {
+  menu: NavigationMenu | null
+  clone?: boolean
+  parent_id?: string | number | null
+  position: MenuPosition
+  section: MenuSection
+}
+
+export const POSITION_OPTIONS: SelectOption[] = [
+  { label: 'Sidebar', value: 'sidebar' },
+  { label: 'Topbar', value: 'topbar' },
+  { label: 'Quick Links', value: 'quick_links' },
+  { label: 'Apps', value: 'apps' },
+  { label: 'Down', value: 'down' },
+]
+
+export const SECTION_OPTIONS: SelectOption[] = [
+  { label: 'Backend', value: 'backend' },
+  { label: 'Frontend', value: 'frontend' },
+]
+
+export interface MenuFormErrors {
+  title?: string
+  url?: string
+  parent_id?: string
+}
+
+export function useMenuForm(opts: UseMenuFormOptions) {
+  const form = reactive<MenuFormState>({
+    id: '',
+    title: '',
+    url: '',
+    icon: '',
+    parent_id: opts.parent_id ? String(opts.parent_id) : '0',
+    position: opts.position,
+    section: opts.section,
+    is_active: true,
+    is_divider: false,
+    groups: [],
+  })
+
+  const errors = reactive<MenuFormErrors>({})
+  const validationError = ref('')
+  const isEdit = computed(() => Boolean(form.id))
+
+  function clearErrors() {
+    errors.title = undefined
+    errors.url = undefined
+    errors.parent_id = undefined
+    validationError.value = ''
+  }
+
+  function reset() {
+    Object.assign(form, {
+      id: '',
+      title: '',
+      url: '',
+      icon: '',
+      parent_id: opts.parent_id ? String(opts.parent_id) : '0',
+      position: opts.position,
+      section: opts.section,
+      is_active: true,
+      is_divider: false,
+      groups: [],
+    })
+    clearErrors()
+  }
+
+  function populate(menu: NavigationMenu | null) {
+    reset()
+    if (!menu) return
+
+    form.id = opts.clone ? '' : menu.id
+    form.title = opts.clone ? `${menu.title} (Salinan)` : menu.title
+    form.icon = menu.icon
+    form.parent_id = String(menu.parent_id) === '0' || menu.parent_id === null ? '0' : String(menu.parent_id)
+    form.position = menu.position
+    form.section = menu.section
+    form.is_active = String(menu.is_active) === '1' || menu.is_active === true
+    form.is_divider = String(menu.is_divider) === '1' || menu.is_divider === true
+    form.url = form.is_divider ? 'divider' : menu.url
+    form.groups = [...(menu.selected_groups ?? [])]
+  }
+
+  function validate(): boolean {
+    clearErrors()
+    if (!form.title.trim()) {
+      errors.title = 'Judul menu wajib diisi.'
+    }
+    if (form.id && form.parent_id === form.id) {
+      errors.parent_id = 'Menu tidak dapat menjadi parent untuk dirinya sendiri.'
+    }
+    /* if (form.is_divider) {
+      // divider tidak butuh URL
+    } else if (form.url.trim() && !/^(\/|https?:\/\/|#)/.test(form.url.trim())) {
+      errors.url = 'URL harus diawali "/", "http(s)://", atau "#".'
+    } */
+    return !errors.title && !errors.url && !errors.parent_id
+  }
+
+  function toPayload(): MenuFormPayload {
+    return {
+      id: form.id || undefined,
+      title: form.title.trim(),
+      url: form.is_divider ? 'divider' : form.url.trim(),
+      icon: form.icon.trim(),
+      parent_id: form.parent_id || '0',
+      position: form.position,
+      section: form.section,
+      is_active: form.is_active,
+      is_divider: form.is_divider,
+      groups: [...form.groups],
+    }
+  }
+
+  watch(
+    () => opts.parent_id,
+    (val) => {
+      if (!opts.menu) form.parent_id = val ? String(val) : '0'
+    }
+  )
+
+  watch(
+    () => opts.menu,
+    (menu) => populate(menu),
+    { immediate: true }
+  )
+
+  return {
+    form,
+    errors,
+    validationError,
+    isEdit,
+    validate,
+    toPayload,
+    populate,
+    reset,
+    clearErrors,
+  }
+}
