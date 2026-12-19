@@ -113,6 +113,5 @@ export interface RouteRegistryPreview {
 export interface RouteRegistrySaveItem {
   route_menu_id: number
   position: MenuPosition
-  section: MenuSection
   groups: string[]
 }
