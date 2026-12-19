@@ -52,6 +52,7 @@ import BaseCard from '@/shared/components/ui/primitives/BaseCard.vue'
 // Modal & Tipe
 import PosModal from '../components/pos/shared/PosModal.vue'
 import ModalTransactions from '../components/pos/transaction/ModalTransactions.vue'
+import HistoryView from './HistoryView.vue'
 import PosCard from '../components/pos/shared/PosCard.vue'
 
 import PosQuickActions from '../components/pos/quick-actions/PosQuickActions.vue'
@@ -77,6 +78,7 @@ const pendingPrescriptionId = ref<number | null>(null)
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
+const showSalesHistory = ref(false)
 const showSyncOrders = ref(false)
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
@@ -317,7 +319,7 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
       break
 
     case 'sales-history':
-      openPage('page-sales', { mode: 'pos' })
+      showSalesHistory.value = true
       break
 
     case 'cancel-transaction':
@@ -970,7 +972,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @remove="handleRemoveProduct"
             @clear="handleClearCart"
             @held-transactions="openHeldTransactions"
-            @sales-history="openPage('page-sales', { mode: 'pos' })"
+            @sales-history="showSalesHistory = true"
             @sync="openOfflineSync"
           />
         </div>
@@ -1274,6 +1276,11 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
         :on-reset="handleResetPayment"
         @select="handleTransactionModalAction"
       />
+    </PosModal>
+    <PosModal :open="showSalesHistory" title="Riwayat Penjualan Kasir" @close="showSalesHistory = false">
+      <div class="h-full overflow-y-auto">
+        <HistoryView v-if="showSalesHistory" :pos-mode="true" />
+      </div>
     </PosModal>
     <PosModal :open="showHeldTransactions" title="Transaksi Ditahan" @close="showHeldTransactions = false">
       <div class="h-full overflow-y-auto p-3 sm:p-4">
