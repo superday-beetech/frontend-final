@@ -669,6 +669,8 @@ export function usePos(options: UsePosOptions) {
     offlineQueueCount,
     offlineQueueFailedCount,
     offlineQueueSyncingCount,
+    offlineQueueItems,
+    offlineSyncProgress,
     refreshOfflineQueue,
     syncOfflineSales,
 
