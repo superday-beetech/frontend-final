@@ -43,8 +43,15 @@ export function useNotificationCenter() {
 
   async function loadMore(): Promise<void> {
     if (!hasMore.value || loading.value) return
-    page.value += 1
-    await loadInbox(false)
+    const previousPage = page.value
+    page.value = previousPage + 1
+    try {
+      await loadInbox(false)
+    } catch (error) {
+      // Keep pagination aligned with the last successfully loaded page.
+      page.value = previousPage
+      throw error
+    }
   }
 
   async function refresh(): Promise<void> {
