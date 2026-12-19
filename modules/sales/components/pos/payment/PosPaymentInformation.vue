@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import type { PaymentMethod } from '../../../types/sales.ts'
 defineProps<{
   method: PaymentMethod
@@ -24,13 +25,12 @@ const qrisOpen = ref(false)
       </div>
     </div>
     <p v-else class="pos-notice is-warning">Rekening tujuan belum dikonfigurasi di pengaturan pembayaran.</p>
-    <input
-      type="text"
-      class="pos-input pos-input-sm"
+    <BaseInput
+      :model-value="referenceNumber ?? ''"
+      size="sm"
       aria-label="Nomor referensi transfer"
-      :value="referenceNumber"
       placeholder="No. referensi transfer (jika ada)"
-      @input="emit('update:referenceNumber', ($event.target as HTMLInputElement).value)"
+      @update:model-value="emit('update:referenceNumber', $event)"
     />
   </section>
   <section v-else-if="method === 'qris'" class="pos-pay-info">
@@ -56,13 +56,12 @@ const qrisOpen = ref(false)
     <p v-else class="pos-notice is-warning">QRIS belum dikonfigurasi di pengaturan pembayaran.</p>
   </section>
   <section v-else-if="method === 'debit' || method === 'credit'" class="pos-pay-info">
-    <input
-      type="text"
-      class="pos-input pos-input-sm"
+    <BaseInput
+      :model-value="referenceNumber ?? ''"
+      size="sm"
       aria-label="Nomor referensi atau approval mesin EDC"
-      :value="referenceNumber"
       placeholder="No. referensi / approval EDC"
-      @input="emit('update:referenceNumber', ($event.target as HTMLInputElement).value)"
+      @update:model-value="emit('update:referenceNumber', $event)"
     />
   </section>
 </template>
