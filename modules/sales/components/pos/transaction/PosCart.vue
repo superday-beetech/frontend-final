@@ -21,6 +21,7 @@ const props = defineProps<{
   online?: boolean
   pendingSyncCount?: number
   failedSyncCount?: number
+  heldCount?: number
 }>()
 
 const emit = defineEmits<{
