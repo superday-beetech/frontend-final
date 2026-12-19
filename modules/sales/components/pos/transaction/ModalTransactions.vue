@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
+import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import PosPayment from '../payment/PosPayment.vue'
 import PosTotalPanel from './PosTotalPanel.vue'
 import PosCreditBuyer from '../payment/PosCreditBuyer.vue'
