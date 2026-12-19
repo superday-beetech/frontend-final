@@ -478,6 +478,9 @@ async function loadApprovedPrescription(): Promise<void> {
 onMounted(async () => {
   try {
     await loadSaleNumber()
+    void loadHeldTransactions().catch((error) => {
+      console.warn('[POS] Gagal memuat jumlah transaksi tertahan:', error)
+    })
     await loadApprovedPrescription()
   } catch (error) {
     console.error('Gagal menginisialisasi POS:', error)
