@@ -31,7 +31,7 @@ const toast = useToast()
 
 const submitting = ref(false)
 
-const { form, errors, validationError, isEdit, validate, toPayload } = useMenuForm({
+const { form, errors, validationError, isEdit, validate, toPayload, toggleDivider } = useMenuForm({
   menu: props.menu,
   clone: props.clone,
   parent_id: props.parent_id,
@@ -69,36 +69,34 @@ async function submit() {
     <!-- Judul -->
     <BaseInput v-model="form.title" label="Judul Menu" placeholder="Contoh: Dashboard" required :error="errors.title" />
 
-    <!-- URL & Divider -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <BaseInput
-        v-model="form.url"
-        label="URL"
-        :placeholder="form.is_divider ? '— divider —' : '/backend/dashboard'"
-        :disabled="form.is_divider"
-        :error="errors.url"
-        :hint="form.is_divider ? 'URL dikunci karena menu ini merupakan divider.' : 'Alamat tujuan saat menu diklik.'"
-      />
-
-      <div class="flex flex-col">
-        <!-- Spacer agar checkbox sejajar dengan input (bukan label) -->
-        <span class="mb-1.5 hidden text-xs font-medium text-transparent select-none sm:block" aria-hidden="true">Placeholder</span>
-        <label
-          class="flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border px-3 transition-colors"
-          :class="
-            form.is_divider
-              ? 'border-primary-300 bg-primary-50/70 dark:border-primary-700 dark:bg-primary-500/10'
-              : 'border-slate-200 bg-white hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800/50'
-          "
+    <!-- URL + Divider button group -->
+    <div>
+      <label class="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">URL Menu</label>
+      <div class="flex items-end">
+        <BaseInput
+          v-model="form.url"
+          class="min-w-0 flex-1 [&>div]:!rounded-r-none [&>div]:!border-r-0"
+          :placeholder="form.is_divider ? '— divider —' : '/backend/dashboard'"
+          :disabled="form.is_divider"
+          :error="errors.url"
+        />
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="form.is_divider"
+          class="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-r-xl border px-3 text-xs font-semibold transition-colors focus:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          :class="form.is_divider
+            ? 'border-primary-600 bg-primary-600 text-white'
+            : 'border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'"
+          @click="toggleDivider"
         >
-          <input
-            v-model="form.is_divider"
-            type="checkbox"
-            class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-          />
-          <span class="whitespace-nowrap text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan Divider</span>
-        </label>
+          <span class="h-2 w-2 rounded-sm" :class="form.is_divider ? 'bg-white' : 'bg-slate-400'" />
+          Divider
+        </button>
       </div>
+      <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+        {{ form.is_divider ? 'Divider aktif — URL dikunci otomatis.' : 'Masukkan URL tujuan atau aktifkan Divider.' }}
+      </p>
     </div>
 
     <!-- Icon -->
