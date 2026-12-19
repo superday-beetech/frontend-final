@@ -243,8 +243,16 @@ onMounted(load)
             <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary-500" />
             <div class="min-w-0 flex-1">
               <div class="font-medium text-slate-800 dark:text-slate-100">{{ eventLabel(event.event_type) }}</div>
+              <p v-if="event.from_status || event.to_status" class="text-xs text-slate-500">
+                Status: {{ event.from_status ? statusLabel(event.from_status) : '—' }} → {{ event.to_status ? statusLabel(event.to_status) : '—' }}
+              </p>
               <p v-if="event.notes" class="text-slate-600 dark:text-slate-300">{{ event.notes }}</p>
-              <p class="text-xs text-slate-500">{{ event.created_at }} · Petugas #{{ event.actor_id }}<span v-if="event.sale_id"> · Transaksi #{{ event.sale_id }}</span></p>
+              <p class="text-xs text-slate-500">
+                {{ event.created_at }}
+                <span v-if="event.actor_id"> · Petugas #{{ event.actor_id }}</span>
+                <span v-else> · Petugas tidak tercatat</span>
+                <span v-if="event.sale_id"> · Transaksi #{{ event.sale_id }}</span>
+              </p>
             </div>
           </li>
         </ol>
