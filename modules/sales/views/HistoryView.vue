@@ -12,6 +12,8 @@ const route = useRoute()
 const toast = useToast()
 
 const reportMode = computed(() => route.query.mode === 'report')
+const posMode = computed(() => route.query.mode === 'pos')
+const visibleStatusOptions = computed(() => posMode.value ? statusOptions.filter((option) => option.value === '' || option.value === 'posted' || option.value === 'held') : statusOptions)
 const loading = ref(false)
 const exporting = ref(false)
 const sales = ref<Sale[]>([])
@@ -65,6 +67,7 @@ async function loadSales(page = 1): Promise<void> {
       date_to: filters.date_to || undefined,
       cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
       shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
+      cashier_scope: posMode.value ? 'mine' : undefined,
     })
     if (!result || !Array.isArray(result.data) || !result.pagination) {
       throw new Error('Format daftar penjualan dari server tidak valid.')
@@ -116,7 +119,7 @@ async function downloadReport(format: 'csv' | 'excel'): Promise<void> {
   if (loading.value || exporting.value) return
   exporting.value = true
   try {
-    const params = { search: filters.search.trim() || undefined, status: filters.status || undefined, date_from: filters.date_from || undefined, date_to: filters.date_to || undefined, cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined, shift_id: filters.shift_id ? Number(filters.shift_id) : undefined }
+    const params = { search: filters.search.trim() || undefined, status: filters.status || undefined, date_from: filters.date_from || undefined, date_to: filters.date_to || undefined, cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined, shift_id: filters.shift_id ? Number(filters.shift_id) : undefined, cashier_scope: posMode.value ? 'mine' as const : undefined }
     const blob = format === 'csv' ? await salesService.exportCsv(params) : await salesService.exportExcel(params)
     saveBlob(blob, format === 'csv' ? 'csv' : 'xlsx')
     toast.success(`Ekspor penjualan ${format.toUpperCase()} berhasil disiapkan.`)
@@ -145,6 +148,7 @@ async function printReport(): Promise<void> {
       date_to: filters.date_to || undefined,
       cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
       shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
+      cashier_scope: posMode.value ? 'mine' : undefined,
     })
     const url = URL.createObjectURL(blob)
     printWindow.location.href = url
@@ -168,10 +172,10 @@ onMounted(() => {
       <div>
         <p class="text-xs font-bold uppercase tracking-widest text-primary-600">Penjualan</p>
         <h1 class="mt-1 text-xl font-bold text-slate-900 dark:text-white">
-          {{ reportMode ? 'Laporan Penjualan' : 'Riwayat Penjualan' }}
+          {{ posMode ? 'Riwayat Kasir' : reportMode ? 'Laporan Penjualan' : 'Riwayat Penjualan' }}
         </h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.
+          {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan milik kasir yang sedang login.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -191,12 +195,12 @@ onMounted(() => {
           @keyup.enter="loadSales(1)"
         />
         <select v-model="filters.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" @change="loadSales(1)">
-          <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          <option v-for="option in visibleStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
         <label class="text-xs text-slate-500">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <label class="text-xs text-slate-500">Sampai tanggal<input v-model="filters.date_to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
-        <label class="text-xs text-slate-500">ID kasir<input v-model="filters.cashier_id" type="number" min="1" placeholder="Semua kasir" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
-        <label class="text-xs text-slate-500">ID shift<input v-model="filters.shift_id" type="number" min="1" placeholder="Semua shift" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label v-if="!posMode" class="text-xs text-slate-500">ID kasir<input v-model="filters.cashier_id" type="number" min="1" placeholder="Semua kasir" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label v-if="!posMode" class="text-xs text-slate-500">ID shift<input v-model="filters.shift_id" type="number" min="1" placeholder="Semua shift" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="loading || exporting" @click="loadSales(1)">Cari</button>
         <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="resetFilters">Reset</button>
       </div>
