@@ -211,6 +211,11 @@ function closeShift(): void {
   })
 }
 
+async function openHeldTransactions(): Promise<void> {
+  showHeldTransactions.value = true
+  await handleRefreshHeld()
+}
+
 async function handleOfflineSync(): Promise<void> {
   if (isSyncingOfflineSales.value) return
 
@@ -300,7 +305,7 @@ async function handleQuickAction(action: PosShortcut): Promise<void> {
       break
 
     case 'held-transactions':
-      showHeldTransactions.value = true
+      await openHeldTransactions()
       break
 
     case 'sales-history':
@@ -938,6 +943,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             :online="isOnline"
             :pending-sync-count="offlineQueueCount"
             :failed-sync-count="offlineQueueFailedCount"
+            :held-count="heldTransactions.length"
             @update:keyword="keyword = $event"
             @search="handleSearch"
             @enter="handleBarcodeEnter"
@@ -949,7 +955,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             @note-change="handleItemNoteChange"
             @remove="handleRemoveProduct"
             @clear="handleClearCart"
-            @held-transactions="showHeldTransactions = true"
+            @held-transactions="openHeldTransactions"
             @sales-history="openPage('page-sales')"
             @sync="handleOfflineSync"
           />
