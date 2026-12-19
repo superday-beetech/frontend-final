@@ -2,7 +2,6 @@
 import { ref, watch, nextTick, onMounted, computed } from 'vue'
 import PosIcon from '../shared/PosIcon.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import { formatCurrency, formatNumber } from '../../../utils/format.ts'
 import PosCartItem from '../transaction/PosCartItem.vue'
 import PosConfirmDialog from '../shared/PosConfirmDialog.vue'
@@ -43,7 +42,7 @@ const emit = defineEmits<{
 
 const host = usePosHost()
 
-const searchInputRef = ref<HTMLInputElement | null>(null)
+const searchInputRef = ref<InstanceType<typeof BaseInput> | null>(null)
 const resultsRef = ref<HTMLElement | null>(null)
 const activeIndex = ref(-1)
 
