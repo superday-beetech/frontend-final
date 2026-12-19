@@ -164,37 +164,42 @@ function selectAction(action: 'process' | 'hold' | 'close'): void {
     <footer
       class="z-10 flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-2 py-2 sm:px-3 dark:border-slate-800 dark:bg-slate-950"
     >
-      <button
+      <BaseButton
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-400 dark:hover:bg-amber-950"
+        variant="secondary"
+        size="sm"
+        class="shrink-0 border-amber-300! text-amber-700! hover:bg-amber-50! dark:border-amber-800! dark:bg-slate-900! dark:text-amber-400! dark:hover:bg-amber-950!"
         :disabled="isBusy"
         @click="selectAction('hold')"
       >
         <PosIcon name="pause-circle" :size="12" />
         Tahan
-      </button>
+      </BaseButton>
 
       <div class="flex min-w-0 items-center justify-end gap-1.5">
-        <button
+        <BaseButton
           type="button"
-          class="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800"
+          variant="ghost"
+          size="sm"
           :disabled="isBusy"
           @click="selectAction('close')"
         >
           Batal
-        </button>
+        </BaseButton>
 
-        <button
+        <BaseButton
           type="button"
-          class="inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-xs"
-          :disabled="isBusy || !props.canCheckout || props.isPosted"
+          variant="primary"
+          size="sm"
+          :loading="props.processing"
+          :disabled="!props.canCheckout || props.isPosted"
+          class="bg-emerald-600! hover:bg-emerald-700! active:scale-[0.98] sm:px-4!"
           @click="selectAction('process')"
         >
-          <span v-if="props.processing" class="pos-spinner pos-spinner-sm"></span>
-          <PosIcon v-else name="check" :size="13" />
+          <PosIcon v-if="!props.processing" name="check" :size="13" />
           <span>{{ processLabel }}</span>
           <kbd class="hidden rounded bg-emerald-700/50 px-1 py-0.5 text-[8px] sm:inline-block">F12</kbd>
-        </button>
+        </BaseButton>
       </div>
     </footer>
   </div>
