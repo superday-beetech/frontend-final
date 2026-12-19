@@ -118,7 +118,7 @@ function populateForm(menu: NavigationMenu | null) {
   form.title = props.clone ? `${menu.title} (Salinan)` : menu.title
   form.url = menu.url
   form.icon = menu.icon
-  form.parent_id = menu.parent_id === '0' ? '' : menu.parent_id
+  form.parent_id = String(menu.parent_id) === '0' ? '' : String(menu.parent_id)
   form.position = menu.position
   form.section = menu.section
   form.is_active = String(menu.is_active) === '1'
