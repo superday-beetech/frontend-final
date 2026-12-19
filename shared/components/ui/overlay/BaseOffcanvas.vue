@@ -212,6 +212,12 @@ const FOCUSABLE =
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && props.closeOnEsc) {
+    // Jika modal lain dibuka di atas offcanvas (mis. detail transaksi),
+    // Escape harus ditangani dialog paling atas terlebih dahulu.
+    const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+    const topDialog = dialogs[dialogs.length - 1]
+    if (topDialog && topDialog !== panelRef.value) return
+
     e.stopPropagation()
     close()
     return
