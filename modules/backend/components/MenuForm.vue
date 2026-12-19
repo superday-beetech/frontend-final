@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useAdminNavigation } from '../stores/navigation'
 import type { MenuFormPayload, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
 import { useMenuForm, POSITION_OPTIONS, SECTION_OPTIONS } from '../composables/useMenuForm'
 import { useParentOptions } from '../composables/useParentOptions'
@@ -25,7 +24,6 @@ const props = defineProps<{
   onSaved?: (payload: MenuFormPayload) => void | Promise<void>
 }>()
 
-const store = useAdminNavigation()
 const modalStore = useModal()
 const toast = useToast()
 
