@@ -16,14 +16,6 @@ interface NavigationIndexResponse {
   data: NavigationGroups
 }
 
-/* export interface NavigationMutationResponse {
-  status: string
-  message: string
-  position?: MenuPosition
-  section?: MenuSection
-  csrf_token?: string
-} */
-
 export interface NavigationMutationResponse {
   status?: string | number
   error?: boolean
