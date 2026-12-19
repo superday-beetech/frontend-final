@@ -10,9 +10,10 @@ import type { Sale, SaleStatus } from '../types/sales'
 
 const route = useRoute()
 const toast = useToast()
+const props = defineProps<{ posMode?: boolean }>()
 
 const reportMode = computed(() => route.query.mode === 'report')
-const posMode = computed(() => route.query.mode === 'pos')
+const posMode = computed(() => props.posMode === true || route.query.mode === 'pos')
 const visibleStatusOptions = computed(() => posMode.value ? statusOptions.filter((option) => option.value === '' || option.value === 'posted' || option.value === 'held') : statusOptions)
 const loading = ref(false)
 const exporting = ref(false)
