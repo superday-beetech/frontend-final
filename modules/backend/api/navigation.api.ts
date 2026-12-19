@@ -53,6 +53,7 @@ function createMenuFormData(payload: MenuFormPayload): FormData {
   formData.append('position', payload.position)
   formData.append('section', payload.section)
   formData.append('is_active', payload.is_active ? '1' : '')
+  formData.append('is_divider', payload.is_divider ? '1' : '0')
 
   payload.groups.forEach((group) => {
     formData.append('groups[]', group)
