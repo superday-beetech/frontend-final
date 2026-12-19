@@ -84,8 +84,8 @@ async function save(): Promise<void> {
         scope: scope.value,
         label: field.label,
         type: 'inventory',
-        input_type: 'select',
-        options: field.options,
+        input_type: 'dropdown',
+        options: JSON.stringify(field.options ?? []),
       })
     }
     toast.success('Kebijakan inventory berhasil disimpan.')
