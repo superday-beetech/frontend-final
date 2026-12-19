@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
+import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatCurrency, formatDateTime } from '../utils/format'
 import { salesService } from '../services/salesService'
@@ -252,23 +253,46 @@ onMounted(() => {
         </div>
       </footer>
     </section>
-    <section v-if="selectedSale" class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 class="font-bold text-slate-900 dark:text-white">Detail {{ selectedSale.sale_number }}</h2><p class="text-xs text-slate-500">{{ formatDateTime(selectedSale.sale_date) }} · {{ selectedSale.cashier_shift_number || 'Tanpa shift' }}</p></div>
-        <button type="button" class="rounded-lg border px-3 py-1.5 text-sm" @click="selectedSale = null">Tutup detail</button>
-      </div>
-      <div class="mt-3 grid gap-2 text-sm sm:grid-cols-3">
-        <p>Total: <strong>{{ formatCurrency(selectedSale.total_amount) }}</strong></p>
-        <p>Dibayar: <strong>{{ formatCurrency(selectedSale.paid_amount) }}</strong></p>
-        <p>Status pembayaran: <strong>{{ selectedSale.payment_status }}</strong></p>
-      </div>
-      <div class="mt-3 overflow-x-auto"><table class="min-w-full text-sm">
-        <thead><tr class="border-b text-left text-slate-500"><th class="py-2 pr-3">Produk</th><th class="py-2 pr-3 text-right">Qty</th><th class="py-2 pr-3 text-right">Harga</th><th class="py-2 text-right">Subtotal</th></tr></thead>
-        <tbody>
-          <tr v-for="item in selectedSale.items || []" :key="item.id" class="border-b border-slate-100 dark:border-slate-800"><td class="py-2 pr-3">{{ item.product_name || item.sku || ('Produk #' + item.product_id) }}</td><td class="py-2 pr-3 text-right">{{ item.quantity }}</td><td class="py-2 pr-3 text-right">{{ formatCurrency(item.unit_price) }}</td><td class="py-2 text-right">{{ formatCurrency(item.subtotal) }}</td></tr>
-          <tr v-if="!selectedSale.items?.length"><td colspan="4" class="py-4 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
-        </tbody>
-      </table></div>
-    </section>
+    <BaseModal
+      :open="!!selectedSale"
+      :title="selectedSale ? 'Detail ' + selectedSale.sale_number : 'Detail Transaksi'"
+      max-width="xl"
+      centered
+      :close-on-backdrop="!detailLoading"
+      :close-on-escape="!detailLoading"
+      :busy="detailLoading"
+      @close="selectedSale = null"
+    >
+      <template v-if="selectedSale">
+        <div class="mb-4 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800/60 sm:grid-cols-2 lg:grid-cols-3">
+          <div><p class="text-xs text-slate-500">Tanggal</p><p class="font-semibold">{{ formatDateTime(selectedSale.sale_date) }}</p></div>
+          <div><p class="text-xs text-slate-500">Pelanggan</p><p class="font-semibold">{{ selectedSale.customer_name || 'Pelanggan Umum' }}</p></div>
+          <div><p class="text-xs text-slate-500">Kasir / Shift</p><p class="font-semibold">{{ selectedSale.cashier_user_id || selectedSale.created_by ? 'Kasir #' + (selectedSale.cashier_user_id || selectedSale.created_by) : '-' }} · {{ selectedSale.cashier_shift_number || 'Tanpa shift' }}</p></div>
+          <div><p class="text-xs text-slate-500">Status</p><p class="font-semibold">{{ statusLabel(selectedSale.status) }}</p></div>
+          <div><p class="text-xs text-slate-500">Status pembayaran</p><p class="font-semibold">{{ selectedSale.payment_status || '-' }}</p></div>
+          <div><p class="text-xs text-slate-500">Metode pembayaran</p><p class="font-semibold">{{ selectedSale.payment_method || selectedSale.settlement_mode || '-' }}</p></div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <tr><th class="px-3 py-3 text-left">Produk</th><th class="px-3 py-3 text-right">Qty</th><th class="px-3 py-3 text-right">Harga</th><th class="px-3 py-3 text-right">Subtotal</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr v-for="item in selectedSale.items || []" :key="item.id">
+                <td class="px-3 py-3">{{ item.product_name || item.sku || ('Produk #' + item.product_id) }}</td>
+                <td class="px-3 py-3 text-right tabular-nums">{{ item.quantity }}</td>
+                <td class="px-3 py-3 text-right tabular-nums">{{ formatCurrency(item.unit_price) }}</td>
+                <td class="px-3 py-3 text-right font-medium tabular-nums">{{ formatCurrency(item.subtotal) }}</td>
+              </tr>
+              <tr v-if="!selectedSale.items?.length"><td colspan="4" class="px-3 py-8 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
+            </tbody>
+            <tfoot class="bg-slate-50 dark:bg-slate-800/60">
+              <tr><td colspan="3" class="px-3 py-3 text-right font-semibold">Total</td><td class="px-3 py-3 text-right font-bold">{{ formatCurrency(selectedSale.total_amount) }}</td></tr>
+              <tr><td colspan="3" class="px-3 py-2 text-right text-slate-500">Dibayar</td><td class="px-3 py-2 text-right">{{ formatCurrency(selectedSale.paid_amount) }}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </template>
+    </BaseModal>
   </div>
 </template>
