@@ -178,7 +178,7 @@ onMounted(() => {
           {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan milik kasir yang sedang login.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div v-if="!posMode" class="flex flex-wrap gap-2">
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
