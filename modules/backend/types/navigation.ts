@@ -54,6 +54,7 @@ export interface MenuFormPayload {
   position: MenuPosition
   section: MenuSection
   is_active: boolean
+  is_divider: boolean
   groups: string[]
 }
 
