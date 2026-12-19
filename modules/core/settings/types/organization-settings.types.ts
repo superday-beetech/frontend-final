@@ -44,6 +44,12 @@ export interface OrganizationSettingSavePayload {
   type?: string
   input_type?: OrganizationSettingInputType
   options?: string | null
+  is_type?: string | null
+  show_editor?: '0' | '1'
+  class?: string
+  help_text?: string | null
+  validation?: string
+  sort_order?: number
 }
 
 export interface OrganizationSettingDeletePayload {
