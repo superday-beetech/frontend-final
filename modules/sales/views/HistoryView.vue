@@ -100,7 +100,7 @@ async function openDetail(sale: Sale): Promise<void> {
   if (detailLoading.value) return
   if (selectedSale.value?.id === sale.id) { selectedSale.value = null; return }
   detailLoading.value = true
-  try { selectedSale.value = await salesService.getSale(sale.id) }
+  try { selectedSale.value = await salesService.getSale(sale.id, posMode.value ? { cashierScope: 'mine' } : {}) }
   catch (error) { toast.error(getApiErrorMessage(error, 'Gagal memuat detail transaksi.')) }
   finally { detailLoading.value = false }
 }
