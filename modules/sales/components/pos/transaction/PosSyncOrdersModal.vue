@@ -56,7 +56,7 @@ function statusClass(status: OfflineSaleQueueItem['status']): string {
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-center gap-3">
           <span class="flex size-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-primary-100 dark:bg-primary-950/50 dark:text-primary-300 dark:ring-primary-900">
-            <PosIcon name="cloud-upload" :size="21" />
+            <PosIcon name="refresh-cw" :size="21" />
           </span>
           <div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white">Sinkronisasi Order</h3>
@@ -114,7 +114,7 @@ function statusClass(status: OfflineSaleQueueItem['status']): string {
 
       <div v-if="!items.length" class="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center dark:border-slate-700 dark:bg-slate-900">
         <span class="flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300">
-          <PosIcon name="check-circle-2" :size="27" />
+          <PosIcon name="circle-check" :size="27" />
         </span>
         <h4 class="mt-4 text-sm font-bold text-slate-800 dark:text-slate-100">Semua order sudah tersinkron</h4>
         <p class="mt-1 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">Tidak ada transaksi offline yang menunggu pengiriman ke server.</p>
@@ -158,7 +158,7 @@ function statusClass(status: OfflineSaleQueueItem['status']): string {
       <div class="flex items-center gap-2">
         <button type="button" class="h-10 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="emit('close')">Tutup</button>
         <button type="button" class="inline-flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="!online || syncing || !items.length" @click="emit('sync')">
-          <PosIcon name="cloud-upload" :size="15" :class="{ 'animate-bounce': syncing }" />
+          <PosIcon name="refresh-cw" :size="15" :class="{ 'animate-bounce': syncing }" />
           {{ syncing ? 'Sedang sinkron...' : failedCount ? 'Coba sinkron ulang' : 'Sinkronkan order' }}
         </button>
       </div>
