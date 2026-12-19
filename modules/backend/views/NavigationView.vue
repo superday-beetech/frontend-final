@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 
 import { useAdminNavigation } from '../stores/navigation'
-import type { MenuHierarchy, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
+import type { MenuFormPayload, MenuHierarchy, MenuPosition, MenuSection, NavigationMenu } from '../types/navigation'
 
 import MenuTreeItem from '../components/MenuTreeItem.vue'
 import MenuForm from '../components/MenuForm.vue'
@@ -159,7 +159,7 @@ function handleTreeChange() {
 }
 
 // ── Actions ──
-function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: 'add' | 'edit' | 'add-child' = 'add') {
+function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: 'add' | 'edit' | 'add-child' | 'clone' = 'add') {
   const excluded = new Set<string>()
 
   // ✨ FIX: Tambahkan anotasi tipe eksplisit pada parameter 'item'
@@ -171,14 +171,15 @@ function openMenuForm(menuOrParent: NavigationMenu | null = null, mode: 'add' | 
   if (mode === 'edit' && menuOrParent) collectDescendants(menuOrParent)
 
   const validParents = menuItems.value.filter((item) => !excluded.has(item.id))
-  const menuData = mode === 'edit' ? menuOrParent : null
+  const menuData = mode === 'edit' || mode === 'clone' ? menuOrParent : null
   const initialParentId = mode === 'add-child' && menuOrParent ? menuOrParent.id : null
 
   modalStore.open({
-    title: mode === 'edit' ? 'Edit Menu' : 'Tambah Menu',
+    title: mode === 'edit' ? 'Edit Menu' : mode === 'clone' ? 'Clone Menu' : 'Tambah Menu',
     component: MenuForm,
     props: {
       menu: menuData,
+      clone: mode === 'clone',
       parent_id: initialParentId,
       roles: [...store.roles],
       parentOptions: validParents,
@@ -395,6 +396,7 @@ onMounted(async () => {
             :depth="0"
             @add="(parent: NavigationMenu) => openMenuForm(parent, 'add-child')"
             @edit="(menu: NavigationMenu) => openMenuForm(menu, 'edit')"
+            @clone="(menu: NavigationMenu) => openMenuForm(menu, 'clone')"
             @delete="deleteMenu"
             @tree-change="handleTreeChange"
           />
