@@ -19,7 +19,7 @@ export function usePlatformSetting<T = unknown>(
   const store = useSettingsStore()
 
   // Pinia menjaga state tetap reaktif dan initialize() mencegah request berulang.
-  void store.initialize()
+  void store.initialize().catch(() => undefined)
 
   return {
     value: computed(() => store.get<T>(key, fallback)),
@@ -35,10 +35,11 @@ export function usePlatformSetting<T = unknown>(
  * <script setup lang="ts">
  * import { usePlatformSetting } from '@/shared/composables/usePlatformSetting'
  *
- * const { value: siteDescription, loading } =
+ * const { value: siteDescription, loading, refresh } =
  *   usePlatformSetting<string>('Adm.siteDescription', '')
  *
  * // Pakai di template: {{ siteDescription }}
+ * // Muat ulang jika diperlukan: await refresh()
  * // Contoh key lain: 'Theme.layout', 'Theme.color'.
  * </script>
  *
