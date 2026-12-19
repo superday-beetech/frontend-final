@@ -122,14 +122,9 @@ function focusSearch(): void {
 
 defineExpose({ focusSearch })
 
-function handleInput(event: Event): void {
+function handleInputValue(value: string): void {
   selectedProduct.value = null
-
-  emit('update:keyword', (event.target as HTMLInputElement).value)
-
-  if (document.activeElement !== searchInputRef.value) {
-    searchInputRef.value?.focus()
-  }
+  emit('update:keyword', value)
 }
 
 function handleEnter(): void {
