@@ -1071,6 +1071,7 @@ export function usePosSale(options: PosSaleOptions) {
         page: 1,
         per_page: 100,
         status: 'held',
+        cashier_scope: 'mine',
       })
 
       if (!result || !Array.isArray(result.data)) {
