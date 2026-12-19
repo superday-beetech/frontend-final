@@ -472,6 +472,12 @@ export function usePosSale(options: PosSaleOptions) {
       throw new Error('Transaksi sebelumnya belum selesai.')
     }
 
+    // Resume/hold dapat mengakhiri reservasi sebelumnya. Pastikan transaksi
+    // baru selalu memiliki pasangan nomor + reservation key yang masih aktif.
+    if (!saleNumber.value.trim() || !reservationKey.value.trim()) {
+      await loadSaleNumber(true)
+    }
+
     options.processing.value = true
 
     try {
