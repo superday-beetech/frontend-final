@@ -262,6 +262,15 @@ async function submit() {
       </div>
     </div>
 
+    <!-- Tipe Menu -->
+    <div class="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+      <label class="flex items-center gap-3">
+        <input v-model="form.is_divider" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan Divider (pemisah menu)</span>
+      </label>
+      <p class="text-xs text-slate-500">Divider ditampilkan sebagai pemisah dan tidak berfungsi sebagai tautan navigasi.</p>
+    </div>
+
     <!-- Toggle Aktif -->
     <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
       <button
@@ -293,7 +302,7 @@ async function submit() {
     <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
       <BaseButton variant="secondary" type="button" :disabled="submitting" @click="modalStore.close()">Batal</BaseButton>
       <BaseButton variant="primary" type="submit" :loading="submitting">
-        {{ submitting ? 'Menyimpan...' : 'Simpan Menu' }}
+        {{ submitting ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : (props.clone ? 'Buat Salinan' : 'Simpan Menu')) }}
       </BaseButton>
     </div>
   </form>
