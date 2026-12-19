@@ -24,12 +24,18 @@ interface NavigationIndexResponse {
 } */
 
 export interface NavigationMutationResponse {
-  error: boolean
-  message: string
+  status?: string | number
+  error?: boolean
+  message?: string
   data?: {
     message?: string
     csrf_token?: string
+    [key: string]: unknown
   }
+  csrf_token?: string
+  position?: MenuPosition
+  section?: MenuSection
+  id?: number | string
 }
 
 export interface RouteRegistrySaveResponse {
@@ -63,7 +69,17 @@ function createMenuFormData(payload: MenuFormPayload): FormData {
 }
 
 function assertSuccess(response: NavigationMutationResponse): void {
-  if (response.error !== false) {
+  const failed =
+    response.error === true ||
+    response.status === 'error' ||
+    (typeof response.status === 'number' && response.status >= 400)
+
+  const succeeded =
+    response.error === false ||
+    response.status === 'success' ||
+    (typeof response.status === 'number' && response.status >= 200 && response.status < 300)
+
+  if (failed || !succeeded) {
     throw new Error(response.message || 'Permintaan gagal diproses.')
   }
 }
