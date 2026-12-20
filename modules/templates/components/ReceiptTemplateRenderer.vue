@@ -137,7 +137,9 @@ function display(block: ReceiptTemplateBlock): string {
 .receipt-template-column { min-width: 0; }
 .receipt-template-text { white-space: pre-wrap; }
 .receipt-template-divider { margin: 2mm 0; border: 0; border-top: 1px solid #111; }
-.receipt-template-divider.dashed { border-top-style: dashed; }\n.receipt-template-divider.dotted { border-top-style: dotted; }\n.receipt-template-divider.double { border-top: 3px double #111; }
+.receipt-template-divider.dashed { border-top-style: dashed; }
+.receipt-template-divider.dotted { border-top-style: dotted; }
+.receipt-template-divider.double { border-top: 3px double #111; }
 .receipt-template-pairs > div, .receipt-template-totals > div { display: flex; justify-content: space-between; gap: 3mm; }
 .receipt-template-pairs dd { margin: 0; text-align: right; }
 .receipt-template-items { display: grid; gap: 2mm; }
