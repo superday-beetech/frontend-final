@@ -53,8 +53,8 @@ function style(block: ReceiptTemplateBlock): Record<string, string> {
   return {
     textAlign: String(p.align || 'left'),
     fontWeight: p.bold ? '700' : '400',
-    fontSize: p.fontSize ? String(p.fontSize) + 'px' : 'inherit',
-    fontFamily: String(p.fontFamily || 'inherit'),
+    fontSize: p.fontSize ? String(p.fontSize) + 'px' : '13px',
+    fontFamily: String(p.fontFamily || 'monospace'),
     color: String(p.color || '#111827'),
   }
 }
@@ -122,7 +122,7 @@ function display(block: ReceiptTemplateBlock): string {
 </template>
 
 <style scoped>
-.receipt-template-content { width: 100%; color: #111; font: 11px/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
+.receipt-template-content { width: 100%; color: #111; font: 13px/1.3 monospace; overflow-wrap: anywhere; }
 .receipt-template-row { display: grid; gap: 2mm; margin-bottom: 2mm; }
 .receipt-template-column { min-width: 0; }
 .receipt-template-text { white-space: pre-wrap; }
