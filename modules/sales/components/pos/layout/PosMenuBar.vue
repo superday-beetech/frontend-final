@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Informasi transaksi -->
-      <!--  <div class="pos-menubar-transaction">
+      <div class="pos-menubar-transaction">
         <div class="pos-menubar-trx">
           <small>Transaksi</small>
 
@@ -203,7 +203,6 @@ onBeforeUnmount(() => {
           </span>
         </div>
       </div>
- -->
 
       <!-- Aksi dan informasi kanan -->
       <div class="pos-menubar-end">

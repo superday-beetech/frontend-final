@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted } from 'vue'
+import type { Sale } from '../../types/sales'
+import { formatCurrency } from '../../utils/format'
+
+const props = withDefaults(defineProps<{
+  sale: Sale
+  workspace?: string
+  cashier?: string
+  paperWidth?: '58' | '80'
+  copies?: number
+  autoPrint?: boolean
+}>(), { paperWidth: '80', copies: 1, autoPrint: false })
+const emit = defineEmits<{ close: [] }>()
+
+const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
+const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
+const total = computed(() => Number(props.sale.total_amount) || 0)
+const paid = computed(() => Number(props.sale.paid_amount) || 0)
+const received = computed(() => Number(props.sale.amount_received) || paid.value)
+const change = computed(() => Number(props.sale.change_amount) || 0)
+const balance = computed(() => Math.max(0, total.value - paid.value))
+const copies = computed(() => Math.min(5, Math.max(1, Math.trunc(Number(props.copies) || 1)))
+const paymentLabel = computed(() => ({
+  cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', credit: 'Kartu kredit', other: 'Lainnya',
+}[props.sale.payment_method || 'other']))
+const settlementLabel = computed(() => ({
+  paid: 'Lunas', partial: 'Pembayaran sebagian', receivable: 'Piutang',
+}[props.sale.settlement_mode] || 'Pembayaran'))
+const saleDate = computed(() => {
+  const raw = props.sale.sale_date || props.sale.created_at
+  if (!raw) return '-'
+  const date = new Date(String(raw).replace(' ', 'T'))
+  return Number.isNaN(date.getTime()) ? String(raw) : new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+})
+
+function printReceipt(): void {
+  window.print()
+}
+
+onMounted(async () => {
+  if (props.autoPrint) {
+    await nextTick()
+    window.print()
+  }
+})
+</script>
+
+<template>
+  <div class="pos-receipt-overlay" role="dialog" aria-modal="true" aria-label="Struk penjualan">
+    <section class="pos-receipt-dialog">
+      <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+        <div><h2 class="text-sm font-bold text-slate-900">Struk transaksi</h2><p class="text-xs text-slate-500">{{ sale.sale_number }}</p></div>
+        <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('close')">Tutup</button>
+      </header>
+      <div class="pos-receipt-actions flex justify-end gap-2 border-b border-slate-200 px-4 py-3">
+        <button type="button" class="pos-button pos-button-primary" @click="printReceipt">Cetak {{ copies }} salinan</button>
+      </div>
+      <div class="pos-receipt-scroll">
+        <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm' }">
+          <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
+            <header class="text-center">
+              <h1 class="text-base font-black uppercase">{{ workspace || 'ACN' }}</h1>
+              <p class="text-xs font-semibold">BUKTI PENJUALAN</p>
+              <p class="mt-1 text-xs">{{ sale.sale_number }}</p>
+              <p class="text-[11px]">{{ saleDate }}</p>
+            </header>
+            <div class="my-3 border-t border-dashed border-black"></div>
+            <dl class="space-y-1 text-[11px]">
+              <div class="flex justify-between gap-3"><dt>Kasir</dt><dd class="text-right">{{ cashier || '-' }}</dd></div>
+              <div class="flex justify-between gap-3"><dt>Pelanggan</dt><dd class="text-right">{{ sale.customer_name || 'Umum' }}</dd></div>
+              <div v-if="sale.cashier_shift_number" class="flex justify-between gap-3"><dt>Shift</dt><dd>{{ sale.cashier_shift_number }}</dd></div>
+            </dl>
+            <div class="my-3 border-t border-dashed border-black"></div>
+            <section v-if="items.length" class="space-y-2 text-[11px]">
+              <div v-for="item in items" :key="item.id" class="break-inside-avoid">
+                <p class="font-semibold">{{ item.product_name || `Produk #${item.product_id}` }}</p>
+                <p class="flex justify-between gap-2"><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><strong>{{ formatCurrency(Number(item.subtotal) || 0) }}</strong></p>
+                <p v-if="Number(item.discount_amount) > 0" class="text-right text-[10px]">Diskon item: -{{ formatCurrency(Number(item.discount_amount)) }}</p>
+                <p v-if="item.notes" class="text-[10px]">Catatan: {{ item.notes }}</p>
+              </div>
+            </section>
+            <p v-else class="text-center text-xs">Rincian item tidak tersedia.</p>
+            <div class="my-3 border-t border-dashed border-black"></div>
+            <dl class="space-y-1 text-[11px]">
+              <div class="flex justify-between gap-3"><dt>Subtotal</dt><dd>{{ formatCurrency(Number(sale.subtotal) || 0) }}</dd></div>
+              <div v-if="Number(sale.discount_amount) > 0" class="flex justify-between gap-3"><dt>Diskon transaksi</dt><dd>-{{ formatCurrency(Number(sale.discount_amount)) }}</dd></div>
+              <div v-for="charge in charges" :key="charge.id" class="flex justify-between gap-3"><dt>{{ charge.label }}</dt><dd>{{ formatCurrency(Number(charge.amount) || 0) }}</dd></div>
+              <div v-if="Number(sale.tax_amount) > 0" class="flex justify-between gap-3"><dt>Pajak</dt><dd>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</dd></div>
+            </dl>
+            <div class="my-2 border-t border-dashed border-black"></div>
+            <div class="flex justify-between gap-3 text-sm font-black"><span>TOTAL</span><span>{{ formatCurrency(total) }}</span></div>
+            <dl class="mt-2 space-y-1 text-[11px]">
+              <div class="flex justify-between gap-3"><dt>Status</dt><dd>{{ settlementLabel }}</dd></div>
+              <div class="flex justify-between gap-3"><dt>Metode</dt><dd>{{ paymentLabel }}</dd></div>
+              <div class="flex justify-between gap-3"><dt>Dibayar</dt><dd>{{ formatCurrency(paid) }}</dd></div>
+              <div v-if="received > paid" class="flex justify-between gap-3"><dt>Uang diterima</dt><dd>{{ formatCurrency(received) }}</dd></div>
+              <div v-if="change > 0" class="flex justify-between gap-3 font-semibold"><dt>Kembalian</dt><dd>{{ formatCurrency(change) }}</dd></div>
+              <div v-if="balance > 0" class="flex justify-between gap-3 font-semibold"><dt>Sisa piutang</dt><dd>{{ formatCurrency(balance) }}</dd></div>
+              <div v-if="sale.reference_number" class="flex justify-between gap-3"><dt>Referensi</dt><dd class="break-all text-right">{{ sale.reference_number }}</dd></div>
+            </dl>
+            <div class="my-3 border-t border-dashed border-black"></div>
+            <footer class="text-center text-[10px]"><p>Terima kasih atas transaksi Anda.</p><p>Simpan struk ini sebagai bukti pembayaran.</p></footer>
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.pos-receipt-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(15 23 42 / 55%); }
+.pos-receipt-dialog { display: flex; width: min(100%, 42rem); max-height: min(90vh, 56rem); flex-direction: column; overflow: hidden; border-radius: 1rem; background: white; color: #0f172a; box-shadow: 0 24px 64px rgb(15 23 42 / 25%); }
+.pos-receipt-scroll { overflow: auto; padding: 1rem; }
+.pos-receipt-print { width: 100%; max-width: 320px; margin: 0 auto; background: white; color: black; font-family: Arial, sans-serif; }
+.pos-receipt-print.paper-58 { max-width: 220px; }
+.pos-receipt-copy { padding: 0 0 1.25rem; }
+.pos-receipt-copy + .pos-receipt-copy { border-top: 1px dashed #999; padding-top: 1.25rem; }
+@page { margin: 3mm; }
+@media print {
+  :global(body *) { visibility: hidden !important; }
+  :global(.pos-receipt-print), :global(.pos-receipt-print *) { visibility: visible !important; }
+  :global(.pos-receipt-print) { position: absolute !important; inset: 0 auto auto 0 !important; width: var(--receipt-paper-width) !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .pos-receipt-overlay { position: static; display: block; padding: 0; background: white; }
+  .pos-receipt-dialog { display: block; width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+  .pos-receipt-dialog > header, .pos-receipt-actions { display: none !important; }
+  .pos-receipt-scroll { overflow: visible; padding: 0; }
+  .pos-receipt-copy { padding: 0 0 4mm; }
+  .pos-receipt-copy + .pos-receipt-copy { break-before: page; border: 0; padding-top: 0; }
+}
+</style>
