@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { printTemplateService, type PrintTemplate } from '../services/printTemplateService'
 
 export interface LabelElement {
@@ -50,12 +50,13 @@ export const useLabelStore = defineStore('label-designer', () => {
   const templateName = ref('Label Produk ACN')
   const activeTemplateId = ref<number | null>(null)
   const isDirty = ref(false)
+  const isHydrating = ref(false)
   const zoom = ref(1)
   const paperWidth = ref(350)
   const paperHeight = ref(200)
   const selectedElement = computed(() => elements.value.find((el) => el.id === selectedId.value) || null)
 
-  watch([elements, paperWidth, paperHeight, templateName], () => { isDirty.value = true }, { deep: true })
+  watch([elements, paperWidth, paperHeight, templateName], () => { if (!isHydrating.value) isDirty.value = true }, { deep: true })
 
   function addElement(type: string, label: string) {
     const newEl: LabelElement = {
@@ -103,11 +104,14 @@ export const useLabelStore = defineStore('label-designer', () => {
     const saved = await printTemplateService.get(id)
     const design = saved.design_json as Record<string, any>
     if (saved.type !== 'label' || !Array.isArray(design?.elements)) return false
+    isHydrating.value = true
     elements.value = JSON.parse(JSON.stringify(design.elements)) as LabelElement[]
     const settings = design.paperSettings || saved.paper_config || {}
     paperWidth.value = Number(settings.width) || 378
     paperHeight.value = Number(settings.height) || 567
     templateName.value = saved.name
+    await nextTick()
+    isHydrating.value = false
     activeTemplateId.value = saved.organization_id ? saved.id : null
     selectedId.value = null
     isDirty.value = false
