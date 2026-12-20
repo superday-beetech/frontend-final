@@ -42,7 +42,7 @@ export const printTemplateService = {
     id?: number
     name: string
     type: 'pos'
-    paper_type: '80mm'
+    paper_type: '58mm' | '80mm' | 'a4' | 'a5' | 'custom'
     paper_config: Record<string, unknown>
     design_json: PrintTemplate['design_json']
   }): Promise<PrintTemplate> {
