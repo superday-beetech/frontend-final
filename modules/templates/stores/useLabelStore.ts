@@ -33,12 +33,17 @@ export const useLabelStore = defineStore('label-designer', () => {
     {
       id: 'el-2', type: 'barcode', label: 'Barcode',
       x: 75, y: 80, width: 150, height: 50, rotation: 0,
-      props: { barcodeValue: '1234567890' },
+      props: { barcodeValue: '1234567890', binding: 'product.barcode' },
     },
     {
       id: 'el-3', type: 'text', label: 'Harga',
       x: 125, y: 140, width: 80, height: 20, rotation: 0,
-      props: { text: 'Rp 0', fontSize: 12, fontWeight: 'normal', textAlign: 'center' },
+      props: { text: 'Rp 0', fontSize: 12, fontWeight: 'normal', textAlign: 'center', binding: 'product.selling_price' },
+    },
+    ,{
+      id: 'el-4', type: 'text', label: 'Nama Produk',
+      x: 50, y: 165, width: 200, height: 24, rotation: 0,
+      props: { text: 'Nama Produk', fontSize: 13, fontWeight: 'bold', textAlign: 'center', binding: 'product.name' },
     },
   ])
   const paperPresets = [
