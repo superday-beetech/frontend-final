@@ -294,7 +294,7 @@ function loadDefault(id: string) {
     >
       <div class="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-base font-bold text-slate-800">Pilih Template Default</h2>
+          <h2 class="text-base font-bold text-slate-800">Pilih Preset Desain</h2>
           <button @click="showTemplatesModal = false" class="text-slate-400 hover:text-slate-600"><X class="h-5 w-5" /></button>
         </div>
         <section v-if="savedTemplates.length" class="mb-6">
@@ -316,7 +316,7 @@ function loadDefault(id: string) {
         <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Preset desain</h3>
         <div class="grid grid-cols-2 gap-4">
           <div
-            v-for="tpl in store.defaultTemplates"
+            v-for="tpl in store.presets"
             :key="tpl.id"
             @click="loadDefault(tpl.id)"
             class="cursor-pointer rounded-lg border border-slate-200 p-4 transition hover:border-blue-500 hover:shadow-md"
