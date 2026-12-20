@@ -187,7 +187,6 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const saved = await printTemplateService.save(payload)
     activeTemplateId.value = saved.id
     templateName.value = saved.name
-    if (paperSettings.value.size === '80mm' && !saved.is_default) await printTemplateService.setDefault(saved.id)
     isDirty.value = false
     return true
   }
