@@ -212,6 +212,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const design = saved.design_json
     if (!Array.isArray(design?.rows)) return false
     rows.value = JSON.parse(JSON.stringify(design.rows))
+    templateName.value = saved.name
     if (design.paperSettings && typeof design.paperSettings === 'object') {
       paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
     } else if (saved.paper_config) {
