@@ -119,7 +119,7 @@ function display(block: ReceiptTemplateBlock): string {
           </section>
           <section v-else-if="block.type === 'totals'" class="receipt-template-totals" :style="style(block)">
             <div><span>Subtotal</span><span>{{ formatCurrency(Number(sale.subtotal) || 0) }}</span></div>
-            <div v-if="Number(sale.discount_amount) > 0"><span>Diskon</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
+            <div v-if="Number(sale.discount_amount) > 0"><span>Diskon transaksi</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
             <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
             <div v-if="Number(sale.tax_amount) > 0"><span>Pajak</span><span>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</span></div>
             <div class="receipt-template-grand"><strong>TOTAL</strong><strong>{{ formatCurrency(total) }}</strong></div>
