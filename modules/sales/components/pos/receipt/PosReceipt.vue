@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted } from 'vue'
-import type { Sale } from '../../types/sales'
-import { formatCurrency } from '../../utils/format'
+import type { Sale } from '../../../types/sales'
+import { formatCurrency } from '../../../utils/format'
 
 const props = withDefaults(defineProps<{
   sale: Sale
