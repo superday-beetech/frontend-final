@@ -1108,30 +1108,6 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
             />
           </div>
         </BaseCard>
-        <!-- TRANSAKSI DITAHAN -->
-        <!-- <BaseCard title="Transaksi Ditahan" icon="clock" class="shadow-sm">
-          <PosHeldTransactions
-            :transactions="heldTransactions"
-            :loading="loadingHeldTransactions"
-            :disabled="processing"
-            @refresh="handleRefreshHeld"
-            @resume="handleResumeSale"
-          />
-        </BaseCard> -->
-        <!-- TRANSAKSI DITAHAN -->
-        <BaseCard class="shadow-sm">
-          <!-- <button type="button" class="flex w-full items-center justify-between text-left" @click="openHeldTransactions"> -->
-          <!-- <span class="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <PosIcon name="clock" :size="14" />
-            Transaksi Ditahan
-          </span> -->
-
-          <!-- <PosIcon name="chevron-right" :size="14" /> -->
-
-          <!-- </button> -->
-
-          <!-- <p class="mt-1 text-[11px] text-slate-500">Lihat dan lanjutkan transaksi yang ditahan.</p> -->
-        </BaseCard>
       </section>
 
       <!-- =============================================== -->
