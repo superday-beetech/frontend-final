@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import { useTemplateStore } from '../../stores/useTemplateStore'
 import { ChevronRight, ChevronLeft, SlidersHorizontal, Trash2 } from 'lucide-vue-next'
 
 const store = useTemplateStore()
+
+// Editing any selected block property must mark the server template as dirty.
+watch(() => store.selectedBlock?.props, () => store.markDirty(), { deep: true })
 </script>
 
 <template>
@@ -97,9 +101,9 @@ const store = useTemplateStore()
           </div>
         </template>
 
-        <template v-if="store.selectedBlock.type === 'text'">
+        <template v-if="store.selectedBlock.type === 'text' || store.selectedBlock.type === 'company'">
           <div>
-            <label class="mb-1 block text-xs font-medium text-slate-700">Isi Teks</label>
+            <label class="mb-1 block text-xs font-medium text-slate-700">{{ store.selectedBlock.type === 'company' ? 'Nama dan Informasi Perusahaan' : 'Isi Teks' }}</label>
             <textarea
               v-model="store.selectedBlock.props.text"
               rows="3"
