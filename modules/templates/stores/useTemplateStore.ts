@@ -56,6 +56,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
 
   // ── ACTIONS: GLOBAL ──
   function setPaperSize(size: string) {
+    if (paperSettings.value.size !== size) activeTemplateId.value = null
     paperSettings.value.size = size
     if (size === '58mm') paperSettings.value.width = 58
     if (size === '80mm') paperSettings.value.width = 80
@@ -200,6 +201,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const tpl = defaultTemplates.find((t) => t.id === id)
     if (!tpl) return false
     rows.value = JSON.parse(JSON.stringify(tpl.rows))
+    activeTemplateId.value = null
     setPaperSize(tpl.paperSize)
     selectedBlock.value = null
     isDirty.value = false
