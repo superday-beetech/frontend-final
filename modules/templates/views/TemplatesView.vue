@@ -148,7 +148,14 @@ function handlePrint() {
     doc.write(`
       <html><head><title>Print</title>
       <style>
-        @page { margin: 0; } body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n        #print-area { box-sizing: border-box; color: #000; }\n        #print-area, #print-area * { box-sizing: border-box; }\n        #print-area .group\\/block { white-space: normal; }\n        #print-area .whitespace-pre-line { white-space: pre-line !important; }\n        #print-area canvas { max-width: 100%; height: auto; }\n        #print-area img { max-width: 100%; height: auto; }\n        @media print { body { margin: 0; } #print-area { break-inside: avoid; page-break-inside: avoid; } }
+        @page { margin: 0; } body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        #print-area { box-sizing: border-box; color: #000; }
+        #print-area, #print-area * { box-sizing: border-box; }
+        #print-area .group\\/block { white-space: normal; }
+        #print-area .whitespace-pre-line { white-space: pre-line !important; }
+        #print-area canvas { max-width: 100%; height: auto; }
+        #print-area img { max-width: 100%; height: auto; }
+        @media print { body { margin: 0; } #print-area { break-inside: avoid; page-break-inside: avoid; } }
         .flex { display: flex; } .flex-1 { flex: 1 1 0%; } .flex-col { flex-direction: column; }
         .gap-1 { gap: 0.25rem; } .gap-2 { gap: 0.5rem; } .mb-1 { margin-bottom: 0.25rem; }
         .my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; } .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
