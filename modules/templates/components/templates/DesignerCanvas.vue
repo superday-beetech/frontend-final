@@ -171,7 +171,7 @@ onMounted(() => {
       <div
         id="print-area"
         class="relative bg-white text-black shadow-lg transition-all"
-        :style="{ width: `${store.paperWidthPx}px`, zoom: store.zoomLevel, padding: `${store.paperSettings.padding}px` }"
+        :style="{ width: activeTab === 'preview' ? `${store.paperSettings.width}mm` : `${store.paperWidthPx}px`, zoom: activeTab === 'preview' ? 1 : store.zoomLevel, padding: activeTab === 'preview' ? `${store.paperSettings.padding}mm` : `${store.paperSettings.padding}px` }"
         @click.stop
       >
         <ReceiptTemplateRenderer
@@ -369,3 +369,24 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+
+<style scoped>
+@media print {
+  :global(body *) { visibility: hidden !important; }
+  :global(#print-area), :global(#print-area *) { visibility: visible !important; }
+  :global(#print-area) {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    box-sizing: border-box !important;
+    width: var(--designer-paper-width) !important;
+    margin: 0 !important;
+    zoom: 1 !important;
+    box-shadow: none !important;
+    transition: none !important;
+  }
+  :global(#print-area .group\/block) { white-space: normal; }
+  :global(#print-area button),
+  :global(#print-area .absolute) { display: none !important; }
+}
+</style>
