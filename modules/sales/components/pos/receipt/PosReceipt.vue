@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import type { Sale } from '../../../types/sales'
 import { formatCurrency } from '../../../utils/format'
+import ReceiptTemplateRenderer from '@/modules/templates/components/ReceiptTemplateRenderer.vue'
+import { printTemplateService, type ReceiptTemplateRow } from '@/modules/templates/services/printTemplateService'
 
 const props = withDefaults(defineProps<{
   sale: Sale
@@ -12,6 +14,7 @@ const props = withDefaults(defineProps<{
   autoPrint?: boolean
 }>(), { paperWidth: '80', copies: 1, autoPrint: false })
 const emit = defineEmits<{ close: [] }>()
+const templateRows = ref<ReceiptTemplateRow[] | null>(null)
 
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
 const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
@@ -39,6 +42,13 @@ function printReceipt(): void {
 }
 
 onMounted(async () => {
+  try {
+    const template = await printTemplateService.getDefault()
+    const rows = template?.design_json?.rows
+    if (Array.isArray(rows) && rows.length) templateRows.value = rows
+  } catch (error) {
+    console.error('[PosReceipt] Gagal memuat template struk POS; menggunakan layout bawaan.', error)
+  }
   if (props.autoPrint) {
     await nextTick()
     window.print()
@@ -59,6 +69,14 @@ onMounted(async () => {
       <div class="pos-receipt-scroll">
         <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm' }">
           <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
+            <ReceiptTemplateRenderer
+              v-if="templateRows"
+              :rows="templateRows"
+              :sale="sale"
+              :workspace="workspace"
+              :cashier="cashier"
+            />
+            <template v-else>
             <header class="text-center">
               <h1 class="text-base font-black uppercase">{{ workspace || 'ACN' }}</h1>
               <p class="text-xs font-semibold">BUKTI PENJUALAN</p>
@@ -101,6 +119,7 @@ onMounted(async () => {
             </dl>
             <div class="my-3 border-t border-dashed border-black"></div>
             <footer class="text-center text-[10px]"><p>Terima kasih atas transaksi Anda.</p><p>Simpan struk ini sebagai bukti pembayaran.</p></footer>
+          </template>
           </article>
         </div>
       </div>
