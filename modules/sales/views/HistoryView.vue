@@ -12,11 +12,10 @@ import type { Sale, SaleStatus } from '../types/sales'
 
 const route = useRoute()
 const toast = useToast()
-const props = defineProps<{ posMode?: boolean }>()
+const props = defineProps<{ posMode?: boolean; activeShiftId?: number | null }>()
 
 const reportMode = computed(() => route.query.mode === 'report')
 const posMode = computed(() => props.posMode === true || route.query.mode === 'pos')
-const visibleStatusOptions = computed(() => posMode.value ? statusOptions.filter((option) => option.value === '' || option.value === 'posted' || option.value === 'held') : statusOptions)
 const loading = ref(false)
 const exporting = ref(false)
 const sales = ref<Sale[]>([])
@@ -65,16 +64,27 @@ async function loadSales(page = 1): Promise<void> {
   if (loading.value) return
   loading.value = true
   try {
+    if (posMode.value && !props.activeShiftId) {
+      sales.value = []
+      pagination.current_page = 1
+      pagination.total = 0
+      pagination.last_page = 1
+      selectedSale.value = null
+      return
+    }
     const result = await salesService.getSales({
       page,
       per_page: pagination.per_page,
-      search: filters.search.trim() || undefined,
-      status: filters.status || undefined,
-      date_from: filters.date_from || undefined,
-      date_to: filters.date_to || undefined,
-      cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
-      shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
-      cashier_scope: posMode.value ? 'mine' : undefined,
+      ...(posMode.value
+        ? { shift_id: props.activeShiftId as number, cashier_scope: 'mine' as const }
+        : {
+            search: filters.search.trim() || undefined,
+            status: filters.status || undefined,
+            date_from: filters.date_from || undefined,
+            date_to: filters.date_to || undefined,
+            cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
+            shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
+          }),
     })
     if (!result || !Array.isArray(result.data) || !result.pagination) {
       throw new Error('Format daftar penjualan dari server tidak valid.')
@@ -99,7 +109,7 @@ function resetFilters(): void {
   filters.cashier_id = ''
   filters.shift_id = ''
   selectedSale.value = null
-  void loadSales(1)
+  if (!posMode.value) void loadSales(1)
 }
 
 async function reprintReceipt(sale: Sale): Promise<void> {
@@ -191,6 +201,12 @@ async function printReport(): Promise<void> {
 }
 
 onMounted(() => {
+  if (!posMode.value || props.activeShiftId) void loadSales(1)
+})
+
+watch(() => props.activeShiftId, (shiftId, previousShiftId) => {
+  if (!posMode.value || shiftId === previousShiftId) return
+  selectedSale.value = null
   void loadSales(1)
 })
 </script>
@@ -204,7 +220,7 @@ onMounted(() => {
           {{ posMode ? 'Riwayat Kasir' : reportMode ? 'Laporan Penjualan' : 'Riwayat Penjualan' }}
         </h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan pada shift aktif kasir yang sedang login. Riwayat shift sebelumnya tidak ditampilkan.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
+          {{ posMode ? (props.activeShiftId ? 'Menampilkan transaksi pada shift kasir yang sedang aktif. Riwayat shift lain tersedia di Riwayat Penjualan umum.' : 'Buka shift kasir untuk melihat transaksi pada jam kerja aktif.') : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
         </p>
       </div>
       <div v-if="!posMode" class="flex flex-wrap gap-2">
@@ -214,7 +230,7 @@ onMounted(() => {
       </div>
     </header>
 
-    <section class="shrink-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section v-if="!posMode" class="shrink-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input
           v-model="filters.search"
@@ -234,6 +250,7 @@ onMounted(() => {
         <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="resetFilters">Reset</button>
       </div>
     </section>
+
 
     <section v-if="posMode && selectedSale" class="flex max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
       <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
