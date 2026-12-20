@@ -47,7 +47,7 @@ const availableFields = [
       <div class="mb-4">
         <h3 class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">Produk (data realtime)</h3>
         <div class="flex flex-col gap-2">
-          <button v-for="field in availableFields.filter((f) => f.category === 'Produk')" :key="field.label" @click="store.addElement(field.type, field.label, field.binding)" class="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><span>{{ field.label }}</span><Plus class="w-4 h-4 text-emerald-500" /></button>
+          <button v-for="field in availableFields.filter((f) => f.category === 'Produk')" :key="field.label" @click="store.addElement(field.type, field.label, 'binding' in field ? field.binding : undefined)" class="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><span>{{ field.label }}</span><Plus class="w-4 h-4 text-emerald-500" /></button>
         </div>
       </div>
       <!-- Kategori Advanced -->
