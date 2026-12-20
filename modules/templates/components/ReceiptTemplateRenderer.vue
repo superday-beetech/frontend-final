@@ -26,21 +26,30 @@ const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const total = computed(() => Number(props.sale.total_amount) || 0)
 const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
+let renderPromise: Promise<void> | null = null
 async function renderCodes(): Promise<void> {
-  await nextTick()
-  const element = root.value
-  if (!element) return
-  element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
-    const value = canvas.dataset.receiptBarcode || ''
-    if (!value) return
-    try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
-    catch { canvas.replaceWith(document.createTextNode(value)) }
-  })
-  for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
-    const value = canvas.dataset.receiptQr || ''
-    if (!value) continue
-    try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
-    catch { canvas.replaceWith(document.createTextNode(value)) }
+  if (renderPromise) return renderPromise
+  renderPromise = (async () => {
+    await nextTick()
+    const element = root.value
+    if (!element) return
+    element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
+      const value = canvas.dataset.receiptBarcode || ''
+      if (!value) return
+      try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
+      catch { canvas.replaceWith(document.createTextNode(value)) }
+    })
+    for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
+      const value = canvas.dataset.receiptQr || ''
+      if (!value) continue
+      try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
+      catch { canvas.replaceWith(document.createTextNode(value)) }
+    }
+  })()
+  try {
+    await renderPromise
+  } finally {
+    renderPromise = null
   }
 }
 onMounted(() => { void renderCodes() })
