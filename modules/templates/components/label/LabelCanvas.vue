@@ -118,6 +118,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
     <!-- Canvas Area -->
     <div class="flex-1 overflow-auto p-8 flex items-center justify-center" @click="store.selectElement(null)">
       <!-- Kertas Label -->
+      <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
         id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
         :style="{
@@ -155,7 +156,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           <!-- Barcode -->
           <div v-else-if="el.type === 'barcode'" class="w-full h-full flex items-center justify-center pointer-events-none">
             <canvas
-              :ref="(canvas) => renderBarcode(canvas as HTMLCanvasElement, el.props.barcodeValue || '')"
+              :ref="(canvas) => renderBarcode(canvas as HTMLCanvasElement, el.props.binding ? fieldValue(el, product) : (el.props.barcodeValue || ''))"
               class="max-w-full max-h-full"
             ></canvas>
           </div>
@@ -163,7 +164,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           <!-- QR Code -->
           <div v-else-if="el.type === 'qrcode'" class="w-full h-full flex items-center justify-center pointer-events-none">
             <canvas
-              :ref="(canvas) => renderQRCode(canvas as HTMLCanvasElement, el.props.qrValue || '')"
+              :ref="(canvas) => renderQRCode(canvas as HTMLCanvasElement, el.props.binding ? fieldValue(el, product) : (el.props.qrValue || ''))"
               class="max-w-full max-h-full"
             ></canvas>
           </div>
@@ -185,6 +186,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           </button>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>
