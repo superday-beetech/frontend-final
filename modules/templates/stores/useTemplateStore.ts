@@ -204,6 +204,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
       paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
     }
     activeTemplateId.value = saved.id
+    selectedBlock.value = null
     isDirty.value = false
     return true
   }
