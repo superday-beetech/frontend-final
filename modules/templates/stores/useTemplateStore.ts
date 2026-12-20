@@ -65,7 +65,11 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     isDirty.value = true
   }
 
-  function markDirty() {\n    isDirty.value = true\n  }\n\n  function setZoom(level: number) {
+  function markDirty() {
+    isDirty.value = true
+  }
+
+  function setZoom(level: number) {
     zoomLevel.value = Math.min(Math.max(level, 0.5), 2)
   }
 
