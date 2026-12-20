@@ -29,13 +29,13 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   const isDirty = ref(false)
   const templateName = ref('Struk POS Standar ACN')
   watch(templateName, () => { isDirty.value = true }, { flush: 'sync' })
-  watch(rows, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
   watch(paperSettings, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
   const selectedBlock = ref<TemplateBlock | null>(null)
   const isPropertiesPanelOpen = ref(true)
 
   // ── STATE LAYOUT ──
   const rows = ref<TemplateRow[]>([{ id: 'row-1', columns: [{ id: 'col-1', blocks: [] }] }])
+  watch(rows, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
 
   // Default template definitions are maintained in one canonical file.
   const activeTemplateId = ref<number | null>(null)
