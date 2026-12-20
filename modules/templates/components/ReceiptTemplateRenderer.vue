@@ -4,7 +4,7 @@ import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import type { Sale } from '../../sales/types/sales'
 import type { ReceiptTemplateRow, ReceiptTemplateBlock } from '../services/printTemplateService'
-import { formatCurrency } from '../../sales/utils/format'
+import { formatCurrency, formatQuantity } from '../../sales/utils/format'
 
 const props = defineProps<{
   rows: ReceiptTemplateRow[]
@@ -112,7 +112,7 @@ function display(block: ReceiptTemplateBlock): string {
           <section v-else-if="block.type === 'items_table'" class="receipt-template-items" :style="style(block)">
             <div v-for="item in items" :key="item.id" class="receipt-template-item">
               <strong>{{ item.product_name || 'Produk #' + item.product_id }}</strong>
-              <div><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><b>{{ formatCurrency(Number(item.subtotal) || 0) }}</b></div>
+              <div><span>{{ formatQuantity(item.quantity) }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><b>{{ formatCurrency(Number(item.subtotal) || 0) }}</b></div>
               <small v-if="Number(item.discount_amount) > 0">Diskon item: -{{ formatCurrency(Number(item.discount_amount)) }}</small>
               <small v-if="item.notes">{{ item.notes }}</small>
             </div>
