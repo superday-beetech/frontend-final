@@ -144,7 +144,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-5" tabindex="-1" data-autofocus>
     <!-- Loading -->
     <div
       v-if="loading"
