@@ -208,7 +208,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <section v-if="posMode && selectedSale" class="max-h-[42%] shrink-0 overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
+    <section v-if="posMode && selectedSale" class="flex max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
       <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <div class="min-w-0">
           <p class="text-[10px] font-bold uppercase tracking-wider text-primary-600">Detail transaksi</p>
