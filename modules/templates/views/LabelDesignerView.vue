@@ -119,9 +119,13 @@ function printPreview() {
   #label-print-sheet {
     page-break-after: always !important;
     break-after: page !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+    position: relative !important;
+    display: block !important;
+    left: auto !important;
+    top: auto !important;
+    margin: 0 auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
     margin: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
