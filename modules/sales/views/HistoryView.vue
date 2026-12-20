@@ -76,7 +76,7 @@ async function loadSales(page = 1): Promise<void> {
       page,
       per_page: pagination.per_page,
       ...(posMode.value
-        ? { shift_id: props.activeShiftId as number, cashier_scope: 'mine' as const }
+        ? { cashier_scope: 'mine' as const }
         : {
             search: filters.search.trim() || undefined,
             status: filters.status || undefined,
