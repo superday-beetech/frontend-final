@@ -44,8 +44,10 @@ function getBlockStyle(block: TemplateBlock) {
   return {
     textAlign: block.props.align || 'left',
     fontWeight: block.props.bold ? 'bold' : 'normal',
-    fontSize: block.props.fontSize ? `${block.props.fontSize}px` : 'inherit',
-    fontFamily: block.props.fontFamily || 'inherit',
+    fontSize: `${Number(block.props.fontSize) || 13}px`,
+    fontFamily: block.props.fontFamily || 'monospace',
+    lineHeight: '1.3',
+    whiteSpace: 'pre-line',
   }
 }
 
@@ -267,7 +269,7 @@ onMounted(() => {
               <!-- Default Blocks (Company, Sale Info, dll) -->
               <div v-else class="text-[13px] font-mono leading-tight" :style="getBlockStyle(block)">
                 <template v-if="block.type === 'company'">
-                  <div>{{ block.props.text || 'My Store, LLC' }}</div>
+                  <div class="whitespace-pre-line">{{ block.props.text || 'Nama Perusahaan' }}</div>
                 </template>
                 <template v-else-if="block.type === 'sale_info'">
                   <div>Sales Receipt</div>

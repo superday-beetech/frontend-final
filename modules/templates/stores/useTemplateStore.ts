@@ -65,6 +65,10 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     isDirty.value = true
   }
 
+  function markDirty() {
+    isDirty.value = true
+  }
+
   function setZoom(level: number) {
     zoomLevel.value = Math.min(Math.max(level, 0.5), 2)
   }
@@ -251,6 +255,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     availableBlocks,
     paperWidthPx,
     setPaperSize,
+    markDirty,
     setZoom,
     togglePropertiesPanel,
     selectBlock,
