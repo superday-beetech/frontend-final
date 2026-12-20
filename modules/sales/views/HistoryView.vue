@@ -240,7 +240,7 @@ watch(() => props.activeShiftId, (shiftId, previousShiftId) => {
           @keyup.enter="loadSales(1)"
         />
         <select v-model="filters.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" @change="loadSales(1)">
-          <option v-for="option in visibleStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
         <label class="text-xs text-slate-500">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <label class="text-xs text-slate-500">Sampai tanggal<input v-model="filters.date_to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
