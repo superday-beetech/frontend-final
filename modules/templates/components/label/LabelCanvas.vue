@@ -120,7 +120,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
       <!-- Kertas Label -->
       <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
-        id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
+        class="label-print-sheet relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
         :style="{
           width: `${store.paperWidth}px`,
           height: `${store.paperHeight}px`,
