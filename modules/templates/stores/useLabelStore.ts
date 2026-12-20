@@ -19,6 +19,7 @@ export interface LabelElement {
     url?: string
     barcodeValue?: string
     qrValue?: string
+    binding?: string
   }
 }
 
@@ -58,11 +59,11 @@ export const useLabelStore = defineStore('label-designer', () => {
 
   watch([elements, paperWidth, paperHeight, templateName], () => { if (!isHydrating.value) isDirty.value = true }, { deep: true })
 
-  function addElement(type: string, label: string) {
+  function addElement(type: string, label: string, binding?: string) {
     const newEl: LabelElement = {
       id: `el-${Date.now()}`, type: type as LabelElement['type'], label,
       x: 20, y: 20, width: 120, height: 40, rotation: 0,
-      props: { text: label, fontSize: 12, fontWeight: 'normal', textAlign: 'left', barcodeValue: '', qrValue: '', url: '' },
+      props: { text: label, fontSize: 12, fontWeight: 'normal', textAlign: 'left', barcodeValue: '', qrValue: '', url: '', ...(binding ? { binding } : {}) },
     }
     elements.value.push(newEl)
     selectedId.value = newEl.id
