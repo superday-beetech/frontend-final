@@ -90,7 +90,7 @@ function display(block: ReceiptTemplateBlock): string {
               <div><dt>Pelanggan</dt><dd>{{ sale.customer_name || 'Umum' }}</dd></div>
             </template>
           </dl>
-          <section v-else-if="block.type === 'items_table'" class="receipt-template-items">
+          <section v-else-if="block.type === 'items_table'" class="receipt-template-items" :style="style(block)">
             <div v-for="item in items" :key="item.id" class="receipt-template-item">
               <strong>{{ item.product_name || 'Produk #' + item.product_id }}</strong>
               <div><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><b>{{ formatCurrency(Number(item.subtotal) || 0) }}</b></div>
@@ -98,7 +98,7 @@ function display(block: ReceiptTemplateBlock): string {
               <small v-if="item.notes">{{ item.notes }}</small>
             </div>
           </section>
-          <section v-else-if="block.type === 'totals'" class="receipt-template-totals">
+          <section v-else-if="block.type === 'totals'" class="receipt-template-totals" :style="style(block)">
             <div><span>Subtotal</span><span>{{ formatCurrency(Number(sale.subtotal) || 0) }}</span></div>
             <div v-if="Number(sale.discount_amount) > 0"><span>Diskon</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
             <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
