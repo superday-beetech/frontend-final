@@ -77,7 +77,7 @@ function display(block: ReceiptTemplateBlock): string {
         <template v-for="block in column.blocks" :key="block.id">
           <div v-if="block.type === 'company' || block.type === 'text'" :style="style(block)" class="receipt-template-text">{{ display(block) }}</div>
           <div v-else-if="block.type === 'logo' && block.props.url" class="text-center"><img :src="String(block.props.url)" alt="Logo" class="mx-auto max-h-16 max-w-full object-contain" /></div>
-          <hr v-else-if="block.type === 'divider'" class="receipt-template-divider" :class="block.props.style === 'dashed' ? 'dashed' : 'solid'" />
+          <hr v-else-if="block.type === 'divider'" class="receipt-template-divider" :class="['solid', 'dashed', 'dotted', 'double'].includes(String(block.props.style)) ? String(block.props.style) : 'solid'" />
           <div v-else-if="block.type === 'spacer'" :style="{ height: String(Number(block.props.height) || 12) + 'px' }"></div>
           <dl v-else-if="block.type === 'sale_info' || block.type === 'customer'" class="receipt-template-pairs" :style="style(block)">
             <template v-if="block.type === 'sale_info'">
@@ -127,7 +127,7 @@ function display(block: ReceiptTemplateBlock): string {
 .receipt-template-column { min-width: 0; }
 .receipt-template-text { white-space: pre-wrap; }
 .receipt-template-divider { margin: 2mm 0; border: 0; border-top: 1px solid #111; }
-.receipt-template-divider.dashed { border-top-style: dashed; }
+.receipt-template-divider.dashed { border-top-style: dashed; }\n.receipt-template-divider.dotted { border-top-style: dotted; }\n.receipt-template-divider.double { border-top: 3px double #111; }
 .receipt-template-pairs > div, .receipt-template-totals > div { display: flex; justify-content: space-between; gap: 3mm; }
 .receipt-template-pairs dd { margin: 0; text-align: right; }
 .receipt-template-items { display: grid; gap: 2mm; }
