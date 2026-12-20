@@ -10,11 +10,16 @@ const props = withDefaults(defineProps<{
   workspace?: string
   cashier?: string
   paperWidth?: '58' | '80'
+  templateId?: number | null
   copies?: number
   autoPrint?: boolean
-}>(), { paperWidth: '80', copies: 1, autoPrint: false })
+}>(), { paperWidth: '80', templateId: null, copies: 1, autoPrint: false })
 const emit = defineEmits<{ close: [] }>()
 const templateRows = ref<ReceiptTemplateRow[] | null>(null)
+const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
+const templateName = ref('')
+const templateLoading = ref(true)
+const paperPadding = ref(3)
 
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
 const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
@@ -37,20 +42,33 @@ const saleDate = computed(() => {
   return Number.isNaN(date.getTime()) ? String(raw) : new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(date)
 })
 
-function printReceipt(): void {
+async function prepareReceiptForPrint(): Promise<void> {
+  await nextTick()
+  await Promise.all(templateRenderers.value.map((renderer) => renderer.renderCodes()))
+}
+
+async function printReceipt(): Promise<void> {
+  await prepareReceiptForPrint()
   window.print()
 }
 
 onMounted(async () => {
   try {
-    const template = await printTemplateService.getDefault()
+    const template = await printTemplateService.getForPos(props.paperWidth, props.templateId)
     const rows = template?.design_json?.rows
-    if (Array.isArray(rows) && rows.length) templateRows.value = rows
+    if (template && Array.isArray(rows) && rows.length) {
+      templateRows.value = rows
+      templateName.value = template.name
+      const configuredPadding = Number(template.paper_config?.padding ?? template.design_json?.paperSettings?.padding)
+      paperPadding.value = Number.isFinite(configuredPadding) ? Math.min(15, Math.max(0, configuredPadding)) : 3
+    }
   } catch (error) {
     console.error('[PosReceipt] Gagal memuat template struk POS; menggunakan layout bawaan.', error)
+  } finally {
+    templateLoading.value = false
   }
   if (props.autoPrint) {
-    await nextTick()
+    await prepareReceiptForPrint()
     window.print()
   }
 })
@@ -60,17 +78,19 @@ onMounted(async () => {
   <div class="pos-receipt-overlay" role="dialog" aria-modal="true" aria-label="Struk penjualan">
     <section class="pos-receipt-dialog">
       <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-        <div><h2 class="text-sm font-bold text-slate-900">Struk transaksi</h2><p class="text-xs text-slate-500">{{ sale.sale_number }}</p></div>
+        <div><h2 class="text-sm font-bold text-slate-900">Struk transaksi</h2><p class="text-xs text-slate-500">{{ sale.sale_number }}</p><p v-if="templateName" class="text-[11px] text-slate-500">Template: {{ templateName }}</p></div>
         <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('close')">Tutup</button>
       </header>
       <div class="pos-receipt-actions flex justify-end gap-2 border-b border-slate-200 px-4 py-3">
-        <button type="button" class="pos-button pos-button-primary" @click="printReceipt">Cetak {{ copies }} salinan</button>
+        <button type="button" class="pos-button pos-button-primary" :disabled="templateLoading" @click="printReceipt">{{ templateLoading ? 'Memuat template…' : 'Cetak ' + copies + ' salinan' }}</button>
       </div>
       <div class="pos-receipt-scroll">
-        <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm' }">
+        <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm', '--receipt-paper-padding': paperPadding + 'mm' }">
           <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
+            <p v-if="templateLoading" class="py-8 text-center text-xs text-slate-500">Memuat desain struk POS…</p>
             <ReceiptTemplateRenderer
-              v-if="templateRows"
+              v-else-if="templateRows"
+              ref="templateRenderers"
               :rows="templateRows"
               :sale="sale"
               :workspace="workspace"
@@ -131,7 +151,7 @@ onMounted(async () => {
 .pos-receipt-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(15 23 42 / 55%); }
 .pos-receipt-dialog { display: flex; width: min(100%, 42rem); max-height: min(90vh, 56rem); flex-direction: column; overflow: hidden; border-radius: 1rem; background: white; color: #0f172a; box-shadow: 0 24px 64px rgb(15 23 42 / 25%); }
 .pos-receipt-scroll { overflow: auto; padding: 1rem; }
-.pos-receipt-print { width: 100%; max-width: 320px; margin: 0 auto; background: white; color: black; font-family: Arial, sans-serif; }
+.pos-receipt-print { box-sizing: border-box; width: 100%; max-width: 320px; margin: 0 auto; padding: var(--receipt-paper-padding, 3mm); background: white; color: black; font-family: Arial, sans-serif; }
 .pos-receipt-print.paper-58 { max-width: 220px; }
 .pos-receipt-copy { padding: 0 0 1.25rem; }
 .pos-receipt-copy + .pos-receipt-copy { border-top: 1px dashed #999; padding-top: 1.25rem; }
@@ -139,7 +159,7 @@ onMounted(async () => {
 @media print {
   :global(body *) { visibility: hidden !important; }
   :global(.pos-receipt-print), :global(.pos-receipt-print *) { visibility: visible !important; }
-  :global(.pos-receipt-print) { position: absolute !important; inset: 0 auto auto 0 !important; width: var(--receipt-paper-width) !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  :global(.pos-receipt-print) { position: absolute !important; inset: 0 auto auto 0 !important; box-sizing: border-box !important; width: var(--receipt-paper-width) !important; max-width: none !important; margin: 0 !important; padding: var(--receipt-paper-padding, 3mm) !important; }
   .pos-receipt-overlay { position: static; display: block; padding: 0; background: white; }
   .pos-receipt-dialog { display: block; width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
   .pos-receipt-dialog > header, .pos-receipt-actions { display: none !important; }

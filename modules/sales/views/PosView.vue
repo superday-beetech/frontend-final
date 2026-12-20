@@ -85,6 +85,7 @@ const showSyncOrders = ref(false)
 const showReceipt = ref(false)
 const receiptAutoPrint = ref(false)
 const receiptPaperWidth = ref<'58' | '80'>('80')
+const receiptTemplateId = ref<number | null>(null)
 const receiptCopies = ref(1)
 
 function openReceipt(autoPrint = false): void {
@@ -95,10 +96,13 @@ function openReceipt(autoPrint = false): void {
   try {
     const raw = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown>
     receiptPaperWidth.value = raw.paperWidth === '58' ? '58' : '80'
+    const selectedTemplateId = Number(raw.templateId)
+    receiptTemplateId.value = Number.isSafeInteger(selectedTemplateId) && selectedTemplateId > 0 ? selectedTemplateId : null
     receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(raw.copies) || 1)))
     receiptAutoPrint.value = autoPrint && raw.autoPrint === true
   } catch {
     receiptPaperWidth.value = '80'
+    receiptTemplateId.value = null
     receiptCopies.value = 1
     receiptAutoPrint.value = false
   }
@@ -1323,6 +1327,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       :workspace="workspaceLabel"
       :cashier="cashierName"
       :paper-width="receiptPaperWidth"
+      :template-id="receiptTemplateId"
       :copies="receiptCopies"
       :auto-print="receiptAutoPrint"
       @close="showReceipt = false"

@@ -32,8 +32,22 @@ export const printTemplateService = {
     })) : []
   },
   async getDefault(): Promise<PrintTemplate | null> {
-    const templates = await this.list()
-    return templates.find((template) => template.type === 'pos' && template.paper_type === '80mm' && Boolean(template.is_default) && Boolean(template.is_active)) ?? null
+    const templates = await this.list('pos')
+    return templates.find((template) => template.type === 'pos' && Boolean(template.is_default) && Boolean(template.is_active)) ?? null
+  },
+  async getForPos(paperWidth: '58' | '80', templateId?: number | null): Promise<PrintTemplate | null> {
+    const templates = (await this.list('pos')).filter((template) =>
+      template.type === 'pos' && ['58mm', '80mm'].includes(template.paper_type) && Boolean(template.is_active) && Array.isArray(template.design_json?.rows),
+    )
+    if (templateId && Number.isSafeInteger(templateId) && templateId > 0) {
+      const selected = templates.find((template) => template.id === templateId)
+      if (selected) return selected
+    }
+    const paperType = paperWidth + 'mm'
+    return templates.find((template) => template.paper_type === paperType && Boolean(template.is_default))
+      ?? templates.find((template) => template.paper_type === paperType)
+      ?? templates.find((template) => Boolean(template.is_default))
+      ?? null
   },
   async get(id: number): Promise<PrintTemplate> {
     const { data } = await http.get('/print-templates/' + id)
