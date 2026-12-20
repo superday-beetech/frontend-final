@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
 }>(), { paperWidth: '80', templateId: null, copies: 1, autoPrint: false })
 const emit = defineEmits<{ close: [] }>()
 const templateRows = ref<ReceiptTemplateRow[] | null>(null)
-const templateRenderer = ref<{ renderCodes: () => Promise<void> } | null>(null)
+const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
 const templateName = ref('')
 const paperPadding = ref(3)
 
@@ -41,9 +41,13 @@ const saleDate = computed(() => {
   return Number.isNaN(date.getTime()) ? String(raw) : new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(date)
 })
 
-async function printReceipt(): Promise<void> {
+async function prepareReceiptForPrint(): Promise<void> {
   await nextTick()
-  await templateRenderer.value?.renderCodes()
+  await Promise.all(templateRenderers.value.map((renderer) => renderer.renderCodes()))
+}
+
+async function printReceipt(): Promise<void> {
+  await prepareReceiptForPrint()
   window.print()
 }
 
@@ -61,8 +65,7 @@ onMounted(async () => {
     console.error('[PosReceipt] Gagal memuat template struk POS; menggunakan layout bawaan.', error)
   }
   if (props.autoPrint) {
-    await nextTick()
-    await templateRenderer.value?.renderCodes()
+    await prepareReceiptForPrint()
     window.print()
   }
 })
@@ -83,7 +86,7 @@ onMounted(async () => {
           <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
             <ReceiptTemplateRenderer
               v-if="templateRows"
-              ref="templateRenderer"
+              ref="templateRenderers"
               :rows="templateRows"
               :sale="sale"
               :workspace="workspace"
