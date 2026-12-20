@@ -255,6 +255,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     availableBlocks,
     paperWidthPx,
     setPaperSize,
+    markDirty,
     setZoom,
     togglePropertiesPanel,
     selectBlock,
