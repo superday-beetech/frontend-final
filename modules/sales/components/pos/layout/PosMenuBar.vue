@@ -67,11 +67,11 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null)
 const openId = ref<string | null>(null)
 
-/* const statusClass = computed(() => ({
-  'is-done': props.status === 'Selesai',
-  'is-draft': props.status === 'Draft',
-  'is-new': props.status !== 'Selesai' && props.status !== 'Draft',
-})) */
+const statusClass = computed(() => ({
+  'is-done': props.status === 'Selesai' || props.status === 'posted',
+  'is-draft': props.status === 'Draft' || props.status === 'draft',
+  'is-new': props.status !== 'Selesai' && props.status !== 'Draft' && props.status !== 'posted' && props.status !== 'draft',
+}))
 
 // --- Identity dropdown (workspace + kasir) ---
 const identityOpen = ref(false)
