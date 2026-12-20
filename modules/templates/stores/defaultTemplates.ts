@@ -33,7 +33,7 @@ export const defaultTemplates: DefaultTemplate[] = [
               { id: 'b6', type: 'items_table', label: 'Items Table', props: {} },
               { id: 'b7', type: 'totals', label: 'Totals', props: { align: 'right' } },
               { id: 'b8', type: 'divider', label: 'Divider', props: { style: 'dashed' } },
-              { id: 'b9', type: 'barcode', label: 'Barcode', props: { value: '1234567890', format: 'CODE128' } },
+              { id: 'b9', type: 'barcode', label: 'Barcode', props: { value: '', format: 'CODE128' } },
             ],
           },
         ],
