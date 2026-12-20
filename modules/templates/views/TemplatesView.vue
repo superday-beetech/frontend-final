@@ -306,9 +306,10 @@ function loadDefault(id: string) {
                 <span class="text-xs text-slate-500">{{ tpl.paper_type.toUpperCase() }} · {{ tpl.type.toUpperCase() }}</span>
               </button>
               <div class="flex shrink-0 items-center gap-2">
-                <span v-if="tpl.is_default" class="rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">DEFAULT</span>
-                <button v-else-if="tpl.type === 'pos' && tpl.paper_type === '80mm'" class="text-xs font-medium text-blue-600 hover:underline" @click="setServerDefault(tpl.id)">Jadikan default</button>
-                <button class="text-xs text-rose-600 hover:underline" @click="removeServerTemplate(tpl.id)">Hapus</button>
+                <span v-if="!tpl.organization_id" class="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">SHARED</span>
+                <span v-else-if="tpl.is_default" class="rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">DEFAULT</span>
+                <button v-else-if="tpl.organization_id && tpl.type === 'pos' && tpl.paper_type === '80mm'" class="text-xs font-medium text-blue-600 hover:underline" @click="setServerDefault(tpl.id)">Jadikan default</button>
+                <button v-if="tpl.organization_id" class="text-xs text-rose-600 hover:underline" @click="removeServerTemplate(tpl.id)">Hapus</button>
               </div>
             </div>
           </div>
