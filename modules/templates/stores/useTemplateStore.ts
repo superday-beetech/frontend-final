@@ -197,6 +197,31 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     return true
   }
 
+  async function loadTemplate(id: number) {
+    const saved = await printTemplateService.get(id)
+    const design = saved.design_json
+    if (!Array.isArray(design?.rows)) return false
+    rows.value = JSON.parse(JSON.stringify(design.rows))
+    if (design.paperSettings && typeof design.paperSettings === 'object') {
+      paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
+    } else if (saved.paper_config) {
+      const config = saved.paper_config as Record<string, unknown>
+      const type = String(config.type || saved.paper_type)
+      const width = Number(config.width) || (type === '58mm' ? 58 : type === '80mm' ? 80 : type === 'A4' ? 210 : 100)
+      paperSettings.value = { ...paperSettings.value, size: type === 'a4' ? 'A4' : type === 'custom' ? 'Label' : type, width, padding: Number(config.padding) || 3 }
+    }
+    activeTemplateId.value = saved.id
+    selectedBlock.value = null
+    isDirty.value = false
+    return true
+  }
+
+  async function makeDefaultTemplate(id: number) {
+    const saved = await printTemplateService.setDefault(id)
+    activeTemplateId.value = saved.id
+    return saved
+  }
+
   function loadDefaultTemplate(id: string) {
     const tpl = defaultTemplates.find((t) => t.id === id)
     if (!tpl) return false
@@ -237,6 +262,8 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     removeRow,
     saveTemplate,
     loadSavedTemplate,
+    loadTemplate,
+    makeDefaultTemplate,
     loadDefaultTemplate,
     resetTemplate,
   }
