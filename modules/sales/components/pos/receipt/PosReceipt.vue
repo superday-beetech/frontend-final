@@ -18,6 +18,7 @@ const emit = defineEmits<{ close: [] }>()
 const templateRows = ref<ReceiptTemplateRow[] | null>(null)
 const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
 const templateName = ref('')
+const templateLoading = ref(true)
 const paperPadding = ref(3)
 
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
@@ -63,6 +64,8 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error('[PosReceipt] Gagal memuat template struk POS; menggunakan layout bawaan.', error)
+  } finally {
+    templateLoading.value = false
   }
   if (props.autoPrint) {
     await prepareReceiptForPrint()
@@ -79,13 +82,14 @@ onMounted(async () => {
         <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('close')">Tutup</button>
       </header>
       <div class="pos-receipt-actions flex justify-end gap-2 border-b border-slate-200 px-4 py-3">
-        <button type="button" class="pos-button pos-button-primary" @click="printReceipt">Cetak {{ copies }} salinan</button>
+        <button type="button" class="pos-button pos-button-primary" :disabled="templateLoading" @click="printReceipt">{{ templateLoading ? 'Memuat template…' : 'Cetak ' + copies + ' salinan' }}</button>
       </div>
       <div class="pos-receipt-scroll">
         <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm', '--receipt-paper-padding': paperPadding + 'mm' }">
           <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
+            <p v-if="templateLoading" class="py-8 text-center text-xs text-slate-500">Memuat desain struk POS…</p>
             <ReceiptTemplateRenderer
-              v-if="templateRows"
+              v-else-if="templateRows"
               ref="templateRenderers"
               :rows="templateRows"
               :sale="sale"
