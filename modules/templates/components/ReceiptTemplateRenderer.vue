@@ -58,6 +58,10 @@ function style(block: ReceiptTemplateBlock): Record<string, string> {
     color: String(p.color || '#111827'),
   }
 }
+function paymentLabel(value?: string | null): string {
+  const labels: Record<string, string> = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', credit: 'Kartu kredit', other: 'Lainnya' }
+  return labels[value || 'other'] || 'Lainnya'
+}
 function display(block: ReceiptTemplateBlock): string {
   const p = block.props || {}
   if (block.type === 'company') return String(p.text || props.workspace || 'ACN')
@@ -100,7 +104,7 @@ function display(block: ReceiptTemplateBlock): string {
             <div v-if="Number(sale.tax_amount) > 0"><span>Pajak</span><span>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</span></div>
             <div class="receipt-template-grand"><strong>TOTAL</strong><strong>{{ formatCurrency(total) }}</strong></div>
             <div><span>Status</span><span>{{ sale.settlement_mode === 'receivable' ? 'Piutang' : sale.settlement_mode === 'partial' ? 'Sebagian' : 'Lunas' }}</span></div>
-            <div><span>Metode</span><span>{{ ({ cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', credit: 'Kartu kredit', other: 'Lainnya' } as Record<string, string>)[sale.payment_method || 'other'] }}</span></div>
+            <div><span>Metode</span><span>{{ paymentLabel(sale.payment_method) }}</span></div>
             <div><span>Dibayar</span><span>{{ formatCurrency(paid) }}</span></div>
             <div v-if="change > 0"><span>Kembalian</span><span>{{ formatCurrency(change) }}</span></div>
             <div v-if="balance > 0"><span>Sisa piutang</span><span>{{ formatCurrency(balance) }}</span></div>
