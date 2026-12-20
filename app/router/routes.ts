@@ -82,6 +82,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         component: resolveView('templates/TemplatesView'),
         meta: { title: 'Templates' },
       },
+      {
+        path: '/templates/label',
+        name: 'ProductLabelDesigner',
+        component: resolveView('templates/LabelDesignerView'),
+        meta: { title: 'Label Produk' },
+      },
       // ▼ TAMBAHKAN DI SINI AGAR MASUK KE DALAM LAYOUT (SIDEBAR) ▼
       {
         path: '/system/ui-showcase', // path tanpa '/' karena sudah di dalam MainLayout

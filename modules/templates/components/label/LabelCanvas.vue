@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { ZoomIn, ZoomOut, AlignLeft, AlignCenter, AlignRight, Image as ImageIcon, Trash2 } from 'lucide-vue-next'
 import { useLabelStore, type LabelElement } from '../../stores/useLabelStore'
+import { computed } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 
+const props = defineProps<{ products?: Array<{ id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null }> }>()
 const store = useLabelStore()
+const printProducts = computed(() => props.products?.length ? props.products : [null])
+function fieldValue(el: LabelElement, product: { id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null } | null): string {
+  if (!el.props.binding || !product) return el.props.text || ''
+  const key = el.props.binding.replace('product.', '')
+  const value = product[key as keyof typeof product]
+  if (key === 'selling_price') return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value || 0))
+  return value == null || value === '' ? '-' : String(value)
+}
 
 // ── Drag & Drop Logic ──
 let isDragging = false
@@ -106,8 +116,9 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
     </div>
 
     <!-- Canvas Area -->
-    <div class="flex-1 overflow-auto p-8 flex items-center justify-center" @click="store.selectElement(null)">
+    <div class="flex-1 overflow-auto p-8 flex flex-col items-center justify-center gap-6" @click="store.selectElement(null)">
       <!-- Kertas Label -->
+      <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
         id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
         :style="{
@@ -139,13 +150,13 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
             class="w-full h-full flex items-center pointer-events-none"
             :style="{ fontSize: `${el.props.fontSize}px`, fontWeight: el.props.fontWeight, textAlign: el.props.textAlign }"
           >
-            {{ el.props.text }}
+            {{ fieldValue(el, product) }}
           </div>
 
           <!-- Barcode -->
           <div v-else-if="el.type === 'barcode'" class="w-full h-full flex items-center justify-center pointer-events-none">
             <canvas
-              :ref="(canvas) => renderBarcode(canvas as HTMLCanvasElement, el.props.barcodeValue || '')"
+              :ref="(canvas) => renderBarcode(canvas as HTMLCanvasElement, el.props.binding ? fieldValue(el, product) : (el.props.barcodeValue || ''))"
               class="max-w-full max-h-full"
             ></canvas>
           </div>
@@ -153,7 +164,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           <!-- QR Code -->
           <div v-else-if="el.type === 'qrcode'" class="w-full h-full flex items-center justify-center pointer-events-none">
             <canvas
-              :ref="(canvas) => renderQRCode(canvas as HTMLCanvasElement, el.props.qrValue || '')"
+              :ref="(canvas) => renderQRCode(canvas as HTMLCanvasElement, el.props.binding ? fieldValue(el, product) : (el.props.qrValue || ''))"
               class="max-w-full max-h-full"
             ></canvas>
           </div>
@@ -175,6 +186,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           </button>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>

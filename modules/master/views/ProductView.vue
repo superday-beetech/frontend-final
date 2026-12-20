@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw } from 'lucide-vue-next'
+import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw, MoreHorizontal, Printer } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -23,6 +24,7 @@ import type { OptionItem } from '@/shared/composables/useOption'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 
+const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 const modalStore = useModal()
@@ -32,6 +34,8 @@ const masterOptions = useMasterOptions()
 const products = ref<Product[]>([])
 const loading = ref(false)
 const exporting = ref(false)
+const selectedProductIds = ref<number[]>([])
+const openActionId = ref<number | null>(null)
 
 const search = ref('')
 const currentPage = ref(1)
@@ -106,6 +110,17 @@ async function loadProducts(page = currentPage.value): Promise<void> {
 }
 
 
+const allVisibleSelected = computed(() => products.value.length > 0 && products.value.every((product) => selectedProductIds.value.includes(product.id)))
+function toggleProductSelection(id: number): void {
+  selectedProductIds.value = selectedProductIds.value.includes(id) ? selectedProductIds.value.filter((selectedId) => selectedId !== id) : [...selectedProductIds.value, id]
+}
+function toggleVisibleSelection(checked: boolean): void {
+  const visibleIds = products.value.map((product) => product.id)
+  selectedProductIds.value = checked ? [...new Set([...selectedProductIds.value, ...visibleIds])] : selectedProductIds.value.filter((id) => !visibleIds.includes(id))
+}
+function printSelectedLabels(): void {
+  if (selectedProductIds.value.length) void router.push({ path: '/templates/label', query: { product_ids: selectedProductIds.value.join(',') } })
+}
 function getExportFilters() {
   return {
     search: search.value.trim() || undefined,
@@ -288,6 +303,7 @@ onMounted(async () => {
 
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="printProducts">Cetak / PDF</button>
+        <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-medium text-blue-700 disabled:opacity-50" @click="printSelectedLabels"><Printer class="h-4 w-4" />Cetak Label ({{ selectedProductIds.length }})</button>
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('csv')">CSV</button>
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('excel')">Excel</button>
         <!-- Tombol Reload di Header -->
@@ -365,6 +381,7 @@ onMounted(async () => {
           <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
             <thead class="bg-slate-50 text-xs uppercase font-semibold text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
               <tr>
+                <th class="px-3 py-3 w-10 text-center"><input type="checkbox" aria-label="Pilih semua produk pada halaman" :checked="allVisibleSelected" @change="toggleVisibleSelection(($event.target as HTMLInputElement).checked)" /></th>
                 <th class="px-4 py-3 w-12 text-center">No.</th>
                 <th class="px-4 py-3">Produk</th>
                 <th class="px-4 py-3">SKU / Barcode</th>
@@ -373,14 +390,14 @@ onMounted(async () => {
                 <th class="px-4 py-3 text-right">Harga Beli</th>
                 <th class="px-4 py-3 text-right">Harga Jual</th>
                 <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-center w-32">Aksi</th>
+                <th class="px-4 py-3 text-center w-20">Aksi</th>
               </tr>
             </thead>
 
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               <!-- Loading -->
               <tr v-if="loading">
-                <td colspan="9" class="px-4 py-8 text-center">
+                <td colspan="10" class="px-4 py-8 text-center">
                   <div class="flex items-center justify-center gap-2">
                     <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-r-transparent"></span>
                     <span>Memuat data...</span>
@@ -390,7 +407,7 @@ onMounted(async () => {
 
               <!-- Empty -->
               <tr v-else-if="products.length === 0">
-                <td colspan="9" class="px-4 py-8 text-center text-slate-500">Data produk tidak ditemukan.</td>
+                <td colspan="10" class="px-4 py-8 text-center text-slate-500">Data produk tidak ditemukan.</td>
               </tr>
 
               <!-- Data Rows -->
@@ -399,6 +416,7 @@ onMounted(async () => {
                 :key="product.id"
                 class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
+                <td class="px-3 py-3 text-center"><input type="checkbox" :aria-label="product.name" :checked="selectedProductIds.includes(product.id)" @change="toggleProductSelection(product.id)" /></td>
                 <td class="px-4 py-3 text-center text-slate-500">{{ (currentPage - 1) * perPage + index + 1 }}</td>
 
                 <td class="px-4 py-3">
@@ -425,17 +443,16 @@ onMounted(async () => {
                 </td>
 
                 <!-- Aksi (BaseButton) -->
-                <td class="px-4 py-3">
-                  <div class="flex justify-center items-center gap-1">
-                    <BaseButton variant="ghost" size="sm" title="Detail" @click="openDetail(product)">
-                      <Eye class="w-4 h-4 text-slate-500 hover:text-blue-600" />
-                    </BaseButton>
-                    <BaseButton variant="ghost" size="sm" title="Ubah" @click="openEditForm(product)">
-                      <Pencil class="w-4 h-4 text-slate-500 hover:text-amber-600" />
-                    </BaseButton>
-                    <BaseButton variant="ghost" size="sm" title="Hapus" @click="deleteProduct(product)">
-                      <Trash2 class="w-4 h-4 text-slate-500 hover:text-rose-600" />
-                    </BaseButton>
+                <td class="px-4 py-3 text-center">
+                  <div class="relative inline-flex">
+                    <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menu aksi produk" :aria-expanded="openActionId === product.id" @click.stop="openActionId = openActionId === product.id ? null : product.id">
+                      <MoreHorizontal class="h-5 w-5" />
+                    </button>
+                    <div v-if="openActionId === product.id" class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg dark:border-slate-700 dark:bg-slate-900" @click.stop>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openDetail(product)"><Eye class="h-4 w-4" />Detail</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openEditForm(product)"><Pencil class="h-4 w-4" />Edit</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="openActionId = null; deleteProduct(product)"><Trash2 class="h-4 w-4" />Hapus</button>
+                    </div>
                   </div>
                 </td>
               </tr>
