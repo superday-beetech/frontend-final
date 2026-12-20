@@ -162,7 +162,7 @@ async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
 
     toast.success('Goods Receipt berhasil dibuat sebagai draft.')
 
-    modalStore.open({
+    await modalStore.open({
       title: `Detail Goods Receipt - ${createdReceipt.receipt_number}`,
       component: GoodsReceiptDetailModal,
       props: { receiptId },
