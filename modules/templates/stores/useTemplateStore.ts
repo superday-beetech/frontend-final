@@ -171,13 +171,13 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
       ...(activeTemplateId.value ? { id: activeTemplateId.value } : {}),
       name,
       type: 'pos' as const,
-      paper_type: '80mm' as const,
-      paper_config: { type: '80mm', width: 80, padding: paperSettings.value.padding, orientation: 'portrait' },
+      paper_type: ({ '58mm': '58mm', '80mm': '80mm', A4: 'a4', Label: 'custom' } as const)[paperSettings.value.size as '58mm' | '80mm' | 'A4' | 'Label'],
+      paper_config: { type: paperSettings.value.size === 'A4' ? 'A4' : paperSettings.value.size, width: paperSettings.value.width, padding: paperSettings.value.padding, orientation: 'portrait' },
       design_json: { version: 2, rows: JSON.parse(JSON.stringify(rows.value)), paperSettings: { ...paperSettings.value } },
     }
     const saved = await printTemplateService.save(payload)
     activeTemplateId.value = saved.id
-    if (!saved.is_default) await printTemplateService.setDefault(saved.id)
+    if (paperSettings.value.size === '80mm' && !saved.is_default) await printTemplateService.setDefault(saved.id)
     isDirty.value = false
     return true
   }
