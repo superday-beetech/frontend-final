@@ -208,6 +208,30 @@ onMounted(() => {
       </div>
     </section>
 
+    <section v-if="posMode && selectedSale" class="max-h-[42%] shrink-0 overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
+      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-primary-600">Detail transaksi</p>
+          <h2 class="truncate text-sm font-bold text-slate-900 dark:text-white">{{ selectedSale.sale_number }}</h2>
+        </div>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-slate-700" :disabled="detailLoading" @click="selectedSale = null">Tutup detail</button>
+      </header>
+      <div class="grid gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-3">
+        <div><span class="block text-slate-500">Pelanggan</span><strong>{{ selectedSale.customer_name || 'Pelanggan Umum' }}</strong></div>
+        <div><span class="block text-slate-500">Kasir / Shift</span><strong>{{ selectedSale.cashier_user_id || selectedSale.created_by || '-' }} · {{ selectedSale.cashier_shift_number || 'Tanpa shift' }}</strong></div>
+        <div><span class="block text-slate-500">Status pembayaran</span><strong>{{ selectedSale.payment_status || '-' }}</strong></div>
+      </div>
+      <div class="max-h-44 overflow-auto">
+        <table class="min-w-full text-xs">
+          <thead class="sticky top-0 bg-white text-slate-500 dark:bg-slate-900"><tr><th class="px-4 py-2 text-left">Produk</th><th class="px-4 py-2 text-right">Qty</th><th class="px-4 py-2 text-right">Subtotal</th></tr></thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="item in selectedSale.items || []" :key="item.id"><td class="px-4 py-2">{{ item.product_name || item.sku || ('Produk #' + item.product_id) }}</td><td class="px-4 py-2 text-right tabular-nums">{{ item.quantity }}</td><td class="px-4 py-2 text-right font-semibold tabular-nums">{{ formatCurrency(item.subtotal) }}</td></tr>
+            <tr v-if="!selectedSale.items?.length"><td colspan="3" class="px-4 py-5 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
+          </tbody>
+          <tfoot class="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950"><tr><td colspan="2" class="px-4 py-2 text-right font-bold">Total</td><td class="px-4 py-2 text-right font-extrabold">{{ formatCurrency(selectedSale.total_amount) }}</td></tr></tfoot>
+        </table>
+      </div>
+    </section>
     <section :class="posMode ? 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900' : 'overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-sm dark:border-slate-800">
         <span class="font-semibold text-slate-800 dark:text-slate-100">Daftar transaksi</span>
@@ -252,30 +276,6 @@ onMounted(() => {
           <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-slate-700" :disabled="loading || pagination.current_page >= totalPages" @click="loadSales(pagination.current_page + 1)">Berikutnya</button>
         </div>
       </footer>
-    </section>
-    <section v-if="posMode && selectedSale" class="shrink-0 overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
-      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-primary-600">Detail transaksi</p>
-          <h2 class="truncate text-sm font-bold text-slate-900 dark:text-white">{{ selectedSale.sale_number }}</h2>
-        </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-slate-700" :disabled="detailLoading" @click="selectedSale = null">Tutup detail</button>
-      </header>
-      <div class="grid gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-3">
-        <div><span class="block text-slate-500">Pelanggan</span><strong>{{ selectedSale.customer_name || 'Pelanggan Umum' }}</strong></div>
-        <div><span class="block text-slate-500">Kasir / Shift</span><strong>{{ selectedSale.cashier_user_id || selectedSale.created_by || '-' }} · {{ selectedSale.cashier_shift_number || 'Tanpa shift' }}</strong></div>
-        <div><span class="block text-slate-500">Status pembayaran</span><strong>{{ selectedSale.payment_status || '-' }}</strong></div>
-      </div>
-      <div class="max-h-44 overflow-auto">
-        <table class="min-w-full text-xs">
-          <thead class="sticky top-0 bg-white text-slate-500 dark:bg-slate-900"><tr><th class="px-4 py-2 text-left">Produk</th><th class="px-4 py-2 text-right">Qty</th><th class="px-4 py-2 text-right">Subtotal</th></tr></thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="item in selectedSale.items || []" :key="item.id"><td class="px-4 py-2">{{ item.product_name || item.sku || ('Produk #' + item.product_id) }}</td><td class="px-4 py-2 text-right tabular-nums">{{ item.quantity }}</td><td class="px-4 py-2 text-right font-semibold tabular-nums">{{ formatCurrency(item.subtotal) }}</td></tr>
-            <tr v-if="!selectedSale.items?.length"><td colspan="3" class="px-4 py-5 text-center text-slate-500">Detail item tidak tersedia.</td></tr>
-          </tbody>
-          <tfoot class="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950"><tr><td colspan="2" class="px-4 py-2 text-right font-bold">Total</td><td class="px-4 py-2 text-right font-extrabold">{{ formatCurrency(selectedSale.total_amount) }}</td></tr></tfoot>
-        </table>
-      </div>
     </section>
     <BaseModal
       v-if="!posMode"
