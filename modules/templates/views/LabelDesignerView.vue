@@ -132,8 +132,8 @@ function printPreview() {
 @media print {
   @page { margin: 0; }
   body * { visibility: hidden !important; }
-  #label-print-sheet, #label-print-sheet * { visibility: visible !important; }
-  #label-print-sheet {
+  .label-print-sheet, .label-print-sheet * { visibility: visible !important; }
+  .label-print-sheet {
     page-break-after: always !important;
     break-after: page !important;
     position: relative !important;
