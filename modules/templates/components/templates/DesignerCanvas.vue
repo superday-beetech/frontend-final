@@ -130,7 +130,7 @@ onMounted(() => {
       </div>
       <div v-if="activeTab === 'editor'" class="text-xs text-slate-500">
         Sale ID:
-        <span class="rounded border border-slate-300 bg-slate-50 px-2 py-0.5">POS-14</span>
+        <span class="rounded border border-slate-300 bg-slate-50 px-2 py-0.5">DEMO-0001</span>
       </div>
     </div>
 
@@ -138,6 +138,7 @@ onMounted(() => {
     <div class="custom-scrollbar flex flex-1 items-start justify-center overflow-auto p-8" @click="store.selectBlock(null)">
       <!-- Kertas -->
       <div
+        id="print-area"
         class="relative bg-white text-black shadow-lg transition-all"
         :style="{ width: `${store.paperWidthPx}px`, zoom: store.zoomLevel, padding: `${store.paperSettings.padding}px` }"
         @click.stop
@@ -270,8 +271,8 @@ onMounted(() => {
                 </template>
                 <template v-else-if="block.type === 'sale_info'">
                   <div>Sales Receipt</div>
-                  <div>11/18/2026 03:24 AM</div>
-                  <div>Sale ID: POS-14</div>
+                  <div>20/12/2026 14:30</div>
+                  <div>Sale ID: DEMO-0001</div>
                 </template>
                 <template v-else-if="block.type === 'items_table'">
                   <div class="mt-1 border-b border-t border-black py-1 flex justify-between font-bold">
@@ -281,21 +282,21 @@ onMounted(() => {
                     <span>Total</span>
                   </div>
                   <div class="flex justify-between py-0.5">
-                    <span>Product A</span>
-                    <span>$10.00</span>
+                    <span>Madu Caliandra 250 ml</span>
+                    <span>Rp 45.000</span>
                     <span>1</span>
-                    <span>$10.00</span>
+                    <span>Rp 45.000</span>
                   </div>
                   <div class="border-b border-black"></div>
                 </template>
                 <template v-else-if="block.type === 'totals'">
                   <div class="flex justify-between">
                     <span>Subtotal</span>
-                    <span>$20.00</span>
+                    <span>Rp 90.000</span>
                   </div>
                   <div class="flex justify-between border-t border-black pt-1 font-bold">
                     <span>TOTAL</span>
-                    <span>$22.00</span>
+                    <span>Rp 95.000</span>
                   </div>
                 </template>
                 <div v-else>{{ block.label }}</div>

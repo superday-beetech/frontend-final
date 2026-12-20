@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import BlockLibrary from '../components/templates/BlockLibrary.vue'
 import DesignerCanvas from '../components/templates/DesignerCanvas.vue'
 import PropertiesPanel from '../components/templates/PropertiesPanel.vue'
-import PrintPreview from '../components/templates/PrintPreview.vue'
 import { useTemplateStore } from '../stores/useTemplateStore'
+import { printTemplateService, type PrintTemplate } from '../services/printTemplateService'
 import { useToast } from '@/shared/composables/useToast'
 // ✨ Tambahkan ChevronDown & ChevronUp di sini
 import {
@@ -25,6 +25,58 @@ import {
 const store = useTemplateStore()
 const toast = useToast()
 const showTemplatesModal = ref(false)
+const savedTemplates = ref<PrintTemplate[]>([])
+
+async function refreshSavedTemplates() {
+  try { savedTemplates.value = await printTemplateService.list() }
+  catch { savedTemplates.value = [] }
+}
+
+async function loadServerTemplate(id: number) {
+  try {
+    const loaded = await store.loadTemplate(id)
+    if (!loaded) {
+      toast.error('Template lama belum menggunakan format designer terbaru dan tidak dapat diedit di sini.')
+      return
+    }
+    showTemplatesModal.value = false
+    toast.success('Template berhasil dimuat dari server.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat template.')
+  }
+}
+
+async function setServerDefault(id: number) {
+  try {
+    await store.makeDefaultTemplate(id)
+    await refreshSavedTemplates()
+    toast.success('Default POS 80mm berhasil diperbarui.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal mengubah template default.')
+  }
+}
+
+async function removeServerTemplate(id: number) {
+  if (!window.confirm('Hapus template tersimpan ini?')) return
+  try {
+    await printTemplateService.remove(id)
+    await refreshSavedTemplates()
+    if (store.activeTemplateId === id) await store.loadSavedTemplate()
+    toast.success('Template berhasil dihapus.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal menghapus template.')
+  }
+}
+
+onMounted(async () => {
+  try {
+    await refreshSavedTemplates()
+    const loaded = await store.loadSavedTemplate()
+    if (!loaded) store.loadDefaultTemplate('standard-80mm')
+  } catch {
+    store.loadDefaultTemplate('standard-80mm')
+  }
+})
 
 // ✨ State untuk Kotak Output (Collapsible)
 const isOutputOpen = ref(false)
@@ -32,11 +84,11 @@ const isCopied = ref(false)
 
 const outputData = computed(() => {
   return {
-    name: 'Custom Template ' + new Date().toLocaleDateString(),
-    paper_size: store.paperSettings.size,
-    paper_width: store.paperSettings.width,
-    padding: store.paperSettings.padding,
-    layout_data: store.rows,
+    name: 'Struk POS Standar',
+    type: 'pos',
+    paper_type: '80mm',
+    paper_config: { type: '80mm', width: 80, padding: store.paperSettings.padding, orientation: 'portrait' },
+    design_json: { version: 2, rows: store.rows, paperSettings: store.paperSettings },
   }
 })
 
@@ -58,13 +110,22 @@ function copyToClipboard() {
   toast.success('JSON berhasil dicopy!')
 }
 
-function handleSave() {
-  if (store.saveTemplate()) toast.success('Template berhasil disimpan.')
+async function handleSave() {
+  try {
+    await store.saveTemplate()
+    toast.success('Template struk berhasil disimpan ke server.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template ke server.')
+  }
 }
 
-function handleLoadSaved() {
-  if (store.loadSavedTemplate()) toast.success('Template dimuat dari penyimpanan.')
-  else toast.error('Tidak ada template tersimpan.')
+async function handleLoadSaved() {
+  try {
+    if (await store.loadSavedTemplate()) toast.success('Template default POS berhasil dimuat dari server.')
+    else toast.error('Template default POS belum tersedia. Simpan desain 80mm terlebih dahulu.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat template dari server.')
+  }
 }
 
 function handleReset() {
@@ -228,9 +289,6 @@ function loadDefault(id: string) {
     </div>
 
     <!-- PRINT PREVIEW (HIDDEN) -->
-    <div class="absolute left-[-9999px] top-0">
-      <PrintPreview />
-    </div>
 
     <!-- MODAL TEMPLATE -->
     <div
@@ -240,12 +298,30 @@ function loadDefault(id: string) {
     >
       <div class="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-base font-bold text-slate-800">Pilih Template Default</h2>
+          <h2 class="text-base font-bold text-slate-800">Pilih Preset Desain</h2>
           <button @click="showTemplatesModal = false" class="text-slate-400 hover:text-slate-600"><X class="h-5 w-5" /></button>
         </div>
+        <section v-if="savedTemplates.length" class="mb-6">
+          <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Template tersimpan di server</h3>
+          <div class="max-h-56 space-y-2 overflow-y-auto">
+            <div v-for="tpl in savedTemplates" :key="tpl.id" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+              <button class="min-w-0 flex-1 text-left" :disabled="!Array.isArray(tpl.design_json?.rows)" @click="loadServerTemplate(tpl.id)">
+                <span class="block truncate text-sm font-semibold text-slate-800">{{ tpl.name }}</span>
+                <span class="text-xs text-slate-500">{{ tpl.paper_type.toUpperCase() }} · {{ tpl.type.toUpperCase() }}</span>
+              </button>
+              <div class="flex shrink-0 items-center gap-2">
+                <span v-if="!tpl.organization_id" class="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">SHARED</span>
+                <span v-else-if="tpl.is_default" class="rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">DEFAULT</span>
+                <button v-else-if="tpl.organization_id && tpl.type === 'pos' && tpl.paper_type === '80mm'" class="text-xs font-medium text-blue-600 hover:underline" @click="setServerDefault(tpl.id)">Jadikan default</button>
+                <button v-if="tpl.organization_id" class="text-xs text-rose-600 hover:underline" @click="removeServerTemplate(tpl.id)">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Preset desain</h3>
         <div class="grid grid-cols-2 gap-4">
           <div
-            v-for="tpl in store.defaultTemplates"
+            v-for="tpl in store.presets"
             :key="tpl.id"
             @click="loadDefault(tpl.id)"
             class="cursor-pointer rounded-lg border border-slate-200 p-4 transition hover:border-blue-500 hover:shadow-md"
