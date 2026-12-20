@@ -2,8 +2,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { Sale } from '../../../types/sales'
 import { formatCurrency } from '../../../utils/format'
-import ReceiptTemplateRenderer from '@/modules/templates/components/ReceiptTemplateRenderer.vue'
-import { printTemplateService, type ReceiptTemplateRow } from '@/modules/templates/services/printTemplateService'
+import ReceiptTemplateRenderer from '../../../../templates/components/ReceiptTemplateRenderer.vue'
+import { printTemplateService, type ReceiptTemplateRow } from '../../../../templates/services/printTemplateService'
 
 const props = withDefaults(defineProps<{
   sale: Sale
