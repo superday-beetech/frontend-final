@@ -26,36 +26,46 @@ const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const total = computed(() => Number(props.sale.total_amount) || 0)
 const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
-function renderCodes() {
-  void nextTick(async () => {
-    const element = root.value
-    if (!element) return
-    element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
-      const value = canvas.dataset.receiptBarcode || ''
-      if (!value) return
-      try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
-      catch { canvas.replaceWith(document.createTextNode(value)) }
-    })
-    for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
-      const value = canvas.dataset.receiptQr || ''
-      if (!value) continue
-      try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
-      catch { canvas.replaceWith(document.createTextNode(value)) }
-    }
+async function renderCodes(): Promise<void> {
+  await nextTick()
+  const element = root.value
+  if (!element) return
+  element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
+    const value = canvas.dataset.receiptBarcode || ''
+    if (!value) return
+    try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
+    catch { canvas.replaceWith(document.createTextNode(value)) }
   })
+  for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
+    const value = canvas.dataset.receiptQr || ''
+    if (!value) continue
+    try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
+    catch { canvas.replaceWith(document.createTextNode(value)) }
+  }
 }
-onMounted(renderCodes)
-watch(() => props.rows, renderCodes, { deep: true })
-watch(() => props.sale.sale_number, renderCodes)
+onMounted(() => { void renderCodes() })
+watch(() => props.rows, () => { void renderCodes() }, { deep: true })
+watch(() => props.sale.sale_number, () => { void renderCodes() })
+defineExpose({ renderCodes })
 
 function style(block: ReceiptTemplateBlock): Record<string, string> {
   const p = block.props || {}
+  const align = ['left', 'center', 'right'].includes(String(p.align)) ? String(p.align) : 'left'
+  const fonts: Record<string, string> = {
+    monospace: 'monospace',
+    'sans-serif': 'Arial, Helvetica, sans-serif',
+    serif: 'Georgia, Times New Roman, serif',
+    cursive: 'cursive',
+  }
+  const requestedSize = Number(p.fontSize)
+  const fontSize = Number.isFinite(requestedSize) ? Math.min(36, Math.max(8, requestedSize)) : 13
+  const color = typeof p.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#111827'
   return {
-    textAlign: String(p.align || 'left'),
-    fontWeight: p.bold ? '700' : '400',
-    fontSize: p.fontSize ? String(p.fontSize) + 'px' : '13px',
-    fontFamily: String(p.fontFamily || 'monospace'),
-    color: String(p.color || '#111827'),
+    textAlign: align,
+    fontWeight: p.bold === true ? '700' : '400',
+    fontSize: fontSize + 'px',
+    fontFamily: fonts[String(p.fontFamily)] || fonts.monospace,
+    color,
   }
 }
 function paymentLabel(value?: string | null): string {
