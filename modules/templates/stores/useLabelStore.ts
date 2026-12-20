@@ -88,7 +88,7 @@ export const useLabelStore = defineStore('label-designer', () => {
       name,
       type: 'label',
       paper_type: 'custom',
-      paper_config: { type: 'Label', width: paperWidth.value, height: paperHeight.value, unit: 'px', orientation: 'portrait' },
+      paper_config: { type: 'custom', width: paperWidth.value, height: paperHeight.value, unit: 'px', orientation: 'portrait' },
       design_json: {
         version: 1,
         elements: JSON.parse(JSON.stringify(elements.value)),
