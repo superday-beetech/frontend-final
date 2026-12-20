@@ -151,6 +151,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="pos-menubar-wrapper">
     <nav ref="root" class="pos-menubar" role="menubar" aria-label="Menu kasir">
+      <div class="pos-menubar-brand" aria-label="Point of Sale">
+        <span class="pos-menubar-brand-icon"><PosIcon name="receipt" :size="16" /></span>
+        <strong>Point of Sale</strong>
+      </div>
       <!-- Menu utama -->
       <div v-for="menu in menus" :key="menu.id" class="pos-menu">
         <button
