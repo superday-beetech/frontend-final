@@ -4,9 +4,38 @@ import { useTemplateStore, type TemplateBlock } from '../../stores/useTemplateSt
 import { Plus, Trash2, LayoutPanelLeft } from 'lucide-vue-next'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
+import ReceiptTemplateRenderer from '../ReceiptTemplateRenderer.vue'
+import type { Sale } from '../../../sales/types/sales'
+import type { ReceiptTemplateRow } from '../../services/printTemplateService'
 
 const store = useTemplateStore()
 const activeTab = ref<'editor' | 'preview'>('editor')
+
+// Preview menggunakan renderer produksi yang sama dengan POS.
+// Data contoh hanya untuk mengisi nilai dinamis; struktur/layout tetap berasal dari template.
+const previewSale = {
+  id: 1,
+  sale_number: 'PREVIEW-0001',
+  customer_id: null,
+  customer_name: 'Pelanggan Umum',
+  sale_date: '2026-12-20 14:30:00',
+  status: 'posted',
+  subtotal: 90000,
+  discount_amount: 5000,
+  tax_amount: 0,
+  total_amount: 85000,
+  paid_amount: 100000,
+  settlement_mode: 'paid',
+  amount_received: 100000,
+  change_amount: 15000,
+  payment_status: 'paid',
+  payment_method: 'cash',
+  reference_number: null,
+  items: [
+    { id: 1, sale_id: 1, product_id: 1, unit_id: 1, batch_id: null, product_name: 'Madu Caliandra 250 ml', quantity: 2, unit_price: 45000, unit_cost: 30000, discount_amount: 0, subtotal: 90000, unit_name: 'Botol', unit_abbreviation: 'btl' },
+  ],
+  additional_charges: [],
+} as unknown as Sale
 
 // ── Drag & Drop Logic ──
 function onDragStartBlock(event: DragEvent, block: TemplateBlock, rowId: string, colId: string) {
@@ -142,9 +171,18 @@ onMounted(() => {
       <div
         id="print-area"
         class="relative bg-white text-black shadow-lg transition-all"
-        :style="{ width: `${store.paperWidthPx}px`, zoom: store.zoomLevel, padding: `${store.paperSettings.padding}px` }"
+        :style="{ '--designer-paper-width': `${store.paperSettings.width}mm`, width: activeTab === 'preview' ? `${store.paperSettings.width}mm` : `${store.paperWidthPx}px`, zoom: activeTab === 'preview' ? 1 : store.zoomLevel, padding: activeTab === 'preview' ? `${store.paperSettings.padding}mm` : `${store.paperSettings.padding}px` }"
         @click.stop
       >
+        <ReceiptTemplateRenderer
+          v-if="activeTab === 'preview'"
+          :rows="store.rows as unknown as ReceiptTemplateRow[]"
+          :sale="previewSale"
+          workspace="PT ADI CAKRA NATA"
+          cashier="Kasir Preview"
+        />
+
+        <template v-else>
         <!-- Loop Rows -->
         <div v-for="row in store.rows" :key="row.id" class="group relative mb-4 flex gap-2">
           <!-- Toolbar Hover (1/2/3 Kolom) — Hanya muncul di Editor -->
@@ -316,6 +354,8 @@ onMounted(() => {
           </div>
         </div>
 
+        </template>
+
         <!-- Tambah Baris (Hanya di Editor) -->
         <button
           v-if="activeTab === 'editor'"
@@ -329,3 +369,24 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+
+<style scoped>
+@media print {
+  :global(body *) { visibility: hidden !important; }
+  :global(#print-area), :global(#print-area *) { visibility: visible !important; }
+  :global(#print-area) {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    box-sizing: border-box !important;
+    width: var(--designer-paper-width) !important;
+    margin: 0 !important;
+    zoom: 1 !important;
+    box-shadow: none !important;
+    transition: none !important;
+  }
+  :global(#print-area .group\/block) { white-space: normal; }
+  :global(#print-area button),
+  :global(#print-area .absolute) { display: none !important; }
+}
+</style>
