@@ -1301,7 +1301,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       v-model="showSalesHistory"
       title="Riwayat Penjualan Kasir"
       position="end"
-      size="1100px"
+      size="min(1100px, 100vw)"
       scroll="body"
       body-class="!p-0"
       @closed="showSalesHistory = false"
