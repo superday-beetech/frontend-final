@@ -5,6 +5,11 @@ import { useLabelStore } from '../../stores/useLabelStore'
 const store = useLabelStore()
 
 const availableFields = [
+  { type: 'text', label: 'Nama Produk', category: 'Produk', binding: 'product.name' },
+  { type: 'text', label: 'SKU', category: 'Produk', binding: 'product.sku' },
+  { type: 'text', label: 'Harga Jual', category: 'Produk', binding: 'product.selling_price' },
+  { type: 'barcode', label: 'Barcode Produk', category: 'Produk', binding: 'product.barcode' },
+  { type: 'text', label: 'Satuan', category: 'Produk', binding: 'product.unit_name' },
   { type: 'text', label: 'Company Name', category: 'Basic' },
   { type: 'text', label: 'Price', category: 'Basic' },
   { type: 'text', label: 'Name', category: 'Basic' },
@@ -30,12 +35,19 @@ const availableFields = [
           <button
             v-for="field in availableFields.filter((f) => f.category === 'Basic')"
             :key="field.label"
-            @click="store.addElement(field.type, field.label)"
+            @click="store.addElement(field.type, field.label, 'binding' in field ? field.binding : undefined)"
             class="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
           >
             <span>{{ field.label }}</span>
             <Plus class="w-4 h-4 text-emerald-500" />
           </button>
+        </div>
+      </div>
+      <!-- Kategori Produk -->
+      <div class="mb-4">
+        <h3 class="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">Produk (data realtime)</h3>
+        <div class="flex flex-col gap-2">
+          <button v-for="field in availableFields.filter((f) => f.category === 'Produk')" :key="field.label" @click="store.addElement(field.type, field.label, field.binding)" class="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><span>{{ field.label }}</span><Plus class="w-4 h-4 text-emerald-500" /></button>
         </div>
       </div>
       <!-- Kategori Advanced -->
