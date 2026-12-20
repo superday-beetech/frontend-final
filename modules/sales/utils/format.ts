@@ -32,6 +32,11 @@ export function formatNumber(value: number | string | null | undefined): string 
   return plainNumber.format(toNumber(value));
 }
 
+/** Format kuantitas tanpa memaksa nol desimal dari DECIMAL database (1.000 menjadi 1). */
+export function formatQuantity(value: number | string | null | undefined): string {
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 6 }).format(toNumber(value));
+}
+
 /** Tanggal-waktu singkat; nilai kosong menjadi "-", nilai tak valid dikembalikan apa adanya. */
 export function formatDateTime(value?: string | null): string {
   if (!value) return "-";
