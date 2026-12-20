@@ -5,7 +5,7 @@ import PropertiesPanel from '../components//label/PropertiesPanel.vue'
 import { useLabelStore } from '../stores/useLabelStore'
 import { useToast } from '@/shared/composables/useToast'
 import { Save, RotateCcw, Printer, FolderOpen } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import productService, { type Product } from '@/modules/master/services/productService'
 import type { PrintTemplate } from '../services/printTemplateService'
@@ -13,15 +13,31 @@ import type { PrintTemplate } from '../services/printTemplateService'
 const route = useRoute()
 const store = useLabelStore()
 const selectedProducts = ref<Product[]>([])
+let productLoadVersion = 0
 async function loadSelectedProducts(): Promise<void> {
+  const requestVersion = ++productLoadVersion
   const raw = route.query.product_ids
-  const ids = String(Array.isArray(raw) ? raw.join(',') : raw || '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0)
-  if (!ids.length) return
+  const ids = [...new Set(String(Array.isArray(raw) ? raw.join(',') : raw || '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))]
+  if (!ids.length) {
+    selectedProducts.value = []
+    return
+  }
   try {
     const responses = await Promise.all(ids.map((id) => productService.getById(id)))
-    selectedProducts.value = responses.map((response) => response.data.data).filter((product): product is Product => Boolean(product))
-    if (selectedProducts.value.length) toast.success(String(selectedProducts.value.length) + ' produk dimuat untuk cetak label.')
-  } catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat produk untuk label.') }
+    if (requestVersion !== productLoadVersion) return
+    selectedProducts.value = responses
+      .map((response) => response.data.data)
+      .filter((product): product is Product => Boolean(product))
+    if (selectedProducts.value.length) {
+      toast.success(String(selectedProducts.value.length) + ' produk dimuat untuk cetak label.')
+    } else {
+      toast.error('Produk yang dipilih tidak ditemukan atau tidak dapat diakses.')
+    }
+  } catch (error) {
+    if (requestVersion !== productLoadVersion) return
+    selectedProducts.value = []
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat produk untuk label.')
+  }
 }
 const toast = useToast()
 const savedTemplates = ref<PrintTemplate[]>([])
@@ -57,7 +73,8 @@ function resetDesign() {
   if (window.confirm('Reset desain label saat ini? Perubahan yang belum disimpan akan hilang.')) { store.reset(); toast.success('Desain label direset.') }
 }
 
-onMounted(async () => { await refreshTemplates(); await loadSelectedProducts() })
+watch(() => route.query.product_ids, () => { void loadSelectedProducts() }, { immediate: true })
+onMounted(async () => { await refreshTemplates() })
 
 function printPreview() {
   window.print()
