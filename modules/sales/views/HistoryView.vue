@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
+import PosReceipt from '../components/pos/receipt/PosReceipt.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatCurrency, formatDateTime } from '../utils/format'
 import { salesService } from '../services/salesService'
@@ -21,6 +22,10 @@ const exporting = ref(false)
 const sales = ref<Sale[]>([])
 const selectedSale = ref<Sale | null>(null)
 const detailLoading = ref(false)
+const receiptSale = ref<Sale | null>(null)
+const receiptPaperWidth = ref<'58' | '80'>('80')
+const receiptTemplateId = ref<number | null>(null)
+const receiptCopies = ref(1)
 const filters = reactive({ search: '', status: '', date_from: '', date_to: '', cashier_id: '', shift_id: '' })
 const pagination = reactive({ current_page: 1, per_page: 10, total: 0, last_page: 1 })
 
@@ -97,6 +102,28 @@ function resetFilters(): void {
   void loadSales(1)
 }
 
+async function reprintReceipt(sale: Sale): Promise<void> {
+  if (detailLoading.value || sale.status !== 'posted') return
+  detailLoading.value = true
+  try {
+    const detail = await salesService.getSale(sale.id, posMode.value ? { cashierScope: 'mine' } : {})
+    if (detail.status !== 'posted') {
+      toast.warning('Struk hanya dapat dicetak ulang untuk transaksi yang sudah selesai.')
+      return
+    }
+    let printer: Record<string, unknown> = {}
+    try { printer = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown> } catch { printer = {} }
+    receiptPaperWidth.value = printer.paperWidth === '58' ? '58' : '80'
+    const templateId = Number(printer.templateId)
+    receiptTemplateId.value = Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null
+    receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(printer.copies) || 1)))
+    receiptSale.value = detail
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat transaksi untuk cetak ulang struk.'))
+  } finally {
+    detailLoading.value = false
+  }
+}
 async function openDetail(sale: Sale): Promise<void> {
   if (detailLoading.value) return
   if (selectedSale.value?.id === sale.id) { selectedSale.value = null; return }
@@ -256,7 +283,7 @@ onMounted(() => {
               <th class="px-4 py-3 text-right">Dibayar</th>
               <th class="px-4 py-3 text-left">Pembayaran</th>
               <th class="px-4 py-3 text-center">Status</th>
-              <th class="px-4 py-3 text-center">Detail</th>
+              <th class="px-4 py-3 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -271,7 +298,12 @@ onMounted(() => {
               <td class="whitespace-nowrap px-4 py-3 text-right">{{ formatCurrency(sale.paid_amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ sale.payment_method || sale.settlement_mode || '-' }}</td>
               <td class="px-4 py-3 text-center"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="statusClass(sale.status)">{{ statusLabel(sale.status) }}</span></td>
-              <td class="px-4 py-3 text-center"><button type="button" class="font-semibold text-primary-600 hover:underline" :disabled="detailLoading" @click="openDetail(sale)">{{ selectedSale?.id === sale.id ? 'Tutup' : 'Lihat' }}</button></td>
+              <td class="px-4 py-3 text-center">
+  <div class="inline-flex items-center gap-3">
+    <button type="button" class="font-semibold text-primary-600 hover:underline" :disabled="detailLoading" @click="openDetail(sale)">{{ selectedSale?.id === sale.id ? 'Tutup' : 'Lihat' }}</button>
+    <button v-if="posMode && sale.status === 'posted'" type="button" class="font-semibold text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-400" :disabled="detailLoading" @click="reprintReceipt(sale)">Cetak Ulang</button>
+  </div>
+</td>
             </tr>
           </tbody>
         </table>
@@ -326,5 +358,15 @@ onMounted(() => {
         </div>
       </template>
     </BaseModal>
+    <PosReceipt
+      v-if="posMode && receiptSale"
+      :sale="receiptSale"
+      :workspace="'ACN'"
+      :cashier="receiptSale.cashier_user_id || receiptSale.created_by ? 'Kasir #' + (receiptSale.cashier_user_id || receiptSale.created_by) : 'Kasir'"
+      :paper-width="receiptPaperWidth"
+      :template-id="receiptTemplateId"
+      :copies="receiptCopies"
+      @close="receiptSale = null"
+    />
   </div>
 </template>
