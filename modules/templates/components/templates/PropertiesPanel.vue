@@ -4,8 +4,6 @@ import { ChevronRight, ChevronLeft, SlidersHorizontal, Trash2 } from 'lucide-vue
 
 const store = useTemplateStore()
 
-// Editing any selected block property must mark the server template as dirty.
-watch(() => store.selectedBlock?.props, () => store.markDirty(), { deep: true })
 </script>
 
 <template>
