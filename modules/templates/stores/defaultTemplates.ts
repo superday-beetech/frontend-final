@@ -25,7 +25,7 @@ export const defaultTemplates: DefaultTemplate[] = [
                 id: 'b2',
                 type: 'company',
                 label: 'Company Name',
-                props: { text: 'PT ADI CAKRA NATA, LLC\n123 Main Street\n555-555-5555', align: 'center', bold: true },
+                props: { text: 'PT ADI CAKRA NATA\nIntegrated Commodity Ecosystem', align: 'center', bold: true },
               },
               { id: 'b3', type: 'divider', label: 'Divider', props: { style: 'dashed' } },
               { id: 'b4', type: 'sale_info', label: 'Sale Info', props: { align: 'left' } },
@@ -73,7 +73,7 @@ export const defaultTemplates: DefaultTemplate[] = [
           {
             id: 'c2',
             blocks: [
-              { id: 'b2', type: 'company', label: 'Company', props: { text: 'INVOICE\nPT. Contoh\nJakarta', align: 'right', bold: true } },
+              { id: 'b2', type: 'company', label: 'Company', props: { text: 'INVOICE\nPT ADI CAKRA NATA\nIntegrated Commodity Ecosystem', align: 'right', bold: true } },
             ],
           },
         ],
