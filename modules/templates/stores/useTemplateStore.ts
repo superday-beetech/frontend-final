@@ -95,7 +95,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
         defaults.url = ''
         defaults.align = 'center'
       }
-      if (type === 'barcode') defaults.value = '1234567890'
+      if (type === 'barcode') defaults.value = ''
       if (type === 'qr_code') defaults.value = 'https://example.com'
 
       col.blocks.push({ id: `b-${Date.now()}-${Math.random().toString(36).slice(2)}`, type, label, props: defaults })
