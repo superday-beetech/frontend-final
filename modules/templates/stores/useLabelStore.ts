@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { printTemplateService, type PrintTemplate } from '../services/printTemplateService'
 
 export interface LabelElement {
   id: string
@@ -65,6 +66,10 @@ export const useLabelStore = defineStore('label-designer', () => {
   ]
 
   const selectedId = ref<string | null>(null)
+  const templateName = ref('Label Produk ACN')
+  const activeTemplateId = ref<number | null>(null)
+  const isDirty = ref(false)
+  watch([elements, paperWidth, paperHeight], () => { isDirty.value = true }, { deep: true })
   const zoom = ref(1)
   const paperWidth = ref(350) // px
   const paperHeight = ref(200) // px
@@ -93,12 +98,14 @@ export const useLabelStore = defineStore('label-designer', () => {
       },
     }
     elements.value.push(newEl)
+    isDirty.value = true
     selectedId.value = newEl.id
   }
 
   function removeElement(id: string) {
     elements.value = elements.value.filter((el) => el.id !== id)
     if (selectedId.value === id) selectedId.value = null
+    isDirty.value = true
   }
 
   function selectElement(id: string | null) {
