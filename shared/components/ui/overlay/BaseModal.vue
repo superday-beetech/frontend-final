@@ -86,6 +86,7 @@ function unregisterModal(token: symbol): void {
 // -----------------------------------------------------------------------------
 
 const dialogRef = ref<HTMLElement | null>(null)
+const bodyRef = ref<HTMLElement | null>(null)
 const titleId = useId()
 const descriptionId = useId()
 const modalToken = Symbol('base-modal')
@@ -226,8 +227,16 @@ function deactivateModal(): void {
 watch(
   () => props.open,
   (isOpen) => {
-    if (isOpen) activateModal()
-    else deactivateModal()
+    if (isOpen) {
+      activateModal()
+      // A modal host can replace its content without unmounting BaseModal.
+      // Reset the shared scroll container so the next document opens at its start.
+      void nextTick(() => {
+        if (props.open && bodyRef.value) bodyRef.value.scrollTop = 0
+      })
+    } else {
+      deactivateModal()
+    }
   },
   { immediate: true, flush: 'post' }
 )
@@ -316,7 +325,7 @@ const bodyScrollClass = computed(() => (props.scrollable ? 'min-h-0 overflow-y-a
 
             <p v-if="description" :id="descriptionId" class="sr-only">{{ description }}</p>
 
-            <div class="smooth-scroll flex-1 p-5" :class="bodyScrollClass">
+            <div ref="bodyRef" class="smooth-scroll flex-1 p-5" :class="bodyScrollClass">
               <slot />
             </div>
 
