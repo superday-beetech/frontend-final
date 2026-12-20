@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import JsBarcode from 'jsbarcode'
+import QRCode from 'qrcode'
 import type { Sale } from '../../sales/types/sales'
 import type { ReceiptTemplateRow, ReceiptTemplateBlock } from '../services/printTemplateService'
 import { formatCurrency } from '../../sales/utils/format'
@@ -11,6 +13,7 @@ const props = defineProps<{
   cashier?: string
 }>()
 
+const root = ref<HTMLElement | null>(null)
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
 const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
 const dateLabel = computed(() => {
@@ -23,6 +26,28 @@ const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const total = computed(() => Number(props.sale.total_amount) || 0)
 const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
+function renderCodes() {
+  void nextTick(async () => {
+    const element = root.value
+    if (!element) return
+    element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
+      const value = canvas.dataset.receiptBarcode || ''
+      if (!value) return
+      try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
+      catch { canvas.replaceWith(document.createTextNode(value)) }
+    })
+    for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
+      const value = canvas.dataset.receiptQr || ''
+      if (!value) continue
+      try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
+      catch { canvas.replaceWith(document.createTextNode(value)) }
+    }
+  })
+}
+onMounted(renderCodes)
+watch(() => props.rows, renderCodes, { deep: true })
+watch(() => props.sale.sale_number, renderCodes)
+
 function style(block: ReceiptTemplateBlock): Record<string, string> {
   const p = block.props || {}
   return {
@@ -42,7 +67,7 @@ function display(block: ReceiptTemplateBlock): string {
 </script>
 
 <template>
-  <div class="receipt-template-content">
+  <div ref="root" class="receipt-template-content">
     <section v-for="row in rows" :key="row.id" class="receipt-template-row" :style="{ gridTemplateColumns: 'repeat(' + Math.max(1, row.columns.length) + ', minmax(0, 1fr))' }">
       <div v-for="column in row.columns" :key="column.id" class="receipt-template-column">
         <template v-for="block in column.blocks" :key="block.id">
@@ -74,12 +99,14 @@ function display(block: ReceiptTemplateBlock): string {
             <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
             <div v-if="Number(sale.tax_amount) > 0"><span>Pajak</span><span>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</span></div>
             <div class="receipt-template-grand"><strong>TOTAL</strong><strong>{{ formatCurrency(total) }}</strong></div>
+            <div><span>Status</span><span>{{ sale.settlement_mode === 'receivable' ? 'Piutang' : sale.settlement_mode === 'partial' ? 'Sebagian' : 'Lunas' }}</span></div>
+            <div><span>Metode</span><span>{{ ({ cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', credit: 'Kartu kredit', other: 'Lainnya' } as Record<string, string>)[sale.payment_method || 'other'] }}</span></div>
             <div><span>Dibayar</span><span>{{ formatCurrency(paid) }}</span></div>
             <div v-if="change > 0"><span>Kembalian</span><span>{{ formatCurrency(change) }}</span></div>
             <div v-if="balance > 0"><span>Sisa piutang</span><span>{{ formatCurrency(balance) }}</span></div>
           </section>
-          <div v-else-if="block.type === 'barcode'" class="receipt-template-code">{{ String(block.props.value || sale.sale_number) }}</div>
-          <div v-else-if="block.type === 'qr_code'" class="receipt-template-qr">QR · {{ String(block.props.value || sale.sale_number) }}</div>
+          <div v-else-if="block.type === 'barcode'" class="receipt-template-code"><canvas :data-receipt-barcode="String(block.props.value || sale.sale_number)" /></div>
+          <div v-else-if="block.type === 'qr_code'" class="receipt-template-qr"><canvas :data-receipt-qr="String(block.props.value || sale.sale_number)" /></div>
           <div v-else class="receipt-template-text" :style="style(block)">{{ display(block) }}</div>
         </template>
       </div>
@@ -100,5 +127,7 @@ function display(block: ReceiptTemplateBlock): string {
 .receipt-template-item > div { display: flex; justify-content: space-between; gap: 2mm; }
 .receipt-template-item small { display: block; }
 .receipt-template-grand { border-top: 1px dashed #111; margin-top: 1.5mm; padding-top: 1.5mm; font-size: 1.15em; }
-.receipt-template-code, .receipt-template-qr { text-align: center; padding: 2mm 0; letter-spacing: .08em; }
+.receipt-template-code, .receipt-template-qr { display:flex; justify-content:center; padding:2mm 0; }
+.receipt-template-code canvas { max-width:100%; height:auto; }
+.receipt-template-qr canvas { max-width:22mm; height:auto; }
 </style>
