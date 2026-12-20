@@ -32,11 +32,11 @@ const isCopied = ref(false)
 
 const outputData = computed(() => {
   return {
-    name: 'Custom Template ' + new Date().toLocaleDateString(),
-    paper_size: store.paperSettings.size,
-    paper_width: store.paperSettings.width,
-    padding: store.paperSettings.padding,
-    layout_data: store.rows,
+    name: 'Struk POS Standar',
+    type: 'pos',
+    paper_type: '80mm',
+    paper_config: { type: '80mm', width: 80, padding: store.paperSettings.padding, orientation: 'portrait' },
+    design_json: { version: 2, rows: store.rows, paperSettings: store.paperSettings },
   }
 })
 
@@ -58,13 +58,22 @@ function copyToClipboard() {
   toast.success('JSON berhasil dicopy!')
 }
 
-function handleSave() {
-  if (store.saveTemplate()) toast.success('Template berhasil disimpan.')
+async function handleSave() {
+  try {
+    await store.saveTemplate()
+    toast.success('Template struk POS tersimpan dan ditetapkan sebagai default 80mm.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template ke server.')
+  }
 }
 
-function handleLoadSaved() {
-  if (store.loadSavedTemplate()) toast.success('Template dimuat dari penyimpanan.')
-  else toast.error('Tidak ada template tersimpan.')
+async function handleLoadSaved() {
+  try {
+    if (await store.loadSavedTemplate()) toast.success('Template default POS berhasil dimuat dari server.')
+    else toast.error('Template default POS belum tersedia. Simpan desain 80mm terlebih dahulu.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat template dari server.')
+  }
 }
 
 function handleReset() {
