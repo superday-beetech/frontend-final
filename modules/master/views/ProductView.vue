@@ -381,6 +381,7 @@ onMounted(async () => {
           <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
             <thead class="bg-slate-50 text-xs uppercase font-semibold text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
               <tr>
+                <th class="px-3 py-3 w-10 text-center"><input type="checkbox" aria-label="Pilih semua produk pada halaman" :checked="allVisibleSelected" @change="toggleVisibleSelection(($event.target as HTMLInputElement).checked)" /></th>
                 <th class="px-4 py-3 w-12 text-center">No.</th>
                 <th class="px-4 py-3">Produk</th>
                 <th class="px-4 py-3">SKU / Barcode</th>
@@ -389,14 +390,14 @@ onMounted(async () => {
                 <th class="px-4 py-3 text-right">Harga Beli</th>
                 <th class="px-4 py-3 text-right">Harga Jual</th>
                 <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-center w-32">Aksi</th>
+                <th class="px-4 py-3 text-center w-20">Aksi</th>
               </tr>
             </thead>
 
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               <!-- Loading -->
               <tr v-if="loading">
-                <td colspan="9" class="px-4 py-8 text-center">
+                <td colspan="10" class="px-4 py-8 text-center">
                   <div class="flex items-center justify-center gap-2">
                     <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-r-transparent"></span>
                     <span>Memuat data...</span>
@@ -415,6 +416,7 @@ onMounted(async () => {
                 :key="product.id"
                 class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
+                <td class="px-3 py-3 text-center"><input type="checkbox" :aria-label="product.name" :checked="selectedProductIds.includes(product.id)" @change="toggleProductSelection(product.id)" /></td>
                 <td class="px-4 py-3 text-center text-slate-500">{{ (currentPage - 1) * perPage + index + 1 }}</td>
 
                 <td class="px-4 py-3">
@@ -441,17 +443,16 @@ onMounted(async () => {
                 </td>
 
                 <!-- Aksi (BaseButton) -->
-                <td class="px-4 py-3">
-                  <div class="flex justify-center items-center gap-1">
-                    <BaseButton variant="ghost" size="sm" title="Detail" @click="openDetail(product)">
-                      <Eye class="w-4 h-4 text-slate-500 hover:text-blue-600" />
-                    </BaseButton>
-                    <BaseButton variant="ghost" size="sm" title="Ubah" @click="openEditForm(product)">
-                      <Pencil class="w-4 h-4 text-slate-500 hover:text-amber-600" />
-                    </BaseButton>
-                    <BaseButton variant="ghost" size="sm" title="Hapus" @click="deleteProduct(product)">
-                      <Trash2 class="w-4 h-4 text-slate-500 hover:text-rose-600" />
-                    </BaseButton>
+                <td class="px-4 py-3 text-center">
+                  <div class="relative inline-flex">
+                    <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menu aksi produk" :aria-expanded="openActionId === product.id" @click.stop="openActionId = openActionId === product.id ? null : product.id">
+                      <MoreHorizontal class="h-5 w-5" />
+                    </button>
+                    <div v-if="openActionId === product.id" class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg dark:border-slate-700 dark:bg-slate-900" @click.stop>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openDetail(product)"><Eye class="h-4 w-4" />Detail</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openEditForm(product)"><Pencil class="h-4 w-4" />Edit</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="openActionId = null; deleteProduct(product)"><Trash2 class="h-4 w-4" />Hapus</button>
+                    </div>
                   </div>
                 </td>
               </tr>
