@@ -4,6 +4,7 @@ import BlockLibrary from '../components/templates/BlockLibrary.vue'
 import DesignerCanvas from '../components/templates/DesignerCanvas.vue'
 import PropertiesPanel from '../components/templates/PropertiesPanel.vue'
 import { useTemplateStore } from '../stores/useTemplateStore'
+import { printTemplateService, type PrintTemplate } from '../services/printTemplateService'
 import { useToast } from '@/shared/composables/useToast'
 // ✨ Tambahkan ChevronDown & ChevronUp di sini
 import {
@@ -24,9 +25,48 @@ import {
 const store = useTemplateStore()
 const toast = useToast()
 const showTemplatesModal = ref(false)
+const savedTemplates = ref<PrintTemplate[]>([])
+
+async function refreshSavedTemplates() {
+  try { savedTemplates.value = await printTemplateService.list() }
+  catch { savedTemplates.value = [] }
+}
+
+async function loadServerTemplate(id: number) {
+  try {
+    await store.loadTemplate(id)
+    showTemplatesModal.value = false
+    toast.success('Template berhasil dimuat dari server.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat template.')
+  }
+}
+
+async function setServerDefault(id: number) {
+  try {
+    await store.makeDefaultTemplate(id)
+    await refreshSavedTemplates()
+    toast.success('Default POS 80mm berhasil diperbarui.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal mengubah template default.')
+  }
+}
+
+async function removeServerTemplate(id: number) {
+  if (!window.confirm('Hapus template tersimpan ini?')) return
+  try {
+    await printTemplateService.remove(id)
+    await refreshSavedTemplates()
+    if (store.activeTemplateId === id) await store.loadSavedTemplate()
+    toast.success('Template berhasil dihapus.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal menghapus template.')
+  }
+}
 
 onMounted(async () => {
   try {
+    await refreshSavedTemplates()
     const loaded = await store.loadSavedTemplate()
     if (!loaded) store.loadDefaultTemplate('standard-80mm')
   } catch {
@@ -257,6 +297,23 @@ function loadDefault(id: string) {
           <h2 class="text-base font-bold text-slate-800">Pilih Template Default</h2>
           <button @click="showTemplatesModal = false" class="text-slate-400 hover:text-slate-600"><X class="h-5 w-5" /></button>
         </div>
+        <section v-if="savedTemplates.length" class="mb-6">
+          <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Template tersimpan di server</h3>
+          <div class="max-h-56 space-y-2 overflow-y-auto">
+            <div v-for="tpl in savedTemplates" :key="tpl.id" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+              <button class="min-w-0 flex-1 text-left" @click="loadServerTemplate(tpl.id)">
+                <span class="block truncate text-sm font-semibold text-slate-800">{{ tpl.name }}</span>
+                <span class="text-xs text-slate-500">{{ tpl.paper_type.toUpperCase() }} · {{ tpl.type.toUpperCase() }}</span>
+              </button>
+              <div class="flex shrink-0 items-center gap-2">
+                <span v-if="tpl.is_default" class="rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">DEFAULT</span>
+                <button v-else-if="tpl.type === 'pos' && tpl.paper_type === '80mm'" class="text-xs font-medium text-blue-600 hover:underline" @click="setServerDefault(tpl.id)">Jadikan default</button>
+                <button class="text-xs text-rose-600 hover:underline" @click="removeServerTemplate(tpl.id)">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Preset desain</h3>
         <div class="grid grid-cols-2 gap-4">
           <div
             v-for="tpl in store.defaultTemplates"
