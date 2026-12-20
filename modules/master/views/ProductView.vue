@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw } from 'lucide-vue-next'
+import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw, MoreHorizontal, Printer } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -23,6 +24,7 @@ import type { OptionItem } from '@/shared/composables/useOption'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 
+const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 const modalStore = useModal()
@@ -32,6 +34,8 @@ const masterOptions = useMasterOptions()
 const products = ref<Product[]>([])
 const loading = ref(false)
 const exporting = ref(false)
+const selectedProductIds = ref<number[]>([])
+const openActionId = ref<number | null>(null)
 
 const search = ref('')
 const currentPage = ref(1)
