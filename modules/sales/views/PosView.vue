@@ -48,7 +48,7 @@ import { usePosTransactionAdjustments } from '../composables/pricing/usePosTrans
 import { usePosShortcutHelp } from '../composables/ui/usePosShortcutHelp.ts'
 import { usePosTransactionState } from '../composables/transaction/usePosTransactionState.ts'
 import BaseCard from '@/shared/components/ui/primitives/BaseCard.vue'
-import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
+import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 
 // Modal & Tipe
 import PosModal from '../components/pos/shared/PosModal.vue'
@@ -1297,17 +1297,18 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
         @select="handleTransactionModalAction"
       />
     </PosModal>
-    <BaseOffcanvas
-      v-model="showSalesHistory"
+    <BaseModal
+      :open="showSalesHistory"
       title="Riwayat Penjualan Kasir"
-      position="end"
-      size="min(1100px, 100vw)"
-      scroll="body"
-      body-class="!p-0"
-      @closed="showSalesHistory = false"
+      max-width="full"
+      centered
+      :scrollable="false"
+      @close="showSalesHistory = false"
     >
-      <HistoryView v-if="showSalesHistory" :pos-mode="true" />
-    </BaseOffcanvas>
+      <div class="h-full min-h-0">
+        <HistoryView v-if="showSalesHistory" :pos-mode="true" />
+      </div>
+    </BaseModal>
     <PosModal :open="showHeldTransactions" title="Transaksi Ditahan" @close="showHeldTransactions = false">
       <div class="h-full overflow-y-auto p-3 sm:p-4">
         <PosHeldTransactions
