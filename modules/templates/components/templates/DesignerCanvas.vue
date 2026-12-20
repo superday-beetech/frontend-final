@@ -138,6 +138,7 @@ onMounted(() => {
     <div class="custom-scrollbar flex flex-1 items-start justify-center overflow-auto p-8" @click="store.selectBlock(null)">
       <!-- Kertas -->
       <div
+        id="print-area"
         class="relative bg-white text-black shadow-lg transition-all"
         :style="{ width: `${store.paperWidthPx}px`, zoom: store.zoomLevel, padding: `${store.paperSettings.padding}px` }"
         @click.stop
