@@ -37,7 +37,7 @@ export const printTemplateService = {
   },
   async getForPos(paperWidth: '58' | '80', templateId?: number | null): Promise<PrintTemplate | null> {
     const templates = (await this.list('pos')).filter((template) =>
-      template.type === 'pos' && Boolean(template.is_active) && Array.isArray(template.design_json?.rows),
+      template.type === 'pos' && ['58mm', '80mm'].includes(template.paper_type) && Boolean(template.is_active) && Array.isArray(template.design_json?.rows),
     )
     if (templateId && Number.isSafeInteger(templateId) && templateId > 0) {
       const selected = templates.find((template) => template.id === templateId)
