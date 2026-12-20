@@ -158,6 +158,12 @@ function handlePrint() {
         .text-\\[12px\\] { font-size: 12px; } .leading-tight { line-height: 1.25; }
         .border-t { border-top: 1px solid black; } .border-b { border-bottom: 1px solid black; }
         .max-h-16 { max-height: 4rem; } .object-contain { object-fit: contain; }
+        /* Designer-only controls must never appear on printed paper. */
+        #print-area button, #print-area .absolute { display: none !important; }
+        #print-area { box-shadow: none !important; transition: none !important; }
+        #print-area .border-dashed, #print-area .border-slate-300 { border-color: transparent !important; }
+        #print-area .ring-2 { box-shadow: none !important; outline: none !important; }
+        #print-area .cursor-pointer { cursor: default !important; }
       </style></head><body>${printArea.outerHTML}</body></html>
     `)
     doc.close()
