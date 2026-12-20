@@ -56,7 +56,7 @@ onMounted(async () => {
   try {
     const template = await printTemplateService.getForPos(props.paperWidth, props.templateId)
     const rows = template?.design_json?.rows
-    if (Array.isArray(rows) && rows.length) {
+    if (template && Array.isArray(rows) && rows.length) {
       templateRows.value = rows
       templateName.value = template.name
       const configuredPadding = Number(template.paper_config?.padding ?? template.design_json?.paperSettings?.padding)
