@@ -210,7 +210,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
       const width = Number(config.width) || (type === '58mm' ? 58 : type === '80mm' ? 80 : type === 'A4' ? 210 : 100)
       paperSettings.value = { ...paperSettings.value, size: type === 'a4' ? 'A4' : type === 'custom' ? 'Label' : type, width, padding: Number(config.padding) || 3 }
     }
-    activeTemplateId.value = saved.id
+    activeTemplateId.value = saved.organization_id ? saved.id : null
     selectedBlock.value = null
     isDirty.value = false
     return true
