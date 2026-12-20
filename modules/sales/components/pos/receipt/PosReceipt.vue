@@ -68,8 +68,7 @@ onMounted(async () => {
     templateLoading.value = false
   }
   if (props.autoPrint) {
-    await prepareReceiptForPrint()
-    window.print()
+    await printReceipt()
   }
 })
 </script>
