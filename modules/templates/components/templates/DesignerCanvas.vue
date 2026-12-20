@@ -171,7 +171,7 @@ onMounted(() => {
       <div
         id="print-area"
         class="relative bg-white text-black shadow-lg transition-all"
-        :style="{ width: activeTab === 'preview' ? `${store.paperSettings.width}mm` : `${store.paperWidthPx}px`, zoom: activeTab === 'preview' ? 1 : store.zoomLevel, padding: activeTab === 'preview' ? `${store.paperSettings.padding}mm` : `${store.paperSettings.padding}px` }"
+        :style="{ '--designer-paper-width': `${store.paperSettings.width}mm`, width: activeTab === 'preview' ? `${store.paperSettings.width}mm` : `${store.paperWidthPx}px`, zoom: activeTab === 'preview' ? 1 : store.zoomLevel, padding: activeTab === 'preview' ? `${store.paperSettings.padding}mm` : `${store.paperSettings.padding}px` }"
         @click.stop
       >
         <ReceiptTemplateRenderer
