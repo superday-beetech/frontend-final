@@ -29,6 +29,8 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   const isDirty = ref(false)
   const templateName = ref('Struk POS Standar ACN')
   watch(templateName, () => { isDirty.value = true }, { flush: 'sync' })
+  watch(rows, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
+  watch(paperSettings, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
   const selectedBlock = ref<TemplateBlock | null>(null)
   const isPropertiesPanelOpen = ref(true)
 
