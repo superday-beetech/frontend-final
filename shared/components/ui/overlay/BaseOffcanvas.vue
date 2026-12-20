@@ -300,7 +300,7 @@ defineExpose({ close })
             :aria-labelledby="title ? titleId : undefined"
             tabindex="-1"
             data-inner-dialog="true"
-            class="fixed z-[110] flex flex-col bg-white dark:bg-slate-900 shadow-2xl border-slate-200 dark:border-slate-800 outline-none"
+            class="absolute z-[110] flex flex-col bg-white dark:bg-slate-900 shadow-2xl border-slate-200 dark:border-slate-800 outline-none"
             :class="[positionClass, panelScrollClass, autoSideClass, widthClass, panelClass]"
             :style="useLegacyWidth ? undefined : sizeStyle"
             @click.stop
