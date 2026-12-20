@@ -76,6 +76,7 @@ defineOptions({ name: 'PosView' })
 const route = useRoute()
 const router = useRouter()
 const pendingPrescriptionId = ref<number | null>(null)
+const pendingPrescriptionSaleId = ref<number | null>(null)
 const modalStore = useModal()
 const toast = useToast()
 const showHeldTransactions = ref(false)
@@ -277,6 +278,7 @@ async function handleCancelTransaction(): Promise<void> {
   if (cancelled) {
     showTransactionModal.value = false
     pendingPrescriptionId.value = null
+    pendingPrescriptionSaleId.value = null
     if (!wasDraft) toast.success('Transaksi aktif berhasil dibatalkan.')
   }
 }
@@ -481,6 +483,7 @@ async function loadApprovedPrescription(): Promise<void> {
     }
     notes.value = [`Resep: ${prescription.prescription_number}`, `Pasien: ${prescription.patient_name}`, prescription.notes].filter(Boolean).join(' | ')
     pendingPrescriptionId.value = prescriptionId
+    pendingPrescriptionSaleId.value = null
     toast.success('Item resep berhasil dimuat ke keranjang POS. Periksa kembali sebelum pembayaran.')
     await router.replace({ path: route.path, query: {} })
   } catch (error) {
@@ -779,10 +782,17 @@ function handleResumeHeldSale(sale: Sale): void {
 }
 
 async function linkPendingPrescription(): Promise<boolean> {
-  if (!pendingPrescriptionId.value || !isPosted.value || !currentSale.value?.id) return true
+  if (!pendingPrescriptionId.value) return true
+  // Capture the original posted sale ID once. A retry must never attach the
+  // prescription to a later transaction after the cashier starts a new sale.
+  if (pendingPrescriptionSaleId.value === null && isPosted.value && currentSale.value?.id) {
+    pendingPrescriptionSaleId.value = Number(currentSale.value.id)
+  }
+  if (!pendingPrescriptionSaleId.value) return false
   try {
-    await prescriptionService.dispense(pendingPrescriptionId.value, Number(currentSale.value.id))
+    await prescriptionService.dispense(pendingPrescriptionId.value, pendingPrescriptionSaleId.value)
     pendingPrescriptionId.value = null
+    pendingPrescriptionSaleId.value = null
     toast.success('Transaksi berhasil dikaitkan dengan resep.')
     return true
   } catch (error) {
