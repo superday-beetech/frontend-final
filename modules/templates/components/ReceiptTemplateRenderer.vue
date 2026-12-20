@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Sale } from '@/modules/sales/types/sales'
+import type { Sale } from '../../sales/types/sales'
 import type { ReceiptTemplateRow, ReceiptTemplateBlock } from '../services/printTemplateService'
-import { formatCurrency } from '@/modules/sales/utils/format'
+import { formatCurrency } from '../../sales/utils/format'
 
 const props = defineProps<{
   rows: ReceiptTemplateRow[]
