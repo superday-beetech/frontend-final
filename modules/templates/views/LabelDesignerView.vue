@@ -96,3 +96,25 @@ function printPreview() {
     </div>
   </div>
 </template>
+
+<style>
+@media print {
+  @page { margin: 0; }
+  body * { visibility: hidden !important; }
+  #label-print-sheet, #label-print-sheet * { visibility: visible !important; }
+  #label-print-sheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+    overflow: hidden !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #label-print-sheet .group button { display: none !important; }
+}
+</style>
