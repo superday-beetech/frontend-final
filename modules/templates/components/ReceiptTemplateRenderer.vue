@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { Sale } from '@/modules/sales/types/sales'
+import type { ReceiptTemplateRow, ReceiptTemplateBlock } from '../services/printTemplateService'
+import { formatCurrency } from '@/modules/sales/utils/format'
+
+const props = defineProps<{
+  rows: ReceiptTemplateRow[]
+  sale: Sale
+  workspace?: string
+  cashier?: string
+}>()
+
+const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
+const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
+const dateLabel = computed(() => {
+  const value = props.sale.sale_date || props.sale.created_at
+  if (!value) return '-'
+  const date = new Date(String(value).replace(' ', 'T'))
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+})
+const paid = computed(() => Number(props.sale.paid_amount) || 0)
+const total = computed(() => Number(props.sale.total_amount) || 0)
+const change = computed(() => Number(props.sale.change_amount) || 0)
+const balance = computed(() => Math.max(0, total.value - paid.value))
+function style(block: ReceiptTemplateBlock): Record<string, string> {
+  const p = block.props || {}
+  return {
+    textAlign: String(p.align || 'left'),
+    fontWeight: p.bold ? '700' : '400',
+    fontSize: p.fontSize ? String(p.fontSize) + 'px' : 'inherit',
+    fontFamily: String(p.fontFamily || 'inherit'),
+    color: String(p.color || '#111827'),
+  }
+}
+function display(block: ReceiptTemplateBlock): string {
+  const p = block.props || {}
+  if (block.type === 'company') return String(p.text || props.workspace || 'ACN')
+  if (block.type === 'text') return String(p.text || block.label || '')
+  return block.label || ''
+}
+</script>
+
+<template>
+  <div class="receipt-template-content">
+    <section v-for="row in rows" :key="row.id" class="receipt-template-row" :style="{ gridTemplateColumns: 'repeat(' + Math.max(1, row.columns.length) + ', minmax(0, 1fr))' }">
+      <div v-for="column in row.columns" :key="column.id" class="receipt-template-column">
+        <template v-for="block in column.blocks" :key="block.id">
+          <div v-if="block.type === 'company' || block.type === 'text'" :style="style(block)" class="receipt-template-text">{{ display(block) }}</div>
+          <div v-else-if="block.type === 'logo' && block.props.url" class="text-center"><img :src="String(block.props.url)" alt="Logo" class="mx-auto max-h-16 max-w-full object-contain" /></div>
+          <hr v-else-if="block.type === 'divider'" class="receipt-template-divider" :class="block.props.style === 'dashed' ? 'dashed' : 'solid'" />
+          <div v-else-if="block.type === 'spacer'" :style="{ height: String(Number(block.props.height) || 12) + 'px' }"></div>
+          <dl v-else-if="block.type === 'sale_info' || block.type === 'customer'" class="receipt-template-pairs" :style="style(block)">
+            <template v-if="block.type === 'sale_info'">
+              <div><dt>No. Transaksi</dt><dd>{{ sale.sale_number }}</dd></div>
+              <div><dt>Tanggal</dt><dd>{{ dateLabel }}</dd></div>
+              <div><dt>Kasir</dt><dd>{{ cashier || '-' }}</dd></div>
+            </template>
+            <template v-else>
+              <div><dt>Pelanggan</dt><dd>{{ sale.customer_name || 'Umum' }}</dd></div>
+            </template>
+          </dl>
+          <section v-else-if="block.type === 'items_table'" class="receipt-template-items">
+            <div v-for="item in items" :key="item.id" class="receipt-template-item">
+              <strong>{{ item.product_name || 'Produk #' + item.product_id }}</strong>
+              <div><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><b>{{ formatCurrency(Number(item.subtotal) || 0) }}</b></div>
+              <small v-if="Number(item.discount_amount) > 0">Diskon item: -{{ formatCurrency(Number(item.discount_amount)) }}</small>
+              <small v-if="item.notes">{{ item.notes }}</small>
+            </div>
+          </section>
+          <section v-else-if="block.type === 'totals'" class="receipt-template-totals">
+            <div><span>Subtotal</span><span>{{ formatCurrency(Number(sale.subtotal) || 0) }}</span></div>
+            <div v-if="Number(sale.discount_amount) > 0"><span>Diskon</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
+            <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
+            <div v-if="Number(sale.tax_amount) > 0"><span>Pajak</span><span>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</span></div>
+            <div class="receipt-template-grand"><strong>TOTAL</strong><strong>{{ formatCurrency(total) }}</strong></div>
+            <div><span>Dibayar</span><span>{{ formatCurrency(paid) }}</span></div>
+            <div v-if="change > 0"><span>Kembalian</span><span>{{ formatCurrency(change) }}</span></div>
+            <div v-if="balance > 0"><span>Sisa piutang</span><span>{{ formatCurrency(balance) }}</span></div>
+          </section>
+          <div v-else-if="block.type === 'barcode'" class="receipt-template-code">{{ String(block.props.value || sale.sale_number) }}</div>
+          <div v-else-if="block.type === 'qr_code'" class="receipt-template-qr">QR · {{ String(block.props.value || sale.sale_number) }}</div>
+          <div v-else class="receipt-template-text" :style="style(block)">{{ display(block) }}</div>
+        </template>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.receipt-template-content { width: 100%; color: #111; font: 11px/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
+.receipt-template-row { display: grid; gap: 2mm; margin-bottom: 2mm; }
+.receipt-template-column { min-width: 0; }
+.receipt-template-text { white-space: pre-wrap; }
+.receipt-template-divider { margin: 2mm 0; border: 0; border-top: 1px solid #111; }
+.receipt-template-divider.dashed { border-top-style: dashed; }
+.receipt-template-pairs > div, .receipt-template-totals > div { display: flex; justify-content: space-between; gap: 3mm; }
+.receipt-template-pairs dd { margin: 0; text-align: right; }
+.receipt-template-items { display: grid; gap: 2mm; }
+.receipt-template-item > div { display: flex; justify-content: space-between; gap: 2mm; }
+.receipt-template-item small { display: block; }
+.receipt-template-grand { border-top: 1px dashed #111; margin-top: 1.5mm; padding-top: 1.5mm; font-size: 1.15em; }
+.receipt-template-code, .receipt-template-qr { text-align: center; padding: 2mm 0; letter-spacing: .08em; }
+</style>
