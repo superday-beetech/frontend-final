@@ -110,7 +110,7 @@ function itemCount(sale: Sale): string {
       </div>
     </header>
 
-    <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+    <div v-if="!detailSale" class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
       <div v-if="loading && !transactions.length" class="grid gap-3 sm:grid-cols-2">
         <div v-for="n in 4" :key="n" class="h-36 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
       </div>
@@ -179,20 +179,11 @@ function itemCount(sale: Sale): string {
         </article>
       </div>
     </div>
-    <Teleport to="body">
-      <div
-        v-if="detailSale"
-        class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[2px] sm:p-6"
-        role="presentation"
-        @click.self="closeDetails"
-        @keydown.esc="closeDetails"
-      >
-        <section
-          class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="held-sale-detail-title"
-        >
+    <section
+      v-if="detailSale"
+      class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby="held-sale-detail-title"
+    >
           <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-6 dark:border-slate-800">
             <div class="flex min-w-0 items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
@@ -302,8 +293,6 @@ function itemCount(sale: Sale): string {
               Lanjutkan transaksi
             </button>
           </footer>
-        </section>
-      </div>
-    </Teleport>
+    </section>
   </section>
 </template>
