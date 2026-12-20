@@ -116,7 +116,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
     </div>
 
     <!-- Canvas Area -->
-    <div class="flex-1 overflow-auto p-8 flex items-center justify-center" @click="store.selectElement(null)">
+    <div class="flex-1 overflow-auto p-8 flex flex-col items-center justify-center gap-6" @click="store.selectElement(null)">
       <!-- Kertas Label -->
       <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
