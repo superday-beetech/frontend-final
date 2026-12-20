@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
 }>(), { paperWidth: '80', templateId: null, copies: 1, autoPrint: false })
 const emit = defineEmits<{ close: [] }>()
 const templateRows = ref<ReceiptTemplateRow[] | null>(null)
+const templateRenderer = ref<{ renderCodes: () => Promise<void> } | null>(null)
 const templateName = ref('')
 const paperPadding = ref(3)
 
@@ -40,7 +41,9 @@ const saleDate = computed(() => {
   return Number.isNaN(date.getTime()) ? String(raw) : new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(date)
 })
 
-function printReceipt(): void {
+async function printReceipt(): Promise<void> {
+  await nextTick()
+  await templateRenderer.value?.renderCodes()
   window.print()
 }
 
@@ -59,6 +62,7 @@ onMounted(async () => {
   }
   if (props.autoPrint) {
     await nextTick()
+    await templateRenderer.value?.renderCodes()
     window.print()
   }
 })
@@ -79,6 +83,7 @@ onMounted(async () => {
           <article v-for="copy in copies" :key="copy" class="pos-receipt-copy">
             <ReceiptTemplateRenderer
               v-if="templateRows"
+              ref="templateRenderer"
               :rows="templateRows"
               :sale="sale"
               :workspace="workspace"
