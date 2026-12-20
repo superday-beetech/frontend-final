@@ -20,7 +20,7 @@ const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const received = computed(() => Number(props.sale.amount_received) || paid.value)
 const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
-const copies = computed(() => Math.min(5, Math.max(1, Math.trunc(Number(props.copies) || 1)))
+const copies = computed(() => Math.min(5, Math.max(1, Math.trunc(Number(props.copies) || 1))))
 const paymentLabel = computed(() => ({
   cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', debit: 'Kartu debit', credit: 'Kartu kredit', other: 'Lainnya',
 }[props.sale.payment_method || 'other']))
