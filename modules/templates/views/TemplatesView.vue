@@ -113,6 +113,7 @@ function copyToClipboard() {
 async function handleSave() {
   try {
     await store.saveTemplate()
+    await refreshSavedTemplates()
     toast.success('Template struk berhasil disimpan ke server.')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template ke server.')
@@ -184,6 +185,11 @@ function handlePrint() {
   }
 }
 
+function openTemplatesModal() {
+  showTemplatesModal.value = true
+  void refreshSavedTemplates()
+}
+
 function loadDefault(id: string) {
   if (store.loadDefaultTemplate(id)) toast.success('Template default dimuat.')
   showTemplatesModal.value = false
@@ -223,7 +229,7 @@ function loadDefault(id: string) {
         </div>
 
         <button
-          @click="showTemplatesModal = true"
+          @click="openTemplatesModal"
           class="flex items-center gap-1.5 rounded border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <LayoutTemplate class="h-3.5 w-3.5" />
