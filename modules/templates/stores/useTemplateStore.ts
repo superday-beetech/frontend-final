@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { defaultTemplates as defaultTemplatesSource } from './defaultTemplates'
+import { printTemplateService } from '../services/printTemplateService'
 
 export interface TemplateBlock {
   id: string
@@ -18,12 +20,7 @@ export interface TemplateRow {
   columns: TemplateColumn[]
 }
 
-export interface DefaultTemplate {
-  id: string
-  name: string
-  paperSize: '58mm' | '80mm' | 'A4' | 'Label'
-  rows: TemplateRow[]
-}
+export type { DefaultTemplate } from './defaultTemplates'
 
 export const useTemplateStore = defineStore('receipt-designer', () => {
   // ── STATE GLOBAL ──
@@ -36,59 +33,9 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   // ── STATE LAYOUT ──
   const rows = ref<TemplateRow[]>([{ id: 'row-1', columns: [{ id: 'col-1', blocks: [] }] }])
 
-  // ── DATA TEMPLATE DEFAULT ──
-  const defaultTemplates: DefaultTemplate[] = [
-    {
-      id: 'standard-80mm',
-      name: 'Standard Receipt (80mm)',
-      paperSize: '80mm',
-      rows: [
-        {
-          id: 'r1',
-          columns: [
-            {
-              id: 'c1',
-              blocks: [
-                { id: 'b1', type: 'logo', label: 'Logo', props: { url: '', align: 'center' } },
-                {
-                  id: 'b2',
-                  type: 'company',
-                  label: 'Company Info',
-                  props: { text: 'My Store, LLC\n123 Main Street', align: 'center', bold: true },
-                },
-                { id: 'b3', type: 'divider', label: 'Divider', props: { style: 'dashed' } },
-                { id: 'b4', type: 'sale_info', label: 'Sale Info', props: { align: 'left' } },
-                { id: 'b5', type: 'items_table', label: 'Items Table', props: {} },
-                { id: 'b6', type: 'totals', label: 'Totals', props: { align: 'right' } },
-                { id: 'b7', type: 'barcode', label: 'Barcode', props: { value: '1234567890' } },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'minimal-58mm',
-      name: 'Minimal Receipt (58mm)',
-      paperSize: '58mm',
-      rows: [
-        {
-          id: 'r1',
-          columns: [
-            {
-              id: 'c1',
-              blocks: [
-                { id: 'b1', type: 'company', label: 'Company Info', props: { text: 'My Store', align: 'center', bold: true } },
-                { id: 'b2', type: 'divider', label: 'Divider', props: { style: 'solid' } },
-                { id: 'b3', type: 'items_table', label: 'Items Table', props: {} },
-                { id: 'b4', type: 'totals', label: 'Totals', props: { align: 'right' } },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  ]
+  // Default template definitions are maintained in one canonical file.
+  const activeTemplateId = ref<number | null>(null)
+  const defaultTemplates = defaultTemplatesSource
 
   // ── AVAILABLE BLOCKS ──
   const availableBlocks = [
@@ -219,24 +166,34 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   }
 
   // ── ACTIONS: TEMPLATE (SAVE/LOAD/RESET) ──
-  function saveTemplate() {
-    localStorage.setItem('receipt_template', JSON.stringify({ paperSettings: paperSettings.value, rows: rows.value }))
+  async function saveTemplate(name = 'Struk POS Standar') {
+    const payload = {
+      ...(activeTemplateId.value ? { id: activeTemplateId.value } : {}),
+      name,
+      type: 'pos' as const,
+      paper_type: '80mm' as const,
+      paper_config: { type: '80mm', width: 80, padding: paperSettings.value.padding, orientation: 'portrait' },
+      design_json: { version: 2, rows: JSON.parse(JSON.stringify(rows.value)), paperSettings: { ...paperSettings.value } },
+    }
+    const saved = await printTemplateService.save(payload)
+    activeTemplateId.value = saved.id
+    if (!saved.is_default) await printTemplateService.setDefault(saved.id)
     isDirty.value = false
     return true
   }
 
-  function loadSavedTemplate() {
-    const saved = localStorage.getItem('receipt_template')
+  async function loadSavedTemplate() {
+    const saved = await printTemplateService.getDefault()
     if (!saved) return false
-    try {
-      const parsed = JSON.parse(saved)
-      rows.value = parsed.rows
-      if (parsed.paperSettings) paperSettings.value = parsed.paperSettings
-      isDirty.value = false
-      return true
-    } catch {
-      return false
+    const design = saved.design_json
+    if (!Array.isArray(design?.rows)) return false
+    rows.value = JSON.parse(JSON.stringify(design.rows))
+    if (design.paperSettings && typeof design.paperSettings === 'object') {
+      paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
     }
+    activeTemplateId.value = saved.id
+    isDirty.value = false
+    return true
   }
 
   function loadDefaultTemplate(id: string) {
@@ -263,6 +220,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     isPropertiesPanelOpen,
     rows,
     defaultTemplates,
+    activeTemplateId,
     availableBlocks,
     paperWidthPx,
     setPaperSize,
