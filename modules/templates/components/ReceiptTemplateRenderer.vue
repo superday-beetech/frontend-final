@@ -84,6 +84,7 @@ function display(block: ReceiptTemplateBlock): string {
               <div><dt>No. Transaksi</dt><dd>{{ sale.sale_number }}</dd></div>
               <div><dt>Tanggal</dt><dd>{{ dateLabel }}</dd></div>
               <div><dt>Kasir</dt><dd>{{ cashier || '-' }}</dd></div>
+              <div v-if="sale.cashier_shift_number"><dt>Shift</dt><dd>{{ sale.cashier_shift_number }}</dd></div>
             </template>
             <template v-else>
               <div><dt>Pelanggan</dt><dd>{{ sale.customer_name || 'Umum' }}</dd></div>
@@ -108,6 +109,8 @@ function display(block: ReceiptTemplateBlock): string {
             <div><span>Dibayar</span><span>{{ formatCurrency(paid) }}</span></div>
             <div v-if="change > 0"><span>Kembalian</span><span>{{ formatCurrency(change) }}</span></div>
             <div v-if="balance > 0"><span>Sisa piutang</span><span>{{ formatCurrency(balance) }}</span></div>
+            <div v-if="Number(sale.amount_received) > paid"><span>Uang diterima</span><span>{{ formatCurrency(Number(sale.amount_received)) }}</span></div>
+            <div v-if="sale.reference_number"><span>Referensi</span><span>{{ sale.reference_number }}</span></div>
           </section>
           <div v-else-if="block.type === 'barcode'" class="receipt-template-code"><canvas :data-receipt-barcode="String(block.props.value || sale.sale_number)" /></div>
           <div v-else-if="block.type === 'qr_code'" class="receipt-template-qr"><canvas :data-receipt-qr="String(block.props.value || sale.sale_number)" /></div>
