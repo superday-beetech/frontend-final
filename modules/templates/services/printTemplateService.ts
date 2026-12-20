@@ -24,7 +24,15 @@ export interface PrintTemplate {
 export const printTemplateService = {
   async list(): Promise<PrintTemplate[]> {
     const { data } = await http.get('/print-templates', { params: { type: 'pos' } })
-    return Array.isArray(data?.data) ? data.data : []
+    return Array.isArray(data?.data) ? data.data.map((row: PrintTemplate) => ({
+      ...row,
+      paper_config: typeof row.paper_config === 'string' ? JSON.parse(row.paper_config) : row.paper_config,
+      design_json: typeof row.design_json === 'string' ? JSON.parse(row.design_json) : row.design_json,
+    })) : []
+  },
+  async getDefault(): Promise<PrintTemplate | null> {
+    const templates = await this.list()
+    return templates.find((template) => template.type === 'pos' && template.paper_type === '80mm' && Boolean(template.is_default) && Boolean(template.is_active)) ?? null
   },
   async get(id: number): Promise<PrintTemplate> {
     const { data } = await http.get('/print-templates/' + id)
