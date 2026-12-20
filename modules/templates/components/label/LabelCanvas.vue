@@ -109,7 +109,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
     <div class="flex-1 overflow-auto p-8 flex items-center justify-center" @click="store.selectElement(null)">
       <!-- Kertas Label -->
       <div
-        class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
+        id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
         :style="{
           width: `${store.paperWidth}px`,
           height: `${store.paperHeight}px`,
