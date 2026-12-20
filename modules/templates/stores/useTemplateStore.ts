@@ -35,7 +35,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
 
   // Default template definitions are maintained in one canonical file.
   const activeTemplateId = ref<number | null>(null)
-  const defaultTemplates = defaultTemplatesSource
+  const presets = defaultTemplatesSource
 
   // ── AVAILABLE BLOCKS ──
   const availableBlocks = [
@@ -223,7 +223,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   }
 
   function loadDefaultTemplate(id: string) {
-    const tpl = defaultTemplates.find((t) => t.id === id)
+    const tpl = presets.find((t) => t.id === id)
     if (!tpl) return false
     rows.value = JSON.parse(JSON.stringify(tpl.rows))
     activeTemplateId.value = null
@@ -246,7 +246,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     selectedBlock,
     isPropertiesPanelOpen,
     rows,
-    defaultTemplates,
+    presets,
     activeTemplateId,
     availableBlocks,
     paperWidthPx,
