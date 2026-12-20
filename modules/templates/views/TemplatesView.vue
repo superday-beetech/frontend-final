@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import BlockLibrary from '../components/templates/BlockLibrary.vue'
 import DesignerCanvas from '../components/templates/DesignerCanvas.vue'
 import PropertiesPanel from '../components/templates/PropertiesPanel.vue'
-import PrintPreview from '../components/templates/PrintPreview.vue'
 import { useTemplateStore } from '../stores/useTemplateStore'
 import { useToast } from '@/shared/composables/useToast'
 // ✨ Tambahkan ChevronDown & ChevronUp di sini
@@ -25,6 +24,15 @@ import {
 const store = useTemplateStore()
 const toast = useToast()
 const showTemplatesModal = ref(false)
+
+onMounted(async () => {
+  try {
+    const loaded = await store.loadSavedTemplate()
+    if (!loaded) store.loadDefaultTemplate('standard-80mm')
+  } catch {
+    store.loadDefaultTemplate('standard-80mm')
+  }
+})
 
 // ✨ State untuk Kotak Output (Collapsible)
 const isOutputOpen = ref(false)
@@ -61,7 +69,7 @@ function copyToClipboard() {
 async function handleSave() {
   try {
     await store.saveTemplate()
-    toast.success('Template struk POS tersimpan dan ditetapkan sebagai default 80mm.')
+    toast.success('Template struk berhasil disimpan ke server.')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template ke server.')
   }
@@ -237,9 +245,6 @@ function loadDefault(id: string) {
     </div>
 
     <!-- PRINT PREVIEW (HIDDEN) -->
-    <div class="absolute left-[-9999px] top-0">
-      <PrintPreview />
-    </div>
 
     <!-- MODAL TEMPLATE -->
     <div
