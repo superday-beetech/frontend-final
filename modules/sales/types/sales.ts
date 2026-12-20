@@ -106,6 +106,7 @@ export interface Sale {
   cashier_user_id?: number | null
   cashier_shift_id?: number | null
   cashier_shift_number?: string | null
+  cashier_shift_number?: string | null
 
   sale_date: string
   status: SaleStatus
