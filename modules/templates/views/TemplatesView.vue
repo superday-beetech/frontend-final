@@ -34,7 +34,11 @@ async function refreshSavedTemplates() {
 
 async function loadServerTemplate(id: number) {
   try {
-    await store.loadTemplate(id)
+    const loaded = await store.loadTemplate(id)
+    if (!loaded) {
+      toast.error('Template lama belum menggunakan format designer terbaru dan tidak dapat diedit di sini.')
+      return
+    }
     showTemplatesModal.value = false
     toast.success('Template berhasil dimuat dari server.')
   } catch (error) {
@@ -301,7 +305,7 @@ function loadDefault(id: string) {
           <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Template tersimpan di server</h3>
           <div class="max-h-56 space-y-2 overflow-y-auto">
             <div v-for="tpl in savedTemplates" :key="tpl.id" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-              <button class="min-w-0 flex-1 text-left" @click="loadServerTemplate(tpl.id)">
+              <button class="min-w-0 flex-1 text-left" :disabled="!Array.isArray(tpl.design_json?.rows)" @click="loadServerTemplate(tpl.id)">
                 <span class="block truncate text-sm font-semibold text-slate-800">{{ tpl.name }}</span>
                 <span class="text-xs text-slate-500">{{ tpl.paper_type.toUpperCase() }} · {{ tpl.type.toUpperCase() }}</span>
               </button>
