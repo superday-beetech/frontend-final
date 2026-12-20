@@ -97,7 +97,7 @@ function printPreview() {
           class="flex items-center gap-1.5 rounded bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
         >
           <Printer class="w-3.5 h-3.5" />
-          Print Preview
+          {{ selectedProducts.length ? 'Cetak Label (' + selectedProducts.length + ')' : 'Print Preview' }}
         </button>
       </div>
     </header>
@@ -105,7 +105,7 @@ function printPreview() {
     <!-- Main Content (3 Panel) -->
     <div class="flex flex-1 overflow-hidden">
       <FieldPanel />
-      <LabelCanvas />
+      <LabelCanvas :products="selectedProducts" />
       <PropertiesPanel />
     </div>
   </div>
@@ -117,6 +117,8 @@ function printPreview() {
   body * { visibility: hidden !important; }
   #label-print-sheet, #label-print-sheet * { visibility: visible !important; }
   #label-print-sheet {
+    page-break-after: always !important;
+    break-after: page !important;
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
