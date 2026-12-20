@@ -84,10 +84,10 @@ const isCopied = ref(false)
 
 const outputData = computed(() => {
   return {
-    name: 'Struk POS Standar',
+    name: store.templateName,
     type: 'pos',
-    paper_type: '80mm',
-    paper_config: { type: '80mm', width: 80, padding: store.paperSettings.padding, orientation: 'portrait' },
+    paper_type: ({ '58mm': '58mm', '80mm': '80mm', A4: 'a4', Label: 'custom' } as const)[store.paperSettings.size as '58mm' | '80mm' | 'A4' | 'Label'],
+    paper_config: { type: store.paperSettings.size, width: store.paperSettings.width, padding: store.paperSettings.padding, orientation: 'portrait' },
     design_json: { version: 2, rows: store.rows, paperSettings: store.paperSettings },
   }
 })
