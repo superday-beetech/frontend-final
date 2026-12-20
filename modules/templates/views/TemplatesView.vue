@@ -207,6 +207,7 @@ function loadDefault(id: string) {
             {{ size.label }}
           </button>
         </div>
+        <input v-model="store.templateName" type="text" maxlength="100" aria-label="Nama template struk" class="w-52 rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-700" placeholder="Nama template struk" />
         <div v-if="store.isDirty" class="rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-600">Unsaved changes</div>
       </div>
 
