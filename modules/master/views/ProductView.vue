@@ -407,7 +407,7 @@ onMounted(async () => {
 
               <!-- Empty -->
               <tr v-else-if="products.length === 0">
-                <td colspan="9" class="px-4 py-8 text-center text-slate-500">Data produk tidak ditemukan.</td>
+                <td colspan="10" class="px-4 py-8 text-center text-slate-500">Data produk tidak ditemukan.</td>
               </tr>
 
               <!-- Data Rows -->
