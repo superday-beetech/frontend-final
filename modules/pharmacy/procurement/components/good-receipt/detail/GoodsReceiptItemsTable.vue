@@ -63,6 +63,8 @@ function progressPercent(item: GoodsReceiptItem): number {
             <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">No.</th>
             <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Produk</th>
             <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Qty GR Ini</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Harga Satuan</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Subtotal</th>
             <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Posted</th>
             <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-amber-700">Draft GR</th>
             <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Dipesan</th>
@@ -132,7 +134,7 @@ function progressPercent(item: GoodsReceiptItem): number {
           </tr>
 
           <tr v-if="!items.length">
-            <td colspan="8" class="px-4 py-12 text-center">
+            <td colspan="10" class="px-4 py-12 text-center">
               <p class="text-sm font-medium text-slate-500">Tidak ada detail barang</p>
             </td>
           </tr>
