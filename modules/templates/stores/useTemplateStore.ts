@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { defaultTemplates as defaultTemplatesSource } from './defaultTemplates'
 import { printTemplateService } from '../services/printTemplateService'
 
@@ -27,11 +27,15 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   const paperSettings = ref({ size: '80mm', width: 80, padding: 10 })
   const zoomLevel = ref(1)
   const isDirty = ref(false)
+  const templateName = ref('Struk POS Standar ACN')
+  watch(templateName, () => { isDirty.value = true }, { flush: 'sync' })
+  watch(paperSettings, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
   const selectedBlock = ref<TemplateBlock | null>(null)
   const isPropertiesPanelOpen = ref(true)
 
   // ── STATE LAYOUT ──
   const rows = ref<TemplateRow[]>([{ id: 'row-1', columns: [{ id: 'col-1', blocks: [] }] }])
+  watch(rows, () => { isDirty.value = true }, { deep: true, flush: 'sync' })
 
   // Default template definitions are maintained in one canonical file.
   const activeTemplateId = ref<number | null>(null)
@@ -171,10 +175,12 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
   }
 
   // ── ACTIONS: TEMPLATE (SAVE/LOAD/RESET) ──
-  async function saveTemplate(name = 'Struk POS Standar') {
+  async function saveTemplate(name = templateName.value) {
+    const normalizedName = name.trim()
+    if (!normalizedName) throw new Error('Nama template wajib diisi.')
     const payload = {
       ...(activeTemplateId.value ? { id: activeTemplateId.value } : {}),
-      name,
+      name: normalizedName,
       type: 'pos' as const,
       paper_type: ({ '58mm': '58mm', '80mm': '80mm', A4: 'a4', Label: 'custom' } as const)[paperSettings.value.size as '58mm' | '80mm' | 'A4' | 'Label'],
       paper_config: { type: paperSettings.value.size === 'A4' ? 'A4' : paperSettings.value.size, width: paperSettings.value.width, padding: paperSettings.value.padding, orientation: 'portrait' },
@@ -182,7 +188,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     }
     const saved = await printTemplateService.save(payload)
     activeTemplateId.value = saved.id
-    if (paperSettings.value.size === '80mm' && !saved.is_default) await printTemplateService.setDefault(saved.id)
+    templateName.value = saved.name
     isDirty.value = false
     return true
   }
@@ -193,10 +199,12 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const design = saved.design_json
     if (!Array.isArray(design?.rows)) return false
     rows.value = JSON.parse(JSON.stringify(design.rows))
+    templateName.value = saved.name
     if (design.paperSettings && typeof design.paperSettings === 'object') {
       paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
     }
     activeTemplateId.value = saved.id
+    selectedBlock.value = null
     isDirty.value = false
     return true
   }
@@ -206,6 +214,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const design = saved.design_json
     if (!Array.isArray(design?.rows)) return false
     rows.value = JSON.parse(JSON.stringify(design.rows))
+    templateName.value = saved.name
     if (design.paperSettings && typeof design.paperSettings === 'object') {
       paperSettings.value = { ...paperSettings.value, ...design.paperSettings }
     } else if (saved.paper_config) {
@@ -230,6 +239,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
     const tpl = presets.find((t) => t.id === id)
     if (!tpl) return false
     rows.value = JSON.parse(JSON.stringify(tpl.rows))
+    templateName.value = tpl.name
     activeTemplateId.value = null
     setPaperSize(tpl.paperSize)
     selectedBlock.value = null
@@ -245,6 +255,7 @@ export const useTemplateStore = defineStore('receipt-designer', () => {
 
   return {
     paperSettings,
+    templateName,
     zoomLevel,
     isDirty,
     selectedBlock,

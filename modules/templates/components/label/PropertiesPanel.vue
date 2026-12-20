@@ -88,6 +88,13 @@ const store = useLabelStore()
             />
           </div>
           <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Ketebalan Huruf</label>
+            <select v-model="store.selectedElement.props.fontWeight" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
+              <option value="normal">Normal</option>
+              <option value="bold">Tebal</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Perataan</label>
             <select v-model="store.selectedElement.props.textAlign" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
               <option value="left">Kiri</option>
@@ -95,6 +102,12 @@ const store = useLabelStore()
               <option value="right">Kanan</option>
             </select>
           </div>
+        </div>
+
+        <div v-if="store.selectedElement.type === 'image'" class="space-y-2">
+          <label class="block text-xs font-medium text-slate-700 mb-1">URL Gambar / Logo</label>
+          <input v-model="store.selectedElement.props.url" type="url" placeholder="https://..." class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
+          <p class="text-[11px] text-slate-500">Gunakan URL gambar yang dapat diakses oleh browser dan printer.</p>
         </div>
 
         <!-- Barcode / QR Properties -->

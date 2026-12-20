@@ -4,15 +4,46 @@ import LabelCanvas from '../components//label/LabelCanvas.vue'
 import PropertiesPanel from '../components//label/PropertiesPanel.vue'
 import { useLabelStore } from '../stores/useLabelStore'
 import { useToast } from '@/shared/composables/useToast'
-import { Save, RotateCcw, Printer, Undo, Redo } from 'lucide-vue-next'
+import { Save, RotateCcw, Printer, FolderOpen } from 'lucide-vue-next'
+import { onMounted, ref } from 'vue'
+import type { PrintTemplate } from '../services/printTemplateService'
 
 const store = useLabelStore()
 const toast = useToast()
+const savedTemplates = ref<PrintTemplate[]>([])
+const selectedTemplateId = ref<number | ''>('')
+const busy = ref(false)
 
-function saveDesign() {
-  localStorage.setItem('label_design', JSON.stringify(store.elements))
-  toast.success('Desain Label berhasil disimpan!')
+async function refreshTemplates() {
+  try { savedTemplates.value = await store.listTemplates() }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat daftar template label.') }
 }
+
+async function saveDesign() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const saved = await store.saveTemplate()
+    await refreshTemplates()
+    selectedTemplateId.value = saved.id
+    toast.success('Template label berhasil disimpan ke server.')
+  } catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template label.') }
+  finally { busy.value = false }
+}
+
+async function loadDesign() {
+  if (!selectedTemplateId.value) return
+  try {
+    if (await store.loadTemplate(Number(selectedTemplateId.value))) toast.success('Template label berhasil dimuat.')
+    else toast.error('Format template label tidak didukung.')
+  } catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat template label.') }
+}
+
+function resetDesign() {
+  if (window.confirm('Reset desain label saat ini? Perubahan yang belum disimpan akan hilang.')) { store.reset(); toast.success('Desain label direset.') }
+}
+
+onMounted(refreshTemplates)
 
 function printPreview() {
   window.print()
@@ -25,26 +56,25 @@ function printPreview() {
     <header class="flex h-14 shrink-0 items-center justify-between border-b border-slate-300 bg-white px-4 shadow-sm z-10">
       <div class="flex items-center gap-3">
         <h1 class="text-base font-bold text-slate-800">Edit: Shipping Labels</h1>
-        <div class="flex gap-1">
-          <button class="flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600">
-            <Undo class="w-3 h-3" />
-            Undo
-          </button>
-          <button class="flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600">
-            <Redo class="w-3 h-3" />
-            Redo
-          </button>
-        </div>
+        <input v-model="store.templateName" type="text" maxlength="100" class="w-56 rounded border border-slate-300 px-2 py-1 text-xs" placeholder="Nama template label" />
+        <span v-if="store.isDirty" class="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Belum disimpan</span>
       </div>
       <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1">
+          <select v-model="selectedTemplateId" class="max-w-56 rounded border border-slate-300 px-2 py-1.5 text-xs">
+            <option value="">Pilih template tersimpan</option>
+            <option v-for="tpl in savedTemplates" :key="tpl.id" :value="tpl.id">{{ tpl.name }}</option>
+          </select>
+          <button @click="loadDesign" :disabled="!selectedTemplateId" class="flex items-center gap-1 rounded border border-slate-300 px-2 py-1.5 text-xs disabled:opacity-40"><FolderOpen class="h-3.5 w-3.5" />Load</button>
+        </div>
         <button
-          @click="saveDesign"
+          @click="saveDesign" :disabled="busy"
           class="flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
         >
           <Save class="w-3.5 h-3.5" />
           Save Design
         </button>
-        <button class="flex items-center gap-1.5 rounded bg-orange-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-orange-600">
+        <button @click="resetDesign" class="flex items-center gap-1.5 rounded bg-orange-500 px-4 py-1.5 text-xs font-medium text-white hover:bg-orange-600">
           <RotateCcw class="w-3.5 h-3.5" />
           Reset
         </button>
@@ -66,3 +96,25 @@ function printPreview() {
     </div>
   </div>
 </template>
+
+<style>
+@media print {
+  @page { margin: 0; }
+  body * { visibility: hidden !important; }
+  #label-print-sheet, #label-print-sheet * { visibility: visible !important; }
+  #label-print-sheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+    overflow: hidden !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #label-print-sheet .group button { display: none !important; }
+}
+</style>

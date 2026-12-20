@@ -53,8 +53,8 @@ function style(block: ReceiptTemplateBlock): Record<string, string> {
   return {
     textAlign: String(p.align || 'left'),
     fontWeight: p.bold ? '700' : '400',
-    fontSize: p.fontSize ? String(p.fontSize) + 'px' : 'inherit',
-    fontFamily: String(p.fontFamily || 'inherit'),
+    fontSize: p.fontSize ? String(p.fontSize) + 'px' : '13px',
+    fontFamily: String(p.fontFamily || 'monospace'),
     color: String(p.color || '#111827'),
   }
 }
@@ -77,7 +77,7 @@ function display(block: ReceiptTemplateBlock): string {
         <template v-for="block in column.blocks" :key="block.id">
           <div v-if="block.type === 'company' || block.type === 'text'" :style="style(block)" class="receipt-template-text">{{ display(block) }}</div>
           <div v-else-if="block.type === 'logo' && block.props.url" class="text-center"><img :src="String(block.props.url)" alt="Logo" class="mx-auto max-h-16 max-w-full object-contain" /></div>
-          <hr v-else-if="block.type === 'divider'" class="receipt-template-divider" :class="block.props.style === 'dashed' ? 'dashed' : 'solid'" />
+          <hr v-else-if="block.type === 'divider'" class="receipt-template-divider" :class="['solid', 'dashed', 'dotted', 'double'].includes(String(block.props.style)) ? String(block.props.style) : 'solid'" />
           <div v-else-if="block.type === 'spacer'" :style="{ height: String(Number(block.props.height) || 12) + 'px' }"></div>
           <dl v-else-if="block.type === 'sale_info' || block.type === 'customer'" class="receipt-template-pairs" :style="style(block)">
             <template v-if="block.type === 'sale_info'">
@@ -90,7 +90,7 @@ function display(block: ReceiptTemplateBlock): string {
               <div><dt>Pelanggan</dt><dd>{{ sale.customer_name || 'Umum' }}</dd></div>
             </template>
           </dl>
-          <section v-else-if="block.type === 'items_table'" class="receipt-template-items">
+          <section v-else-if="block.type === 'items_table'" class="receipt-template-items" :style="style(block)">
             <div v-for="item in items" :key="item.id" class="receipt-template-item">
               <strong>{{ item.product_name || 'Produk #' + item.product_id }}</strong>
               <div><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><b>{{ formatCurrency(Number(item.subtotal) || 0) }}</b></div>
@@ -98,7 +98,7 @@ function display(block: ReceiptTemplateBlock): string {
               <small v-if="item.notes">{{ item.notes }}</small>
             </div>
           </section>
-          <section v-else-if="block.type === 'totals'" class="receipt-template-totals">
+          <section v-else-if="block.type === 'totals'" class="receipt-template-totals" :style="style(block)">
             <div><span>Subtotal</span><span>{{ formatCurrency(Number(sale.subtotal) || 0) }}</span></div>
             <div v-if="Number(sale.discount_amount) > 0"><span>Diskon</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
             <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
@@ -122,12 +122,12 @@ function display(block: ReceiptTemplateBlock): string {
 </template>
 
 <style scoped>
-.receipt-template-content { width: 100%; color: #111; font: 11px/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
+.receipt-template-content { width: 100%; color: #111; font: 13px/1.3 monospace; overflow-wrap: anywhere; }
 .receipt-template-row { display: grid; gap: 2mm; margin-bottom: 2mm; }
 .receipt-template-column { min-width: 0; }
 .receipt-template-text { white-space: pre-wrap; }
 .receipt-template-divider { margin: 2mm 0; border: 0; border-top: 1px solid #111; }
-.receipt-template-divider.dashed { border-top-style: dashed; }
+.receipt-template-divider.dashed { border-top-style: dashed; }\n.receipt-template-divider.dotted { border-top-style: dotted; }\n.receipt-template-divider.double { border-top: 3px double #111; }
 .receipt-template-pairs > div, .receipt-template-totals > div { display: flex; justify-content: space-between; gap: 3mm; }
 .receipt-template-pairs dd { margin: 0; text-align: right; }
 .receipt-template-items { display: grid; gap: 2mm; }

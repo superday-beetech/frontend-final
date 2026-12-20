@@ -23,8 +23,8 @@ export interface PrintTemplate {
 }
 
 export const printTemplateService = {
-  async list(): Promise<PrintTemplate[]> {
-    const { data } = await http.get('/print-templates', { params: { type: 'pos' } })
+  async list(type = 'pos'): Promise<PrintTemplate[]> {
+    const { data } = await http.get('/print-templates', { params: { type } })
     return Array.isArray(data?.data) ? data.data.map((row: PrintTemplate) => ({
       ...row,
       paper_config: typeof row.paper_config === 'string' ? JSON.parse(row.paper_config) : row.paper_config,
@@ -42,7 +42,7 @@ export const printTemplateService = {
   async save(payload: {
     id?: number
     name: string
-    type: 'pos'
+    type: 'pos' | 'label'
     paper_type: '58mm' | '80mm' | 'a4' | 'a5' | 'custom'
     paper_config: Record<string, unknown>
     design_json: PrintTemplate['design_json']

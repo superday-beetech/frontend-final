@@ -109,7 +109,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
     <div class="flex-1 overflow-auto p-8 flex items-center justify-center" @click="store.selectElement(null)">
       <!-- Kertas Label -->
       <div
-        class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
+        id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
         :style="{
           width: `${store.paperWidth}px`,
           height: `${store.paperHeight}px`,
@@ -163,7 +163,8 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
             v-else-if="el.type === 'image'"
             class="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400 pointer-events-none"
           >
-            <ImageIcon class="w-6 h-6" />
+            <img v-if="el.props.url" :src="el.props.url" alt="Label image" class="h-full w-full object-contain" />
+            <ImageIcon v-else class="w-6 h-6" />
           </div>
 
           <button

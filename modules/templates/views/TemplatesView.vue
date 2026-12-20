@@ -84,10 +84,10 @@ const isCopied = ref(false)
 
 const outputData = computed(() => {
   return {
-    name: 'Struk POS Standar',
+    name: store.templateName,
     type: 'pos',
-    paper_type: '80mm',
-    paper_config: { type: '80mm', width: 80, padding: store.paperSettings.padding, orientation: 'portrait' },
+    paper_type: ({ '58mm': '58mm', '80mm': '80mm', A4: 'a4', Label: 'custom' } as const)[store.paperSettings.size as '58mm' | '80mm' | 'A4' | 'Label'],
+    paper_config: { type: store.paperSettings.size, width: store.paperSettings.width, padding: store.paperSettings.padding, orientation: 'portrait' },
     design_json: { version: 2, rows: store.rows, paperSettings: store.paperSettings },
   }
 })
@@ -113,6 +113,7 @@ function copyToClipboard() {
 async function handleSave() {
   try {
     await store.saveTemplate()
+    await refreshSavedTemplates()
     toast.success('Template struk berhasil disimpan ke server.')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Gagal menyimpan template ke server.')
@@ -148,7 +149,14 @@ function handlePrint() {
     doc.write(`
       <html><head><title>Print</title>
       <style>
-        @page { margin: 0; } body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n        #print-area { box-sizing: border-box; color: #000; }\n        #print-area, #print-area * { box-sizing: border-box; }\n        #print-area .group\\/block { white-space: normal; }\n        #print-area .whitespace-pre-line { white-space: pre-line !important; }\n        #print-area canvas { max-width: 100%; height: auto; }\n        #print-area img { max-width: 100%; height: auto; }\n        @media print { body { margin: 0; } #print-area { break-inside: avoid; page-break-inside: avoid; } }
+        @page { margin: 0; } body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        #print-area { box-sizing: border-box; color: #000; }
+        #print-area, #print-area * { box-sizing: border-box; }
+        #print-area .group\\/block { white-space: normal; }
+        #print-area .whitespace-pre-line { white-space: pre-line !important; }
+        #print-area canvas { max-width: 100%; height: auto; }
+        #print-area img { max-width: 100%; height: auto; }
+        @media print { body { margin: 0; } #print-area { break-inside: avoid; page-break-inside: avoid; } }
         .flex { display: flex; } .flex-1 { flex: 1 1 0%; } .flex-col { flex-direction: column; }
         .gap-1 { gap: 0.25rem; } .gap-2 { gap: 0.5rem; } .mb-1 { margin-bottom: 0.25rem; }
         .my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; } .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
@@ -177,6 +185,11 @@ function handlePrint() {
   }
 }
 
+function openTemplatesModal() {
+  showTemplatesModal.value = true
+  void refreshSavedTemplates()
+}
+
 function loadDefault(id: string) {
   if (store.loadDefaultTemplate(id)) toast.success('Template default dimuat.')
   showTemplatesModal.value = false
@@ -200,6 +213,7 @@ function loadDefault(id: string) {
             {{ size.label }}
           </button>
         </div>
+        <input v-model="store.templateName" type="text" maxlength="100" aria-label="Nama template struk" class="w-52 rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-700" placeholder="Nama template struk" />
         <div v-if="store.isDirty" class="rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-600">Unsaved changes</div>
       </div>
 
@@ -215,7 +229,7 @@ function loadDefault(id: string) {
         </div>
 
         <button
-          @click="showTemplatesModal = true"
+          @click="openTemplatesModal"
           class="flex items-center gap-1.5 rounded border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <LayoutTemplate class="h-3.5 w-3.5" />
