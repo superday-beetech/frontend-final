@@ -12,6 +12,7 @@ export interface ReceiptTemplateRow {
 }
 export interface PrintTemplate {
   id: number
+  organization_id?: number | null
   name: string
   type: string
   paper_type: '58mm' | '80mm' | 'a4' | 'a5' | 'custom'
