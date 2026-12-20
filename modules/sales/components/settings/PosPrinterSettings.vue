@@ -38,7 +38,10 @@ async function loadTemplates(): Promise<void> {
   templateLoadFailed.value = false
   try {
     templates.value = (await printTemplateService.list('pos'))
-      .filter((template) => template.type === 'pos' && Boolean(template.is_active))
+      .filter((template) => template.type === 'pos' && ['58mm', '80mm'].includes(template.paper_type) && Boolean(template.is_active))
+    if (form.templateId && !templates.value.some((template) => template.id === Number(form.templateId))) {
+      form.templateId = ''
+    }
   } catch (error) {
     templateLoadFailed.value = true
     console.error('[POS printer] Gagal memuat template struk.', error)
