@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { Sale } from '../../../types/sales'
-import { formatCurrency } from '../../../utils/format'
+import { formatCurrency, formatQuantity } from '../../../utils/format'
 import ReceiptTemplateRenderer from '../../../../templates/components/ReceiptTemplateRenderer.vue'
 import { printTemplateService, type ReceiptTemplateRow } from '../../../../templates/services/printTemplateService'
 
@@ -112,7 +112,7 @@ onMounted(async () => {
             <section v-if="items.length" class="space-y-2 text-[11px]">
               <div v-for="item in items" :key="item.id" class="break-inside-avoid">
                 <p class="font-semibold">{{ item.product_name || `Produk #${item.product_id}` }}</p>
-                <p class="flex justify-between gap-2"><span>{{ item.quantity }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><strong>{{ formatCurrency(Number(item.subtotal) || 0) }}</strong></p>
+                <p class="flex justify-between gap-2"><span>{{ formatQuantity(item.quantity) }} {{ item.unit_abbreviation || item.unit_name || '' }} × {{ formatCurrency(Number(item.unit_price) || 0) }}</span><strong>{{ formatCurrency(Number(item.subtotal) || 0) }}</strong></p>
                 <p v-if="Number(item.discount_amount) > 0" class="text-right text-[10px]">Diskon item: -{{ formatCurrency(Number(item.discount_amount)) }}</p>
                 <p v-if="item.notes" class="text-[10px]">Catatan: {{ item.notes }}</p>
               </div>
