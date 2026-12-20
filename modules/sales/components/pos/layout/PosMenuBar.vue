@@ -67,11 +67,11 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null)
 const openId = ref<string | null>(null)
 
-/* const statusClass = computed(() => ({
-  'is-done': props.status === 'Selesai',
-  'is-draft': props.status === 'Draft',
-  'is-new': props.status !== 'Selesai' && props.status !== 'Draft',
-})) */
+const statusClass = computed(() => ({
+  'is-done': props.status === 'Selesai' || props.status === 'posted',
+  'is-draft': props.status === 'Draft' || props.status === 'draft',
+  'is-new': props.status !== 'Selesai' && props.status !== 'Draft' && props.status !== 'posted' && props.status !== 'draft',
+}))
 
 // --- Identity dropdown (workspace + kasir) ---
 const identityOpen = ref(false)
@@ -151,6 +151,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="pos-menubar-wrapper">
     <nav ref="root" class="pos-menubar" role="menubar" aria-label="Menu kasir">
+      <div class="pos-menubar-brand" aria-label="Point of Sale">
+        <span class="pos-menubar-brand-icon"><PosIcon name="receipt" :size="16" /></span>
+        <strong>Point of Sale</strong>
+      </div>
       <!-- Menu utama -->
       <div v-for="menu in menus" :key="menu.id" class="pos-menu">
         <button
@@ -190,7 +194,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Informasi transaksi -->
-      <!--  <div class="pos-menubar-transaction">
+      <div class="pos-menubar-transaction">
         <div class="pos-menubar-trx">
           <small>Transaksi</small>
 
@@ -203,7 +207,6 @@ onBeforeUnmount(() => {
           </span>
         </div>
       </div>
- -->
 
       <!-- Aksi dan informasi kanan -->
       <div class="pos-menubar-end">

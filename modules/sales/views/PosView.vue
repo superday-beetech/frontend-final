@@ -11,7 +11,6 @@ import PosAdditionalCharges from '../components/pos/transaction/PosAdditionalCha
 import PosCart from '../components/pos/transaction/PosCart.vue'
 import PosDiscountInput from '../components/pos/shared/PosDiscountInput.vue'
 import type { DockItem } from '../composables/menu/usePosMenus.ts'
-import PosHeader from '../components/pos/layout/PosHeader.vue'
 import PosHeldTransactions from '../components/pos/transaction/PosHeldTransactions.vue'
 import PosSyncOrdersModal from '../components/pos/transaction/PosSyncOrdersModal.vue'
 import PosMenuBar from '../components/pos/layout/PosMenuBar.vue'
@@ -21,6 +20,7 @@ import PosTaxInput from '../components/pos/transaction/PosTaxInput.vue'
 // import PosTotalPanel from '../components/pos/PosTotalPanel.vue'
 import PosTransactionNotes from '../components/pos/transaction/PosTransactionNotes.vue'
 import PosDock from '../components/pos/layout/PosDock.vue'
+import PosReceipt from '../components/pos/receipt/PosReceipt.vue'
 
 import { usePos } from '../composables/usePos.ts'
 import { usePosAdditionalCharges } from '../composables/pricing/usePosAdditionalCharges.ts'
@@ -82,6 +82,28 @@ const toast = useToast()
 const showHeldTransactions = ref(false)
 const showSalesHistory = ref(false)
 const showSyncOrders = ref(false)
+const showReceipt = ref(false)
+const receiptAutoPrint = ref(false)
+const receiptPaperWidth = ref<'58' | '80'>('80')
+const receiptCopies = ref(1)
+
+function openReceipt(autoPrint = false): void {
+  if (!currentSale.value || currentSale.value.status !== 'posted') {
+    toast.warning('Struk hanya tersedia untuk transaksi yang sudah dikonfirmasi server.')
+    return
+  }
+  try {
+    const raw = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown>
+    receiptPaperWidth.value = raw.paperWidth === '58' ? '58' : '80'
+    receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(raw.copies) || 1)))
+    receiptAutoPrint.value = autoPrint && raw.autoPrint === true
+  } catch {
+    receiptPaperWidth.value = '80'
+    receiptCopies.value = 1
+    receiptAutoPrint.value = false
+  }
+  showReceipt.value = true
+}
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
 const cashierShiftInitialized = ref(false)
@@ -705,7 +727,7 @@ const { runAction } = usePosMenuActions({
   moveDockCorner: (corner) => moveDockCorner(corner),
   closeDock,
   toggleShortcutHelp,
-  showAbout: () => showSuccess('ACN Pharmacy · Point of Sale'),
+  showAbout: () => showSuccess(`Point of Sale · ${workspaceLabel.value || 'ACN'}`),
   openPrinterSettings,
   openPosSettings,
   openPaymentSettings,
@@ -811,11 +833,14 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
   }
 
   if (action === 'process') {
-    await handleProcessSale()
+    const succeeded = await handleProcessSale()
     if (isPosted.value && pendingPrescriptionId.value) {
       await linkPendingPrescription()
     }
-    if (isPosted.value || cart.value.length === 0) {
+    if (isPosted.value) {
+      showTransactionModal.value = false
+      if (succeeded) openReceipt(true)
+    } else if (cart.value.length === 0) {
       showTransactionModal.value = false
     }
     return
@@ -860,25 +885,6 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @toggle-shortcuts="shortcutHelp = !shortcutHelp"
       @action="runAction"
       @update-location="handlePosLocationChange"
-    />
-    <PosHeader
-      v-if="!compactHeader"
-      :sale-number="currentSale?.sale_number ?? saleNumber"
-      :status="saleStatus"
-      :processing="processing"
-      :loading-held="loadingHeldTransactions"
-      :can-hold="!isPosted"
-      :can-new="isPosted"
-      :sound-enabled="soundEnabled"
-      :clock-time="clockTime"
-      :greeting="greeting"
-      :cashier-name="cashierName"
-      @back="goToDashboard"
-      @new-transaction="handleNewTransaction"
-      @hold-transaction="handleHoldSale"
-      @refresh="handleRefreshHeld"
-      @toggle-sound="togglePosSound"
-      @toggle-shortcuts="shortcutHelp = !shortcutHelp"
     />
 
     <div
@@ -946,6 +952,10 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       >
         <PosIcon name="refresh-cw" :size="13" />
         Coba kaitkan resep lagi
+      </button>
+      <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="openReceipt(false)">
+        <PosIcon name="printer" :size="13" />
+        Cetak struk
       </button>
       <button type="button" class="pos-button pos-button-primary pos-button-sm" @click="handleNewTransaction">
         <PosIcon name="plus" :size="13" />
@@ -1296,7 +1306,6 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
         />
       </div>
     </PosModal>
-  </div>
     <PosModal :open="showSyncOrders" title="Sinkronisasi Order" @close="showSyncOrders = false">
       <PosSyncOrdersModal
         :items="offlineQueueItems"
@@ -1308,4 +1317,15 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
         @sync="handleOfflineSync"
       />
     </PosModal>
+    <PosReceipt
+      v-if="showReceipt && currentSale"
+      :sale="currentSale"
+      :workspace="workspaceLabel"
+      :cashier="cashierName"
+      :paper-width="receiptPaperWidth"
+      :copies="receiptCopies"
+      :auto-print="receiptAutoPrint"
+      @close="showReceipt = false"
+    />
+  </div>
 </template>

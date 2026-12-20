@@ -89,6 +89,24 @@
   .pos-menubar {
     @apply relative z-30 flex min-h-11 shrink-0 flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 shadow-sm dark:border-slate-800 dark:bg-slate-900;
   }
+  .pos-menubar-brand {
+    @apply inline-flex shrink-0 items-center gap-2 border-r border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:text-slate-100;
+  }
+  .pos-menubar-brand-icon {
+    @apply inline-flex size-7 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-300;
+  }
+  .pos-menubar-transaction {
+    @apply flex min-w-0 items-center border-l border-slate-200 px-2 dark:border-slate-700;
+  }
+  .pos-menubar-trx {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+  .pos-menubar-trx small {
+    @apply hidden text-[10px] font-medium text-slate-400 sm:inline;
+  }
+  .pos-menubar-trx strong {
+    @apply max-w-36 truncate text-[11px] font-semibold text-slate-700 dark:text-slate-200;
+  }
   .pos-menu {
     @apply relative;
   }
