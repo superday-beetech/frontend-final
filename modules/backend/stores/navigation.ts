@@ -116,17 +116,34 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
 
     try {
       const payload = await navigationApi.getNavigation(selectedPosition, selectedSection)
-
       applyNavigation(payload)
-
       return payload
     } catch (err) {
       resolveError(err, 'Gagal memuat data navigasi.')
-
-      // Pertahankan data sebelumnya jika request gagal.
       throw err
     } finally {
       loading.value = false
+    }
+  }
+
+  /**
+   * Refresh the active menu scope without replacing the tree with a loading
+   * screen. Keeping the existing DOM mounted preserves scroll position and
+   * keyboard focus after edit/reorder operations.
+   */
+  async function refreshNavigation(
+    selectedPosition: MenuPosition = position.value,
+    selectedSection: MenuSection = section.value
+  ) {
+    error.value = null
+
+    try {
+      const payload = await navigationApi.getNavigation(selectedPosition, selectedSection)
+      applyNavigation(payload)
+      return payload
+    } catch (err) {
+      resolveError(err, 'Gagal memperbarui data navigasi.')
+      throw err
     }
   }
 
@@ -141,7 +158,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     try {
       const result = await navigationApi.saveMenu(payload)
 
-      await loadNavigation(payload.position, payload.section)
+      await refreshNavigation(position.value, section.value)
       await refreshRuntimeNavigation()
 
       return result
