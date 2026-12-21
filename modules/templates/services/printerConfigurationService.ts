@@ -306,8 +306,12 @@ export const printerConfigurationService = {
       throw new Error('Pemetaan printer laporan harus menggunakan protokol PDF. Ubah protokol profil menjadi PDF atau pilih Browser.')
     }
     if (profile.adapter === 'qz') {
-      await printerService.printPdf(profile.deviceName, blob, profile.paperWidthMm, profile.paperHeightMm, profile.marginMm, copies)
-      fallbackWindow.close()
+      try {
+        await printerService.printPdf(profile.deviceName, blob, profile.paperWidthMm, profile.paperHeightMm, profile.marginMm, copies)
+        fallbackWindow.close()
+      } catch {
+        openInBrowser()
+      }
       return
     }
     const bridge = window as Window & { electronAPI?: { printers?: { printPdf?: (options: { printerName: string; data: Uint8Array; widthMm: number; heightMm: number; marginMm: number; copies: number }) => Promise<void> } } }
@@ -315,15 +319,19 @@ export const printerConfigurationService = {
       openInBrowser()
       return
     }
-    await bridge.electronAPI.printers.printPdf({
-      printerName: profile.deviceName,
-      data: new Uint8Array(await blob.arrayBuffer()),
-      widthMm: profile.paperWidthMm,
-      heightMm: profile.paperHeightMm,
-      marginMm: profile.marginMm,
-      copies: Math.max(1, Math.min(20, Math.floor(copies))),
-    })
-    fallbackWindow.close()
+    try {
+      await bridge.electronAPI.printers.printPdf({
+        printerName: profile.deviceName,
+        data: new Uint8Array(await blob.arrayBuffer()),
+        widthMm: profile.paperWidthMm,
+        heightMm: profile.paperHeightMm,
+        marginMm: profile.marginMm,
+        copies: Math.max(1, Math.min(20, Math.floor(copies))),
+      })
+      fallbackWindow.close()
+    } catch {
+      openInBrowser()
+    }
   },
   async printHtml(profile: PrinterProfile, html: string, copies = 1): Promise<void> {
     if (profile.protocol !== 'html') {
