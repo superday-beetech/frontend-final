@@ -103,13 +103,18 @@ async function openReceipt(autoPrint = false): Promise<void> {
       receiptTemplateId.value = preferences.templateId
       receiptCopies.value = preferences.copies
       receiptAutoPrint.value = autoPrint && preferences.autoPrint
-    } else {
+    } else if (localStorage.getItem('acn.printer.pos-legacy-migrated.v1') !== '1') {
       const raw = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown>
       receiptPaperWidth.value = raw.paperWidth === '58' ? '58' : '80'
       const selectedTemplateId = Number(raw.templateId)
       receiptTemplateId.value = Number.isSafeInteger(selectedTemplateId) && selectedTemplateId > 0 ? selectedTemplateId : null
       receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(raw.copies) || 1)))
       receiptAutoPrint.value = autoPrint && raw.autoPrint === true
+    } else {
+      receiptPaperWidth.value = '80'
+      receiptTemplateId.value = null
+      receiptCopies.value = 1
+      receiptAutoPrint.value = false
     }
   } catch {
     receiptPaperWidth.value = '80'
