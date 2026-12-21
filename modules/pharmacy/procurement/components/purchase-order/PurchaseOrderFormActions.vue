@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Save } from '@lucide/vue'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 defineProps<{
   isBusy: boolean
