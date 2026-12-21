@@ -48,9 +48,9 @@ function createProfileId(): string {
   })
 }
 function profilesForPurpose(purpose: PrintPurpose): PrinterProfile[] {
-  return ['receipt', 'label'].includes(purpose)
-    ? config.profiles.filter(profile => profile.protocol === 'html')
-    : config.profiles
+  if (purpose === 'receipt' || purpose === 'label') return config.profiles.filter(profile => profile.protocol === 'html')
+  if (purpose === 'report') return config.profiles.filter(profile => profile.adapter === 'browser' || profile.protocol === 'pdf')
+  return config.profiles
 }
 const selectedCount = computed(() => config.profiles.length)
 const testingProfileId = ref('')
@@ -81,7 +81,17 @@ function createProfile(deviceName: string): void {
     marginMm: 0, isDefault: config.profiles.length === 0,
   }
   config.profiles.push(profile)
-  if (profile.isDefault) Object.keys(config.routes).forEach(key => { config.routes[key as PrintPurpose] = profile.id })
+  if (profile.isDefault) {
+    if (profile.adapter === 'browser') Object.keys(config.routes).forEach(key => { config.routes[key as PrintPurpose] = profile.id })
+    else if (profile.protocol === 'html') {
+      config.routes.receipt = profile.id
+      config.routes.label = profile.id
+    } else {
+      config.routes.invoice = profile.id
+      config.routes.report = profile.id
+      config.routes.document = profile.id
+    }
+  }
   toast.success('Profil ' + deviceName + ' ditambahkan. Atur media dan tujuan cetaknya.')
 }
 async function detect(): Promise<void> {
