@@ -4,6 +4,7 @@ import type { Sale } from '../../../types/sales'
 import { formatCurrency } from '../../../utils/format'
 import ReceiptTemplateRenderer from '../../../../templates/components/ReceiptTemplateRenderer.vue'
 import { printTemplateService, type ReceiptTemplateRow } from '../../../../templates/services/printTemplateService'
+import { printerConfigurationService, type PrinterProfile } from '../../../../templates/services/printerConfigurationService'
 
 const props = withDefaults(defineProps<{
   sale: Sale
@@ -19,6 +20,7 @@ const templateRows = ref<ReceiptTemplateRow[] | null>(null)
 const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
 const templateName = ref('')
 const templateLoading = ref(true)
+const printerProfile = ref<PrinterProfile | null>(null)
 const paperPadding = ref(3)
 
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
@@ -49,6 +51,31 @@ async function prepareReceiptForPrint(): Promise<void> {
 
 async function printReceipt(): Promise<void> {
   await prepareReceiptForPrint()
+  const profile = printerProfile.value
+  const source = document.querySelector<HTMLElement>('.pos-receipt-print')
+  if (profile && source) {
+    const clone = source.cloneNode(true) as HTMLElement
+    const sourceCanvases = Array.from(source.querySelectorAll('canvas'))
+    const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
+    sourceCanvases.forEach((canvas, index) => {
+      try {
+        const image = document.createElement('img')
+        image.src = canvas.toDataURL('image/png')
+        image.style.maxWidth = '100%'
+        targetCanvases[index]?.replaceWith(image)
+      } catch { /* Keep the printable text if a canvas cannot be serialized. */ }
+    })
+    const width = profile.paperWidthMm || (props.paperWidth === '58' ? 58 : 80)
+    const height = profile.paperHeightMm > 0 ? profile.paperHeightMm + 'mm' : 'auto'
+    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + width + 'mm ' + height + ';margin:' + profile.marginMm + 'mm}html,body{margin:0;padding:0;color:#000;background:#fff;font-family:Arial,sans-serif}.pos-receipt-print{width:' + width + 'mm;max-width:none;margin:0;padding:3mm;box-sizing:border-box}.pos-receipt-copy{break-after:page;page-break-after:always}.pos-receipt-copy:last-child{break-after:auto;page-break-after:auto}*{box-sizing:border-box}</style></head><body>' + clone.outerHTML + '</body></html>'
+    try {
+      await printerConfigurationService.printHtml(profile, html, copies.value)
+    } catch (error) {
+      console.error('[PosReceipt] Gagal mengirim ke printer terpetakan.', error)
+      window.print()
+    }
+    return
+  }
   window.print()
 }
 
@@ -66,6 +93,13 @@ onMounted(async () => {
     console.error('[PosReceipt] Gagal memuat template struk POS; menggunakan layout bawaan.', error)
   } finally {
     templateLoading.value = false
+  }
+  try {
+    const loaded = await printerConfigurationService.loadDevice()
+    const profileId = loaded.configuration.routes.receipt
+    printerProfile.value = loaded.configuration.profiles.find((item) => item.id === profileId) ?? null
+  } catch (error) {
+    console.error('[PosReceipt] Gagal memuat pemetaan printer terminal.', error)
   }
   if (props.autoPrint) {
     await prepareReceiptForPrint()
