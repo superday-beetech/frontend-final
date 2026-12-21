@@ -143,7 +143,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
 
     <section class="rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 class="font-semibold text-slate-900 dark:text-white">Identitas terminal ini</h2><p class="mt-1 text-sm text-slate-500">Setiap server, komputer kasir, atau workstation memiliki identitas dan konfigurasi printer sendiri.</p></div>
+        <div><h2 class="font-semibold text-slate-900 dark:text-white">Identitas terminal ini</h2><p class="mt-1 text-sm text-slate-500">Setiap komputer server yang menjalankan aplikasi, komputer kasir, atau workstation memiliki identitas printer sendiri.</p></div>
         <span class="rounded-full px-3 py-1 text-xs font-medium" :class="registered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">{{ loadingDevice ? 'Memuat…' : registered ? 'Terdaftar di database' : deviceSource === 'cache' ? 'Belum tersinkron / offline' : 'Belum terdaftar' }}</span>
       </div>
       <div class="mt-4 grid gap-3 md:grid-cols-3">
@@ -159,7 +159,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
           <div class="mt-1 flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ identity.deviceKey }}</div>
         </div>
       </div>
-      <p class="mt-3 text-xs text-slate-500">ID dibuat dan disimpan pada browser/perangkat ini. Database mengikat profil printer ke organisasi, unit aktif, dan ID terminal tersebut. Jangan salin ID terminal ke komputer kasir lain.</p>
+      <p class="mt-3 text-xs text-slate-500">ID dibuat dan disimpan pada browser/perangkat ini. Database mengikat profil printer ke organisasi, unit aktif, dan ID terminal tersebut. Jangan salin ID terminal ke komputer lain. Jenis Server di sini berarti terminal aplikasi pada mesin server, bukan daemon cetak backend tanpa browser.</p>
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
@@ -191,6 +191,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
           <label class="text-xs text-slate-500">Tinggi media (mm, 0 = kontinu)<input v-model.number="profile.paperHeightMm" :disabled="saving" type="number" min="0" max="2000" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
         </div>
         <label class="mt-3 block max-w-xs text-xs text-slate-500">Margin (mm)<input v-model.number="profile.marginMm" :disabled="saving" type="number" min="0" max="30" step="0.5" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
+        <p class="mt-2 text-xs text-slate-500">Jenis koneksi adalah metadata profil. USB, Bluetooth, dan LAN/Wi-Fi harus sudah dipair atau dipasang sebagai printer sistem agar dapat dipakai melalui QZ Tray / Electron.</p>
       </article>
     </section>
 
