@@ -61,7 +61,15 @@ export const printerService = {
     // A zero height means continuous media; do not send an invalid 0 mm page height to QZ.
     if (widthMm > 0 && heightMm > 0) options.size = { width: widthMm, height: heightMm }
     const config = qz.configs.create(printerName, options)
-    await qz.print(config, [{ type: 'pixel', format: 'html', flavor: 'plain', data: html }])
+    const dataOptions: Record<string, unknown> = {}
+    if (widthMm > 0) dataOptions.pageWidth = widthMm
+    await qz.print(config, [{
+      type: 'pixel',
+      format: 'html',
+      flavor: 'plain',
+      data: html,
+      ...(Object.keys(dataOptions).length ? { options: dataOptions } : {}),
+    }])
   },
   async printPdf(printerName: string, blob: Blob, widthMm: number, heightMm: number, marginMm = 0, copies = 1): Promise<void> {
     const qz = await this.connect()
