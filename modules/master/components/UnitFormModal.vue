@@ -6,7 +6,7 @@ import unitService, { type Unit, type UnitPayload } from '../services/unitServic
 
 // ── KOMPONEN UI KUSTOM KAMU ──
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
