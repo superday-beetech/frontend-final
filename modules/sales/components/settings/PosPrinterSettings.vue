@@ -117,7 +117,13 @@ async function save(): Promise<void> {
     toast.success('Pengaturan POS disimpan ke database untuk terminal ini.')
     emit('close')
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Gagal menyimpan pengaturan POS ke database.')
+    const message = error instanceof Error ? error.message : 'Gagal menyimpan pengaturan POS ke database.'
+    if (message.toLowerCase().includes('telah berubah')) {
+      await loadDeviceSettings()
+      toast.warning('Pengaturan terminal berubah di tab lain. Data terbaru dimuat; periksa kembali sebelum menyimpan.')
+    } else {
+      toast.error(message)
+    }
   } finally {
     savingSettings.value = false
   }
