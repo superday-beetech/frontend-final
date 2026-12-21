@@ -30,7 +30,7 @@ watch(() => route.path, () => { open.value = false })
       {{ item.title }}
       <ChevronDown class="h-3.5 w-3.5 transition-transform" :class="{ 'rotate-180': open }" />
     </button>
-    <div v-if="hasChildren && open" class="absolute left-0 top-full z-50 mt-1 max-h-[70vh] min-w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+    <div v-if="hasChildren && open" class="absolute left-0 top-full z-[110] mt-1 max-h-[70vh] min-w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
       <HorizontalMenuItem v-for="child in item.children" :key="child.id" :item="child" />
     </div>
   </div>
