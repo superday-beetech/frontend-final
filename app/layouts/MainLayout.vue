@@ -5,12 +5,15 @@ import AppFooter from '@/app/layouts/components/AppFooter.vue'
 import QuickDrawer from '@/app/layouts/components/QuickDrawer.vue'
 import FloatingChatButton from '@/app/layouts/components/FloatingChatButton.vue'
 import { useSettingsStore } from '@/shared/stores/settings.store'
+import { useTheme } from '@/shared/composables/useTheme'
 const settings = useSettingsStore()
+const { appSkin } = useTheme()
 </script>
 
 <template>
   <div
-    class="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300"
+    class="main-layout flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300"
+    :data-app-skin="appSkin"
   >
     <!-- Sidebar (Full / Mini / Mobile Drawer) -->
     <AppSidebar />
