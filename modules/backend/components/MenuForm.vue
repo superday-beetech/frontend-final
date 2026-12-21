@@ -7,7 +7,7 @@ import { useParentOptions } from '../composables/useParentOptions'
 
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useToast } from '@/shared/composables/useToast'
 import { AlertCircle } from '@lucide/vue'
