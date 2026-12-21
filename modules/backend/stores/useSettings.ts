@@ -237,8 +237,6 @@ export function useSettings() {
       const defaults: Array<{ property: string; type: SettingType; value: string }> = [
         { property: 'mode', type: 'string', value: 'system' },
         { property: 'color', type: 'string', value: 'blue' },
-        { property: 'layout', type: 'string', value: 'vertical' },
-        { property: 'sidebar', type: 'string', value: 'default' },
         { property: 'density', type: 'string', value: 'comfortable' },
         { property: 'motion', type: 'boolean', value: 'true' },
         { property: 'posStyle', type: 'string', value: 'modern' },
