@@ -61,7 +61,8 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   root.dataset.layout = String(settings.get('Theme.layout', 'vertical'))
   root.dataset.sidebar = String(settings.get('Theme.sidebar', 'default'))
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
-  root.dataset.motion = [false, 'false', 0, '0'].includes(settings.get('Theme.motion', true) as never) ? 'reduced' : 'full'
+  const motionSetting = settings.get<unknown>('Theme.motion', true)
+  root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
   root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
 }
 
