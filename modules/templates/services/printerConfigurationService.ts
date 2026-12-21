@@ -1,4 +1,5 @@
 import { http } from '@/core/api/client'
+import { getApiErrorMessage } from '@/core/api/errors'
 import { printerService } from '@/modules/templates/services/printerService'
 
 export type PrintPurpose = 'receipt' | 'label' | 'invoice' | 'report' | 'document'
@@ -208,7 +209,7 @@ export const printerConfigurationService = {
       data = response.data
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response?.status
-      if (typeof status === 'number') throw error
+      if (typeof status === 'number') throw new Error(getApiErrorMessage(error, 'Gagal memuat konfigurasi printer terminal.'))
       const cached = this.readCache()
       const activeScopeKey = getOfflineOrganizationScopeKey()
       const safeCache = cached && activeScopeKey && cached.scopeKey === activeScopeKey ? cached : null
@@ -248,13 +249,19 @@ export const printerConfigurationService = {
   },
   async save(configuration: PrinterConfiguration, identity: PrinterDeviceIdentity, expectedVersion: number): Promise<number> {
     const normalized = normalize(configuration)
-    const { data } = await http.put('/core/printer-devices/current', {
-      device_key: identity.deviceKey,
-      device_name: identity.deviceName,
-      device_type: identity.deviceType,
-      configuration: normalized,
-      expected_version: expectedVersion,
-    })
+    let data: { error?: boolean; message?: string; data?: Record<string, unknown> }
+    try {
+      const response = await http.put('/core/printer-devices/current', {
+        device_key: identity.deviceKey,
+        device_name: identity.deviceName,
+        device_type: identity.deviceType,
+        configuration: normalized,
+        expected_version: expectedVersion,
+      })
+      data = response.data
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Pengaturan printer gagal disimpan ke database.'))
+    }
     if (data?.error === true) throw new Error(data?.message || 'Pengaturan printer gagal disimpan.')
     const scope = data?.data?.scope
     if (!scope?.organization_id || !scope?.unit_id) throw new Error('Server tidak mengembalikan scope perangkat setelah penyimpanan.')
