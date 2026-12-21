@@ -101,7 +101,7 @@ onUnmounted(() => {
     >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
       <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
-      <component :is="depth === 0 ? ChevronDown : ChevronRight" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="{ 'rotate-180': depth === 0 && open, 'rotate-180': depth > 0 && open && opensLeft }" />
+      <component :is="depth === 0 ? ChevronDown : ChevronRight" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="{ 'rotate-180': open && (depth === 0 || opensLeft) }" />
     </button>
     <span v-else class="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-500 dark:text-slate-400">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
