@@ -71,7 +71,10 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   const motionSetting = settings.get<unknown>('Theme.motion', true)
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
   root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
-  root.dataset.appSkin = skinPreference.value
+  const configuredSkin = settings.get<unknown>('Theme.appSkin', skinPreference.value)
+  const appSkin: AppSkin = configuredSkin === 'retro-enterprise' ? 'retro-enterprise' : 'modern'
+  skinPreference.value = appSkin
+  root.dataset.appSkin = appSkin
 }
 
 export function useTheme() {
