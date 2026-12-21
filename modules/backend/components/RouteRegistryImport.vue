@@ -10,7 +10,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useToast } from '@/shared/composables/useToast'
-import { RefreshCw, AlertCircle } from 'lucide-vue-next'
+import { RefreshCw, AlertCircle } from '@lucide/vue'
 
 const props = defineProps<{
   onSaved?: () => void | Promise<void>
