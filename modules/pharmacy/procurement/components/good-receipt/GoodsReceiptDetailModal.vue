@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { AlertCircle, Package, RefreshCw, StickyNote } from 'lucide-vue-next'
+import { AlertCircle, Package, RefreshCw, StickyNote } from '@lucide/vue'
 
 import GoodsReceiptHeader from './detail/GoodsReceiptHeader.vue'
 import GoodsReceiptSummary from './detail/GoodsReceiptSummary.vue'

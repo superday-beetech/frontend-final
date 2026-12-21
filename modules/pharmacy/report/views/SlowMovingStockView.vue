@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RefreshCw, Search, PackageX, Clock3, AlertTriangle } from 'lucide-vue-next'
+import { RefreshCw, Search, PackageX, Clock3, AlertTriangle } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
 import reportService, { type SlowMovingStockFilter, type SlowMovingStockReport, type SlowMovingStockItem } from '../services/reportService'
