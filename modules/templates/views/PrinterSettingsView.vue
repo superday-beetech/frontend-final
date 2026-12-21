@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { Printer, RefreshCw, Plus, Save, Trash2, Radio, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { useToast } from '@/shared/composables/useToast'
+import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration } from '../services/printerConfigurationService'
+
+const toast = useToast()
+const config = reactive<PrinterConfiguration>(printerConfigurationService.load())
+const adapter = ref<PrintAdapter>('browser')
+const detected = ref<string[]>([])
+const detecting = ref(false)
+const detectionError = ref('')
+const purposes: Array<{ value: PrintPurpose; label: string; description: string }> = [
+  { value: 'receipt', label: 'Struk transaksi', description: 'POS dan kasir' },
+  { value: 'label', label: 'Label produk', description: 'Barcode, QR, label harga' },
+  { value: 'invoice', label: 'Invoice', description: 'Penjualan dan pembelian' },
+  { value: 'report', label: 'Laporan', description: 'Laporan operasional dan keuangan' },
+  { value: 'document', label: 'Dokumen lainnya', description: 'Dokumen umum' },
+]
+const selectedCount = computed(() => config.profiles.length)
+function createProfile(): void {
+  const deviceName = detected.value[0] ?? (adapter.value === 'browser' ? 'Browser default' : '')
+  if (!deviceName) { toast.warning('Deteksi dan pilih perangkat terlebih dahulu.'); return }
+  const profile: PrinterProfile = {
+    id: crypto.randomUUID(), name: deviceName, adapter: adapter.value, deviceName,
+    connection: 'system', protocol: 'html', paperWidthMm: 80, paperHeightMm: 0,
+    marginMm: 0, isDefault: config.profiles.length === 0,
+  }
+  config.profiles.push(profile)
+  if (profile.isDefault) Object.keys(config.routes).forEach(key => { config.routes[key as PrintPurpose] = profile.id })
+  toast.success('Profil printer ditambahkan. Atur media dan tujuan cetaknya.')
+}
+async function detect(): Promise<void> {
+  detecting.value = true; detectionError.value = ''; detected.value = []
+  try { detected.value = await printerConfigurationService.detect(adapter.value); if (!detected.value.length) detectionError.value = 'Tidak ada printer yang terdeteksi.' }
+  catch (error) { detectionError.value = error instanceof Error ? error.message : 'Deteksi printer gagal.' }
+  finally { detecting.value = false }
+}
+function removeProfile(id: string): void {
+  config.profiles.splice(0, config.profiles.length, ...config.profiles.filter(profile => profile.id !== id))
+  Object.keys(config.routes).forEach(key => { if (config.routes[key as PrintPurpose] === id) config.routes[key as PrintPurpose] = '' })
+}
+function save(): void {
+  try { printerConfigurationService.save(config); toast.success('Pengaturan printer berhasil disimpan.') }
+  catch { toast.error('Pengaturan printer gagal disimpan.') }
+}
+function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser', electron: 'Electron', qz: 'QZ Tray' })[value] }
+</script>
+
+<template>
+  <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+      <div><div class="flex items-center gap-2 text-sm text-slate-500"><Printer class="h-4 w-4" /> Pengaturan perangkat</div><h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">Pengaturan Printer</h1><p class="mt-1 max-w-3xl text-sm text-slate-500">Kelola perangkat, metode koneksi, protokol, ukuran media, dan tentukan printer untuk setiap kebutuhan cetak. Desain template tetap terpisah dari perangkat.</p></div>
+      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
+    </header>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <h2 class="font-semibold text-slate-900 dark:text-white">Deteksi perangkat printer</h2>
+      <p class="mt-1 text-sm text-slate-500">Pilih jalur koneksi yang tersedia pada perangkat ini. Browser tidak membutuhkan bridge; Electron membutuhkan preload bridge; QZ membutuhkan QZ Tray aktif.</p>
+      <div class="mt-4 grid gap-3 md:grid-cols-[220px_1fr_auto]">
+        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Metode / runtime
+          <select v-model="adapter" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800">
+            <option value="browser">Browser Print</option><option value="electron">Electron Desktop</option><option value="qz">QZ Tray</option>
+          </select>
+        </label>
+        <div class="flex items-end"><div class="w-full rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>{{ adapterLabel(adapter) }}</b><p class="mt-1">{{ adapter === 'browser' ? 'Menggunakan dialog cetak browser dan printer default sistem.' : adapter === 'electron' ? 'Mendeteksi printer melalui Electron preload API.' : 'Mendeteksi printer yang terdaftar pada sistem operasi melalui QZ Tray.' }}</p></div></div>
+        <button type="button" class="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="detecting" @click="detect"><RefreshCw class="h-4 w-4" :class="detecting ? 'animate-spin' : ''" /> {{ detecting ? 'Mendeteksi…' : 'Deteksi printer' }}</button>
+      </div>
+      <div v-if="detected.length" class="mt-3 flex flex-wrap gap-2"><span v-for="device in detected" :key="device" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CheckCircle2 class="h-4 w-4" />{{ device }}</span><button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white" @click="createProfile"><Plus class="mr-1 inline h-4 w-4" /> Tambahkan profil</button></div>
+      <p v-if="detectionError" class="mt-3 flex items-center gap-2 text-sm text-amber-700"><AlertCircle class="h-4 w-4" />{{ detectionError }}</p>
+    </section>
+
+    <section class="space-y-3">
+      <div class="flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Profil printer terpasang</h2><p class="text-xs text-slate-500">{{ selectedCount }} profil terdaftar</p></div></div>
+      <div v-if="!config.profiles.length" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada profil. Pilih Browser, Electron, atau QZ Tray lalu jalankan deteksi.</div>
+      <article v-for="profile in config.profiles" :key="profile.id" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <div class="mb-4 flex items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p></div></div><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Hapus profil" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <label class="text-xs text-slate-500">Nama profil<input v-model="profile.name" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
+          <label class="text-xs text-slate-500">Jenis koneksi<select v-model="profile.connection" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="system">Driver sistem</option><option value="usb">USB</option><option value="bluetooth">Bluetooth</option><option value="network">LAN / Wi-Fi</option></select></label>
+          <label class="text-xs text-slate-500">Protokol<select v-model="profile.protocol" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="html">HTML / Driver</option><option value="pdf">PDF</option><option value="escpos">ESC/POS</option><option value="tspl">TSPL</option><option value="zpl">ZPL</option></select></label>
+          <label class="text-xs text-slate-500">Lebar media (mm)<input v-model.number="profile.paperWidthMm" type="number" min="1" max="1000" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
+          <label class="text-xs text-slate-500">Tinggi media (mm, 0 = kontinu)<input v-model.number="profile.paperHeightMm" type="number" min="0" max="2000" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
+        </div>
+        <label class="mt-3 block max-w-xs text-xs text-slate-500">Margin (mm)<input v-model.number="profile.marginMm" type="number" min="0" max="30" step="0.5" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
+      </article>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="mb-3"><h2 class="font-semibold text-slate-900 dark:text-white">Pemetaan kebutuhan cetak</h2><p class="text-sm text-slate-500">Tentukan profil printer untuk masing-masing proses. Template tidak menyimpan pilihan perangkat.</p></div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-700">
+        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_280px] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in config.profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }}</option></select></div>
+      </div>
+    </section>
+    <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>
+  </div>
+</template>
