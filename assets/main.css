@@ -380,6 +380,97 @@
 .main-layout[data-app-skin='paper'] :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl) { box-shadow: 0 2px 7px rgb(65 49 25 / 7%); }
 .main-layout[data-app-skin='paper'] :is(.bg-white,[class~='bg-slate-50'],[class~='bg-slate-100']) { background-color: #fffdf7; }
 
+/* Paper component enforcement.
+   Utility classes commonly have higher specificity than element-only skin selectors.
+   Anchor every rule to the skin root and explicitly reset component geometry. */
+.main-layout[data-app-skin='paper'] button,
+.main-layout[data-app-skin='paper'] [role='button'],
+.main-layout[data-app-skin='paper'] [role='tab'],
+.main-layout[data-app-skin='paper'] .btn,
+.main-layout[data-app-skin='paper'] button[class*='rounded'],
+.main-layout[data-app-skin='paper'] button[class*='shadow'] {
+  border: 1px solid #b9a783 !important;
+  border-radius: 3px !important;
+  background: #f8f2e6 !important;
+  color: #493d2a !important;
+  box-shadow: 0 1px 0 #d8c9aa !important;
+  font-family: 'Segoe UI',Arial,sans-serif !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+}
+.main-layout[data-app-skin='paper'] button:hover,
+.main-layout[data-app-skin='paper'] [role='button']:hover,
+.main-layout[data-app-skin='paper'] [role='tab']:hover {
+  background: #eee4d2 !important;
+  border-color: #9f855a !important;
+}
+.main-layout[data-app-skin='paper'] button:active,
+.main-layout[data-app-skin='paper'] [role='button']:active {
+  background: #e7dbc4 !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 16%) !important;
+  transform: translateY(1px);
+}
+.main-layout[data-app-skin='paper'] input:not([type='checkbox']):not([type='radio']):not([type='color']),
+.main-layout[data-app-skin='paper'] select,
+.main-layout[data-app-skin='paper'] textarea,
+.main-layout[data-app-skin='paper'] [role='combobox'] {
+  border: 1px solid #c8b895 !important;
+  border-bottom: 2px solid #ad956b !important;
+  border-radius: 2px !important;
+  background: #fffefa !important;
+  color: #393329 !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 5%) !important;
+  font-family: 'Segoe UI',Arial,sans-serif !important;
+}
+.main-layout[data-app-skin='paper'] :is(.app-surface,.card,[class*='card'],[role='dialog'],[role='alertdialog'],[role='menu'],[role='listbox']) {
+  border: 1px solid #d2c5aa !important;
+  border-radius: 3px !important;
+  background-color: #fffdf7 !important;
+  background-image: none !important;
+  box-shadow: 0 2px 7px rgb(65 49 25 / 7%) !important;
+}
+.main-layout[data-app-skin='paper'] table,
+.main-layout[data-app-skin='paper'] [role='grid'] {
+  border: 1px solid #d2c5aa !important;
+  border-collapse: collapse !important;
+  box-shadow: none !important;
+}
+.main-layout[data-app-skin='paper'] th,
+.main-layout[data-app-skin='paper'] [role='columnheader'] {
+  border-bottom: 2px solid #c5b28d !important;
+  background: #f3ecde !important;
+  color: #51432e !important;
+}
+.main-layout[data-app-skin='paper'] td,
+.main-layout[data-app-skin='paper'] [role='gridcell'] {
+  border-bottom: 1px solid #e8dfcf !important;
+}
+.main-layout[data-app-skin='paper'] :is(.rounded-none,.rounded-sm,.rounded,.rounded-md,.rounded-lg,.rounded-xl,.rounded-2xl,.rounded-3xl) {
+  border-radius: 3px !important;
+}
+.main-layout[data-app-skin='paper'] :is(.shadow-none,.shadow,.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl,.shadow-2xl) {
+  box-shadow: 0 2px 7px rgb(65 49 25 / 7%) !important;
+}
+.main-layout[data-app-skin='paper'] :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100) {
+  background-color: #fffdf7 !important;
+}
+.dark .main-layout[data-app-skin='paper'] button,
+.dark .main-layout[data-app-skin='paper'] [role='button'],
+.dark .main-layout[data-app-skin='paper'] [role='tab'] {
+  border-color: #75694f !important;
+  background: #494335 !important;
+  color: #eee7d8 !important;
+  box-shadow: 0 1px 0 #625946 !important;
+}
+.dark .main-layout[data-app-skin='paper'] input:not([type='checkbox']):not([type='radio']),
+.dark .main-layout[data-app-skin='paper'] select,
+.dark .main-layout[data-app-skin='paper'] textarea,
+.dark .main-layout[data-app-skin='paper'] [role='combobox'] {
+  border-color: #75694f !important;
+  background: #302d25 !important;
+  color: #eee7d8 !important;
+}
+
 /* Windows 98 — teal desktop and hard 3D bevels. */
 .main-layout[data-app-skin='win98'] {
   --acn-primary: #000080; --app-bg: #008080; --app-surface: #d4d0c8; --app-surface-muted: #c6c3bb;
