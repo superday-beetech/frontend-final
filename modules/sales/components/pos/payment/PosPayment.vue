@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CheckCircle2, Wallet, CalendarDays, Info } from 'lucide-vue-next'
+import { CheckCircle2, Wallet, CalendarDays, Info } from '@lucide/vue'
 
 import PosPaymentMethod from './PosPaymentMethod.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'

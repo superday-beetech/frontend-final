@@ -12,7 +12,7 @@ import {
   Upload,
   UploadCloud,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 export interface UploaderFile {
   /** ID Storage atau objectURL lokal */

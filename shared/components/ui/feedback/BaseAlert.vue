@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Info, CheckCircle2, AlertTriangle, XCircle, X } from 'lucide-vue-next'
+import { Info, CheckCircle2, AlertTriangle, XCircle, X } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{

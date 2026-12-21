@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Save } from 'lucide-vue-next'
+import { Save } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 

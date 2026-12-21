@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { RefreshCw } from 'lucide-vue-next'
+import { RefreshCw } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import financeService from '../services/financeService'
 import { useToast } from '@/shared/composables/useToast'

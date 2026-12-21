@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RefreshCw, Boxes, ClipboardList, Truck, Wallet, ReceiptText } from 'lucide-vue-next'
+import { RefreshCw, Boxes, ClipboardList, Truck, Wallet, ReceiptText } from '@lucide/vue'
 import dashboardService from '@/modules/master/services/dashboardService'
 import type { DashboardOverview } from '@/modules/master/types/dashboard'
 

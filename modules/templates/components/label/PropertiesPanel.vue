@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Trash2, Settings } from 'lucide-vue-next'
+import { Trash2, Settings } from '@lucide/vue'
 import { useLabelStore } from '../../stores/useLabelStore'
 
 const store = useLabelStore()

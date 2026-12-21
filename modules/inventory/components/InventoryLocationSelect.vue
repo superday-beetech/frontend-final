@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
-import { MapPin, ChevronDown, LoaderCircle, AlertCircle, Check, Search, X } from 'lucide-vue-next'
+import { MapPin, ChevronDown, LoaderCircle, AlertCircle, Check, Search, X } from '@lucide/vue'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation } from '../types/inventory'
 

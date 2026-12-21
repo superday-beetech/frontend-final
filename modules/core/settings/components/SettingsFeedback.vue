@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, CircleHelp, X } from 'lucide-vue-next'
+import { Check, CircleHelp, X } from '@lucide/vue'
 
 defineProps<{
   error?: string

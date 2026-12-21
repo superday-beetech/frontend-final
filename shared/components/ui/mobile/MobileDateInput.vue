@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useCalendar } from '../../../composables/useMobileCalendar'
 
 const props = withDefaults(

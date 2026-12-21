@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Save, Settings2, Trash2, X, Pencil } from 'lucide-vue-next'
+import { Save, Settings2, Trash2, X, Pencil } from '@lucide/vue'
 
 import type { OrganizationSetting, OrganizationSettingScope } from '../types/organization-settings.types'
 import { getInputType } from '../utils/setting-value'

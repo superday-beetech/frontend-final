@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateStore } from '../../stores/useTemplateStore'
-import { ChevronRight, ChevronLeft, SlidersHorizontal, Trash2 } from 'lucide-vue-next'
+import { ChevronRight, ChevronLeft, SlidersHorizontal, Trash2 } from '@lucide/vue'
 
 const store = useTemplateStore()
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Trash2, Package, ShoppingCart, ShoppingBag } from 'lucide-vue-next'
+import { Plus, Trash2, Package, ShoppingCart, ShoppingBag } from '@lucide/vue'
 
 import type { OptionItem } from '@/shared/composables/useOption'
 import type { UnitConversionRow } from '../composables/useProductForm'

@@ -6,7 +6,7 @@ let uid = 0
 </script>
 
 <script setup lang="ts">
-import { X } from 'lucide-vue-next'
+import { X } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 type Position = 'start' | 'end' | 'top' | 'bottom'

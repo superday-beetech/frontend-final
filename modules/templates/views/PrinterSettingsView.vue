@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Printer, RefreshCw, Plus, Save, Trash2, CheckCircle2, AlertCircle } from 'lucide-vue-next'
+import { Printer, RefreshCw, Plus, Save, Trash2, CheckCircle2, AlertCircle } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
 

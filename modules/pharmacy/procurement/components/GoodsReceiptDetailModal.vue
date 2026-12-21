@@ -16,7 +16,7 @@ import {
   StickyNote,
   Truck,
   XCircle,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import GoodsReceiptBatchModal from './GoodsReceiptBatchModal.vue'
 

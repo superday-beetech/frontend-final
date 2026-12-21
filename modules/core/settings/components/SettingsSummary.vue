@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, Settings2 } from 'lucide-vue-next'
+import { Building2, Settings2 } from '@lucide/vue'
 import type { OrganizationSettingScope } from '../types/organization-settings.types'
 
 defineProps<{

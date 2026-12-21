@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import { Plus, RotateCcw, Eye, Pencil, Trash2 } from 'lucide-vue-next'
+import { Plus, RotateCcw, Eye, Pencil, Trash2 } from '@lucide/vue'
 import supplierService, { type Supplier, type SupplierPagination } from '../services/supplierService.ts'
 
 import SupplierFormModal from './SupplierFormModal.vue'

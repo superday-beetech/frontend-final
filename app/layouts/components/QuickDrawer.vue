@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SunMoon } from 'lucide-vue-next'
+import { SunMoon } from '@lucide/vue'
 import { useLayout } from '@/app/layouts/useLayout'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 import BaseThemeToggle from '@/shared/components/ui/primitives/BaseThemeToggle.vue'

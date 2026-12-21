@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
-import { ArrowLeftRight, X } from 'lucide-vue-next'
+import { ArrowLeftRight, X } from '@lucide/vue'
 import InventoryTransferItems from './InventoryTransferItems.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'

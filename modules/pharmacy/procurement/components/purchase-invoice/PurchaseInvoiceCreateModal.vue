@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, toRef, useId, watch } from 'vue'
-import { FileText, Info, LoaderCircle, Receipt, Save } from 'lucide-vue-next'
+import { FileText, Info, LoaderCircle, Receipt, Save } from '@lucide/vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 
 import type { InvoiceDraft, InvoiceDraftLine } from '../../types/purchaseInvoice'

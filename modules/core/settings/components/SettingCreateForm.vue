@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Plus, X } from 'lucide-vue-next'
+import { Plus, X } from '@lucide/vue'
 import type { OrganizationSettingInputType, OrganizationSettingScope } from '../types/organization-settings.types'
 import { validateSettingName } from '../utils/setting-name'
 import SettingValueInput from './SettingValueInput.vue'

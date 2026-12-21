@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Type, Plus } from 'lucide-vue-next'
+import { Type, Plus } from '@lucide/vue'
 import { useLabelStore } from '../../stores/useLabelStore'
 
 const store = useLabelStore()

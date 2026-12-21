@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { Building2, Plus, RefreshCw, Pencil, Archive } from 'lucide-vue-next'
+import { Building2, Plus, RefreshCw, Pencil, Archive } from '@lucide/vue'
 
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'

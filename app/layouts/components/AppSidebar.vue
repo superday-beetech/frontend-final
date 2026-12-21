@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X, PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
+import { X, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { useNavigationStore } from '@/modules/navigation'
 import { useLayout } from '@/app/layouts/useLayout'
 import SidebarTreeItem from './SidebarTreeItem.vue'
