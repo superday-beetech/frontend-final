@@ -30,6 +30,11 @@ function readInitialMode(): ThemeMode {
   return normalizeMode(safeStorage.get(STORAGE_KEYS.theme)) ?? 'system'
 }
 
+export type AppSkin = 'modern' | 'retro-enterprise'
+
+const SKIN_STORAGE_KEY = 'cakra_app_skin'
+const skinPreference = ref<AppSkin>(safeStorage.get(SKIN_STORAGE_KEY) === 'retro-enterprise' ? 'retro-enterprise' : 'modern')
+
 const preference = ref<ThemeMode>(readInitialMode())
 const systemDark = ref(false)
 const mediaQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -66,7 +71,7 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
   const motionSetting = settings.get<unknown>('Theme.motion', true)
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
-  root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
+  root.dataset.appSkin = skinPreference.value
 }
 
 export function useTheme() {
@@ -81,6 +86,10 @@ export function useTheme() {
       () => applyAppearance(settings),
       { deep: true, flush: 'post' },
     )
+    watch(skinPreference, (skin) => {
+      document.documentElement.dataset.appSkin = skin
+      safeStorage.set(SKIN_STORAGE_KEY, skin)
+    }, { immediate: true })
     watch(currentTheme, (mode) => {
       document.documentElement.classList.toggle('dark', mode === 'dark')
       document.documentElement.style.colorScheme = mode
@@ -96,9 +105,13 @@ export function useTheme() {
     }
   }
 
+  function setAppSkin(skin: AppSkin): void {
+    skinPreference.value = skin
+  }
+
   function toggleTheme(): void {
     setTheme(currentTheme.value === 'dark' ? 'light' : 'dark')
   }
 
-  return { currentTheme, preference, setTheme, toggleTheme }
+  return { currentTheme, preference, appSkin: skinPreference, setAppSkin, setTheme, toggleTheme }
 }
