@@ -24,7 +24,8 @@ export interface NavigationMenu {
 
 export interface MenuHierarchy {
   id: string
-  parent_id: string | null
+  /** Derived by the backend from the nested children tree. */
+  parent_id?: string | null
   sequence: number
   children: MenuHierarchy[]
 }
