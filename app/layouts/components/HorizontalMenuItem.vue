@@ -27,7 +27,7 @@ const ITEM_BASE_CLASS = 'flex items-center gap-2 whitespace-nowrap rounded-lg px
 const ITEM_ACTIVE_CLASS = 'bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300'
 const ITEM_IDLE_CLASS = 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
 const PANEL_CLASS =
-  'fixed z-9999 box-border max-h-[70vh] min-w-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/5'
+  'fixed z-[9999] box-border max-h-[70vh] min-w-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/5'
 
 const route = useRoute()
 const trigger = ref<HTMLElement | null>(null)
