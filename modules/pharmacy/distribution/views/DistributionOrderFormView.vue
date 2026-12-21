@@ -8,7 +8,7 @@ import distributionService from '../services/distributionService'
 import type { DistributionOrderItemPayload, DistributionOrderPayload } from '../types/distribution'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
