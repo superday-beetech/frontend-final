@@ -868,3 +868,90 @@
     gap: 3px;
   }
 }
+
+
+/* POS has its own appearance system. It is deliberately independent from
+   MainLayout app skins so cashier screens keep predictable geometry. */
+.pos-layout[data-pos-style='modern'] {
+  --pos-surface: #ffffff;
+  --pos-surface-muted: #f8fafc;
+  --pos-border: #e2e8f0;
+  --pos-control-radius: 0.75rem;
+}
+.pos-layout[data-pos-style='classic'] {
+  --pos-surface: #e8edf2;
+  --pos-surface-muted: #d9e1e9;
+  --pos-border: #8798a8;
+  --pos-control-radius: 3px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+}
+.pos-layout[data-pos-style='classic'] .pos-menubar,
+.pos-layout[data-pos-style='classic'] .pos-header,
+.pos-layout[data-pos-style='classic'] .pos-card,
+.pos-layout[data-pos-style='classic'] .pos-panel,
+.pos-layout[data-pos-style='classic'] .pos-search-card,
+.pos-layout[data-pos-style='classic'] .pos-customer,
+.pos-layout[data-pos-style='classic'] .pos-summary-box {
+  border: 1px solid var(--pos-border);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f8fafc, var(--pos-surface));
+  box-shadow: inset 1px 1px #fff, 0 1px 2px rgb(30 45 60 / 14%);
+}
+.pos-layout[data-pos-style='classic'] .pos-panel-head,
+.pos-layout[data-pos-style='classic'] .pos-panel-foot,
+.pos-layout[data-pos-style='classic'] .pos-adjust-body {
+  background: var(--pos-surface-muted);
+  border-color: #b7c3cf;
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button) {
+  border: 1px solid #8b9bab;
+  border-radius: 3px;
+  background: linear-gradient(#fff, #dce4ec);
+  color: #243447;
+  box-shadow: inset 1px 1px #fff, 0 1px 1px rgb(0 0 0 / 12%);
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button):active {
+  background: linear-gradient(#cbd5df, #edf2f7);
+  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 18%);
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-input, input, select, textarea) {
+  border: 1px solid #8798a8;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: inset 1px 1px 2px rgb(25 39 53 / 12%);
+}
+.pos-layout[data-pos-style='classic'] .pos-tabs {
+  border-color: #aab7c4;
+}
+.pos-layout[data-pos-style='classic'] .pos-tab.is-active {
+  border: 1px solid #8798a8;
+  border-bottom: 2px solid #316ac5;
+  border-radius: 3px 3px 0 0;
+  background: #f8fafc;
+  color: #244c78;
+}
+.pos-layout[data-pos-style='classic'] .pos-menu-list,
+.pos-layout[data-pos-style='classic'] .pos-search-results {
+  border: 1px solid #8798a8;
+  border-radius: 3px;
+  background: #f4f7fa;
+  box-shadow: 2px 3px 8px rgb(20 35 50 / 18%);
+}
+.pos-layout[data-pos-style='classic'] .pos-menu-item {
+  border-radius: 2px;
+}
+.dark .pos-layout[data-pos-style='classic'] {
+  --pos-surface: #303c49;
+  --pos-surface-muted: #263341;
+  --pos-border: #66788a;
+}
+.dark .pos-layout[data-pos-style='classic'] :is(.pos-menubar, .pos-header, .pos-card, .pos-panel, .pos-search-card, .pos-customer, .pos-summary-box) {
+  background: linear-gradient(180deg, #3b4958, #303c49);
+  border-color: #66788a;
+  color: #edf3f8;
+}
+.dark .pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button) {
+  background: linear-gradient(#46586a, #344454);
+  border-color: #718397;
+  color: #edf3f8;
+}
