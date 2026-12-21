@@ -522,7 +522,7 @@ onMounted(() => {
                   <label
                     v-for="option in fieldFor(row).options ?? []"
                     :key="String(option.value)"
-                    class="group relative block cursor-pointer rounded-2xl border p-2.5 text-left transition-all duration-200"
+                    class="group relative block min-h-[166px] cursor-pointer rounded-2xl border p-2.5 text-left transition-colors duration-200 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary-500/40"
                     :class="row.value === String(option.value)
                       ? 'border-primary-500 bg-primary-50/70 shadow-md ring-2 ring-primary-500/20 dark:bg-primary-500/10'
                       : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900'"
@@ -532,7 +532,7 @@ onMounted(() => {
                       type="radio"
                       :name="'setting-' + row.property"
                       :value="String(option.value)"
-                      class="sr-only"
+                      class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                     />
                     <div
                       class="relative flex h-[76px] items-start justify-between overflow-hidden rounded-xl p-3"
