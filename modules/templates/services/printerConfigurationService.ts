@@ -262,7 +262,10 @@ export const printerConfigurationService = {
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
     const configVersion = Number(data?.data?.config_version)
     if (!Number.isSafeInteger(configVersion) || configVersion < 1) throw new Error('Server tidak mengembalikan versi konfigurasi yang valid.')
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized, configVersion })) } catch { /* A cache failure must not mask a committed database save. */ }
+    const latestCache = this.readCache()
+    if (!(latestCache?.scopeKey === scopeKey && latestCache.configVersion > configVersion)) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized, configVersion })) } catch { /* A cache failure must not mask a committed database save. */ }
+    }
     return configVersion
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
