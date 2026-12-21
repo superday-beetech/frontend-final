@@ -72,6 +72,19 @@ function normalize(value: unknown): PrinterConfiguration {
   return { profiles, routes, ...(pos ? { pos } : {}) }
 }
 
+function getOfflineOrganizationScopeKey(): string | null {
+  try {
+    const raw = localStorage.getItem('acn:offline:organization-context')
+    if (!raw) return null
+    const context = JSON.parse(raw) as { activeContext?: { organization?: { id?: number }; unit?: { id?: number } | null } }
+    const organizationId = Number(context.activeContext?.organization?.id ?? 0)
+    const unitId = Number(context.activeContext?.unit?.id ?? 0)
+    return organizationId > 0 && unitId > 0 ? organizationId + ':' + unitId : null
+  } catch {
+    return null
+  }
+}
+
 function createPrinterTestPdf(): Blob {
   const stream = 'BT /F1 22 Tf 50 780 Td (ACN TEST PRINT) Tj 0 -32 Td /F1 12 Tf (PDF printer profile verification) Tj 0 -22 Td (If this page is readable, the PDF path is working.) Tj ET'
   const objects = [
@@ -197,12 +210,14 @@ export const printerConfigurationService = {
       const status = (error as { response?: { status?: number } })?.response?.status
       if (typeof status === 'number') throw error
       const cached = this.readCache()
+      const activeScopeKey = getOfflineOrganizationScopeKey()
+      const safeCache = cached && activeScopeKey && cached.scopeKey === activeScopeKey ? cached : null
       return {
         identity,
-        configuration: cached?.configuration ?? structuredClone(empty),
+        configuration: safeCache?.configuration ?? structuredClone(empty),
         registered: false,
         source: 'cache',
-        configVersion: cached?.configVersion ?? 0,
+        configVersion: safeCache?.configVersion ?? 0,
       }
     }
 
