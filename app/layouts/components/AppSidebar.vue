@@ -1,16 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { X, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { useNavigationStore } from '@/modules/navigation'
 import { useLayout } from '@/app/layouts/useLayout'
 import SidebarTreeItem from './SidebarTreeItem.vue'
 
-const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
+const props = withDefaults(defineProps<{ compact?: boolean; contextOnly?: boolean }>(), { compact: false, contextOnly: false })
 const navigation = useNavigationStore()
 const { isSidebarMini, isMobileSidebarOpen, toggleSidebarMini, closeMobileSidebar } = useLayout()
+const route = useRoute()
 import { useSettingsStore } from '@/shared/stores/settings.store'
 const settings = useSettingsStore()
-const sidebarMini = computed(() => props.compact || isSidebarMini.value)
+const sidebarMini = computed(() => props.compact && !isMobileSidebarOpen.value || (!props.compact && isSidebarMini.value))
+function hasActivePath(menu: any): boolean {
+  if (menu.path && route.path === menu.path) return true
+  return !!menu.children?.some(hasActivePath)
+}
+const contextualMenus = computed(() => {
+  if (!props.contextOnly) return navigation.visibleSidebar
+  const activeRoot = navigation.visibleSidebar.find(menu => hasActivePath(menu))
+  return activeRoot?.children?.length ? activeRoot.children : (activeRoot ? [activeRoot] : navigation.visibleSidebar)
+})
 const siteName = settings.get('Site.siteName', '')
 const siteNameSub = settings.get('Site.siteNameSub', '')
 const siteNameShort = settings.get('Site.siteNameShort', '')
@@ -47,15 +58,15 @@ const siteNameShort = settings.get('Site.siteNameShort', '')
     </div>
 
     <!-- Section Label -->
-    <div v-if="!isSidebarMini" class="px-4 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
+    <div v-if="!sidebarMini" class="px-4 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
 
     <!-- Navigation Tree -->
     <nav class="smooth-scroll flex-1 p-3 space-y-1">
-      <SidebarTreeItem v-for="menu in navigation.visibleSidebar" :key="menu.id" :item="menu" :mini="sidebarMini" />
+      <SidebarTreeItem v-for="menu in contextualMenus" :key="menu.id" :item="menu" :mini="sidebarMini" />
     </nav>
 
     <!-- Collapse / Mini Toggle Footer (Desktop) -->
-    <div class="hidden lg:flex border-t border-slate-100 p-2.5 justify-center">
+    <div v-if="!compact" class="hidden lg:flex border-t border-slate-100 p-2.5 justify-center">
       <button
         type="button"
         @click="toggleSidebarMini"
