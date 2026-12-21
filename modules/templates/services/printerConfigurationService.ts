@@ -277,9 +277,14 @@ export const printerConfigurationService = {
     return configVersion
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
-    const configuration = this.readCache()?.configuration ?? structuredClone(empty)
-    const id = configuration.routes[purpose]
-    return configuration.profiles.find(profile => profile.id === id) ?? null
+    const cached = this.readCache()
+    const activeScopeKey = getOfflineOrganizationScopeKey()
+    let localIdentity: Partial<PrinterDeviceIdentity> | null = null
+    try { localIdentity = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as Partial<PrinterDeviceIdentity> | null } catch { /* No trusted local identity. */ }
+    if (!cached || !activeScopeKey || cached.scopeKey !== activeScopeKey
+      || !localIdentity?.deviceKey || cached.deviceKey !== localIdentity.deviceKey) return null
+    const id = cached.configuration.routes[purpose]
+    return cached.configuration.profiles.find(profile => profile.id === id) ?? null
   },
   async printPdfForPurpose(purpose: PrintPurpose, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
     let profile: PrinterProfile | null = null
