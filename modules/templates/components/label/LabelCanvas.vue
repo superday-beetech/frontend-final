@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ZoomIn, ZoomOut, AlignLeft, AlignCenter, AlignRight, Image as ImageIcon, Trash2 } from '@lucide/vue'
 import { useLabelStore, type LabelElement } from '../../stores/useLabelStore'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 
@@ -22,6 +22,16 @@ let startX = 0
 let startY = 0
 let initialElX = 0
 let initialElY = 0
+const alignmentGuides = ref<{ x: number | null; y: number | null }>({ x: null, y: null })
+const snapThreshold = 6
+
+function findSnap(position: number, candidates: number[]) {
+  const nearest = candidates.reduce<{ value: number; distance: number } | null>((best, value) => {
+    const distance = Math.abs(position - value)
+    return distance <= snapThreshold / store.zoom && (!best || distance < best.distance) ? { value, distance } : best
+  }, null)
+  return nearest?.value ?? position
+}
 
 function startDrag(event: MouseEvent, el: LabelElement) {
   store.selectElement(el.id)
@@ -40,12 +50,24 @@ function onDrag(event: MouseEvent) {
   const dx = (event.clientX - startX) / store.zoom
   const dy = (event.clientY - startY) / store.zoom
 
-  store.selectedElement.x = Math.round(initialElX + dx)
-  store.selectedElement.y = Math.round(initialElY + dy)
+  const el = store.selectedElement
+  const x = Math.round(initialElX + dx)
+  const y = Math.round(initialElY + dy)
+  const xCandidates = [0, Math.round((store.paperWidth - el.width) / 2), store.paperWidth - el.width]
+  const yCandidates = [0, Math.round((store.paperHeight - el.height) / 2), store.paperHeight - el.height]
+  const snappedX = findSnap(x, xCandidates)
+  const snappedY = findSnap(y, yCandidates)
+  alignmentGuides.value = {
+    x: snappedX !== x ? (snappedX === 0 ? 0 : snappedX === store.paperWidth - el.width ? store.paperWidth : Math.round(store.paperWidth / 2)) : null,
+    y: snappedY !== y ? (snappedY === 0 ? 0 : snappedY === store.paperHeight - el.height ? store.paperHeight : Math.round(store.paperHeight / 2)) : null,
+  }
+  el.x = Math.max(0, Math.min(store.paperWidth - el.width, snappedX))
+  el.y = Math.max(0, Math.min(store.paperHeight - el.height, snappedY))
 }
 
 function stopDrag() {
   isDragging = false
+  alignmentGuides.value = { x: null, y: null }
   window.removeEventListener('mousemove', onDrag)
   window.removeEventListener('mouseup', stopDrag)
 }
@@ -120,7 +142,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
       <!-- Kertas Label -->
       <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
-        id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
+        id="label-print-sheet" class="relative bg-white border-2 border-slate-500 shadow-xl transition-transform duration-200"
         :style="{
           width: `${store.paperWidth}px`,
           height: `${store.paperHeight}px`,
@@ -132,6 +154,19 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
         }"
         @click.stop
       >
+        <!-- Rulers: minor ticks every 10 px, numbered every 50 px -->
+        <div class="pointer-events-none absolute -top-6 left-0 h-5 w-full border-b border-slate-400 bg-slate-100/95" :style="{ backgroundImage: 'repeating-linear-gradient(to right, transparent 0, transparent 9px, #94a3b8 9px, #94a3b8 10px), repeating-linear-gradient(to right, transparent 0, transparent 49px, #475569 49px, #475569 50px)' }">
+          <span v-for="tick in Math.floor(store.paperWidth / 50) + 1" :key="'x'+tick" class="absolute top-0 text-[8px] leading-none text-slate-600" :style="{ left: `${(tick - 1) * 50 + 2}px` }">{{ (tick - 1) * 50 }}</span>
+        </div>
+        <div class="pointer-events-none absolute -left-6 top-0 h-full w-5 border-r border-slate-400 bg-slate-100/95" :style="{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 9px, #94a3b8 9px, #94a3b8 10px), repeating-linear-gradient(to bottom, transparent 0, transparent 49px, #475569 49px, #475569 50px)' }">
+          <span v-for="tick in Math.floor(store.paperHeight / 50) + 1" :key="'y'+tick" class="absolute left-0 text-[8px] leading-none text-slate-600" :style="{ top: `${(tick - 1) * 50 + 2}px` }">{{ (tick - 1) * 50 }}</span>
+        </div>
+        <!-- Center reference lines -->
+        <div class="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-slate-300/80"></div>
+        <div class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-slate-300/80"></div>
+        <!-- Smart guides appear while snapping -->
+        <div v-if="alignmentGuides.x !== null" class="pointer-events-none absolute inset-y-0 z-30 border-l border-dashed border-fuchsia-600" :style="{ left: `${alignmentGuides.x}px` }"></div>
+        <div v-if="alignmentGuides.y !== null" class="pointer-events-none absolute inset-x-0 z-30 border-t border-dashed border-fuchsia-600" :style="{ top: `${alignmentGuides.y}px` }"></div>
         <!-- Loop Elements -->
         <div
           v-for="el in store.elements"
