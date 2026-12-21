@@ -11,7 +11,7 @@ import { useToast } from '@/shared/composables/useToast'
 import { printerService, type PrinterDevice } from '@/modules/templates/services/printerService'
 import { printerConfigurationService, type PrinterProfile } from '@/modules/templates/services/printerConfigurationService'
 
-const props = defineProps<{ productIds: number[] }>()
+const props = defineProps<{ productIds: number[]; purpose?: 'product' | 'shelf' }>()
 const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
 const products = ref<Product[]>([])
@@ -100,7 +100,7 @@ async function initialize(): Promise<void> {
         return product
       })),
     ])
-    templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
+    templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label' && (item.design_json?.labelPurpose === 'shelf' ? 'shelf' : 'product') === (props.purpose ?? 'product'))
     products.value = details
     selectedPrintIds.value = details.map(product => product.id)
     try {
@@ -116,7 +116,7 @@ async function initialize(): Promise<void> {
       templateId.value = preferred.id
       await loadTemplate(preferred.id)
     } else {
-      error.value = 'Belum ada template label aktif. Buat dan simpan template melalui menu Templates → Label.'
+      error.value = props.purpose === 'shelf' ? 'Belum ada template Label Rak aktif. Buat dan simpan melalui Templates → Label Designer dengan jenis Label Rak.' : 'Belum ada template Label Barang aktif. Buat dan simpan melalui Templates → Label Designer dengan jenis Label Barang.'
     }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Gagal menyiapkan preview label.'
@@ -229,7 +229,7 @@ async function printLabels(): Promise<void> {
 <template>
   <div ref="printRoot" class="acn-label-print-root space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
-        <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
+        <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">{{ props.purpose === 'shelf' ? 'Template Label Rak' : 'Template Label Barang' }}
           <select v-model="templateId" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
             <option value="">Pilih template</option>
             <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
@@ -284,7 +284,7 @@ async function printLabels(): Promise<void> {
           </div>
         </section>
         <div class="rounded-lg bg-slate-100 p-4">
-        <p class="mb-3 text-xs text-slate-500 print:hidden">Preview media fisik {{ mediaWidthMm }} × {{ mediaHeightMm }} mm · {{ mediaType === 'thermal-gap' ? 'Thermal sticker (gap)' : mediaType === 'thermal-continuous' ? 'Thermal continuous' : 'Label sheet' }}. Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
+        <p class="mb-3 text-xs text-slate-500 print:hidden">Preview {{ props.purpose === 'shelf' ? 'label rak' : 'label barang' }} · media fisik {{ mediaWidthMm }} × {{ mediaHeightMm }} mm · {{ mediaType === 'thermal-gap' ? 'Thermal sticker (gap)' : mediaType === 'thermal-continuous' ? 'Thermal continuous' : 'Label sheet' }}. Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
         <div class="flex flex-wrap items-start justify-center gap-4">
           <template v-for="product in selectedPrintProducts" :key="product.id">
             <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
