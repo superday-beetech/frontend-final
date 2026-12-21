@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import type { DynamicMenu } from '@/modules/auth'
 import { X, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { useNavigationStore } from '@/modules/navigation'
 import { useLayout } from '@/app/layouts/useLayout'
@@ -13,7 +14,7 @@ const route = useRoute()
 import { useSettingsStore } from '@/shared/stores/settings.store'
 const settings = useSettingsStore()
 const sidebarMini = computed(() => props.compact && !isMobileSidebarOpen.value || (!props.compact && isSidebarMini.value))
-function hasActivePath(menu: any): boolean {
+function hasActivePath(menu: DynamicMenu): boolean {
   if (menu.path && route.path === menu.path) return true
   return !!menu.children?.some(hasActivePath)
 }
