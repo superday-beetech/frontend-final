@@ -17,7 +17,7 @@ import {
 
 import BaseAlert from '@/shared/components/ui/feedback/BaseAlert.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
