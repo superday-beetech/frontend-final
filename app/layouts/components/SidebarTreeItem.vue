@@ -100,6 +100,12 @@ const paddingLeftStyle = computed(() => {
 
     <!-- MODE 2: SIDEBAR FULL -->
     <template v-else>
+      <div v-if="item.is_divider" class="my-2 flex items-center gap-2 px-3" role="separator" :aria-label="item.title || 'Pemisah menu'">
+        <span class="h-px flex-1 bg-sky-300 dark:bg-sky-700" />
+        <span v-if="item.title" class="text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">{{ item.title }}</span>
+        <span v-if="item.title" class="h-px flex-1 bg-sky-300 dark:bg-sky-700" />
+      </div>
+      <template v-else>
       <button
         v-if="hasChildren"
         type="button"
@@ -157,13 +163,14 @@ const paddingLeftStyle = computed(() => {
         <span class="truncate">{{ item.title }}</span>
       </RouterLink>
 
-      <div v-if="hasChildren && isExpanded" class="mt-0.5 space-y-0.5 relative">
+      <div v-if="hasChildren && isExpanded" class="mt-1 space-y-0.5 relative rounded-r-lg border-y border-r border-slate-200/80 bg-slate-50/60 py-1 dark:border-slate-700/80 dark:bg-slate-900/30">
         <span
           class="pointer-events-none absolute top-1 bottom-1 w-px bg-slate-200/80"
           :style="{ left: depth === 0 ? '19px' : depth === 1 ? '38px' : '54px' }"
         />
         <SidebarTreeItem v-for="child in item.children" :key="child.id" :item="child" :depth="depth + 1" :mini="false" />
       </div>
+      </template>
     </template>
   </div>
 </template>
