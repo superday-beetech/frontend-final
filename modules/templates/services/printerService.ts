@@ -6,7 +6,6 @@ interface QzApi {
   printers: { find(): Promise<string[]>; find(name: string): Promise<string> }
   configs: QzConfig
   print(config: unknown, data: Array<Record<string, unknown>>): Promise<void>
-  security: { setCertificatePromise(callback: (resolve: (certificate: string) => void, reject: (error: unknown) => void) => void): void }
 }
 declare global { interface Window { qz?: QzApi } }
 
@@ -34,8 +33,6 @@ export const printerService = {
   async connect(): Promise<QzApi> {
     const qz = await loadQz()
     if (!qz.websocket.isActive()) {
-      // Without a deployed signing certificate, QZ Tray's own security prompt remains in control.
-      qz.security.setCertificatePromise(resolve => resolve(''))
       await qz.websocket.connect()
     }
     return qz
