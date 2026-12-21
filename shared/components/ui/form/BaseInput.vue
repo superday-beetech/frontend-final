@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, useId } from 'vue'
 import type { Component, StyleValue } from 'vue'
-import { CircleX, Eye, EyeOff } from 'lucide-vue-next'
+import { CircleX, Eye, EyeOff } from '@lucide/vue'
 
 defineOptions({ inheritAttrs: false })
 

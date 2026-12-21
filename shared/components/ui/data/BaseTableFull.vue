@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-vue-next'
+import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown } from '@lucide/vue'
 
 export interface TableColumnFull {
   key: string

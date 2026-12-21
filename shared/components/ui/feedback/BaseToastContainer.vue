@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-vue-next'
+import { CheckCircle2, XCircle, AlertTriangle, Info, X } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 
 const { toasts, remove } = useToast()

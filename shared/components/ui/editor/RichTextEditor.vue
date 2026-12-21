@@ -17,7 +17,7 @@ import {
   Minus,
   Undo2,
   Redo2,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import BaseRichEditor from './BaseRichEditor.vue'
 import { DEFAULT_EDITOR_FEATURES, type EditorFeature, type EditorToolbarItem } from './editor.types'
