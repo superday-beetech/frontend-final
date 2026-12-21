@@ -32,8 +32,7 @@ function readInitialMode(): ThemeMode {
 
 export type AppSkin = 'modern' | 'retro-enterprise'
 
-const SKIN_STORAGE_KEY = 'cakra_app_skin'
-const skinPreference = ref<AppSkin>(safeStorage.get(SKIN_STORAGE_KEY) === 'retro-enterprise' ? 'retro-enterprise' : 'modern')
+const skinPreference = ref<AppSkin>(safeStorage.get(STORAGE_KEYS.appSkin) === 'retro-enterprise' ? 'retro-enterprise' : 'modern')
 
 const preference = ref<ThemeMode>(readInitialMode())
 const systemDark = ref(false)
@@ -88,7 +87,7 @@ export function useTheme() {
     )
     watch(skinPreference, (skin) => {
       document.documentElement.dataset.appSkin = skin
-      safeStorage.set(SKIN_STORAGE_KEY, skin)
+      safeStorage.set(STORAGE_KEYS.appSkin, skin)
     }, { immediate: true })
     watch(currentTheme, (mode) => {
       document.documentElement.classList.toggle('dark', mode === 'dark')
