@@ -7,7 +7,7 @@ import { isSafeRedirect } from '@/core/utils/redirect'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useFormValidation, commonRules } from '@/shared/composables/useFormValidation'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
