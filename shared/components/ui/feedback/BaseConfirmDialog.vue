@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, CheckCircle2, Info, X, LoaderCircle } from '@lucide/vue'
 import { useConfirm } from '@/shared/composables/useConfirm'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const { isOpen, options, resolveConfirm } = useConfirm()
 
