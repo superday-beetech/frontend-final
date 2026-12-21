@@ -296,3 +296,31 @@
 @media (max-width: 640px) {
   :root[data-app-skin='retro-enterprise'] body { font-size: 12px; }
 }
+
+
+/* Global application palettes. The selected appSkin is applied to the root,
+   so the palette affects the shell and every module consistently. */
+:root[data-app-skin='default'] { --acn-primary: #2563eb; --app-bg: #f8fafc; --app-surface: #fff; --app-border: #e2e8f0; --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+:root[data-app-skin='sakura'] { --acn-primary: #db4d91; --app-bg: #fff4f8; --app-surface: #fffafd; --app-border: #f3c9dc; --font-sans: 'Nunito', 'Inter', sans-serif; }
+:root[data-app-skin='ramadan'] { --acn-primary: #0f766e; --app-bg: #f1f7f2; --app-surface: #fbfdf9; --app-border: #c9ddcf; --font-sans: 'Inter', sans-serif; }
+:root[data-app-skin='neon'] { --acn-primary: #84cc16; --app-bg: #10131b; --app-surface: #191f2b; --app-border: #394456; --app-text: #e8f3d6; --app-text-muted: #a5b58c; --font-sans: 'Inter', sans-serif; }
+:root[data-app-skin='natal'] { --acn-primary: #b91c1c; --app-bg: #f5f7f3; --app-surface: #fff; --app-border: #d6e1d3; --font-sans: 'Inter', sans-serif; }
+:root[data-app-skin='naruto'] { --acn-primary: #f97316; --app-bg: #fff7ed; --app-surface: #fff; --app-border: #fed7aa; --font-sans: 'Trebuchet MS', 'Inter', sans-serif; }
+:root[data-app-skin='terminal'] { --acn-primary: #22c55e; --app-bg: #07130c; --app-surface: #0c1c12; --app-border: #1d5632; --app-text: #c7f9d4; --app-text-muted: #79b98b; --font-sans: 'Cascadia Mono', 'Consolas', monospace; }
+:root[data-app-skin='blueprint'] { --acn-primary: #38bdf8; --app-bg: #082b50; --app-surface: #103b66; --app-border: #376b98; --app-text: #eff8ff; --app-text-muted: #b9d8ef; --font-sans: 'Inter', sans-serif; }
+:root[data-app-skin='paper'] { --acn-primary: #a16207; --app-bg: #f3eee2; --app-surface: #fffaf0; --app-border: #d8c9aa; --app-text: #433a2c; --app-text-muted: #81745e; --font-sans: Georgia, 'Times New Roman', serif; }
+:root[data-app-skin='win98'], :root[data-app-skin='win2000'] { --acn-primary: #316ac5; --app-bg: #008080; --app-surface: #d4d0c8; --app-border: #808080; --app-text: #111; --app-text-muted: #444; --app-radius: 0px; --font-sans: Tahoma, Verdana, sans-serif; }
+:root[data-app-skin='linux'] { --acn-primary: #d97706; --app-bg: #e9edf2; --app-surface: #fff; --app-border: #c5cbd3; --app-text: #202833; --app-text-muted: #596574; --font-sans: 'Ubuntu', 'Inter', sans-serif; }
+:root[data-app-skin='android'] { --acn-primary: #3ddc84; --app-bg: #f1f8f3; --app-surface: #fff; --app-border: #d5e8db; --app-radius: 1.25rem; --font-sans: Roboto, 'Inter', sans-serif; }
+
+:root[data-app-skin='neon'] body,
+:root[data-app-skin='terminal'] body,
+:root[data-app-skin='blueprint'] body { background: var(--app-bg); color: var(--app-text); }
+:root[data-app-skin='neon'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800),
+:root[data-app-skin='terminal'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800),
+:root[data-app-skin='blueprint'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800) { background-color: var(--app-surface); }
+:root[data-app-skin='win98'] :is(button, input, select, textarea, .app-surface),
+:root[data-app-skin='win2000'] :is(button, input, select, textarea, .app-surface) { border-radius: 0 !important; }
+:root[data-app-skin='win98'] :is(button, .app-surface),
+:root[data-app-skin='win2000'] :is(button, .app-surface) { border: 1px solid #808080; box-shadow: inset 1px 1px #fff, inset -1px -1px #404040; }
+:root[data-app-skin='retro-enterprise'] { --acn-primary: #526b85; }
