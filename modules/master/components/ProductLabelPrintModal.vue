@@ -94,9 +94,14 @@ async function initialize(): Promise<void> {
     templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
     products.value = details
     selectedPrintIds.value = details.map(product => product.id)
-    const device = await printerConfigurationService.loadDevice()
-    const mappedId = device.configuration.routes.label
-    mappedPrinterProfile.value = device.configuration.profiles.find(profile => profile.id === mappedId) ?? null
+    try {
+      const device = await printerConfigurationService.loadDevice()
+      const mappedId = device.configuration.routes.label
+      mappedPrinterProfile.value = device.configuration.profiles.find(profile => profile.id === mappedId) ?? null
+    } catch {
+      mappedPrinterProfile.value = null
+      toast.warning('Pemetaan printer terminal tidak tersedia. Cetak label menggunakan pilihan Browser / QZ manual.')
+    }
     const preferred = templates.value.find(item => Number(item.is_default) === 1) ?? templates.value[0]
     if (preferred) {
       templateId.value = preferred.id
