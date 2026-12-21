@@ -96,7 +96,6 @@ export function useTheme() {
       { deep: true, flush: 'post' },
     )
     watch(skinPreference, (skin) => {
-      document.documentElement.dataset.appSkin = skin
       safeStorage.set(STORAGE_KEYS.appSkin, skin)
     }, { immediate: true })
     watch(currentTheme, (mode) => {
