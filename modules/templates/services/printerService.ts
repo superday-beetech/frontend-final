@@ -53,6 +53,19 @@ export const printerService = {
     })
     await qz.print(config, [{ type: 'pixel', format: 'html', flavor: 'plain', data: html }])
   },
+  async printPdf(printerName: string, blob: Blob, widthMm: number, heightMm: number, marginMm = 0, copies = 1): Promise<void> {
+    const qz = await this.connect()
+    const options: Record<string, unknown> = {
+      units: 'mm',
+      margins: marginMm,
+      orientation: 'portrait',
+      copies: Math.max(1, Math.min(20, Math.floor(copies))),
+    }
+    if (widthMm > 0 && heightMm > 0) options.size = { width: widthMm, height: heightMm }
+    const config = qz.configs.create(printerName, options)
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    await qz.print(config, [{ type: 'pixel', format: 'pdf', flavor: 'base64', data: bytes }])
+  },
   async disconnect(): Promise<void> {
     if (window.qz?.websocket.isActive()) await window.qz.websocket.disconnect()
   },
