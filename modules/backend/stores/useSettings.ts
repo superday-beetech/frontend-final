@@ -240,7 +240,7 @@ export function useSettings() {
         { property: 'density', type: 'string', value: 'comfortable' },
         { property: 'motion', type: 'boolean', value: 'true' },
         { property: 'posStyle', type: 'string', value: 'modern' },
-        { property: 'appSkin', type: 'string', value: 'modern' },
+        { property: 'appSkin', type: 'string', value: 'default' },
       ]
       const existing = new Set(rows.value.map((row) => row.property.toLowerCase()))
       for (const setting of defaults) {
