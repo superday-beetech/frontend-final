@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import reportService, { type StockCardFilter, type StockCardReport } from '../services/reportService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/core/utils/formatter'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 
 const toast = useToast()
 
@@ -157,8 +158,7 @@ async function printReport(): Promise<void> {
 
   try {
     const blob = await reportService.downloadStockCardPdf(buildExportFilters())
-    const pdfUrl = URL.createObjectURL(blob)
-    printWindow.location.replace(pdfUrl)
+    await printerConfigurationService.printPdfForPurpose('report', blob, printWindow)
   } catch (error: any) {
     printWindow.close()
     toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF untuk dicetak.')
