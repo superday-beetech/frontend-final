@@ -66,7 +66,7 @@ export const useLabelStore = defineStore('label-designer', () => {
   const mediaGapMm = ref(2)
   const mediaMarginMm = ref(0)
   const mmToPx = (mm: number) => Math.round(mm * 96 / 25.4)
-  function setPhysicalMedia(type: 'thermal-gap' | 'thermal-continuous' | 'sheet', width: number, height: number, gap = mediaGapMm.value, margin = mediaMarginMm.value) {
+  function setPhysicalMedia(type: 'thermal-gap' | 'thermal-continuous', width: number, height: number, gap = mediaGapMm.value, margin = mediaMarginMm.value) {
     mediaType.value = type
     mediaWidthMm.value = Math.max(20, Math.min(300, Number(width) || 50))
     mediaHeightMm.value = Math.max(10, Math.min(300, Number(height) || 30))
