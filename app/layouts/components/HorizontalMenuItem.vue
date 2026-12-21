@@ -142,7 +142,8 @@ onUnmounted(() => {
 <template>
   <div
     v-if="!item.is_divider"
-    class="relative min-w-0"
+    class="relative"
+    :class="depth === 0 ? 'w-max shrink-0' : 'w-full min-w-0'"
     :data-horizontal-menu-branch="menuBranchId"
   >
     <RouterLink
