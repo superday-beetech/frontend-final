@@ -80,7 +80,14 @@ function closeAndRestoreFocus(): void {
   trigger.value?.focus()
 }
 
-watch(() => route.fullPath, close)
+// Keep the complete ancestor chain expanded when the current route is nested.
+watch(
+  () => route.fullPath,
+  (path) => {
+    open.value = hasChildren.value && hasActiveDescendant(props.item, path)
+  },
+  { immediate: true }
+)
 
 // ── Positioning & dismissal ──────────────────────────────────────────────────
 const { style: panelStyle, flipped } = useFloatingPanel({
