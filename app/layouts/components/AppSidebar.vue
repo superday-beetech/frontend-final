@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { X, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { useNavigationStore } from '@/modules/navigation'
 import { useLayout } from '@/app/layouts/useLayout'
@@ -9,7 +10,6 @@ const navigation = useNavigationStore()
 const { isSidebarMini, isMobileSidebarOpen, toggleSidebarMini, closeMobileSidebar } = useLayout()
 import { useSettingsStore } from '@/shared/stores/settings.store'
 const settings = useSettingsStore()
-import { computed } from 'vue'
 const sidebarMini = computed(() => props.compact || isSidebarMini.value)
 const siteName = settings.get('Site.siteName', '')
 const siteNameSub = settings.get('Site.siteNameSub', '')
@@ -28,7 +28,7 @@ const siteNameShort = settings.get('Site.siteNameShort', '')
     <!-- Brand Header -->
     <div
       class="flex h-14 shrink-0 items-center border-b border-slate-100 px-4"
-      :class="isSidebarMini ? 'justify-center' : 'justify-between'"
+      :class="sidebarMini ? 'justify-center' : 'justify-between'"
     >
       <RouterLink to="/" class="flex items-center gap-2.5 overflow-hidden">
         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white font-bold text-sm shadow-xs">
@@ -62,7 +62,7 @@ const siteNameShort = settings.get('Site.siteNameShort', '')
         class="flex w-full items-center justify-center gap-2 rounded-lg py-0.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
         :title="sidebarMini ? 'Perluas Sidebar' : 'Perkecil Sidebar'"
       >
-        <PanelLeftOpen v-if="isSidebarMini" class="w-4 h-4" />
+        <PanelLeftOpen v-if="sidebarMini" class="w-4 h-4" />
         <template v-else>
           <PanelLeftClose class="w-4 h-4" />
           <span>Perkecil Sidebar</span>
