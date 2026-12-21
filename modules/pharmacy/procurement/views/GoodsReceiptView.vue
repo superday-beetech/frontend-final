@@ -6,6 +6,7 @@ import { useModal } from '@/shared/composables/useModal'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 import goodsReceiptService from '../services/goodsReceiptService'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import GoodsReceiptFormModal from '../components/GoodsReceiptFormModal.vue'
 import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDetailModal.vue'
 
@@ -271,7 +272,7 @@ async function printReport(): Promise<void> {
       search: search.value.trim() || undefined,
       status: status.value || undefined,
     })
-    printWindow.location.href = URL.createObjectURL(blob)
+    await printerConfigurationService.printPdfForPurpose('report', blob, printWindow)
   } catch (error) {
     printWindow.close()
     toast.error(getApiErrorMessage(error, 'Gagal menyiapkan PDF Goods Receipt.'))
