@@ -57,7 +57,33 @@ export const printerConfigurationService = {
       await bridge.electronAPI.printers.printHtml({ printerName: profile.deviceName, html, widthMm: profile.paperWidthMm, heightMm: profile.paperHeightMm, marginMm: profile.marginMm, copies, protocol: profile.protocol })
       return
     }
-    throw new Error('Profil Browser menggunakan dialog cetak browser.')
+    this.printInBrowser(html)
+  },
+  printInBrowser(html: string): void {
+    const frame = document.createElement('iframe')
+    frame.setAttribute('aria-hidden', 'true')
+    Object.assign(frame.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', border: '0' })
+    document.body.appendChild(frame)
+    const doc = frame.contentDocument
+    if (!doc) { frame.remove(); throw new Error('Jendela cetak Browser tidak dapat dibuat.') }
+    doc.open()
+    doc.write(html)
+    doc.close()
+    const cleanup = () => window.setTimeout(() => frame.remove(), 1000)
+    frame.contentWindow?.addEventListener('afterprint', cleanup, { once: true })
+    window.setTimeout(() => {
+      try { frame.contentWindow?.focus(); frame.contentWindow?.print(); cleanup() }
+      catch { frame.remove(); throw new Error('Dialog cetak Browser gagal dibuka.') }
+    }, 250)
+  },
+  async testProfile(profile: PrinterProfile | null, purposeLabel: string): Promise<void> {
+    const name = profile?.deviceName || 'Browser default'
+    const width = profile?.paperWidthMm || 80
+    const height = profile?.paperHeightMm || 0
+    const margin = profile?.marginMm ?? 0
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Uji koneksi printer berhasil dikirim</strong><div class="line">Tujuan: ${purposeLabel}</div><div>Profil: ${profile?.name || 'Browser default'}</div><div>Perangkat: ${name}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
+    if (!profile || profile.adapter === 'browser') this.printInBrowser(html)
+    else await this.printHtml(profile, html, 1)
   },
   async detect(adapter: PrintAdapter): Promise<string[]> {
     if (adapter === 'browser') return ['Browser default']
