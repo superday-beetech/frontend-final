@@ -21,6 +21,8 @@ const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
 const templateName = ref('')
 const receiptRoot = ref<HTMLElement | null>(null)
 const templateLoading = ref(true)
+const printerConfigLoading = ref(true)
+const printing = ref(false)
 const printerProfile = ref<PrinterProfile | null>(null)
 const paperPadding = ref(3)
 
@@ -62,7 +64,7 @@ function copyComputedStyles(source: Element, target: Element): void {
   })
 }
 
-async function printReceipt(): Promise<void> {
+async function performPrintReceipt(): Promise<void> {
   await prepareReceiptForPrint()
   const profile = printerProfile.value
   const source = receiptRoot.value?.querySelector<HTMLElement>('.pos-receipt-print') ?? null
@@ -96,6 +98,16 @@ async function printReceipt(): Promise<void> {
   window.print()
 }
 
+async function printReceipt(): Promise<void> {
+  if (printing.value || templateLoading.value || printerConfigLoading.value) return
+  printing.value = true
+  try {
+    await performPrintReceipt()
+  } finally {
+    printing.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     const template = await printTemplateService.getForPos(props.paperWidth, props.templateId)
@@ -117,6 +129,8 @@ onMounted(async () => {
     printerProfile.value = loaded.configuration.profiles.find((item) => item.id === profileId) ?? null
   } catch (error) {
     console.error('[PosReceipt] Gagal memuat pemetaan printer terminal.', error)
+  } finally {
+    printerConfigLoading.value = false
   }
   if (props.autoPrint) {
     await printReceipt()
@@ -132,7 +146,7 @@ onMounted(async () => {
         <button type="button" class="pos-button pos-button-secondary pos-button-sm" @click="emit('close')">Tutup</button>
       </header>
       <div class="pos-receipt-actions flex justify-end gap-2 border-b border-slate-200 px-4 py-3">
-        <button type="button" class="pos-button pos-button-primary" :disabled="templateLoading" @click="printReceipt">{{ templateLoading ? 'Memuat template…' : 'Cetak ' + copies + ' salinan' }}</button>
+        <button type="button" class="pos-button pos-button-primary" :disabled="templateLoading || printerConfigLoading || printing" @click="printReceipt">{{ templateLoading || printerConfigLoading ? 'Menyiapkan…' : printing ? 'Mengirim…' : 'Cetak ' + copies + ' salinan' }}</button>
       </div>
       <div class="pos-receipt-scroll">
         <div class="pos-receipt-print" :class="`paper-${paperWidth}`" :style="{ '--receipt-paper-width': paperWidth === '58' ? '58mm' : '80mm', '--receipt-paper-padding': paperPadding + 'mm' }">
