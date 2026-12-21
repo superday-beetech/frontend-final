@@ -18,9 +18,16 @@ export interface PrinterProfile {
   marginMm: number
   isDefault: boolean
 }
+export interface PrinterPosPreferences {
+  paperWidth: '58' | '80'
+  templateId: number | null
+  autoPrint: boolean
+  copies: number
+}
 export interface PrinterConfiguration {
   profiles: PrinterProfile[]
   routes: Record<PrintPurpose, string>
+  pos?: PrinterPosPreferences
 }
 export interface PrinterDeviceIdentity {
   deviceKey: string
@@ -56,7 +63,8 @@ function normalize(value: unknown): PrinterConfiguration {
     Boolean(item && typeof item.id === 'string' && typeof item.name === 'string' && ['browser', 'electron', 'qz'].includes(item.adapter)),
   ) : []
   const routes = { ...empty.routes, ...(raw.routes ?? {}) }
-  return { profiles, routes }
+  const pos = raw.pos && typeof raw.pos === 'object' ? raw.pos : undefined
+  return { profiles, routes, ...(pos ? { pos } : {}) }
 }
 
 export const printerConfigurationService = {
