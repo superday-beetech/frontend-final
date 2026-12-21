@@ -36,7 +36,19 @@ const open = ref(false)
 
 // ── Derived state ────────────────────────────────────────────────────────────
 const isRoot = computed(() => props.depth === 0)
-const visibleChildren = computed(() => (props.item.children ?? []).filter((child) => !child.is_divider))
+
+type DividerCandidate = DynamicMenu & {
+  is_divider?: string | number | boolean | null
+  url?: string | null
+}
+
+/** Match divider values from both legacy and normalized navigation payloads. */
+function isDivider(item: DividerCandidate): boolean {
+  const flag = item.is_divider
+  return flag === true || flag === 1 || ['1', 'true'].includes(String(flag).toLowerCase()) || item.url === 'divider'
+}
+
+const visibleChildren = computed(() => (props.item.children ?? []).filter((child) => !isDivider(child as DividerCandidate)))
 const hasChildren = computed(() => visibleChildren.value.length > 0)
 const leafPath = computed(() => (hasChildren.value ? undefined : props.item.path || undefined))
 // One stable identifier shared by the whole recursively rendered menu tree.
@@ -49,7 +61,7 @@ const isActive = computed(() => containsActivePath(props.item, route.path))
 const itemClass = computed(() => [ITEM_BASE_CLASS, isActive.value || open.value ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS])
 
 function containsActivePath(item: DynamicMenu, path: string): boolean {
-  return item.path === path || !!item.children?.some((child) => !child.is_divider && containsActivePath(child, path))
+  return !isDivider(item as DividerCandidate) && (item.path === path || !!item.children?.some((child) => containsActivePath(child, path)))
 }
 
 // ── Open / close ─────────────────────────────────────────────────────────────
@@ -92,7 +104,7 @@ const chevronClass = computed(() => ({
 </script>
 
 <template>
-  <div v-if="!item.is_divider" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId">
+  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId">
     <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
