@@ -26,10 +26,6 @@ const options = {
     { label: 'Aktif', value: 'true' },
     { label: 'Kurangi animasi', value: 'false' },
   ],
-  posStyle: [
-    { label: 'Modern', value: 'modern' },
-    { label: 'POS Jadul / Klasik', value: 'classic' },
-  ],
 } satisfies Record<string, NonNullable<SettingField['options']>>
 
 export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
@@ -38,7 +34,6 @@ export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
     color: { input: 'radio', label: 'Warna utama', options: options.color },
     density: { input: 'select', label: 'Kepadatan tampilan', options: options.density },
     motion: { input: 'radio', label: 'Efek gerakan', options: options.motion },
-    posStyle: { input: 'radio', label: 'Tampilan kasir (POS)', options: options.posStyle },
   },
 }
 
