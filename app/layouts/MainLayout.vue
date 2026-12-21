@@ -4,6 +4,7 @@ import AppTopbar from '@/app/layouts/components/AppTopbar.vue'
 import AppFooter from '@/app/layouts/components/AppFooter.vue'
 import QuickDrawer from '@/app/layouts/components/QuickDrawer.vue'
 import FloatingChatButton from '@/app/layouts/components/FloatingChatButton.vue'
+import { computed } from 'vue'
 import { useSettingsStore } from '@/shared/stores/settings.store'
 import { useTheme } from '@/shared/composables/useTheme'
 import { useNavigationStore } from '@/app/navigation'
@@ -13,6 +14,8 @@ const settings = useSettingsStore()
 const { appSkin } = useTheme()
 const navigation = useNavigationStore()
 const { layout } = useLayoutPreference()
+// Horizontal navigation is a single flow; sidebar divider records are intentionally excluded.
+const horizontalMenus = computed(() => navigation.visibleSidebar.filter(menu => !menu.is_divider))
 </script>
 
 <template>
@@ -29,7 +32,7 @@ const { layout } = useLayoutPreference()
       <!-- Topbar / Navbar -->
       <AppTopbar />
       <nav v-if="layout === 'horizontal' || layout === 'hybrid' || layout === 'full-width'" class="layout-primary-nav relative z-[100] isolate flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto overflow-y-visible whitespace-nowrap border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900" aria-label="Navigasi utama">
-        <HorizontalMenuItem v-for="menu in navigation.visibleSidebar" :key="menu.id" :item="menu" />
+        <HorizontalMenuItem v-for="menu in horizontalMenus" :key="menu.id" :item="menu" />
       </nav>
 
       <!-- Main Body Scroll Area -->
