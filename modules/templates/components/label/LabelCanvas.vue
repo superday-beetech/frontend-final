@@ -8,6 +8,15 @@ import QRCode from 'qrcode'
 const props = defineProps<{ products?: Array<{ id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null }> }>()
 const store = useLabelStore()
 const printProducts = computed(() => props.products?.length ? props.products : [null])
+const activeHorizontalAlignment = computed<'left' | 'center' | 'right' | null>(() => {
+  const el = store.selectedElement
+  if (!el) return null
+  const centerX = Math.round((store.paperWidth - el.width) / 2)
+  if (Math.abs(el.x) <= 1) return 'left'
+  if (Math.abs(el.x - centerX) <= 1) return 'center'
+  if (Math.abs(el.x - (store.paperWidth - el.width)) <= 1) return 'right'
+  return null
+})
 function fieldValue(el: LabelElement, product: { id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null } | null): string {
   if (!el.props.binding || !product) return el.props.text || ''
   const key = el.props.binding.replace('product.', '')
@@ -116,13 +125,13 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
 
       <div class="flex items-center gap-2" v-if="store.selectedElement">
         <span class="text-xs font-bold text-slate-500">ALIGN:</span>
-        <button @click="alignElement('left')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('left')" title="Rata kiri" :aria-pressed="activeHorizontalAlignment === 'left'" :class="activeHorizontalAlignment === 'left' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignLeft class="w-3.5 h-3.5" />
         </button>
-        <button @click="alignElement('center')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('center')" title="Rata tengah" :aria-pressed="activeHorizontalAlignment === 'center'" :class="activeHorizontalAlignment === 'center' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignCenter class="w-3.5 h-3.5" />
         </button>
-        <button @click="alignElement('right')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('right')" title="Rata kanan" :aria-pressed="activeHorizontalAlignment === 'right'" :class="activeHorizontalAlignment === 'right' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignRight class="w-3.5 h-3.5" />
         </button>
 
