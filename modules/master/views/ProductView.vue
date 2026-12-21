@@ -297,6 +297,21 @@ onMounted(async () => {
   await masterOptions.load()
   await loadProducts(1)
 })
+function openDetailFromAction(product: Product) {
+  openActionId.value = null
+  openDetail(product)
+}
+
+function openEditFromAction(product: Product) {
+  openActionId.value = null
+  openEditForm(product)
+}
+
+function deleteFromAction(product: Product) {
+  openActionId.value = null
+  deleteProduct(product)
+}
+
 </script>
 
 <template>
@@ -456,9 +471,9 @@ onMounted(async () => {
                       <MoreHorizontal class="h-5 w-5" />
                     </button>
                     <div v-if="openActionId === product.id" class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg dark:border-slate-700 dark:bg-slate-900" @click.stop>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openDetail(product)"><Eye class="h-4 w-4" />Detail</button>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openActionId = null; openEditForm(product)"><Pencil class="h-4 w-4" />Edit</button>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="openActionId = null; deleteProduct(product)"><Trash2 class="h-4 w-4" />Hapus</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailFromAction(product)"><Eye class="h-4 w-4" />Detail</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openEditFromAction(product)"><Pencil class="h-4 w-4" />Edit</button>
+                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="deleteFromAction(product)"><Trash2 class="h-4 w-4" />Hapus</button>
                     </div>
                   </div>
                 </td>
