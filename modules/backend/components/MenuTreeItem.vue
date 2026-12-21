@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   <ul ref="listElement" class="menu-tree-list" :class="{ 'menu-tree-root': depth === 0 }" :data-depth="depth">
     <li v-for="menu in items" :key="menu.id" class="menu-item" :data-menu-id="menu.id">
       <div
-        class="group flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-2 py-1.5 shadow-sm transition-all hover:border-primary-300 hover:bg-slate-50 hover:shadow dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-700 dark:hover:bg-slate-800/50"
+        class="group flex items-center justify-between gap-3 rounded-lg border bg-white px-2 py-1.5 shadow-sm transition-all hover:shadow dark:bg-slate-900" :class="{ 'border-dashed border-sky-400 bg-sky-50/60 dark:border-sky-700 dark:bg-sky-950/20': menu.is_divider || menu.url === 'divider', 'border-slate-200 hover:border-primary-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-primary-700 dark:hover:bg-slate-800/50': !(menu.is_divider || menu.url === 'divider') }"
       >
         <!-- Kiri: Drag, Ikon, Info -->
         <div class="flex min-w-0 flex-1 items-center gap-2">
