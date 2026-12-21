@@ -23,6 +23,11 @@ const templateId = ref<number | ''>('')
 const elements = ref<LabelElement[]>([])
 const paperWidth = ref(378)
 const paperHeight = ref(567)
+const mediaType = ref('thermal-gap')
+const mediaWidthMm = ref(100)
+const mediaHeightMm = ref(150)
+const mediaGapMm = ref(0)
+const mediaMarginMm = ref(0)
 const quantity = ref(1)
 const loading = ref(true)
 const error = ref('')
@@ -48,6 +53,11 @@ async function loadTemplate(id: number): Promise<void> {
   const settings = template.design_json.paperSettings ?? template.paper_config ?? {}
   paperWidth.value = Number(settings.width) || 378
   paperHeight.value = Number(settings.height) || 567
+  mediaType.value = String(settings.mediaType ?? template.paper_config?.type ?? 'thermal-gap')
+  mediaWidthMm.value = Number(settings.mediaWidthMm ?? template.paper_config?.width) || Math.round(paperWidth.value * 25.4 / 96)
+  mediaHeightMm.value = Number(settings.mediaHeightMm ?? template.paper_config?.height) || Math.round(paperHeight.value * 25.4 / 96)
+  mediaGapMm.value = Number(settings.gapMm ?? template.paper_config?.gap) || 0
+  mediaMarginMm.value = Number(settings.marginMm ?? template.paper_config?.margin) || 0
 }
 async function handleTemplateChange(): Promise<void> {
   if (!templateId.value) return
@@ -89,7 +99,14 @@ async function initialize(): Promise<void> {
 onMounted(() => { void initialize() })
 function printLabels(): void {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
+  const styleId = 'acn-label-print-media'
+  document.getElementById(styleId)?.remove()
+  const style = document.createElement('style')
+  style.id = styleId
+  style.textContent = '@media print { @page { size: ' + mediaWidthMm.value + 'mm ' + mediaHeightMm.value + 'mm; margin: ' + mediaMarginMm.value + 'mm; } .label-sheet { width: ' + mediaWidthMm.value + 'mm !important; height: ' + mediaHeightMm.value + 'mm !important; margin-bottom: ' + mediaGapMm.value + 'mm !important; } }'
+  document.head.appendChild(style)
   window.print()
+  window.setTimeout(() => style.remove(), 1000)
 }
 </script>
 
@@ -130,10 +147,10 @@ function printLabels(): void {
           </div>
         </section>
         <div class="rounded-lg bg-slate-100 p-4">
-        <p class="mb-3 text-xs text-slate-500 print:hidden">Preview menggunakan ukuran desain tersimpan ({{ paperWidth }} × {{ paperHeight }} px). Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
+        <p class="mb-3 text-xs text-slate-500 print:hidden">Preview media fisik {{ mediaWidthMm }} × {{ mediaHeightMm }} mm · {{ mediaType === 'thermal-gap' ? 'Thermal sticker (gap)' : mediaType === 'thermal-continuous' ? 'Thermal continuous' : 'Label sheet' }}. Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
         <div class="flex flex-wrap items-start justify-center gap-4">
           <template v-for="product in selectedPrintProducts" :key="product.id">
-            <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: paperWidth + 'px', height: paperHeight + 'px' }">
+            <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
               <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
                 <div v-if="element.type === 'text'" class="flex h-full w-full items-center" :style="{ fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left' }">{{ fieldValue(element, product) }}</div>
                 <div v-else-if="element.type === 'barcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderBarcode(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.barcodeValue || product.barcode || ''))" class="max-h-full max-w-full" /></div>
