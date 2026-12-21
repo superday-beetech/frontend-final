@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageCircle, X } from 'lucide-vue-next'
+import { MessageCircle, X } from '@lucide/vue'
 import { ref } from 'vue'
 
 const isOpen = ref(false)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
 import { useLayout } from '@/app/layouts/useLayout'
 // import { resolveMenuIcon } from '@/app/layouts/menu-icons'

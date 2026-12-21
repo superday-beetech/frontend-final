@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { Home, ArrowLeft, Search, Compass, ShoppingCart, Pill, FileBarChart2, Sparkles, ChevronRight } from 'lucide-vue-next'
+import { Home, ArrowLeft, Search, Compass, ShoppingCart, Pill, FileBarChart2, Sparkles, ChevronRight } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
