@@ -76,6 +76,27 @@ onMounted(async () => { await refreshTemplates() })
         </button>
       </div>
     </header>
+    <section class="flex shrink-0 flex-wrap items-end gap-3 border-b border-slate-200 bg-white px-4 py-2">
+      <label class="text-[11px] font-medium text-slate-600">Media
+        <select :value="store.mediaType" class="mt-1 block h-8 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(($event.target as HTMLSelectElement).value as 'thermal-gap' | 'thermal-continuous' | 'sheet', store.mediaWidthMm, store.mediaHeightMm)">
+          <option value="thermal-gap">Thermal sticker (gap)</option>
+          <option value="thermal-continuous">Thermal continuous</option>
+          <option value="sheet">Label sheet</option>
+        </select>
+      </label>
+      <label class="text-[11px] font-medium text-slate-600">Lebar (mm)
+        <input :value="store.mediaWidthMm" type="number" min="20" max="300" class="mt-1 block h-8 w-20 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(store.mediaType, Number(($event.target as HTMLInputElement).value), store.mediaHeightMm)">
+      </label>
+      <label class="text-[11px] font-medium text-slate-600">Tinggi (mm)
+        <input :value="store.mediaHeightMm" type="number" min="10" max="300" class="mt-1 block h-8 w-20 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(store.mediaType, store.mediaWidthMm, Number(($event.target as HTMLInputElement).value))">
+      </label>
+      <label class="text-[11px] font-medium text-slate-600">Gap (mm)
+        <input :value="store.mediaGapMm" type="number" min="0" max="20" class="mt-1 block h-8 w-16 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(store.mediaType, store.mediaWidthMm, store.mediaHeightMm, Number(($event.target as HTMLInputElement).value), store.mediaMarginMm)">
+      </label>
+      <label class="text-[11px] font-medium text-slate-600">Margin (mm)
+        <input :value="store.mediaMarginMm" type="number" min="0" max="20" class="mt-1 block h-8 w-16 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(store.mediaType, store.mediaWidthMm, store.mediaHeightMm, store.mediaGapMm, Number(($event.target as HTMLInputElement).value))">
+      </label>
+    </section>
 
     <!-- Main Content (3 Panel) -->
     <div class="flex flex-1 overflow-hidden">
