@@ -53,7 +53,7 @@ function createProfileId(): string {
 }
 function profilesForPurpose(purpose: PrintPurpose): PrinterProfile[] {
   if (purpose === 'receipt' || purpose === 'label') return config.profiles.filter(profile => profile.protocol === 'html')
-  if (purpose === 'report') return config.profiles.filter(profile => profile.adapter === 'browser' || profile.protocol === 'pdf')
+  if (purpose === 'report' || purpose === 'invoice') return config.profiles.filter(profile => profile.adapter === 'browser' || profile.protocol === 'pdf')
   return config.profiles
 }
 const selectedCount = computed(() => config.profiles.length)
@@ -116,8 +116,10 @@ async function save(): Promise<void> {
     const profile = config.profiles.find(item => item.id === config.routes[purpose])
     return Boolean(profile && profile.protocol !== 'html')
   })
-  const reportProfile = config.profiles.find(item => item.id === config.routes.report)
-  if (reportProfile && reportProfile.adapter !== 'browser' && reportProfile.protocol !== 'pdf') incompatiblePurposes.push('report')
+  for (const purpose of ['report', 'invoice'] as const) {
+    const profile = config.profiles.find(item => item.id === config.routes[purpose])
+    if (profile && profile.adapter !== 'browser' && profile.protocol !== 'pdf') incompatiblePurposes.push(purpose)
+  }
   if (incompatiblePurposes.length) {
     incompatiblePurposes.forEach(purpose => { config.routes[purpose] = '' })
     toast.warning('Pemetaan yang tidak cocok dengan protokol printer dikosongkan. Periksa kembali lalu simpan.')
