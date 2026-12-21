@@ -58,8 +58,22 @@ export const useLabelStore = defineStore('label-designer', () => {
   const isDirty = ref(false)
   const isHydrating = ref(false)
   const zoom = ref(1)
-  const paperWidth = ref(350)
-  const paperHeight = ref(200)
+  const paperWidth = ref(189)
+  const paperHeight = ref(113)
+  const mediaType = ref<'thermal-gap' | 'thermal-continuous' | 'sheet'>('thermal-gap')
+  const mediaWidthMm = ref(50)
+  const mediaHeightMm = ref(30)
+  const mediaGapMm = ref(2)
+  const mediaMarginMm = ref(0)
+  const mmToPx = (mm: number) => Math.round(mm * 96 / 25.4)
+  function setPhysicalMedia(type: 'thermal-gap' | 'thermal-continuous' | 'sheet', width: number, height: number, gap = mediaGapMm.value, margin = mediaMarginMm.value) {
+    mediaType.value = type
+    mediaWidthMm.value = Math.max(20, Math.min(300, Number(width) || 50))
+    mediaHeightMm.value = Math.max(10, Math.min(300, Number(height) || 30))
+    mediaGapMm.value = Math.max(0, Math.min(20, Number(gap) || 0))
+    mediaMarginMm.value = Math.max(0, Math.min(20, Number(margin) || 0))
+    setPaperSize(mmToPx(mediaWidthMm.value), mmToPx(mediaHeightMm.value))
+  }
   const selectedElement = computed(() => elements.value.find((el) => el.id === selectedId.value) || null)
 
   watch([elements, paperWidth, paperHeight, templateName], () => { if (!isHydrating.value) isDirty.value = true }, { deep: true })
@@ -94,11 +108,11 @@ export const useLabelStore = defineStore('label-designer', () => {
       name,
       type: 'label',
       paper_type: 'custom',
-      paper_config: { type: 'custom', width: paperWidth.value, height: paperHeight.value, unit: 'px', orientation: 'portrait' },
+      paper_config: { type: mediaType.value, width: mediaWidthMm.value, height: mediaHeightMm.value, gap: mediaGapMm.value, margin: mediaMarginMm.value, unit: 'mm', orientation: 'portrait' },
       design_json: {
         version: 1,
         elements: JSON.parse(JSON.stringify(elements.value)),
-        paperSettings: { width: paperWidth.value, height: paperHeight.value, unit: 'px' },
+        paperSettings: { width: paperWidth.value, height: paperHeight.value, unit: 'px', mediaType: mediaType.value, mediaWidthMm: mediaWidthMm.value, mediaHeightMm: mediaHeightMm.value, gapMm: mediaGapMm.value, marginMm: mediaMarginMm.value },
       },
     })
     activeTemplateId.value = saved.id
@@ -115,6 +129,11 @@ export const useLabelStore = defineStore('label-designer', () => {
     const settings = design.paperSettings || saved.paper_config || {}
     paperWidth.value = Number(settings.width) || 378
     paperHeight.value = Number(settings.height) || 567
+    mediaType.value = settings.mediaType === 'thermal-continuous' || settings.mediaType === 'sheet' ? settings.mediaType : 'thermal-gap'
+    mediaWidthMm.value = Number(settings.mediaWidthMm ?? saved.paper_config?.width) || Math.round(paperWidth.value * 25.4 / 96)
+    mediaHeightMm.value = Number(settings.mediaHeightMm ?? saved.paper_config?.height) || Math.round(paperHeight.value * 25.4 / 96)
+    mediaGapMm.value = Number(settings.gapMm ?? saved.paper_config?.gap) || 0
+    mediaMarginMm.value = Number(settings.marginMm ?? saved.paper_config?.margin) || 0
     templateName.value = saved.name
     await nextTick()
     isHydrating.value = false
@@ -136,9 +155,9 @@ export const useLabelStore = defineStore('label-designer', () => {
   }
 
   return {
-    elements, selectedId, selectedElement, zoom, paperWidth, paperHeight, paperPresets,
+    elements, selectedId, selectedElement, zoom, paperWidth, paperHeight, paperPresets, mediaType, mediaWidthMm, mediaHeightMm, mediaGapMm, mediaMarginMm,
     templateName, activeTemplateId, isDirty,
     addElement, removeElement, selectElement, changeZoom, setPaperSize,
-    saveTemplate, loadTemplate, listTemplates, reset,
+    saveTemplate, loadTemplate, listTemplates, reset, setPhysicalMedia,
   }
 })
