@@ -20,7 +20,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 const store = useTemplateStore()
 const toast = useToast()

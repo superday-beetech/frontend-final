@@ -1,7 +1,7 @@
 <!-- shared/components/ui/form/BasePhoneInput.vue -->
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown } from '@lucide/vue'
 
 interface CountryOption {
   code: string
