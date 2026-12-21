@@ -8,6 +8,7 @@ import { printTemplateService, type PrintTemplate } from '@/modules/templates/se
 import type { LabelElement } from '@/modules/templates/stores/useLabelStore'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { useToast } from '@/shared/composables/useToast'
+import { printerService, type PrinterDevice } from '@/modules/templates/services/printerService'
 
 const props = defineProps<{ productIds: number[] }>()
 const emit = defineEmits<{ close: [] }>()
@@ -29,6 +30,11 @@ const mediaHeightMm = ref(150)
 const mediaGapMm = ref(0)
 const mediaMarginMm = ref(0)
 const quantity = ref(1)
+const printMode = ref<'browser' | 'qz'>('browser')
+const printers = ref<PrinterDevice[]>([])
+const selectedPrinter = ref('')
+const printerLoading = ref(false)
+const printerError = ref('')
 const loading = ref(true)
 const error = ref('')
 
@@ -97,8 +103,33 @@ async function initialize(): Promise<void> {
   } finally { loading.value = false }
 }
 onMounted(() => { void initialize() })
-function printLabels(): void {
+async function loadPrinters(): Promise<void> {
+  printerLoading.value = true
+  printerError.value = ''
+  try {
+    printers.value = await printerService.listPrinters()
+    if (!printers.value.some(item => item.name === selectedPrinter.value)) selectedPrinter.value = printers.value[0]?.name ?? ''
+    if (!printers.value.length) printerError.value = 'QZ Tray terhubung, tetapi tidak ada printer yang terdeteksi oleh sistem operasi.'
+  } catch (cause) {
+    printerError.value = cause instanceof Error ? cause.message : 'Tidak dapat menghubungkan QZ Tray.'
+  } finally { printerLoading.value = false }
+}
+async function printLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
+  if (printMode.value === 'qz') {
+    if (!selectedPrinter.value) { printerError.value = 'Pilih printer terlebih dahulu.'; return }
+    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
+    if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
+    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+sheets.map(sheet=>sheet.outerHTML).join('')+'</body></html>'
+    try {
+      await printerService.printHtml(selectedPrinter.value, html, mediaWidthMm.value, mediaHeightMm.value)
+      toast.success('Pekerjaan cetak dikirim ke ' + selectedPrinter.value + '.')
+    } catch (cause) {
+      printerError.value = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
+      toast.error(printerError.value)
+    }
+    return
+  }
   const styleId = 'acn-label-print-media'
   document.getElementById(styleId)?.remove()
   const style = document.createElement('style')
@@ -119,6 +150,19 @@ function printLabels(): void {
             <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
           </select>
         </label>
+        <label class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
+          <select v-model="printMode" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="printMode === 'qz' ? loadPrinters() : undefined">
+            <option value="browser">Browser (default)</option>
+            <option value="qz">Printer lokal (QZ Tray)</option>
+          </select>
+        </label>
+        <label v-if="printMode === 'qz'" class="min-w-52 text-xs font-medium text-slate-600">Printer
+          <select v-model="selectedPrinter" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
+            <option value="">Pilih printer</option>
+            <option v-for="printer in printers" :key="printer.name" :value="printer.name">{{ printer.name }}</option>
+          </select>
+        </label>
+        <button v-if="printMode === 'qz'" type="button" class="h-10 rounded-lg border border-slate-300 px-3 text-xs" :disabled="printerLoading" @click="loadPrinters">{{ printerLoading ? 'Mencari...' : 'Deteksi printer' }}</button>
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
           <input v-model.number="quantity" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
