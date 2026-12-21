@@ -130,8 +130,8 @@ export const useLabelStore = defineStore('label-designer', () => {
     paperWidth.value = Number(settings.width) || 378
     paperHeight.value = Number(settings.height) || 567
     mediaType.value = settings.mediaType === 'thermal-continuous' || settings.mediaType === 'sheet' ? settings.mediaType : 'thermal-gap'
-    mediaWidthMm.value = Number(settings.mediaWidthMm ?? saved.paper_config?.width) || Math.round(paperWidth.value * 25.4 / 96)
-    mediaHeightMm.value = Number(settings.mediaHeightMm ?? saved.paper_config?.height) || Math.round(paperHeight.value * 25.4 / 96)
+    mediaWidthMm.value = Number(settings.mediaWidthMm ?? (saved.paper_config?.unit === 'mm' ? saved.paper_config.width : undefined)) || Math.round(paperWidth.value * 25.4 / 96)
+    mediaHeightMm.value = Number(settings.mediaHeightMm ?? (saved.paper_config?.unit === 'mm' ? saved.paper_config.height : undefined)) || Math.round(paperHeight.value * 25.4 / 96)
     mediaGapMm.value = Number(settings.gapMm ?? saved.paper_config?.gap) || 0
     mediaMarginMm.value = Number(settings.marginMm ?? saved.paper_config?.margin) || 0
     templateName.value = saved.name
