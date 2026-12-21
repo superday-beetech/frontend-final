@@ -53,8 +53,10 @@ function onDrag(event: MouseEvent) {
   const el = store.selectedElement
   const x = Math.round(initialElX + dx)
   const y = Math.round(initialElY + dy)
-  const xCandidates = [0, Math.round((store.paperWidth - el.width) / 2), store.paperWidth - el.width]
-  const yCandidates = [0, Math.round((store.paperHeight - el.height) / 2), store.paperHeight - el.height]
+  const centerX = Math.round((store.paperWidth - el.width) / 2)
+  const centerY = Math.round((store.paperHeight - el.height) / 2)
+  const xCandidates = [0, centerX, store.paperWidth - el.width]
+  const yCandidates = [0, centerY, store.paperHeight - el.height]
   const snappedX = findSnap(x, xCandidates)
   const snappedY = findSnap(y, yCandidates)
   alignmentGuides.value = {
@@ -161,7 +163,11 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
         <div class="pointer-events-none absolute -left-6 top-0 h-full w-5 border-r border-slate-400 bg-slate-100/95" :style="{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 9px, #94a3b8 9px, #94a3b8 10px), repeating-linear-gradient(to bottom, transparent 0, transparent 49px, #475569 49px, #475569 50px)' }">
           <span v-for="tick in Math.floor(store.paperHeight / 50) + 1" :key="'y'+tick" class="absolute left-0 text-[8px] leading-none text-slate-600" :style="{ top: `${(tick - 1) * 50 + 2}px` }">{{ (tick - 1) * 50 }}</span>
         </div>
-        <!-- Center reference lines -->
+        <!-- Center reference lines and midpoint targets on the paper edge -->
+        <div class="pointer-events-none absolute -top-[5px] left-1/2 z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.x === Math.round(store.paperWidth / 2) }"></div>
+        <div class="pointer-events-none absolute -bottom-[5px] left-1/2 z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.x === Math.round(store.paperWidth / 2) }"></div>
+        <div class="pointer-events-none absolute -left-[5px] top-1/2 z-30 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.y === Math.round(store.paperHeight / 2) }"></div>
+        <div class="pointer-events-none absolute -right-[5px] top-1/2 z-30 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.y === Math.round(store.paperHeight / 2) }"></div>
         <div class="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-slate-300/80"></div>
         <div class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-slate-300/80"></div>
         <!-- Smart guides appear while snapping -->
