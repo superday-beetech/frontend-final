@@ -17,6 +17,7 @@ export interface DynamicMenu {
   name: string
   component_key: string | null
   icon?: string
+  is_divider?: boolean
   description?: string
   permissions?: string[]
   children?: DynamicMenu[]
