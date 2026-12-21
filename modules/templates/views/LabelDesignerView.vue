@@ -4,7 +4,7 @@ import LabelCanvas from '../components//label/LabelCanvas.vue'
 import PropertiesPanel from '../components//label/PropertiesPanel.vue'
 import { useLabelStore } from '../stores/useLabelStore'
 import { useToast } from '@/shared/composables/useToast'
-import { Save, RotateCcw, FolderOpen } from 'lucide-vue-next'
+import { Save, RotateCcw, FolderOpen } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import type { PrintTemplate } from '../services/printTemplateService'
 

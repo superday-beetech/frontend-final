@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useTemplateStore } from '../../stores/useTemplateStore'
-import { Search, Check } from 'lucide-vue-next'
+import { Search, Check } from '@lucide/vue'
 
 const store = useTemplateStore()
 const searchQuery = ref('')

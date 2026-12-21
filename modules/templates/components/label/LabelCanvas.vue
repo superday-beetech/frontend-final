@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ZoomIn, ZoomOut, AlignLeft, AlignCenter, AlignRight, Image as ImageIcon, Trash2 } from 'lucide-vue-next'
+import { ZoomIn, ZoomOut, AlignLeft, AlignCenter, AlignRight, Image as ImageIcon, Trash2 } from '@lucide/vue'
 import { useLabelStore, type LabelElement } from '../../stores/useLabelStore'
 import { computed } from 'vue'
 import JsBarcode from 'jsbarcode'
