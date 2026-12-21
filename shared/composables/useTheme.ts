@@ -74,7 +74,7 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
 
   root.classList.toggle('dark', currentTheme.value === 'dark')
   root.style.colorScheme = currentTheme.value
-  root.style.setProperty('--acn-primary', resolveColor(settings.get('Theme.color', 'blue')))
+  // The active skin owns its accent token; do not override it with the generic color setting.
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
   const motionSetting = settings.get<unknown>('Theme.motion', true)
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
