@@ -228,18 +228,22 @@ export const printerConfigurationService = {
     }
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
     const cached = this.readCache()
+    const cachedForScope = cached && (cached.scopeKey === null || cached.scopeKey === scopeKey) ? cached : null
+    const remoteVersion = Number.isSafeInteger(payload.config_version) && Number(payload.config_version) >= 0 ? Number(payload.config_version) : 0
+    // A response from an older in-flight GET must not roll back a save already committed by another tab.
+    const cacheIsNewer = Boolean(cachedForScope && cachedForScope.scopeKey === scopeKey && cachedForScope.configVersion > remoteVersion)
     const remoteIdentity: PrinterDeviceIdentity = {
       deviceKey: identity.deviceKey,
-      deviceName: String(payload.device_name || identity.deviceName),
+      deviceName: cacheIsNewer ? identity.deviceName : String(payload.device_name || identity.deviceName),
       deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type as PrinterDeviceType : identity.deviceType,
     }
     await this.saveDeviceIdentity(remoteIdentity)
-    const configuration = payload.registered
-      ? normalize(payload.configuration)
-      : cached && (cached.scopeKey === null || cached.scopeKey === scopeKey)
-        ? cached.configuration
-        : structuredClone(empty)
-    const configVersion = Number.isSafeInteger(payload.config_version) && Number(payload.config_version) >= 0 ? Number(payload.config_version) : 0
+    const configuration = cacheIsNewer
+      ? cachedForScope!.configuration
+      : payload.registered
+        ? normalize(payload.configuration)
+        : cachedForScope?.configuration ?? structuredClone(empty)
+    const configVersion = cacheIsNewer ? cachedForScope!.configVersion : remoteVersion
     try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
     return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database', configVersion }
   },
