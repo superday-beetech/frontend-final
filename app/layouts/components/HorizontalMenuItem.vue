@@ -74,8 +74,10 @@ function hasActiveDescendant(item: DynamicMenu, path: string): boolean {
 
 
 // ── Open / close ─────────────────────────────────────────────────────────────
-function toggle(): void {
-  open.value = !open.value
+function openOnClick(): void {
+  // A parent item expands its submenu; it must not collapse immediately
+  // when it was already opened by hover.
+  if (hasChildren.value) open.value = true
 }
 
 function close(): void {
@@ -103,8 +105,8 @@ function closeAndRestoreFocus(): void {
 
 // Keep the complete ancestor chain expanded when the current route is nested.
 watch(
-  () => route.fullPath,
-  (path) => {
+  [() => route.path, () => props.item],
+  ([path]) => {
     open.value = hasChildren.value && hasActiveDescendant(props.item, path)
   },
   { immediate: true }
@@ -149,7 +151,7 @@ const chevronClass = computed(() => ({
       :role="itemRole"
       class="w-full text-left"
       :class="itemClass"
-      @click="toggle"
+      @click="openOnClick"
       @mouseenter="openOnHover"
       @keydown.esc="closeAndRestoreFocus"
     >
