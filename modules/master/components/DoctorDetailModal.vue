@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Doctor } from '../services/doctorService'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 defineProps<{ doctor: Doctor }>()
 const emit = defineEmits<{ select: [value: Doctor]; close: [] }>()
