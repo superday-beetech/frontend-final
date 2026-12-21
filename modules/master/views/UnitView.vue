@@ -11,7 +11,7 @@ import UnitFormModal from '../components/UnitFormModal.vue'
 import UnitDetailModal from '../components/UnitDetailModal.vue'
 
 // ── KOMPONEN UI KUSTOM KAMU ──
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
