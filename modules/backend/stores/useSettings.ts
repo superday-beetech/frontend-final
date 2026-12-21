@@ -232,7 +232,7 @@ export function useSettings() {
 
     // Appearance preferences are editable defaults; persistence still uses the
     // existing bulk-save endpoint and the user's explicit Save action.
-    const normalizedClass = group.class.split('\\\\').filter(Boolean).pop()?.toLowerCase()
+    const normalizedClass = group.class.split('\\').filter(Boolean).pop()?.toLowerCase()
     if (normalizedClass === 'theme') {
       const defaults: Array<{ property: string; type: SettingType; value: string }> = [
         { property: 'mode', type: 'string', value: 'system' },
