@@ -28,7 +28,7 @@ const { layout } = useLayoutPreference()
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
       <!-- Topbar / Navbar -->
       <AppTopbar />
-      <nav v-if="layout === 'horizontal' || layout === 'hybrid' || layout === 'full-width'" class="layout-primary-nav flex shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900" aria-label="Navigasi utama">
+      <nav v-if="layout === 'horizontal' || layout === 'hybrid' || layout === 'full-width'" class="layout-primary-nav relative z-50 flex shrink-0 flex-wrap items-center gap-1 overflow-visible border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900" aria-label="Navigasi utama">
         <HorizontalMenuItem v-for="menu in navigation.visibleSidebar" :key="menu.id" :item="menu" />
       </nav>
 
