@@ -119,7 +119,6 @@ async function openReceipt(autoPrint = false): Promise<void> {
   }
   showReceipt.value = true
 }
-}
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
 const cashierShiftInitialized = ref(false)
