@@ -170,6 +170,11 @@ async function printLabels(): Promise<void> {
         <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label</div>
         <BaseButton :disabled="loading || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
       </div>
+      <div v-if="printMode === 'qz'" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 print:hidden">
+        <p>Mode printer lokal membutuhkan aplikasi QZ Tray aktif pada komputer kasir dan printer sudah terpasang/terdeteksi oleh sistem operasi.</p>
+        <p class="mt-1"><a href="https://qz.io/download/" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 underline">Unduh QZ Tray</a>. Printer Bluetooth dapat digunakan bila sudah dipasangkan ke sistem operasi; USB dan printer jaringan mengikuti dukungan driver.</p>
+        <p v-if="printerError" class="mt-2 text-amber-700">{{ printerError }}</p>
+      </div>
       <div v-if="loading" class="py-12 text-center text-sm text-slate-500">Menyiapkan data produk dan template...</div>
       <div v-else-if="error" class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{{ error }}</div>
       <div v-else class="space-y-4">
