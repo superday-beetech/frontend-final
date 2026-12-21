@@ -12,7 +12,7 @@ export interface PrinterProfile {
   adapter: PrintAdapter
   deviceName: string
   connection: PrinterConnection
-  protocol: 'html' | 'escpos' | 'tspl' | 'zpl' | 'pdf'
+  protocol: 'html' | 'pdf'
   paperWidthMm: number
   paperHeightMm: number
   marginMm: number
