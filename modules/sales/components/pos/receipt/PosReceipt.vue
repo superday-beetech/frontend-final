@@ -102,8 +102,7 @@ onMounted(async () => {
     console.error('[PosReceipt] Gagal memuat pemetaan printer terminal.', error)
   }
   if (props.autoPrint) {
-    await prepareReceiptForPrint()
-    window.print()
+    await printReceipt()
   }
 })
 </script>
