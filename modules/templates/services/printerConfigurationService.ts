@@ -345,7 +345,7 @@ export const printerConfigurationService = {
     const frame = document.createElement('iframe')
     frame.setAttribute('aria-hidden', 'true')
     frame.title = 'ACN print document'
-    Object.assign(frame.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', border: '0' })
+    Object.assign(frame.style, { position: 'fixed', left: '-10000px', top: '0', width: '100vw', height: '100vh', pointerEvents: 'none', border: '0' })
     document.body.appendChild(frame)
     try {
       const doc = frame.contentDocument
