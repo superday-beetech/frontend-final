@@ -215,9 +215,7 @@ async function printReport() {
 
     const blob = await reportService.downloadStockSummaryPdf(getExportFilters())
 
-    const pdfUrl = URL.createObjectURL(blob)
-
-    printWindow.location.href = pdfUrl
+    await printerConfigurationService.printPdfForPurpose('report', blob, printWindow)
   } catch (error: any) {
     printWindow.close()
 
