@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
 import { getLucideIcon } from '@/shared/composables/useLucideIcon'
 
-const props = defineProps<{ item: DynamicMenu }>()
+const props = withDefaults(defineProps<{ item: DynamicMenu; depth?: number }>(), { depth: 0 })
 const route = useRoute()
 const open = ref(false)
 const trigger = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 const position = ref({ top: 0, left: 0 })
 const hasChildren = computed(() => !!props.item.children?.length)
 
@@ -23,16 +24,26 @@ async function updatePosition() {
   await nextTick()
   if (!trigger.value) return
   const rect = trigger.value.getBoundingClientRect()
-  position.value = {
-    top: Math.min(rect.bottom + 4, window.innerHeight - 120),
-    left: Math.min(rect.left, window.innerWidth - 240),
+  const panelWidth = 240
+  const panelHeight = Math.min(panel.value?.offsetHeight || window.innerHeight * 0.7, window.innerHeight - 16)
+  let left = props.depth === 0 ? rect.left : rect.right
+  if (left + panelWidth > window.innerWidth - 8) {
+    left = props.depth === 0 ? window.innerWidth - panelWidth - 8 : rect.left - panelWidth
   }
+  let top = props.depth === 0 ? rect.bottom + 4 : rect.top
+  top = Math.max(8, Math.min(top, window.innerHeight - panelHeight - 8))
+  position.value = { top, left: Math.max(8, left) }
 }
 function toggleMenu() {
   open.value = !open.value
   if (open.value) void updatePosition()
 }
-function closeOnScroll() {
+function onDocumentPointerDown(event: PointerEvent) {
+  const target = event.target as Node | null
+  if (target && (trigger.value?.contains(target) || panel.value?.contains(target))) return
+  open.value = false
+}
+function onScroll() {
   open.value = false
 }
 function onResize() {
@@ -40,11 +51,13 @@ function onResize() {
 }
 watch(() => route.fullPath, () => { open.value = false })
 onMounted(() => {
-  window.addEventListener('scroll', closeOnScroll, true)
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+  window.addEventListener('scroll', onScroll, true)
   window.addEventListener('resize', onResize)
 })
 onUnmounted(() => {
-  window.removeEventListener('scroll', closeOnScroll, true)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  window.removeEventListener('scroll', onScroll, true)
   window.removeEventListener('resize', onResize)
 })
 </script>
@@ -71,7 +84,7 @@ onUnmounted(() => {
     >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
-      <ChevronDown class="h-3.5 w-3.5 transition-transform" :class="{ 'rotate-180': open }" />
+      <component :is="depth === 0 ? ChevronDown : ChevronRight" class="h-3.5 w-3.5 shrink-0 transition-transform" :class="{ 'rotate-180': depth === 0 && open }" />
     </button>
     <span v-else class="flex items-center gap-2 whitespace-nowrap px-3 py-2 text-sm text-slate-500">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
@@ -81,10 +94,11 @@ onUnmounted(() => {
     <Teleport to="body">
       <div
         v-if="hasChildren && open"
-        class="fixed z-[9999] max-h-[70vh] min-w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        ref="panel"
+        class="fixed z-[9999] max-h-[70vh] min-w-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
         :style="{ top: position.top + 'px', left: position.left + 'px' }"
       >
-        <HorizontalMenuItem v-for="child in item.children" :key="child.id" :item="child" />
+        <HorizontalMenuItem v-for="child in item.children" :key="child.id" :item="child" :depth="depth + 1" />
       </div>
     </Teleport>
   </div>
