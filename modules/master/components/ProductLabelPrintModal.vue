@@ -16,9 +16,17 @@ const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
 const products = ref<Product[]>([])
 const selectedPrintIds = ref<number[]>([])
-const selectedPrintProducts = computed(() => products.value.filter(product => selectedPrintIds.value.includes(product.id)))
-const labelQuantity = computed(() => Math.max(1, Math.min(500, Number(quantity.value) || 1)))
-function selectAllProducts(): void { selectedPrintIds.value = products.value.map(product => product.id) }
+const MAX_LABELS_PER_JOB = 500
+const selectedPrintProducts = computed(() => products.value.filter(product => selectedPrintIds.value.includes(product.id)).slice(0, MAX_LABELS_PER_JOB))
+const labelQuantity = computed(() => {
+  const requested = Math.max(1, Math.min(MAX_LABELS_PER_JOB, Math.trunc(Number(quantity.value) || 1)))
+  const selectedCount = Math.max(1, selectedPrintProducts.value.length)
+  return Math.max(1, Math.min(requested, Math.floor(MAX_LABELS_PER_JOB / selectedCount)))
+})
+function selectAllProducts(): void {
+  selectedPrintIds.value = products.value.slice(0, MAX_LABELS_PER_JOB).map(product => product.id)
+  if (products.value.length > MAX_LABELS_PER_JOB) toast.warning('Maksimal 500 produk dapat dipilih dalam satu pekerjaan cetak.')
+}
 function clearProductSelection(): void { selectedPrintIds.value = [] }
 const templates = ref<PrintTemplate[]>([])
 const templateId = ref<number | ''>('')
@@ -240,7 +248,7 @@ async function printLabels(): Promise<void> {
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
           <input v-model.number="quantity" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
-        <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label</div>
+        <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label<span v-if="labelQuantity < Number(quantity)" class="block text-xs text-amber-700">Jumlah dibatasi agar satu pekerjaan tidak melebihi 500 label.</span></div>
         <BaseButton :disabled="loading || printing || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
       </div>
       <div v-if="printMode === 'qz'" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 print:hidden">
@@ -264,7 +272,7 @@ async function printLabels(): Promise<void> {
           </div>
           <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <label v-for="(product, index) in products" :key="product.id" class="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" class="h-4 w-4 shrink-0 rounded border-slate-300">
+              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" :disabled="!selectedPrintIds.includes(product.id) && selectedPrintIds.length >= MAX_LABELS_PER_JOB" class="h-4 w-4 shrink-0 rounded border-slate-300">
               <span class="min-w-0 truncate"><span class="mr-1 text-slate-400">{{ index + 1 }}.</span>{{ product.name }}</span>
             </label>
           </div>
