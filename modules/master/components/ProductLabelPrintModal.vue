@@ -137,14 +137,93 @@ async function loadPrinters(): Promise<void> {
 }
 function copyComputedStyles(source: Element, target: Element): void {
   const computed = window.getComputedStyle(source)
-  const inlineStyles = Array.from(computed).map((property) => property + ':' + computed.getPropertyValue(property) + ';').join('')
+  const inlineStyles = Array.from(computed)
+    .map(property => property + ':' + computed.getPropertyValue(property) + ';')
+    .join('')
   target.setAttribute('style', (target.getAttribute('style') ?? '') + ';' + inlineStyles)
-  const sourceChildren = Array.from(source.children)
-  const targetChildren = Array.from(target.children)
-  sourceChildren.forEach((child, index) => {
-    const targetChild = targetChildren[index]
+  Array.from(source.children).forEach((child, index) => {
+    const targetChild = target.children[index]
     if (targetChild) copyComputedStyles(child, targetChild)
   })
+}
+
+function buildPrintableHtml(): string {
+  const sheets = Array.from(printRoot.value?.querySelectorAll<HTMLElement>('.label-sheet') ?? [])
+  if (!sheets.length) throw new Error('Tidak ada label untuk dicetak.')
+
+  const printableSheets = sheets.map(sheet => {
+    const clone = sheet.cloneNode(true) as HTMLElement
+    copyComputedStyles(sheet, clone)
+    clone.style.setProperty('box-shadow', 'none', 'important')
+    clone.style.setProperty('outline', 'none', 'important')
+
+    const sourceCanvases = Array.from(sheet.querySelectorAll('canvas'))
+    const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
+    sourceCanvases.forEach((canvas, index) => {
+      const target = targetCanvases[index]
+      if (!target) return
+      const image = document.createElement('img')
+      image.src = canvas.toDataURL('image/png')
+      image.width = canvas.width
+      image.height = canvas.height
+      image.style.width = canvas.style.width || canvas.width + 'px'
+      image.style.height = canvas.style.height || canvas.height + 'px'
+      image.style.maxWidth = '100%'
+      image.style.maxHeight = '100%'
+      target.replaceWith(image)
+    })
+    clone.querySelectorAll<HTMLElement>('*').forEach(element => {
+      element.style.setProperty('box-shadow', 'none', 'important')
+      element.style.setProperty('text-shadow', 'none', 'important')
+    })
+    return clone.outerHTML
+  }).join('')
+
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+    '@page{size:' + mediaWidthMm.value + 'mm ' + mediaHeightMm.value + 'mm;margin:' + mediaMarginMm.value + 'mm}' +
+    'html,body{margin:0!important;padding:0!important;background:#fff!important}' +
+    '*,*::before,*::after{box-sizing:border-box!important;box-shadow:none!important;text-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
+    '.label-sheet{position:relative!important;display:block!important;flex:none!important;width:' + mediaWidthMm.value + 'mm!important;height:' + mediaHeightMm.value + 'mm!important;min-width:0!important;min-height:0!important;margin:0!important;overflow:hidden!important;background:#fff!important;break-after:page!important;page-break-after:always!important}' +
+    '.label-sheet:last-child{break-after:auto!important;page-break-after:auto!important}' +
+    '.label-sheet [data-label-text]{display:flex!important;align-items:center!important}' +
+    '</style></head><body>' + printableSheets + '</body></html>'
+}
+
+async function printInIsolatedBrowserFrame(html: string): Promise<void> {
+  const frame = document.createElement('iframe')
+  frame.title = 'Pratinjau cetak label'
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.position = 'fixed'
+  frame.style.width = '1px'
+  frame.style.height = '1px'
+  frame.style.right = '0'
+  frame.style.bottom = '0'
+  frame.style.border = '0'
+  frame.style.opacity = '0'
+  document.body.appendChild(frame)
+
+  try {
+    const printWindow = frame.contentWindow
+    const printDocument = frame.contentDocument
+    if (!printWindow || !printDocument) throw new Error('Dokumen cetak Browser tidak dapat disiapkan.')
+    printDocument.open()
+    printDocument.write(html)
+    printDocument.close()
+    await new Promise<void>(resolve => {
+      if (printDocument.readyState === 'complete') resolve()
+      else printWindow.addEventListener('load', () => resolve(), { once: true })
+    })
+    if (printDocument.fonts?.ready) await printDocument.fonts.ready
+    const images = Array.from(printDocument.images)
+    await Promise.all(images.map(image => image.decode().catch(() => undefined)))
+    printWindow.focus()
+    printWindow.print()
+    printWindow.addEventListener('afterprint', () => frame.remove(), { once: true })
+    window.setTimeout(() => frame.remove(), 60000)
+  } catch (cause) {
+    frame.remove()
+    throw cause
+  }
 }
 
 async function performPrintLabels(): Promise<void> {
@@ -156,33 +235,23 @@ async function performPrintLabels(): Promise<void> {
     toast.error(printerError.value)
     return
   }
+  let html: string
+  try {
+    html = buildPrintableHtml()
+  } catch (cause) {
+    printerError.value = cause instanceof Error ? cause.message : 'Gagal menyiapkan dokumen cetak.'
+    toast.error(printerError.value)
+    return
+  }
+
   if (mappedPrinterProfile.value) {
-    const sheets = Array.from(printRoot.value?.querySelectorAll<HTMLElement>('.label-sheet') ?? [])
-    if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
-    const printableSheets = sheets.map(sheet => {
-      const clone = sheet.cloneNode(true) as HTMLElement
-      copyComputedStyles(sheet, clone)
-      const sourceCanvases = Array.from(sheet.querySelectorAll('canvas'))
-      const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
-      sourceCanvases.forEach((canvas, index) => {
-        try {
-          const image = document.createElement('img')
-          image.src = canvas.toDataURL('image/png')
-          image.style.width = canvas.style.width || canvas.width + 'px'
-          image.style.height = canvas.style.height || canvas.height + 'px'
-          targetCanvases[index]?.replaceWith(image)
-        } catch { /* Retain remaining label content when a canvas cannot be serialized. */ }
-      })
-      return clone.outerHTML
-    }).join('')
-    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+printableSheets+'</body></html>'
     try {
       await printerConfigurationService.printHtml({ ...mappedPrinterProfile.value, paperWidthMm: mediaWidthMm.value, paperHeightMm: mediaHeightMm.value, marginMm: mediaMarginMm.value }, html)
       toast.success('Pekerjaan cetak label dikirim melalui profil ' + mappedPrinterProfile.value.name + '.')
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
       try {
-        await printerConfigurationService.printInBrowser(html)
+        await printInIsolatedBrowserFrame(html)
         toast.warning(message + ' Dialog cetak Browser dibuka sebagai fallback.')
       } catch (fallbackError) {
         printerError.value = fallbackError instanceof Error ? fallbackError.message : message
@@ -191,12 +260,9 @@ async function performPrintLabels(): Promise<void> {
     }
     return
   }
+
   if (printMode.value === 'qz') {
     if (!selectedPrinter.value) { printerError.value = 'Pilih printer terlebih dahulu.'; return }
-    const sheets = Array.from(printRoot.value?.querySelectorAll<HTMLElement>('.label-sheet') ?? [])
-    if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
-    const printableSheets = sheets.map(sheet => { const clone = sheet.cloneNode(true) as HTMLElement; const sourceCanvases = Array.from(sheet.querySelectorAll('canvas')); const targetCanvases = Array.from(clone.querySelectorAll('canvas')); sourceCanvases.forEach((canvas, index) => { const image = document.createElement('img'); image.src = canvas.toDataURL('image/png'); image.style.width = canvas.style.width || canvas.width + 'px'; image.style.height = canvas.style.height || canvas.height + 'px'; targetCanvases[index]?.replaceWith(image) }); return clone.outerHTML }).join('');
-    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+printableSheets+'</body></html>'
     try {
       await printerService.printHtml(selectedPrinter.value, html, mediaWidthMm.value, mediaHeightMm.value)
       toast.success('Pekerjaan cetak dikirim ke ' + selectedPrinter.value + '.')
@@ -206,14 +272,13 @@ async function performPrintLabels(): Promise<void> {
     }
     return
   }
-  const styleId = 'acn-label-print-media'
-  document.getElementById(styleId)?.remove()
-  const style = document.createElement('style')
-  style.id = styleId
-  style.textContent = '@media print { @page { size: ' + mediaWidthMm.value + 'mm ' + mediaHeightMm.value + 'mm; margin: ' + mediaMarginMm.value + 'mm; } .label-sheet { width: ' + mediaWidthMm.value + 'mm !important; height: ' + mediaHeightMm.value + 'mm !important;  } }'
-  document.head.appendChild(style)
-  window.print()
-  window.setTimeout(() => style.remove(), 1000)
+
+  try {
+    await printInIsolatedBrowserFrame(html)
+  } catch (cause) {
+    printerError.value = cause instanceof Error ? cause.message : 'Gagal membuka dialog cetak Browser.'
+    toast.error(printerError.value)
+  }
 }
 async function printLabels(): Promise<void> {
   if (printing.value) return
@@ -289,7 +354,7 @@ async function printLabels(): Promise<void> {
           <template v-for="product in selectedPrintProducts" :key="product.id">
             <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
               <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
-                <div v-if="element.type === 'text'" class="flex h-full w-full items-center" :style="{ fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left', justifyContent: element.props.textAlign === 'center' ? 'center' : element.props.textAlign === 'right' ? 'flex-end' : 'flex-start', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }">{{ fieldValue(element, product) }}</div>
+                <div v-if="element.type === 'text'" data-label-text class="flex h-full w-full items-center" :style="{ display: 'flex', alignItems: 'center', fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left', justifyContent: element.props.textAlign === 'center' ? 'center' : element.props.textAlign === 'right' ? 'flex-end' : 'flex-start', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.2 }">{{ fieldValue(element, product) }}</div>
                 <div v-else-if="element.type === 'barcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderBarcode(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.barcodeValue || product.barcode || ''))" class="max-h-full max-w-full" /></div>
                 <div v-else-if="element.type === 'qrcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderQr(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.qrValue || ''))" class="max-h-full max-w-full" /></div>
                 <img v-else-if="element.type === 'image' && element.props.url" :src="element.props.url" alt="" class="h-full w-full object-contain">
