@@ -8,7 +8,10 @@ const settings = useSettingsStore()
 </script>
 
 <template>
-  <div class="fixed inset-0 overflow-hidden bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+  <div
+    class="pos-layout fixed inset-0 overflow-hidden bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100"
+    :data-pos-style="settings.get('Theme.posStyle', 'modern')"
+  >
     <RouterView v-slot="{ Component }">
       <Transition name="fade" mode="out-in">
         <component :is="Component" />
