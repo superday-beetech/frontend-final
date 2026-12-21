@@ -38,6 +38,7 @@ const mappedPrinterProfile = ref<PrinterProfile | null>(null)
 const printerLoading = ref(false)
 const printerError = ref('')
 const pendingQrRenders: Promise<void>[] = []
+const printRoot = ref<HTMLElement | null>(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -53,7 +54,7 @@ function renderBarcode(canvas: Element | null, value: string): void {
 }
 function renderQr(canvas: Element | null, value: string): void {
   if (!(canvas instanceof HTMLCanvasElement) || !value || value === '-') return
-  pendingQrRenders.push(QRCode.toCanvas(canvas, value, { width: 100, margin: 0 }).then(() => undefined).catch(() => undefined))
+  pendingQrRenders.push(QRCode.toCanvas(canvas, value, { width: 100, margin: 0 }).then(() => undefined).catch(() => { throw new Error('QR code gagal dirender. Periksa isi QR pada template sebelum mencetak.') }))
 }
 async function loadTemplate(id: number): Promise<void> {
   const template = await printTemplateService.get(id)
@@ -135,9 +136,14 @@ function copyComputedStyles(source: Element, target: Element): void {
 async function printLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
   await nextTick()
-  await Promise.all(pendingQrRenders.splice(0))
+  try { await Promise.all(pendingQrRenders.splice(0)) }
+  catch (cause) {
+    printerError.value = cause instanceof Error ? cause.message : 'QR code belum siap dicetak.'
+    toast.error(printerError.value)
+    return
+  }
   if (mappedPrinterProfile.value) {
-    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
+    const sheets = Array.from(printRoot.value?.querySelectorAll<HTMLElement>('.label-sheet') ?? [])
     if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
     const printableSheets = sheets.map(sheet => {
       const clone = sheet.cloneNode(true) as HTMLElement
@@ -192,7 +198,7 @@ async function printLabels(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div ref="printRoot" class="space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
           <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
