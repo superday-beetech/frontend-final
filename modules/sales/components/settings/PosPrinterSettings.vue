@@ -35,6 +35,7 @@ const form = reactive<PrinterSettings>(load())
 const templates = ref<PrintTemplate[]>([])
 const loadingTemplates = ref(false)
 const templateLoadFailed = ref(false)
+const loadingDeviceSettings = ref(true)
 
 async function loadTemplates(): Promise<void> {
   loadingTemplates.value = true
@@ -61,14 +62,19 @@ watch(() => form.templateId, (id) => {
 })
 
 async function loadDeviceSettings(): Promise<void> {
-  const loaded = await printerConfigurationService.loadDevice()
-  deviceIdentity = loaded.identity
-  deviceConfiguration = loaded.configuration
-  if (loaded.configuration.pos) {
-    form.paperWidth = loaded.configuration.pos.paperWidth
-    form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
-    form.autoPrint = loaded.configuration.pos.autoPrint
-    form.copies = loaded.configuration.pos.copies
+  loadingDeviceSettings.value = true
+  try {
+    const loaded = await printerConfigurationService.loadDevice()
+    deviceIdentity = loaded.identity
+    deviceConfiguration = loaded.configuration
+    if (loaded.configuration.pos) {
+      form.paperWidth = loaded.configuration.pos.paperWidth
+      form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
+      form.autoPrint = loaded.configuration.pos.autoPrint
+      form.copies = loaded.configuration.pos.copies
+    }
+  } finally {
+    loadingDeviceSettings.value = false
   }
 }
 
@@ -77,6 +83,7 @@ onMounted(async () => {
 })
 
 async function save(): Promise<void> {
+  if (loadingDeviceSettings.value) { toast.warning('Tunggu sampai konfigurasi terminal selesai dimuat.'); return }
   const selected = form.templateId
     ? templates.value.find((template) => template.id === Number(form.templateId))
     : undefined
@@ -133,6 +140,6 @@ async function save(): Promise<void> {
       <input id="pos-copies" v-model.number="form.copies" type="number" min="1" max="5" class="pos-input" />
     </div>
     <p class="text-xs text-slate-500">Pengaturan lebar kertas, template, cetak otomatis, dan jumlah salinan disimpan pada database untuk terminal ini. Pilihan printer fisik diatur pada Pengaturan Printer.</p>
-    <button type="submit" class="pos-button pos-button-primary w-full">Simpan</button>
+    <button type="submit" class="pos-button pos-button-primary w-full" :disabled="loadingDeviceSettings">Simpan</button>
   </form>
 </template>
