@@ -879,14 +879,14 @@ onMounted(() => {
                 <label
                   v-for="option in newClassField().options ?? []"
                   :key="String(option.value)"
-                  class="flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors"
+                  class="relative flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors"
                   :class="
                     newClass.value === String(option.value)
                       ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300'
                       : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
                   "
                 >
-                  <input v-model="newClass.value" type="radio" :value="String(option.value)" class="sr-only" />
+                  <input v-model="newClass.value" type="radio" :value="String(option.value)" class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" />
 
                   <span
                     v-if="option.color"
