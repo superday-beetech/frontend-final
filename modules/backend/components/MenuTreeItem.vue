@@ -191,10 +191,15 @@ onBeforeUnmount(() => {
 .menu-item > .menu-tree-list {
   margin-left: 20px;
   padding-left: 16px;
-  border-left: 1px dashed #cbd5e1;
+  border: 1px solid #dbe3ee;
+  border-left: 3px solid #94a3b8;
+  border-radius: 0 10px 10px 0;
+  background: #f8fafc;
 }
 .dark .menu-item > .menu-tree-list {
-  border-left-color: #334155;
+  border-color: #334155;
+  border-left-color: #64748b;
+  background: rgb(15 23 42 / 0.55);
 }
 .menu-item > .menu-tree-list > .menu-item:first-child {
   margin-top: 4px;
@@ -205,10 +210,10 @@ onBeforeUnmount(() => {
   left: -14px;
   top: 18px;
   width: 14px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px solid #94a3b8;
 }
 .dark .menu-item > .menu-tree-list > .menu-item::before {
-  border-top-color: #334155;
+  border-top-color: #64748b;
 }
 
 /* State Drag & Drop */
