@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-vue-next'
+import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, CheckCircle2 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 
 import { http as api } from '@/core/api/client'

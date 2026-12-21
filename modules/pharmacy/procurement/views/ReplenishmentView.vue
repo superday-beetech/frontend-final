@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { PackageX, RefreshCw, Save, Settings2, ShoppingCart } from 'lucide-vue-next'
+import { PackageX, RefreshCw, Save, Settings2, ShoppingCart } from '@lucide/vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CircleDollarSign, Package, PackageCheck } from 'lucide-vue-next'
+import { CircleDollarSign, Package, PackageCheck } from '@lucide/vue'
 
 import type { GoodsReceiptItem } from '../../../types/goodsReceipt'
 import { formatNumber } from '@/core/utils/formatter'

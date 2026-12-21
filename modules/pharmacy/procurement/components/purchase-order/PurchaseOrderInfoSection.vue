@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw, Pencil, Package } from 'lucide-vue-next'
+import { RefreshCw, Pencil, Package } from '@lucide/vue'
 
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import type { OptionItem } from '@/shared/composables/useOption'

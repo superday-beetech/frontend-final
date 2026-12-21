@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertTriangle, Search, ShoppingCart, Trash2 } from 'lucide-vue-next'
+import { AlertTriangle, Search, ShoppingCart, Trash2 } from '@lucide/vue'
 
 import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import DiscountInput from '@/shared/components/ui/form/DiscountInput.vue'
