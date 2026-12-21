@@ -10,7 +10,7 @@ import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { useModal } from '@/shared/composables/useModal'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 
