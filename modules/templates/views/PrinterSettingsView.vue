@@ -65,7 +65,8 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   testingPurpose.value = purpose
   const profileId = config.routes[purpose]
   const profile = config.profiles.find(item => item.id === profileId) ?? null
-  try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print Browser dibuka sebagai fallback.') }
+  const testProfile = purpose === 'report' && profile?.adapter === 'browser' ? { ...profile, protocol: 'pdf' as const } : profile
+  try { await printerConfigurationService.testProfile(testProfile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print Browser dibuka sebagai fallback.') }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
 }
