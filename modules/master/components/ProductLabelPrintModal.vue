@@ -19,9 +19,9 @@ const selectedPrintIds = ref<number[]>([])
 const MAX_LABELS_PER_JOB = 500
 const selectedPrintProducts = computed(() => products.value.filter(product => selectedPrintIds.value.includes(product.id)).slice(0, MAX_LABELS_PER_JOB))
 const skippedPositions = ref<number[]>([])
-const printSlots = computed(() => selectedPrintProducts.value.flatMap(product =>
+const printSlots = computed(() => selectedPrintProducts.value.flatMap((product, productIndex) =>
   Array.from({ length: labelQuantity.value }, (_, copyIndex) => ({
-    position: (selectedPrintProducts.value.indexOf(product) * labelQuantity.value) + copyIndex + 1,
+    position: (productIndex * labelQuantity.value) + copyIndex + 1,
     product,
     copy: copyIndex + 1,
   })),
@@ -329,8 +329,8 @@ async function printLabels(): Promise<void> {
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
           <input v-model.number="quantity" :disabled="printing" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
-        <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label<span v-if="labelQuantity < Number(quantity)" class="block text-xs text-amber-700">Jumlah dibatasi agar satu pekerjaan tidak melebihi 500 label.</span></div>
-        <BaseButton :disabled="loading || printing || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
+        <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ printableSlotCount }} posisi dicetak<span v-if="labelQuantity < Number(quantity)" class="block text-xs text-amber-700">Jumlah dibatasi agar satu pekerjaan tidak melebihi 500 label.</span></div>
+        <BaseButton :disabled="loading || printing || !elements.length || !printableSlotCount" @click="printLabels">Cetak Label</BaseButton>
       </div>
       <div v-if="printMode === 'qz'" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 print:hidden">
         <p>Mode printer lokal membutuhkan aplikasi QZ Tray aktif pada komputer kasir dan printer sudah terpasang/terdeteksi oleh sistem operasi.</p>
