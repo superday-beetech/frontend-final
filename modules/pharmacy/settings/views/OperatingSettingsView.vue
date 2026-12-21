@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { AlertCircle, CheckCircle2, Save, Truck, UserRound, Workflow } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Save, Truck, UserRound, Workflow } from '@lucide/vue'
 import pharmacyOperatingSettingsService, {
   type PharmacyOperatingMode,
   type PharmacyOperatingSettings,

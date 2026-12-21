@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Code, Copy, RefreshCw, Check } from 'lucide-vue-next'
+import { Code, Copy, RefreshCw, Check } from '@lucide/vue'
 import { generateCode, generateSKU, generateUUID } from '@/core/utils/generator'
 
 const activeType = ref<'uuid' | 'trx' | 'sku'>('trx')
