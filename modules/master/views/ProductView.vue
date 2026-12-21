@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw, MoreHorizontal, Printer } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -12,6 +11,7 @@ import productService, { type Product, type ProductPagination } from '../service
 
 import ProductFormModal from '../components/ProductFormModal.vue'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
+import ProductLabelPrintModal from '../components/ProductLabelPrintModal.vue'
 
 // Komponen UI
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
@@ -24,7 +24,6 @@ import type { OptionItem } from '@/shared/composables/useOption'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 
-const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 const modalStore = useModal()
@@ -119,7 +118,15 @@ function toggleVisibleSelection(checked: boolean): void {
   selectedProductIds.value = checked ? [...new Set([...selectedProductIds.value, ...visibleIds])] : selectedProductIds.value.filter((id) => !visibleIds.includes(id))
 }
 function printSelectedLabels(): void {
-  if (selectedProductIds.value.length) void router.push({ path: '/templates/label', query: { product_ids: selectedProductIds.value.join(',') } })
+  if (!selectedProductIds.value.length) return
+  modalStore.open({
+    title: 'Preview & Cetak Label Produk',
+    component: ProductLabelPrintModal,
+    props: { productIds: [...selectedProductIds.value] },
+    size: 'full',
+    centered: true,
+    scrollable: true,
+  })
 }
 function getExportFilters() {
   return {
