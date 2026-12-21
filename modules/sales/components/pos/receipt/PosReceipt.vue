@@ -49,12 +49,25 @@ async function prepareReceiptForPrint(): Promise<void> {
   await Promise.all(templateRenderers.value.map((renderer) => renderer.renderCodes()))
 }
 
+function copyComputedStyles(source: Element, target: Element): void {
+  const computed = window.getComputedStyle(source)
+  const inlineStyles = Array.from(computed).map((property) => property + ':' + computed.getPropertyValue(property) + ';').join('')
+  target.setAttribute('style', (target.getAttribute('style') ?? '') + ';' + inlineStyles)
+  const sourceChildren = Array.from(source.children)
+  const targetChildren = Array.from(target.children)
+  sourceChildren.forEach((child, index) => {
+    const targetChild = targetChildren[index]
+    if (targetChild) copyComputedStyles(child, targetChild)
+  })
+}
+
 async function printReceipt(): Promise<void> {
   await prepareReceiptForPrint()
   const profile = printerProfile.value
   const source = document.querySelector<HTMLElement>('.pos-receipt-print')
   if (profile && source) {
     const clone = source.cloneNode(true) as HTMLElement
+    copyComputedStyles(source, clone)
     const sourceCanvases = Array.from(source.querySelectorAll('canvas'))
     const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
     sourceCanvases.forEach((canvas, index) => {
@@ -67,6 +80,9 @@ async function printReceipt(): Promise<void> {
     })
     const width = profile.paperWidthMm || (props.paperWidth === '58' ? 58 : 80)
     const height = profile.paperHeightMm > 0 ? profile.paperHeightMm + 'mm' : 'auto'
+    clone.style.width = width + 'mm'
+    clone.style.maxWidth = 'none'
+    clone.style.margin = '0'
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + width + 'mm ' + height + ';margin:' + profile.marginMm + 'mm}html,body{margin:0;padding:0;color:#000;background:#fff;font-family:Arial,sans-serif}.pos-receipt-print{width:' + width + 'mm;max-width:none;margin:0;padding:3mm;box-sizing:border-box}.pos-receipt-copy{break-after:page;page-break-after:always}.pos-receipt-copy:last-child{break-after:auto;page-break-after:auto}*{box-sizing:border-box}</style></head><body>' + clone.outerHTML + '</body></html>'
     try {
       await printerConfigurationService.printHtml(profile, html, 1)
