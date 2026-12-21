@@ -6,7 +6,7 @@ import QuickDrawer from '@/app/layouts/components/QuickDrawer.vue'
 import FloatingChatButton from '@/app/layouts/components/FloatingChatButton.vue'
 import { useSettingsStore } from '@/shared/stores/settings.store'
 import { useTheme } from '@/shared/composables/useTheme'
-import { useNavigationStore } from '@/modules/navigation'
+import { useNavigationStore } from '@/app/navigation'
 import { useLayoutPreference } from '@/app/layouts/useLayoutPreference'
 import HorizontalMenuItem from '@/app/layouts/components/HorizontalMenuItem.vue'
 const settings = useSettingsStore()
