@@ -316,11 +316,29 @@
 :root[data-app-skin='neon'] body,
 :root[data-app-skin='terminal'] body,
 :root[data-app-skin='blueprint'] body { background: var(--app-bg); color: var(--app-text); }
-:root[data-app-skin='neon'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800),
-:root[data-app-skin='terminal'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800),
-:root[data-app-skin='blueprint'] :is(.bg-white, .dark\\:bg-slate-900, .dark\\:bg-slate-800) { background-color: var(--app-surface); }
+:root[data-app-skin='neon'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']),
+:root[data-app-skin='terminal'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']),
+:root[data-app-skin='blueprint'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']) { background-color: var(--app-surface); }
 :root[data-app-skin='win98'] :is(button, input, select, textarea, .app-surface),
 :root[data-app-skin='win2000'] :is(button, input, select, textarea, .app-surface) { border-radius: 0 !important; }
 :root[data-app-skin='win98'] :is(button, .app-surface),
 :root[data-app-skin='win2000'] :is(button, .app-surface) { border: 1px solid #808080; box-shadow: inset 1px 1px #fff, inset -1px -1px #404040; }
 :root[data-app-skin='retro-enterprise'] { --acn-primary: #526b85; }
+
+
+/* Shared utility-color bridge: keep legacy Tailwind surfaces readable under every skin. */
+:root[data-app-skin] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']) {
+  background-color: var(--app-surface);
+}
+:root[data-app-skin] :is([class~='bg-slate-50'], [class~='bg-slate-100'], [class~='dark:bg-slate-950']) {
+  background-color: var(--app-surface-muted);
+}
+:root[data-app-skin] :is([class~='text-slate-900'], [class~='text-slate-800'], [class~='dark:text-white']) {
+  color: var(--app-text);
+}
+:root[data-app-skin] :is([class~='text-slate-600'], [class~='text-slate-500'], [class~='dark:text-slate-400']) {
+  color: var(--app-text-muted);
+}
+:root[data-app-skin] :is([class~='border-slate-100'], [class~='border-slate-200'], [class~='border-slate-300']) {
+  border-color: var(--app-border);
+}
