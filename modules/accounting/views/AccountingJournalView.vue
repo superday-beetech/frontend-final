@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { BookOpen, RefreshCw, Settings2, Scale, Plus, Eye, Save } from 'lucide-vue-next'
+import { BookOpen, RefreshCw, Settings2, Scale, Plus, Eye, Save } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import { useToast } from '@/shared/composables/useToast'

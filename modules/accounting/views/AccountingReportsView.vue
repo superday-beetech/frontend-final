@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RefreshCw, ShieldCheck, AlertTriangle, FileText } from 'lucide-vue-next'
+import { RefreshCw, ShieldCheck, AlertTriangle, FileText } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
