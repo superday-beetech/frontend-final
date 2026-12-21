@@ -8,7 +8,7 @@ import { useToast } from '@/shared/composables/useToast'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 const toast = useToast()
 
