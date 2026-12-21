@@ -6,7 +6,7 @@ import { printerConfigurationService, type PrinterProfile, type PrintAdapter, ty
 
 const toast = useToast()
 const config = reactive<PrinterConfiguration>({ profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } })
-const identity = reactive<PrinterDeviceIdentity>(printerConfigurationService.getDeviceIdentity())
+const identity = reactive<PrinterDeviceIdentity>({ deviceKey: '', deviceName: 'Terminal Kasir', deviceType: 'cashier' })
 const registered = ref(false)
 const loadingDevice = ref(true)
 const deviceSource = ref<'database' | 'cache'>('cache')
