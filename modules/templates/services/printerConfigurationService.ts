@@ -397,12 +397,19 @@ export const printerConfigurationService = {
       }
       return
     }
+    const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character] ?? character)
     const name = profile?.deviceName || 'Browser default'
+    const profileName = profile?.name || 'Browser default'
+    const safePurpose = escapeHtml(purposeLabel)
+    const safeProfileName = escapeHtml(profileName)
+    const safeDeviceName = escapeHtml(name)
     const width = profile?.paperWidthMm || 80
     const height = profile?.paperHeightMm || 0
     const printHeight = height > 0 ? height : 100
     const margin = profile?.marginMm ?? 0
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Halaman uji cetak ACN</strong><div class="line">Tujuan: ${purposeLabel}</div><div>Profil: ${profile?.name || 'Browser default'}</div><div>Perangkat: ${name}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Halaman uji cetak ACN</strong><div class="line">Tujuan: ${safePurpose}</div><div>Profil: ${safeProfileName}</div><div>Perangkat: ${safeDeviceName}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
     if (!profile || profile.adapter === 'browser') await this.printInBrowser(html)
     else await this.printHtml({ ...profile, paperHeightMm: printHeight }, html, 1)
   },
