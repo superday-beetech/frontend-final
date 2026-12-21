@@ -63,7 +63,7 @@ async function initialize(): Promise<void> {
     ])
     templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
     products.value = details
-    const preferred = templates.value.find(item => Boolean(item.is_default)) ?? templates.value[0]
+    const preferred = templates.value.find(item => Number(item.is_default) === 1) ?? templates.value[0]
     if (preferred) {
       templateId.value = preferred.id
       await loadTemplate(preferred.id)
