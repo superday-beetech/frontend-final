@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RefreshCw, BookOpenCheck, Scale, AlertTriangle } from 'lucide-vue-next'
+import { RefreshCw, BookOpenCheck, Scale, AlertTriangle } from '@lucide/vue'
 import accountingService from '@/modules/accounting/services/accountingService'
 
 const loading = ref(false)
