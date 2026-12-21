@@ -245,7 +245,7 @@ export const printerConfigurationService = {
         : cachedForScope?.configuration ?? structuredClone(empty)
     const configVersion = cacheIsNewer ? cachedForScope!.configVersion : remoteVersion
     try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
-    return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database', configVersion }
+    return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered || cacheIsNewer), source: 'database', configVersion }
   },
   async save(configuration: PrinterConfiguration, identity: PrinterDeviceIdentity, expectedVersion: number): Promise<number> {
     const normalized = normalize(configuration)
