@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertTriangle, PackageSearch } from 'lucide-vue-next'
+import { AlertTriangle, PackageSearch } from '@lucide/vue'
 
 import type { StockOverview } from '../types/inventory'
 

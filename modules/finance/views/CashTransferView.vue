@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowLeftRight, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeftRight, RefreshCw } from '@lucide/vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
