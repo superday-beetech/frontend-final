@@ -65,6 +65,14 @@ function containsActivePath(item: DynamicMenu, path: string): boolean {
   return !isDivider(item as DividerCandidate) && (item.path === path || !!item.children?.some((child) => containsActivePath(child, path)))
 }
 
+function hasActiveDescendant(item: DynamicMenu, path: string): boolean {
+  return !!item.children?.some((child) =>
+    !isDivider(child as DividerCandidate) &&
+    (child.path === path || hasActiveDescendant(child, path))
+  )
+}
+
+
 // ── Open / close ─────────────────────────────────────────────────────────────
 function toggle(): void {
   open.value = !open.value
@@ -73,6 +81,19 @@ function toggle(): void {
 function close(): void {
   open.value = false
 }
+
+function openOnHover(): void {
+  if (hasChildren.value) open.value = true
+}
+
+function closeWhenLeavingBranch(event: MouseEvent): void {
+  const nextTarget = event.relatedTarget
+  if (nextTarget instanceof Element && nextTarget.closest(`[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`)) {
+    return
+  }
+  close()
+}
+
 
 function closeAndRestoreFocus(): void {
   if (!open.value) return
@@ -129,6 +150,7 @@ const chevronClass = computed(() => ({
       class="w-full text-left"
       :class="itemClass"
       @click="toggle"
+      @mouseenter="openOnHover"
       @keydown.esc="closeAndRestoreFocus"
     >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
@@ -152,6 +174,7 @@ const chevronClass = computed(() => ({
         :data-depth="depth"
         :class="PANEL_CLASS"
         :style="panelStyle"
+        @mouseleave="closeWhenLeavingBranch"
         @keydown.esc="closeAndRestoreFocus"
       >
         <HorizontalMenuItem v-for="child in visibleChildren" :key="child.id" :item="child" :depth="depth + 1" :branch-id="menuBranchId" />
