@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { X } from '@lucide/vue'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
