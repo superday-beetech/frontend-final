@@ -8,7 +8,7 @@ import MenuTreeItem from '../components/MenuTreeItem.vue'
 import MenuForm from '../components/MenuForm.vue'
 import RouteRegistryImport from '../components/RouteRegistryImport.vue'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useConfirm } from '@/shared/composables/useConfirm'
