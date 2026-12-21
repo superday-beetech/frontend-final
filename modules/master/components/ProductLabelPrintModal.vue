@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { printTemplateService, type PrintTemplate } from '@/modules/templates/services/printTemplateService'
 import type { LabelElement } from '@/modules/templates/stores/useLabelStore'
