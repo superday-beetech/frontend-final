@@ -75,6 +75,8 @@ function savePreferences(): void {
 // ── Serialization & Hierarchy ──
 let saveInProgress = false
 let saveQueued = false
+let pendingFocusMenuId: string | null = null
+let pendingScrollY: number | null = null
 
 function serializeTree(): MenuHierarchy[] | null {
   const root = treeContainer.value?.querySelector('.menu-tree-root') as HTMLElement | null
@@ -143,7 +145,17 @@ async function flushOrderQueue() {
       if (!tree) throw new Error('Struktur menu tidak ditemukan atau gagal dibaca.')
       await store.updateOrder(tree)
       saved = true
-      if (!saveQueued) applyHierarchyToStore(tree)
+      if (!saveQueued) {
+        applyHierarchyToStore(tree)
+        await nextTick()
+        if (pendingScrollY !== null) window.scrollTo({ top: pendingScrollY, behavior: 'auto' })
+        if (pendingFocusMenuId) {
+          const target = treeContainer.value?.querySelector<HTMLElement>(`.menu-item[data-menu-id="${CSS.escape(pendingFocusMenuId)}"]`)
+          target?.focus({ preventScroll: true })
+        }
+        pendingScrollY = null
+        pendingFocusMenuId = null
+      }
     }
     if (saved) toast.success('Urutan menu berhasil disimpan.')
   } catch (error) {
@@ -160,7 +172,9 @@ async function flushOrderQueue() {
   }
 }
 
-function handleTreeChange() {
+function handleTreeChange(menuId?: string) {
+  if (pendingScrollY === null) pendingScrollY = window.scrollY
+  if (menuId) pendingFocusMenuId = menuId
   saveQueued = true
   void flushOrderQueue()
 }
@@ -408,7 +422,7 @@ onMounted(async () => {
         </div>
 
         <!-- Tree -->
-        <div v-else ref="treeContainer" class="space-y-1">
+        <div v-else ref="treeContainer" class="space-y-1" tabindex="-1">
           <MenuTreeItem
             :items="store.menuTree"
             :depth="0"
