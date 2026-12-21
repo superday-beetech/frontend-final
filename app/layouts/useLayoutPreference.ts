@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { safeStorage } from '@/core/storage'
 import { useSettingsStore } from '@/shared/stores/settings.store'
 
@@ -28,10 +28,6 @@ export function useLayoutPreference() {
     override.value = null
     safeStorage.remove('acn.appLayout')
   }
-
-  watch(() => settings.layout, () => {
-    if (override.value === null) override.value = null
-  })
 
   return { layout, setLayout, resetLayout, layouts: APP_LAYOUTS }
 }
