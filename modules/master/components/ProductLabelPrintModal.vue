@@ -194,12 +194,12 @@ async function printInIsolatedBrowserFrame(html: string): Promise<void> {
   frame.title = 'Pratinjau cetak label'
   frame.setAttribute('aria-hidden', 'true')
   frame.style.position = 'fixed'
-  frame.style.width = '1px'
-  frame.style.height = '1px'
-  frame.style.right = '0'
-  frame.style.bottom = '0'
+  frame.style.width = '100vw'
+  frame.style.height = '100vh'
+  frame.style.left = '-10000px'
+  frame.style.top = '0'
   frame.style.border = '0'
-  frame.style.opacity = '0'
+  frame.style.zIndex = '-1'
   document.body.appendChild(frame)
 
   try {
