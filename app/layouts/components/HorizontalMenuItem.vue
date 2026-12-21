@@ -150,6 +150,7 @@ const { style: panelStyle, flipped } = useFloatingPanel({
   trigger,
   panel,
   placement: () => (isRoot.value ? 'bottom-start' : 'side-start'),
+  gap: 4,
   // Submenus are aligned to their parent panel rather than to the row that opened them.
   getAnchor: (el) => el.closest<HTMLElement>(PANEL_SELECTOR),
 })
