@@ -57,7 +57,7 @@ function toggleMenu() {
 }
 function onDocumentPointerDown(event: PointerEvent) {
   const target = event.target as Node | null
-  if (target && (trigger.value?.contains(target) || panel.value?.contains(target))) return
+  if (target && (trigger.value?.contains(target) || panel.value?.contains(target) || (target instanceof Element && target.closest('[data-horizontal-menu-panel]')))) return
   open.value = false
 }
 function onScroll() {
