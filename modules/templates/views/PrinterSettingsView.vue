@@ -104,7 +104,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
   <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div><div class="flex items-center gap-2 text-sm text-slate-500"><Printer class="h-4 w-4" /> Pengaturan perangkat</div><h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">Pengaturan Printer</h1><p class="mt-1 max-w-3xl text-sm text-slate-500">Kelola perangkat, metode koneksi, protokol, ukuran media, dan tentukan printer untuk setiap kebutuhan cetak. Desain template tetap terpisah dari perangkat.</p></div>
-      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" :disabled="loadingDevice || saving" :disabled="loadingDevice || saving" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
+      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"  :disabled="loadingDevice || saving" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
     </header>
 
     <section class="rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
@@ -166,6 +166,6 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
         <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in config.profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose || loadingDevice" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
       </div>
     </section>
-    <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>
+    <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" :disabled="loadingDevice || saving" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>
   </div>
 </template>
