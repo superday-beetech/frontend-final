@@ -63,8 +63,6 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   root.classList.toggle('dark', currentTheme.value === 'dark')
   root.style.colorScheme = currentTheme.value
   root.style.setProperty('--acn-primary', resolveColor(settings.get('Theme.color', 'blue')))
-  root.dataset.layout = String(settings.get('Theme.layout', 'vertical'))
-  root.dataset.sidebar = String(settings.get('Theme.sidebar', 'default'))
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
   const motionSetting = settings.get<unknown>('Theme.motion', true)
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
