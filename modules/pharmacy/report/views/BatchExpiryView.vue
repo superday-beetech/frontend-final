@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import reportService, { type BatchExpiryFilter, type BatchExpiryItem, type BatchExpiryReport } from '../services/reportService'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
 
@@ -80,7 +81,7 @@ async function printReport(): Promise<void> {
   exporting.value = true
   try {
     const blob = await reportService.downloadBatchExpiryPdf(exportFilters())
-    popup.location.replace(URL.createObjectURL(blob))
+    await printerConfigurationService.printPdfForPurpose('report', blob, popup)
   } catch (error: any) {
     popup.close()
     toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF.')
