@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Truck, FileText } from 'lucide-vue-next'
+import { ArrowLeft, Truck, FileText } from '@lucide/vue'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrderDetail, Delivery, DeliveryItem } from '../types/distribution'

@@ -8,7 +8,7 @@ import dosageFormService, {
 import { useToast } from '@/shared/composables/useToast'
 
 // Ikon
-import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from '@lucide/vue'
 
 // ── KOMPONEN UI CUSTOM KAMU ──
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'

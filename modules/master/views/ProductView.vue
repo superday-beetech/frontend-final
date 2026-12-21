@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw, MoreHorizontal, Printer } from 'lucide-vue-next'
+import { Plus, RotateCcw, Eye, Pencil, Trash2, RefreshCw, MoreHorizontal, Printer } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'

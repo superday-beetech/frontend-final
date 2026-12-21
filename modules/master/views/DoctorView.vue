@@ -9,7 +9,7 @@ import DoctorDetailModal from '../components/DoctorDetailModal.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
-import { Plus, Eye, Pencil, Trash2, Search } from 'lucide-vue-next'
+import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
