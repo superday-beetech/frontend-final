@@ -12,7 +12,8 @@ const loadingDevice = ref(true)
 const deviceSource = ref<'database' | 'cache'>('cache')
 let configVersion = 0
 const saving = ref(false)
-onMounted(async () => {
+async function reloadDeviceConfiguration(): Promise<void> {
+  loadingDevice.value = true
   try {
     const loaded = await printerConfigurationService.loadDevice()
     Object.assign(identity, loaded.identity)
@@ -23,11 +24,13 @@ onMounted(async () => {
     configVersion = loaded.configVersion
     registered.value = loaded.registered
     deviceSource.value = loaded.source
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Gagal memuat konfigurasi printer terminal.')
   } finally {
     loadingDevice.value = false
   }
+}
+onMounted(async () => {
+  try { await reloadDeviceConfiguration() }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat konfigurasi printer terminal.') }
 })
 const adapter = ref<PrintAdapter>('browser')
 const detected = ref<string[]>([])
@@ -126,7 +129,17 @@ async function save(): Promise<void> {
     deviceSource.value = 'database'
     toast.success('Pengaturan printer perangkat berhasil disimpan ke database.')
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Pengaturan printer gagal disimpan ke database.')
+    const message = error instanceof Error ? error.message : 'Pengaturan printer gagal disimpan ke database.'
+    if (message.toLowerCase().includes('telah berubah')) {
+      try {
+        await reloadDeviceConfiguration()
+        toast.warning('Konfigurasi terbaru dari terminal lain sudah dimuat. Periksa kembali lalu simpan ulang perubahan Anda.')
+      } catch {
+        toast.error(message)
+      }
+    } else {
+      toast.error(message)
+    }
   } finally {
     saving.value = false
   }
