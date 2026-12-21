@@ -78,10 +78,10 @@ onMounted(async () => { await refreshTemplates() })
     </header>
     <section class="flex shrink-0 flex-wrap items-end gap-3 border-b border-slate-200 bg-white px-4 py-2">
       <label class="text-[11px] font-medium text-slate-600">Media
-        <select :value="store.mediaType" class="mt-1 block h-8 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(($event.target as HTMLSelectElement).value as 'thermal-gap' | 'thermal-continuous' | 'sheet', store.mediaWidthMm, store.mediaHeightMm)">
+        <select :value="store.mediaType" class="mt-1 block h-8 rounded border border-slate-300 px-2 text-xs" @change="store.setPhysicalMedia(($event.target as HTMLSelectElement).value as 'thermal-gap' | 'thermal-continuous', store.mediaWidthMm, store.mediaHeightMm)">
           <option value="thermal-gap">Thermal sticker (gap)</option>
           <option value="thermal-continuous">Thermal continuous</option>
-          <option value="sheet">Label sheet</option>
+          
         </select>
       </label>
       <label class="text-[11px] font-medium text-slate-600">Lebar (mm)
