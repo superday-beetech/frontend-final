@@ -12,7 +12,6 @@ const THEME_COLORS: Record<string, string> = {
   emerald: '#059669',
   teal: '#0d9488',
   amber: '#d97706',
-',
   rose: '#e11d48',
   slate: '#475569',
 }
@@ -62,7 +61,7 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   root.dataset.layout = String(settings.get('Theme.layout', 'vertical'))
   root.dataset.sidebar = String(settings.get('Theme.sidebar', 'default'))
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
-  root.dataset.motion = settings.get('Theme.motion', true) === false ? 'reduced' : 'full'
+  root.dataset.motion = [false, 'false', 0, '0'].includes(settings.get('Theme.motion', true) as never) ? 'reduced' : 'full'
   root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
 }
 
