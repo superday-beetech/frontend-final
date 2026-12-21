@@ -3,8 +3,17 @@ import { SunMoon } from '@lucide/vue'
 import { useLayout } from '@/app/layouts/useLayout'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 import BaseThemeToggle from '@/shared/components/ui/primitives/BaseThemeToggle.vue'
+import { useLayoutPreference, type AppLayout } from '@/app/layouts/useLayoutPreference'
 
 const { isQuickDrawerOpen } = useLayout()
+const { layout, setLayout } = useLayoutPreference()
+const layoutOptions: { value: AppLayout; label: string; description: string }[] = [
+  { value: 'vertical', label: 'Vertical', description: 'Sidebar kiri dan topbar — tampilan standar.' },
+  { value: 'horizontal', label: 'Horizontal', description: 'Navigasi utama berada di bawah topbar.' },
+  { value: 'compact', label: 'Compact', description: 'Sidebar ringkas berupa ikon.' },
+  { value: 'hybrid', label: 'Hybrid', description: 'Navigasi utama dan sidebar kontekstual.' },
+  { value: 'full-width', label: 'Full width', description: 'Tanpa sidebar, konten lebih lebar.' },
+]
 </script>
 
 <template>
@@ -25,6 +34,19 @@ const { isQuickDrawerOpen } = useLayout()
           <BaseThemeToggle />
         </div>
       </div>
+
+      <hr class="border-slate-100 dark:border-slate-800" />
+
+      <section class="space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Layout aplikasi</div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Atur susunan navigasi secara terpisah dari skin. Pilihan ini disimpan pada perangkat ini.</p>
+        <div class="space-y-2">
+          <button v-for="option in layoutOptions" :key="option.value" type="button" @click="setLayout(option.value)" class="flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors" :class="layout === option.value ? 'border-primary-500 bg-primary-50/70 dark:bg-primary-950/30' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60'">
+            <span><span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ option.label }}</span><span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ option.description }}</span></span>
+            <span v-if="layout === option.value" class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary-600" aria-label="Aktif" />
+          </button>
+        </div>
+      </section>
 
       <hr class="border-slate-100 dark:border-slate-800" />
 
