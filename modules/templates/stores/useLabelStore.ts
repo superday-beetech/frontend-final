@@ -60,7 +60,7 @@ export const useLabelStore = defineStore('label-designer', () => {
   const zoom = ref(1)
   const paperWidth = ref(189)
   const paperHeight = ref(113)
-  const mediaType = ref<'thermal-gap' | 'thermal-continuous' | 'sheet'>('thermal-gap')
+  const mediaType = ref<'thermal-gap' | 'thermal-continuous'>('thermal-gap')
   const mediaWidthMm = ref(50)
   const mediaHeightMm = ref(30)
   const mediaGapMm = ref(2)
@@ -129,7 +129,7 @@ export const useLabelStore = defineStore('label-designer', () => {
     const settings = design.paperSettings || saved.paper_config || {}
     paperWidth.value = Number(settings.width) || 378
     paperHeight.value = Number(settings.height) || 567
-    mediaType.value = settings.mediaType === 'thermal-continuous' || settings.mediaType === 'sheet' ? settings.mediaType : 'thermal-gap'
+    mediaType.value = settings.mediaType === 'thermal-continuous' ? 'thermal-continuous' : 'thermal-gap'
     mediaWidthMm.value = Number(settings.mediaWidthMm ?? (saved.paper_config?.unit === 'mm' ? saved.paper_config.width : undefined)) || Math.round(paperWidth.value * 25.4 / 96)
     mediaHeightMm.value = Number(settings.mediaHeightMm ?? (saved.paper_config?.unit === 'mm' ? saved.paper_config.height : undefined)) || Math.round(paperHeight.value * 25.4 / 96)
     mediaGapMm.value = Number(settings.gapMm ?? saved.paper_config?.gap) || 0
