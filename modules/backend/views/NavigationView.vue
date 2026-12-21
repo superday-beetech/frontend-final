@@ -151,7 +151,10 @@ async function flushOrderQueue() {
         if (pendingScrollY !== null) window.scrollTo({ top: pendingScrollY, behavior: 'auto' })
         if (pendingFocusMenuId) {
           const target = treeContainer.value?.querySelector<HTMLElement>(`.menu-item[data-menu-id="${CSS.escape(pendingFocusMenuId)}"]`)
-          target?.focus({ preventScroll: true })
+          if (target) {
+            target.setAttribute('tabindex', '-1')
+            target.focus({ preventScroll: true })
+          }
         }
         pendingScrollY = null
         pendingFocusMenuId = null
