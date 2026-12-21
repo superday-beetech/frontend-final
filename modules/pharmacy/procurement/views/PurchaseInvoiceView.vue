@@ -18,6 +18,7 @@ import type {
 } from '../types/purchaseInvoice'
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import { useConfirm } from '@/shared/composables/useConfirm.ts'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 
 interface SupplierOption {
   id: number
@@ -657,9 +658,7 @@ async function printReport(): Promise<void> {
       search: search.value.trim() || undefined,
       status: statusFilter.value || undefined,
     })
-    const url = URL.createObjectURL(blob)
-    printWindow.location.href = url
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+    await printerConfigurationService.printPdfForPurpose('invoice', blob, printWindow)
   } catch (error) {
     printWindow.close()
     toast.error(getApiErrorMessage(error, 'Gagal menyiapkan PDF invoice pembelian.'))
