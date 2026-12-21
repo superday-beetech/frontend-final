@@ -20,6 +20,7 @@ const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const position = ref({ top: 8, left: 8 })
 const opensLeft = ref(false)
+const positioned = ref(false)
 const hasChildren = computed(() => !!props.item.children?.length)
 const menuBranchId = computed(() => props.branchId ?? String(props.item.id))
 const icon = computed(() => getLucideIcon(props.item.icon))
@@ -92,6 +93,7 @@ async function updatePosition() {
     left: Math.max(viewportPadding, Math.min(left, window.innerWidth - panelWidth - viewportPadding)),
     top: Math.max(viewportPadding, Math.min(top, window.innerHeight - panelHeight - viewportPadding)),
   }
+  positioned.value = true
 }
 
 function toggleMenu() {
@@ -99,6 +101,7 @@ function toggleMenu() {
     open.value = false
     return
   }
+  positioned.value = false
   open.value = true
   void updatePosition()
 }
@@ -184,7 +187,7 @@ onUnmounted(() => {
         :data-horizontal-menu-branch="menuBranchId"
         role="menu"
         class="fixed z-[9999] box-border max-h-[calc(100vh-1rem)] min-w-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/5"
-        :style="{ top: position.top + 'px', left: position.left + 'px', visibility: position.left === 8 && position.top === 8 ? 'hidden' : 'visible' }"
+        :style="{ top: position.top + 'px', left: position.left + 'px', visibility: positioned ? 'visible' : 'hidden' }"
       >
         <HorizontalMenuItem
           v-for="child in item.children"
