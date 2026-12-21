@@ -1,0 +1,62 @@
+export type PrinterMode = 'browser' | 'qz'
+export interface PrinterDevice { name: string; }
+interface QzConfig { create(printer: string, options?: Record<string, unknown>): unknown }
+interface QzApi {
+  websocket: { isActive(): boolean; connect(options?: Record<string, unknown>): Promise<void>; disconnect(): Promise<void> }
+  printers: { find(): Promise<string[]>; find(name: string): Promise<string> }
+  configs: QzConfig
+  print(config: unknown, data: Array<Record<string, unknown>>): Promise<void>
+  security: { setCertificatePromise(callback: (resolve: (certificate: string) => void, reject: (error: unknown) => void) => void): void }
+}
+declare global { interface Window { qz?: QzApi } }
+
+const QZ_SCRIPT = 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.js'
+let scriptPromise: Promise<QzApi> | null = null
+
+async function loadQz(): Promise<QzApi> {
+  if (window.qz) return window.qz
+  if (!scriptPromise) {
+    scriptPromise = new Promise<QzApi>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>('script[data-acn-qz]')
+      const script = existing ?? document.createElement('script')
+      script.src = QZ_SCRIPT
+      script.async = true
+      script.dataset.acnQz = 'true'
+      script.onload = () => window.qz ? resolve(window.qz) : reject(new Error('Library QZ Tray tidak tersedia.'))
+      script.onerror = () => reject(new Error('Gagal memuat library QZ Tray. Periksa koneksi internet.'))
+      if (!existing) document.head.appendChild(script)
+    }).catch(error => { scriptPromise = null; throw error })
+  }
+  return scriptPromise
+}
+
+export const printerService = {
+  async connect(): Promise<QzApi> {
+    const qz = await loadQz()
+    if (!qz.websocket.isActive()) {
+      // Without a deployed signing certificate, QZ Tray's own security prompt remains in control.
+      qz.security.setCertificatePromise(resolve => resolve(''))
+      await qz.websocket.connect()
+    }
+    return qz
+  },
+  async listPrinters(): Promise<PrinterDevice[]> {
+    const qz = await this.connect()
+    const names = await qz.printers.find()
+    return names.map(name => ({ name }))
+  },
+  async printHtml(printerName: string, html: string, widthMm: number, heightMm: number, copies = 1): Promise<void> {
+    const qz = await this.connect()
+    const config = qz.configs.create(printerName, {
+      size: { width: widthMm, height: heightMm },
+      units: 'mm',
+      margins: 0,
+      orientation: 'portrait',
+      copies: Math.max(1, Math.min(500, Math.floor(copies))),
+    })
+    await qz.print(config, [{ type: 'pixel', format: 'html', flavor: 'plain', data: html }])
+  },
+  async disconnect(): Promise<void> {
+    if (window.qz?.websocket.isActive()) await window.qz.websocket.disconnect()
+  },
+}
