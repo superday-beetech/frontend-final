@@ -224,7 +224,7 @@ async function printLabels(): Promise<void> {
   <div ref="printRoot" class="acn-label-print-root space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
-          <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
+          <select v-model="templateId" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
             <option value="">Pilih template</option>
             <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
           </select>
@@ -233,20 +233,20 @@ async function printLabels(): Promise<void> {
           <strong>Printer terpetakan</strong><p class="mt-0.5">{{ mappedPrinterProfile.name }} · {{ mappedPrinterProfile.adapter.toUpperCase() }}</p>
         </div>
         <label v-else class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
-          <select v-model="printMode" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="printMode === 'qz' ? loadPrinters() : undefined">
+          <select v-model="printMode" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="printMode === 'qz' ? loadPrinters() : undefined">
             <option value="browser">Browser (default)</option>
             <option value="qz">Printer lokal (QZ Tray)</option>
           </select>
         </label>
         <label v-if="printMode === 'qz'" class="min-w-52 text-xs font-medium text-slate-600">Printer
-          <select v-model="selectedPrinter" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
+          <select v-model="selectedPrinter" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
             <option value="">Pilih printer</option>
             <option v-for="printer in printers" :key="printer.name" :value="printer.name">{{ printer.name }}</option>
           </select>
         </label>
-        <button v-if="printMode === 'qz'" type="button" class="h-10 rounded-lg border border-slate-300 px-3 text-xs" :disabled="printerLoading" @click="loadPrinters">{{ printerLoading ? 'Mencari...' : 'Deteksi printer' }}</button>
+        <button v-if="printMode === 'qz'" type="button" class="h-10 rounded-lg border border-slate-300 px-3 text-xs" :disabled="printerLoading || printing" @click="loadPrinters">{{ printerLoading ? 'Mencari...' : 'Deteksi printer' }}</button>
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
-          <input v-model.number="quantity" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
+          <input v-model.number="quantity" :disabled="printing" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
         <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label<span v-if="labelQuantity < Number(quantity)" class="block text-xs text-amber-700">Jumlah dibatasi agar satu pekerjaan tidak melebihi 500 label.</span></div>
         <BaseButton :disabled="loading || printing || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
@@ -266,13 +266,13 @@ async function printLabels(): Promise<void> {
               <p class="text-xs text-slate-500">Hilangkan centang pada produk yang tidak ingin dicetak.</p>
             </div>
             <div class="flex gap-2">
-              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" @click="selectAllProducts">Pilih semua</button>
-              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" @click="clearProductSelection">Kosongkan</button>
+              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" :disabled="printing" @click="selectAllProducts">Pilih semua</button>
+              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" :disabled="printing" @click="clearProductSelection">Kosongkan</button>
             </div>
           </div>
           <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <label v-for="(product, index) in products" :key="product.id" class="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" :disabled="!selectedPrintIds.includes(product.id) && selectedPrintIds.length >= MAX_LABELS_PER_JOB" class="h-4 w-4 shrink-0 rounded border-slate-300">
+              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" :disabled="printing || (!selectedPrintIds.includes(product.id) && selectedPrintIds.length >= MAX_LABELS_PER_JOB)" class="h-4 w-4 shrink-0 rounded border-slate-300">
               <span class="min-w-0 truncate"><span class="mr-1 text-slate-400">{{ index + 1 }}.</span>{{ product.name }}</span>
             </label>
           </div>
