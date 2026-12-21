@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Printer, RefreshCw, Plus, Save, Trash2, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
@@ -36,6 +36,7 @@ const adapter = ref<PrintAdapter>('browser')
 const detected = ref<string[]>([])
 const detecting = ref(false)
 const detectionError = ref('')
+watch(adapter, () => { detected.value = []; detectionError.value = '' })
 const purposes: Array<{ value: PrintPurpose; label: string; description: string }> = [
   { value: 'receipt', label: 'Struk transaksi', description: 'POS dan kasir' },
   { value: 'label', label: 'Label produk', description: 'Barcode, QR, label harga' },
