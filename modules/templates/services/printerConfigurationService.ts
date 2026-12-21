@@ -335,7 +335,7 @@ export const printerConfigurationService = {
     }
     if (profile.adapter === 'electron') {
       const bridge = window as Window & { electronAPI?: { printers?: { printHtml?: (options: { printerName: string; html: string; widthMm: number; heightMm: number; marginMm: number; copies: number; protocol: string }) => Promise<void> } } }
-      if (!bridge.electronAPI?.printers?.printHtml) throw new Error('Fitur cetak Electron belum tersedia. Integrasikan printers.printHtml pada preload/main process.')
+      if (!bridge.electronAPI?.printers?.printHtml) { await this.printInBrowser(html); return }
       await bridge.electronAPI.printers.printHtml({ printerName: profile.deviceName, html, widthMm: profile.paperWidthMm, heightMm: profile.paperHeightMm, marginMm: profile.marginMm, copies, protocol: profile.protocol })
       return
     }
