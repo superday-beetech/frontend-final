@@ -9,6 +9,7 @@ import type { LabelElement } from '@/modules/templates/stores/useLabelStore'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { useToast } from '@/shared/composables/useToast'
 import { printerService, type PrinterDevice } from '@/modules/templates/services/printerService'
+import { printerConfigurationService, type PrinterProfile } from '@/modules/templates/services/printerConfigurationService'
 
 const props = defineProps<{ productIds: number[] }>()
 const emit = defineEmits<{ close: [] }>()
@@ -33,6 +34,7 @@ const quantity = ref(1)
 const printMode = ref<'browser' | 'qz'>('browser')
 const printers = ref<PrinterDevice[]>([])
 const selectedPrinter = ref('')
+const mappedPrinterProfile = ref<PrinterProfile | null>(null)
 const printerLoading = ref(false)
 const printerError = ref('')
 const loading = ref(true)
@@ -90,6 +92,9 @@ async function initialize(): Promise<void> {
     templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
     products.value = details
     selectedPrintIds.value = details.map(product => product.id)
+    const device = await printerConfigurationService.loadDevice()
+    const mappedId = device.configuration.routes.label
+    mappedPrinterProfile.value = device.configuration.profiles.find(profile => profile.id === mappedId) ?? null
     const preferred = templates.value.find(item => Number(item.is_default) === 1) ?? templates.value[0]
     if (preferred) {
       templateId.value = preferred.id
@@ -116,6 +121,34 @@ async function loadPrinters(): Promise<void> {
 }
 async function printLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
+  if (mappedPrinterProfile.value) {
+    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
+    if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
+    const printableSheets = sheets.map(sheet => {
+      const clone = sheet.cloneNode(true) as HTMLElement
+      const sourceCanvases = Array.from(sheet.querySelectorAll('canvas'))
+      const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
+      sourceCanvases.forEach((canvas, index) => {
+        try {
+          const image = document.createElement('img')
+          image.src = canvas.toDataURL('image/png')
+          image.style.width = canvas.style.width || canvas.width + 'px'
+          image.style.height = canvas.style.height || canvas.height + 'px'
+          targetCanvases[index]?.replaceWith(image)
+        } catch { /* Retain remaining label content when a canvas cannot be serialized. */ }
+      })
+      return clone.outerHTML
+    }).join('')
+    const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+printableSheets+'</body></html>'
+    try {
+      await printerConfigurationService.printHtml(mappedPrinterProfile.value, html)
+      toast.success('Pekerjaan cetak label dikirim melalui profil ' + mappedPrinterProfile.value.name + '.')
+    } catch (cause) {
+      printerError.value = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
+      toast.error(printerError.value)
+    }
+    return
+  }
   if (printMode.value === 'qz') {
     if (!selectedPrinter.value) { printerError.value = 'Pilih printer terlebih dahulu.'; return }
     const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
@@ -151,7 +184,10 @@ async function printLabels(): Promise<void> {
             <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
           </select>
         </label>
-        <label class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
+        <div v-if="mappedPrinterProfile" class="min-w-56 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          <strong>Printer terpetakan</strong><p class="mt-0.5">{{ mappedPrinterProfile.name }} · {{ mappedPrinterProfile.adapter.toUpperCase() }}</p>
+        </div>
+        <label v-else class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
           <select v-model="printMode" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="printMode === 'qz' ? loadPrinters() : undefined">
             <option value="browser">Browser (default)</option>
             <option value="qz">Printer lokal (QZ Tray)</option>
