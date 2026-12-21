@@ -112,7 +112,7 @@ const chevronClass = computed(() => ({
 </script>
 
 <template>
-  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId">
+  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId" @mouseleave="closeWhenLeavingBranch">
     <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
