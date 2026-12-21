@@ -85,6 +85,16 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     return message
   }
 
+  async function refreshRuntimeNavigation(): Promise<void> {
+    try {
+      await useNavigationStore().fetchNavigation(true)
+    } catch (err) {
+      // The menu mutation is already persisted. Keep the admin operation successful
+      // and let the next explicit navigation refresh retry the runtime sidebar.
+      console.error('[Navigation] Runtime sidebar refresh failed:', err)
+    }
+  }
+
   function applyNavigation(payload: Awaited<ReturnType<typeof navigationApi.getNavigation>>): void {
     position.value = payload.position ?? position.value
     section.value = payload.section ?? section.value
