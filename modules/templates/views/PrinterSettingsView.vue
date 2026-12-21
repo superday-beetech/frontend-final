@@ -34,9 +34,10 @@ onMounted(async () => {
 })
 const adapter = ref<PrintAdapter>('browser')
 const detected = ref<string[]>([])
+const selectedDevices = ref<string[]>([])
 const detecting = ref(false)
 const detectionError = ref('')
-watch(adapter, () => { detected.value = []; detectionError.value = '' })
+watch(adapter, () => { detected.value = []; selectedDevices.value = []; detectionError.value = '' })
 const purposes: Array<{ value: PrintPurpose; label: string; description: string }> = [
   { value: 'receipt', label: 'Struk transaksi', description: 'POS dan kasir' },
   { value: 'label', label: 'Label produk', description: 'Barcode, QR, label harga' },
@@ -74,11 +75,13 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
 }
-function createProfile(deviceName: string): void {
-  if (!deviceName.trim()) return
-  if (config.profiles.some(profile => profile.adapter === adapter.value && profile.deviceName === deviceName)) {
-    toast.warning('Printer tersebut sudah memiliki profil pada terminal ini.')
-    return
+function hasProfile(deviceName: string): boolean {
+  return config.profiles.some(profile => profile.adapter === adapter.value && profile.deviceName === deviceName)
+}
+function createProfile(deviceName: string, notify = true): boolean {
+  if (!deviceName.trim() || hasProfile(deviceName)) {
+    if (notify && deviceName.trim()) toast.warning('Printer tersebut sudah memiliki profil pada terminal ini.')
+    return false
   }
   const profile: PrinterProfile = {
     id: createProfileId(), name: deviceName, adapter: adapter.value, deviceName,
@@ -97,11 +100,29 @@ function createProfile(deviceName: string): void {
       config.routes.document = profile.id
     }
   }
-  toast.success('Profil ' + deviceName + ' ditambahkan. Atur media dan tujuan cetaknya.')
+  if (notify) toast.success('Profil ' + deviceName + ' ditambahkan. Atur media dan tujuan cetaknya.')
+  return true
+}
+function addSelectedDevices(): void {
+  const selected = [...selectedDevices.value]
+  let added = 0
+  for (const device of selected) if (createProfile(device, false)) added++
+  selectedDevices.value = []
+  toast.success(added ? added + ' profil printer berhasil ditambahkan.' : 'Tidak ada printer baru untuk ditambahkan.')
+}
+function addAllDetected(): void {
+  let added = 0
+  for (const device of detected.value) if (createProfile(device, false)) added++
+  selectedDevices.value = []
+  toast.success(added ? added + ' dari ' + detected.value.length + ' printer berhasil ditambahkan.' : 'Semua printer yang terdeteksi sudah memiliki profil.')
 }
 async function detect(): Promise<void> {
   detecting.value = true; detectionError.value = ''; detected.value = []
-  try { detected.value = await printerConfigurationService.detect(adapter.value); if (!detected.value.length) detectionError.value = 'Tidak ada printer yang terdeteksi.' }
+  try {
+    const devices = await printerConfigurationService.detect(adapter.value)
+    detected.value = [...new Set(devices.map(name => name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    if (!detected.value.length) detectionError.value = 'Tidak ada printer yang terdeteksi.'
+  }
   catch (error) { detectionError.value = error instanceof Error ? error.message : 'Deteksi printer gagal.' }
   finally { detecting.value = false }
 }
@@ -190,7 +211,22 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
         <div class="flex items-end"><div class="w-full rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>{{ adapterLabel(adapter) }}</b><p class="mt-1">{{ adapter === 'browser' ? 'Menggunakan dialog cetak browser dan printer default sistem.' : adapter === 'electron' ? 'Mendeteksi printer melalui Electron preload API.' : 'Mendeteksi printer yang terdaftar pada sistem operasi melalui QZ Tray.' }}</p></div></div>
         <button type="button" class="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="detecting || loadingDevice || saving" @click="detect"><RefreshCw class="h-4 w-4" :class="detecting ? 'animate-spin' : ''" /> {{ detecting ? 'Mendeteksi…' : 'Deteksi printer' }}</button>
       </div>
-      <div v-if="detected.length" class="mt-3 flex flex-wrap gap-2"><div v-for="device in detected" :key="device" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CheckCircle2 class="h-4 w-4" /><span>{{ device }}</span><button type="button" class="rounded-md bg-blue-600 px-2 py-1 text-xs text-white disabled:opacity-50" :disabled="saving" @click="createProfile(device)"><Plus class="mr-1 inline h-3 w-3" /> Tambahkan</button></div></div>
+      <div v-if="detected.length" class="mt-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ detected.length }} perangkat ditemukan · {{ detected.filter(hasProfile).length }} sudah memiliki profil</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="saving || !detected.some(device => !hasProfile(device))" @click="addAllDetected"><Plus class="mr-1 inline h-3 w-3" /> Tambahkan semua</button>
+            <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50" :disabled="saving || !selectedDevices.some(device => !hasProfile(device))" @click="addSelectedDevices"><Plus class="mr-1 inline h-3 w-3" /> Tambahkan terpilih ({{ selectedDevices.length }})</button>
+          </div>
+        </div>
+        <div class="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
+          <label v-for="device in detected" :key="device" class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm">
+            <span class="flex min-w-0 items-center gap-3"><input v-model="selectedDevices" type="checkbox" :value="device" :disabled="saving || hasProfile(device)" class="h-4 w-4 rounded border-slate-300 text-blue-600" /><Printer class="h-4 w-4 shrink-0 text-slate-500" /><span class="truncate font-medium text-slate-800 dark:text-slate-100">{{ device }}</span></span>
+            <span v-if="hasProfile(device)" class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Sudah terdaftar</span>
+            <span v-else class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">Tersedia</span>
+          </label>
+        </div>
+      </div>
       <p v-if="detectionError" class="mt-3 flex items-center gap-2 text-sm text-amber-700"><AlertCircle class="h-4 w-4" />{{ detectionError }}</p>
     </section>
 
@@ -198,7 +234,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
       <div class="flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Profil printer terpasang</h2><p class="text-xs text-slate-500">{{ selectedCount }} profil terdaftar</p></div></div>
       <div v-if="!config.profiles.length" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada profil. Pilih Browser, Electron, atau QZ Tray lalu jalankan deteksi.</div>
       <article v-for="profile in config.profiles" :key="profile.id" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p></div></div><div class="flex items-center gap-2"><button type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300" :disabled="!!testingProfileId || !!testingPurpose || loadingDevice || saving" @click="testProfile(profile)"><Printer class="h-4 w-4" />{{ testingProfileId === profile.id ? 'Mengirim…' : 'Test print' }}</button><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50" title="Hapus profil" :disabled="saving" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div></div>
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p><span v-if="profile.adapter === adapter" class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium" :class="detected.includes(profile.deviceName) ? 'bg-emerald-50 text-emerald-700' : detected.length ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'">{{ detected.includes(profile.deviceName) ? 'Terdeteksi' : detected.length ? 'Tidak terdeteksi pada pemindaian terakhir' : 'Status belum diperiksa' }}</span></div></div><div class="flex items-center gap-2"><button type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300" :disabled="!!testingProfileId || !!testingPurpose || loadingDevice || saving" @click="testProfile(profile)"><Printer class="h-4 w-4" />{{ testingProfileId === profile.id ? 'Mengirim…' : 'Test print' }}</button><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50" title="Hapus profil" :disabled="saving" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div></div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label class="text-xs text-slate-500">Nama profil<input v-model="profile.name" :disabled="saving" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
           <label class="text-xs text-slate-500">Jenis koneksi<select v-model="profile.connection" :disabled="saving" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="system">Driver sistem</option><option value="usb">USB</option><option value="bluetooth">Bluetooth</option><option value="network">LAN / Wi-Fi</option></select></label>
