@@ -198,7 +198,7 @@ async function printLabels(): Promise<void> {
 </script>
 
 <template>
-  <div ref="printRoot" class="space-y-4">
+  <div ref="printRoot" class="acn-label-print-root space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
           <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
@@ -281,7 +281,7 @@ async function printLabels(): Promise<void> {
 @media print {
   @page { margin: 0; }
   body * { visibility: hidden !important; }
-  .label-sheet, .label-sheet * { visibility: visible !important; }
-  .label-sheet { position: relative !important; display: block !important; margin: 0 !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .acn-label-print-root .label-sheet, .acn-label-print-root .label-sheet * { visibility: visible !important; }
+  .acn-label-print-root .label-sheet { position: relative !important; display: block !important; margin: 0 !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 </style>
