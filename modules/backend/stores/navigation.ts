@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 import { navigationApi } from '../api/navigation.api'
+import { useNavigationStore } from '@/modules/navigation'
 
 import type {
   NavigationMenu,
@@ -141,6 +142,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
       const result = await navigationApi.saveMenu(payload)
 
       await loadNavigation(payload.position, payload.section)
+      await refreshRuntimeNavigation()
 
       return result
     } catch (err) {
@@ -159,6 +161,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
       const result = await navigationApi.deleteMenu(id)
 
       await loadNavigation()
+      await refreshRuntimeNavigation()
 
       return result
     } catch (err) {
@@ -179,6 +182,8 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
 
     try {
       const result = await navigationApi.updateOrder(tree)
+      await loadNavigation()
+      await refreshRuntimeNavigation()
 
       //   console.log('[NAVIGATION] Update order success:', result)
 
@@ -219,6 +224,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
       const result = await navigationApi.saveRegistry(section.value, items)
 
       await loadNavigation()
+      await refreshRuntimeNavigation()
 
       // RouteRegistryImport.vue menggunakan response.data.inserted/skipped.
       return result
