@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { OrganizationSetting, OrganizationSettingInputType } from '../types/organization-settings.types'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 import { Save } from '@lucide/vue'
 
