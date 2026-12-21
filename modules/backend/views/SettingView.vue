@@ -571,12 +571,12 @@ onMounted(() => {
                   <label
                     v-for="option in fieldFor(row).options ?? []"
                     :key="String(option.value)"
-                    class="group flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all"
+                    class="group relative flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors"
                     :class="row.value === String(option.value)
                       ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300'
                       : 'border-slate-200 text-slate-600 hover:border-primary-200 dark:border-slate-700 dark:text-slate-300 dark:hover:border-primary-500/40'"
                   >
-                    <input v-model="row.value" type="radio" :name="'setting-' + row.property" :value="String(option.value)" class="sr-only" />
+                    <input v-model="row.value" type="radio" :name="'setting-' + row.property" :value="String(option.value)" class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" />
                     <span v-if="option.color" class="h-4 w-4 rounded-full border border-black/10 shadow-sm" :style="{ backgroundColor: option.color }" />
                     <span v-else class="flex h-4 w-4 items-center justify-center rounded-full border" :class="row.value === String(option.value) ? 'border-primary-500 bg-primary-500 text-white' : 'border-slate-300 dark:border-slate-600'">
                       <Check v-if="row.value === String(option.value)" class="h-2.5 w-2.5" />
