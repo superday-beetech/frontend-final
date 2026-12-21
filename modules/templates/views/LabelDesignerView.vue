@@ -51,8 +51,14 @@ onMounted(async () => { await refreshTemplates() })
     <!-- Header Toolbar -->
     <header class="flex h-14 shrink-0 items-center justify-between border-b border-slate-300 bg-white px-4 shadow-sm z-10">
       <div class="flex items-center gap-3">
-        <h1 class="text-base font-bold text-slate-800">Edit: Shipping Labels</h1>
-        <input v-model="store.templateName" type="text" maxlength="100" class="w-56 rounded border border-slate-300 px-2 py-1 text-xs" placeholder="Nama template label" />
+        <h1 class="text-base font-bold text-slate-800">Desain Label</h1>
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-600">Jenis
+          <select v-model="store.labelPurpose" class="rounded border border-slate-300 px-2 py-1.5 text-xs">
+            <option value="product">Label Barang</option>
+            <option value="shelf">Label Rak</option>
+          </select>
+        </label>
+        <input v-model="store.templateName" type="text" maxlength="100" class="w-56 rounded border border-slate-300 px-2 py-1 text-xs" :placeholder="store.labelPurpose === 'shelf' ? 'Nama template label rak' : 'Nama template label barang'" />
         <span v-if="store.isDirty" class="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Belum disimpan</span>
       </div>
       <div class="flex items-center gap-2">
