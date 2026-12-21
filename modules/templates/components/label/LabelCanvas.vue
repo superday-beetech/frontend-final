@@ -34,6 +34,100 @@ let initialElY = 0
 const alignmentGuides = ref<{ x: number | null; y: number | null }>({ x: null, y: null })
 const snapThreshold = 6
 
+// Resize state is transient: only the selected element is mutated; no history
+// snapshots or per-pointer-event objects are retained.
+const resizeMode = ref<'scale' | 'manual'>('scale')
+const lockAspectRatio = ref(true)
+const resizeHandles = [
+  { id: 'nw', cursor: 'nwse-resize' }, { id: 'n', cursor: 'ns-resize' },
+  { id: 'ne', cursor: 'nesw-resize' }, { id: 'e', cursor: 'ew-resize' },
+  { id: 'se', cursor: 'nwse-resize' }, { id: 's', cursor: 'ns-resize' },
+  { id: 'sw', cursor: 'nesw-resize' }, { id: 'w', cursor: 'ew-resize' },
+] as const
+type ResizeHandle = typeof resizeHandles[number]['id']
+let isResizing = false
+let resizeStartX = 0
+let resizeStartY = 0
+let resizeStartWidth = 0
+let resizeStartHeight = 0
+let resizeStartLeft = 0
+let resizeStartTop = 0
+let resizeStartFontSize = 12
+let resizingElement: LabelElement | null = null
+let activeResizeHandle: ResizeHandle | null = null
+
+function startResize(event: MouseEvent, el: LabelElement, handle: ResizeHandle) {
+  event.stopPropagation()
+  store.selectElement(el.id)
+  isResizing = true
+  resizingElement = el
+  activeResizeHandle = handle
+  resizeStartX = event.clientX
+  resizeStartY = event.clientY
+  resizeStartWidth = el.width
+  resizeStartHeight = el.height
+  resizeStartLeft = el.x
+  resizeStartTop = el.y
+  resizeStartFontSize = Number(el.props.fontSize) || 12
+  window.addEventListener('mousemove', onResize)
+  window.addEventListener('mouseup', stopResize)
+}
+
+function onResize(event: MouseEvent) {
+  if (!isResizing || !resizingElement || !activeResizeHandle) return
+  const el = resizingElement
+  const dx = (event.clientX - resizeStartX) / store.zoom
+  const dy = (event.clientY - resizeStartY) / store.zoom
+  const handle = activeResizeHandle
+  const west = handle.includes('w')
+  const east = handle.includes('e')
+  const north = handle.includes('n')
+  const south = handle.includes('s')
+
+  let width = resizeStartWidth + (east ? dx : west ? -dx : 0)
+  let height = resizeStartHeight + (south ? dy : north ? -dy : 0)
+  width = Math.max(8, width)
+  height = Math.max(8, height)
+
+  if (lockAspectRatio.value) {
+    const ratio = resizeStartWidth / Math.max(1, resizeStartHeight)
+    const widthChanged = east || west
+    const heightChanged = north || south
+    if (widthChanged && heightChanged) {
+      const scale = Math.max(width / resizeStartWidth, height / resizeStartHeight)
+      width = resizeStartWidth * scale
+      height = resizeStartHeight * scale
+    } else if (widthChanged) {
+      height = width / ratio
+    } else if (heightChanged) {
+      width = height * ratio
+    }
+  }
+
+  width = Math.round(width)
+  height = Math.round(height)
+  el.width = width
+  el.height = height
+  el.x = Math.round(west ? resizeStartLeft + resizeStartWidth - width : resizeStartLeft)
+  el.y = Math.round(north ? resizeStartTop + resizeStartHeight - height : resizeStartTop)
+
+  if (resizeMode.value === 'scale' && el.type === 'text') {
+    const scaleX = width / Math.max(1, resizeStartWidth)
+    const scaleY = height / Math.max(1, resizeStartHeight)
+    const fontScale = lockAspectRatio.value ? (east || west || north || south ? Math.sqrt(scaleX * scaleY) : 1) : Math.sqrt(scaleX * scaleY)
+    el.props.fontSize = Math.max(4, Math.min(300, Math.round(resizeStartFontSize * fontScale * 10) / 10))
+  }
+}
+
+function stopResize() {
+  isResizing = false
+  resizingElement = null
+  activeResizeHandle = null
+  window.removeEventListener('mousemove', onResize)
+  window.removeEventListener('mouseup', stopResize)
+}
+
+
 function findSnap(position: number, candidates: number[]) {
   const nearest = candidates.reduce<{ value: number; distance: number } | null>((best, value) => {
     const distance = Math.abs(position - value)
@@ -124,6 +218,14 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
       </div>
 
       <div class="flex items-center gap-2" v-if="store.selectedElement">
+        <span class="text-xs font-bold text-slate-500">RESIZE:</span>
+        <button @click="resizeMode = 'scale'" :aria-pressed="resizeMode === 'scale'" :class="resizeMode === 'scale' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-600'" class="px-2 py-1 border rounded text-[11px] font-medium">Scale</button>
+        <button @click="resizeMode = 'manual'" :aria-pressed="resizeMode === 'manual'" :class="resizeMode === 'manual' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-600'" class="px-2 py-1 border rounded text-[11px] font-medium">Manual</button>
+        <label class="flex items-center gap-1 text-[11px] text-slate-600 select-none">
+          <input v-model="lockAspectRatio" type="checkbox" class="rounded border-slate-300" />
+          Kunci rasio
+        </label>
+        <div class="w-px h-5 bg-slate-300 mx-1"></div>
         <span class="text-xs font-bold text-slate-500">ALIGN:</span>
         <button @click="alignElement('left')" title="Rata kiri" :aria-pressed="activeHorizontalAlignment === 'left'" :class="activeHorizontalAlignment === 'left' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignLeft class="w-3.5 h-3.5" />
@@ -237,6 +339,29 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           >
             <Trash2 class="w-3 h-3" />
           </button>
+
+          <!-- Eight lightweight resize handles; rendered only for the selected element. -->
+          <template v-if="store.selectedId === el.id">
+            <button
+              v-for="handle in resizeHandles"
+              :key="handle.id"
+              type="button"
+              :aria-label="`Resize ${handle.id}`"
+              @mousedown.stop.prevent="startResize($event, el, handle.id)"
+              class="absolute z-40 h-2.5 w-2.5 rounded-sm border border-blue-700 bg-white shadow-sm"
+              :class="{
+                '-left-1.5 -top-1.5': handle.id === 'nw',
+                'left-1/2 -top-1.5 -translate-x-1/2': handle.id === 'n',
+                '-right-1.5 -top-1.5': handle.id === 'ne',
+                '-right-1.5 top-1/2 -translate-y-1/2': handle.id === 'e',
+                '-bottom-1.5 -right-1.5': handle.id === 'se',
+                'bottom-1.5 left-1/2 -translate-x-1/2': handle.id === 's',
+                '-bottom-1.5 -left-1.5': handle.id === 'sw',
+                '-left-1.5 top-1/2 -translate-y-1/2': handle.id === 'w',
+              }"
+              :style="{ cursor: handle.cursor }"
+            ></button>
+          </template>
         </div>
       </div>
       </template>
