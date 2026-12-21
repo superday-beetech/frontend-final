@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Plus, Pencil, Ban, RefreshCw, Building2 } from '@lucide/vue'
 
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 
 import OrganizationUnitModal from '../components/OrganizationUnitModal.vue'
