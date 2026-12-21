@@ -1,33 +1,106 @@
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { STORAGE_KEYS, safeStorage } from '@/core/storage'
+import { useSettingsStore } from '@/shared/stores/settings.store'
 
-type ThemeMode = 'light' | 'dark'
+export type ThemeMode = 'light' | 'dark' | 'system'
+type EffectiveTheme = 'light' | 'dark'
 
-function readInitialTheme(): ThemeMode {
-  const saved = safeStorage.get(STORAGE_KEYS.theme)
-  if (saved === 'light' || saved === 'dark') return saved
-  // Belum ada pilihan eksplisit → ikuti preferensi sistem.
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+const THEME_COLORS: Record<string, string> = {
+  blue: '#2563eb',
+  indigo: '#4f46e5',
+  violet: '#7c3aed',
+  emerald: '#059669',
+  teal: '#0d9488',
+  amber: '#d97706',
+  rose: '#e11d48',
+  slate: '#475569',
 }
 
-// State & watcher dibuat SATU kali di level modul (bukan per pemanggilan useTheme()),
-// supaya tidak ada watcher ganda dan class `dark` terpasang sebelum komponen render.
-const currentTheme = ref<ThemeMode>(readInitialTheme())
+function normalizeMode(value: unknown): ThemeMode | null {
+  return value === 'light' || value === 'dark' || value === 'system' ? value : null
+}
 
-watch(
-  currentTheme,
-  (mode) => {
-    document.documentElement.classList.toggle('dark', mode === 'dark')
-    document.documentElement.style.colorScheme = mode
-    safeStorage.set(STORAGE_KEYS.theme, mode)
-  },
-  { immediate: true }
-)
+function resolveColor(value: unknown): string {
+  const candidate = String(value ?? '').trim().toLowerCase()
+  if (THEME_COLORS[candidate]) return THEME_COLORS[candidate]
+  return /^#[0-9a-f]{6}$/i.test(candidate) ? candidate : '#2563eb'
+}
 
-export function useTheme() {
-  function toggleTheme() {
-    currentTheme.value = currentTheme.value === 'light' ? 'dark' : 'light'
+function readInitialMode(): ThemeMode {
+  return normalizeMode(safeStorage.get(STORAGE_KEYS.theme)) ?? 'system'
+}
+
+const preference = ref<ThemeMode>(readInitialMode())
+const systemDark = ref(false)
+const mediaQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-color-scheme: dark)')
+  : null
+
+if (mediaQuery) {
+  systemDark.value = mediaQuery.matches
+  mediaQuery.addEventListener?.('change', (event) => {
+    systemDark.value = event.matches
+  })
+}
+
+const currentTheme = computed<EffectiveTheme>(() => {
+  if (preference.value === 'system') return systemDark.value ? 'dark' : 'light'
+  return preference.value
+})
+
+let appearanceInitialized = false
+let configuredModeApplied = false
+
+function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
+  const root = document.documentElement
+  if (settings.initialized && !configuredModeApplied) {
+    const configuredMode = normalizeMode(settings.get('Theme.mode', preference.value))
+    if (configuredMode) preference.value = configuredMode
+    configuredModeApplied = true
+    safeStorage.set(STORAGE_KEYS.theme, preference.value)
   }
 
-  return { currentTheme, toggleTheme }
+  root.classList.toggle('dark', currentTheme.value === 'dark')
+  root.style.colorScheme = currentTheme.value
+  root.style.setProperty('--acn-primary', resolveColor(settings.get('Theme.color', 'blue')))
+  root.dataset.layout = String(settings.get('Theme.layout', 'vertical'))
+  root.dataset.sidebar = String(settings.get('Theme.sidebar', 'default'))
+  root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
+  const motionSetting = settings.get<unknown>('Theme.motion', true)
+  root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
+  root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
+}
+
+export function useTheme() {
+  const settings = useSettingsStore()
+
+  if (!appearanceInitialized && typeof document !== 'undefined') {
+    appearanceInitialized = true
+    applyAppearance(settings)
+    void settings.initialize().catch(() => undefined)
+    watch(
+      () => settings.values,
+      () => applyAppearance(settings),
+      { deep: true, flush: 'post' },
+    )
+    watch(currentTheme, (mode) => {
+      document.documentElement.classList.toggle('dark', mode === 'dark')
+      document.documentElement.style.colorScheme = mode
+    }, { immediate: true })
+  }
+
+  function setTheme(mode: ThemeMode): void {
+    preference.value = mode
+    safeStorage.set(STORAGE_KEYS.theme, mode)
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', currentTheme.value === 'dark')
+      document.documentElement.style.colorScheme = currentTheme.value
+    }
+  }
+
+  function toggleTheme(): void {
+    setTheme(currentTheme.value === 'dark' ? 'light' : 'dark')
+  }
+
+  return { currentTheme, preference, setTheme, toggleTheme }
 }
