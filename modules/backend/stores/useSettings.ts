@@ -230,6 +230,26 @@ export function useSettings() {
       isNew: false,
     }))
 
+    // Appearance preferences are editable defaults; persistence still uses the
+    // existing bulk-save endpoint and the user's explicit Save action.
+    const normalizedClass = group.class.split('\\\\').filter(Boolean).pop()?.toLowerCase()
+    if (normalizedClass === 'theme') {
+      const defaults: Array<{ property: string; type: SettingType; value: string }> = [
+        { property: 'mode', type: 'string', value: 'system' },
+        { property: 'color', type: 'string', value: 'blue' },
+        { property: 'layout', type: 'string', value: 'vertical' },
+        { property: 'sidebar', type: 'string', value: 'default' },
+        { property: 'density', type: 'string', value: 'comfortable' },
+        { property: 'motion', type: 'boolean', value: 'true' },
+        { property: 'posStyle', type: 'string', value: 'modern' },
+      ]
+      const existing = new Set(rows.value.map((row) => row.property.toLowerCase()))
+      for (const setting of defaults) {
+        if (existing.has(setting.property.toLowerCase())) continue
+        rows.value.push({ ...setting, isNew: true })
+      }
+    }
+
     forget.value = []
   }
 
