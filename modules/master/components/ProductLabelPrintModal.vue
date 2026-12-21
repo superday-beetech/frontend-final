@@ -36,6 +36,7 @@ const printers = ref<PrinterDevice[]>([])
 const selectedPrinter = ref('')
 const mappedPrinterProfile = ref<PrinterProfile | null>(null)
 const printerLoading = ref(false)
+const printing = ref(false)
 const printerError = ref('')
 const pendingQrRenders: Promise<void>[] = []
 const printRoot = ref<HTMLElement | null>(null)
@@ -138,7 +139,7 @@ function copyComputedStyles(source: Element, target: Element): void {
   })
 }
 
-async function printLabels(): Promise<void> {
+async function performPrintLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
   await nextTick()
   try { await Promise.all(pendingQrRenders.splice(0)) }
@@ -200,6 +201,15 @@ async function printLabels(): Promise<void> {
   window.print()
   window.setTimeout(() => style.remove(), 1000)
 }
+async function printLabels(): Promise<void> {
+  if (printing.value) return
+  printing.value = true
+  try {
+    await performPrintLabels()
+  } finally {
+    printing.value = false
+  }
+}
 </script>
 
 <template>
@@ -231,7 +241,7 @@ async function printLabels(): Promise<void> {
           <input v-model.number="quantity" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
         <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label</div>
-        <BaseButton :disabled="loading || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
+        <BaseButton :disabled="loading || printing || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
       </div>
       <div v-if="printMode === 'qz'" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 print:hidden">
         <p>Mode printer lokal membutuhkan aplikasi QZ Tray aktif pada komputer kasir dan printer sudah terpasang/terdeteksi oleh sistem operasi.</p>
