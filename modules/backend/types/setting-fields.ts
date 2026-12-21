@@ -31,8 +31,20 @@ const options = {
     { label: 'POS Jadul / Klasik', value: 'classic' },
   ],
   appSkin: [
-    { label: 'Modern Enterprise', value: 'modern' },
-    { label: 'Retro Enterprise (Delphi Classic)', value: 'retro-enterprise' },
+    { label: 'Default', value: 'default', color: '#2563eb' },
+    { label: 'Sakura', value: 'sakura', color: '#ec4899' },
+    { label: 'Ramadan', value: 'ramadan', color: '#0f766e' },
+    { label: 'Neon', value: 'neon', color: '#a3e635' },
+    { label: 'Natal', value: 'natal', color: '#b91c1c' },
+    { label: 'Naruto', value: 'naruto', color: '#f97316' },
+    { label: 'Terminal', value: 'terminal', color: '#22c55e' },
+    { label: 'Blueprint', value: 'blueprint', color: '#38bdf8' },
+    { label: 'Paper', value: 'paper', color: '#a16207' },
+    { label: 'Windows 98', value: 'win98', color: '#008080' },
+    { label: 'Windows 2000', value: 'win2000', color: '#316ac5' },
+    { label: 'Linux', value: 'linux', color: '#d97706' },
+    { label: 'Android', value: 'android', color: '#3ddc84' },
+    { label: 'Retro Enterprise (Delphi Classic)', value: 'retro-enterprise', color: '#7c8794' },
   ],
 } satisfies Record<string, NonNullable<SettingField['options']>>
 
