@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { printTemplateService, type PrintTemplate } from '@/modules/templates/services/printTemplateService'
 import type { LabelElement } from '@/modules/templates/stores/useLabelStore'
@@ -27,7 +28,7 @@ const printSlots = computed(() => selectedPrintProducts.value.flatMap((product, 
   })),
 ))
 const skippedPositionSet = computed(() => new Set(skippedPositions.value))
-const printableSlotCount = computed(() => Math.max(0, printSlots.value.length - skippedPositions.value.length))
+const printableSlotCount = computed(() => printSlots.value.filter(slot => !skippedPositionSet.value.has(slot.position)).length)
 const labelQuantity = computed(() => {
   const requested = Math.max(1, Math.min(MAX_LABELS_PER_JOB, Math.trunc(Number(quantity.value) || 1)))
   const selectedCount = Math.max(1, selectedPrintProducts.value.length)
@@ -38,6 +39,24 @@ function selectAllProducts(): void {
   if (products.value.length > MAX_LABELS_PER_JOB) toast.warning('Maksimal 500 produk dapat dipilih dalam satu pekerjaan cetak.')
 }
 function clearProductSelection(): void { selectedPrintIds.value = [] }
+function toggleProductSelection(productId: number, checked: boolean | number | string): void {
+  const isSelected = checked === true
+  if (isSelected) {
+    if (selectedPrintIds.value.length >= MAX_LABELS_PER_JOB) {
+      toast.warning('Maksimal 500 produk dapat dipilih dalam satu pekerjaan cetak.')
+      return
+    }
+    if (!selectedPrintIds.value.includes(productId)) selectedPrintIds.value = [...selectedPrintIds.value, productId]
+    return
+  }
+  selectedPrintIds.value = selectedPrintIds.value.filter(id => id !== productId)
+}
+function toggleSkippedPosition(position: number, checked: boolean | number | string): void {
+  const shouldSkip = checked === true
+  skippedPositions.value = shouldSkip
+    ? [...new Set([...skippedPositions.value, position])]
+    : skippedPositions.value.filter(item => item !== position)
+}
 const templates = ref<PrintTemplate[]>([])
 const templateId = ref<number | ''>('')
 const elements = ref<LabelElement[]>([])
@@ -352,8 +371,8 @@ async function printLabels(): Promise<void> {
             </div>
           </div>
           <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <label v-for="(product, index) in products" :key="product.id" class="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
-              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" :disabled="printing || (!selectedPrintIds.includes(product.id) && selectedPrintIds.length >= MAX_LABELS_PER_JOB)" class="h-4 w-4 shrink-0 rounded border-slate-300">
+            <label v-for="(product, index) in products" :key="product.id" class="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-primary-300 hover:bg-primary-50/30">
+              <BaseCheckbox :model-value="selectedPrintIds.includes(product.id)" :disabled="printing" variant="svg-draw" @update:model-value="toggleProductSelection(product.id, $event)" />
               <span class="min-w-0 truncate"><span class="mr-1 text-slate-400">{{ index + 1 }}.</span>{{ product.name }}</span>
             </label>
           </div>
