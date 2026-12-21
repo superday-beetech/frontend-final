@@ -214,805 +214,202 @@
 }
 
 
-/* Global Retro Enterprise skin: classic Delphi / VB desktop language.
-   Scoped to the root attribute so the default application remains untouched. */
-.main-layout[data-app-skin='retro-enterprise'] {
-  --app-bg: #c8d0d8;
-  --app-surface: #e7ebef;
-  --app-surface-muted: #d8dfe6;
-  --app-border: #8997a5;
-  --app-text: #202b36;
-  --app-text-muted: #526171;
-  --app-radius: 3px;
-  --app-shadow: inset 0 1px 0 rgb(255 255 255 / 82%), 0 1px 2px rgb(35 48 61 / 18%);
-  --font-sans: Tahoma, Verdana, Arial, sans-serif;
-}
-.main-layout[data-app-skin='retro-enterprise'] {
-  background-color: var(--app-bg);
-  font-size: 13px;
-  -webkit-font-smoothing: auto;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(header, aside, nav, main, footer) {
-  scrollbar-color: #9aa7b4 #dce2e8;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(button, [role='button']) {
-  border-radius: 3px;
-  font-family: Tahoma, Verdana, Arial, sans-serif;
-  transition-duration: 80ms;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(input, select, textarea) {
-  border-radius: 2px !important;
-  border-color: #8c9aa8 !important;
-  background-color: #fff;
-  color: #202b36;
-  box-shadow: inset 1px 1px 2px rgb(25 39 53 / 13%);
-  font-family: Tahoma, Verdana, Arial, sans-serif;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(table, [role='grid']) {
-  border-collapse: collapse;
-  font-size: 12px;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(th, [role='columnheader']) {
-  background: linear-gradient(#f7f9fb, #d5dde5);
-  color: #263747;
-  border-color: #9ba8b4;
-  font-weight: 700;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(td, [role='gridcell']) {
-  border-color: #c1cbd4;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.app-surface, [role='dialog'], [data-state='open'][data-side]) {
-  border-color: #8997a5;
-  border-radius: 3px;
-  box-shadow: var(--app-shadow);
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
-  border-radius: 3px !important;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 72%), 0 1px 2px rgb(35 48 61 / 16%);
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.bg-white, .dark\:bg-slate-900, .dark\:bg-slate-800) {
-  background-color: #e9edf1;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.border-slate-100, .border-slate-200, .border-slate-300) {
-  border-color: #aab5bf;
-}
-.dark .main-layout[data-app-skin='retro-enterprise'] {
-  --app-bg: #202b37;
-  --app-surface: #2c3947;
-  --app-surface-muted: #354555;
-  --app-border: #596b7c;
-  --app-text: #e7edf3;
-  --app-text-muted: #b3c0cc;
-  --app-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 28%);
-}
-.dark .main-layout[data-app-skin='retro-enterprise'] :is(input, select, textarea) {
-  background-color: #182330;
-  color: #e7edf3;
-  border-color: #627487 !important;
-}
-.dark .main-layout[data-app-skin='retro-enterprise'] :is(th, [role='columnheader']) {
-  background: linear-gradient(#435366, #344454);
-  color: #edf3f8;
-  border-color: #627487;
-}
-.dark .main-layout[data-app-skin='retro-enterprise'] :is(.bg-white, .dark\:bg-slate-900, .dark\:bg-slate-800) {
-  background-color: #2c3947;
-}
-@media (max-width: 640px) {
-  .main-layout[data-app-skin='retro-enterprise'] { font-size: 12px; }
-}
 
-
-/* Global application palettes. The selected appSkin is applied to the root,
-   so the palette affects the shell and every module consistently. */
-.main-layout[data-app-skin='default'] { --acn-primary: #2563eb; --app-bg: #f8fafc; --app-surface: #fff; --app-border: #e2e8f0; --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif; }
-.main-layout[data-app-skin='sakura'] { --acn-primary: #db4d91; --app-bg: #fff4f8; --app-surface: #fffafd; --app-border: #f3c9dc; --font-sans: 'Nunito', 'Inter', sans-serif; }
-.main-layout[data-app-skin='ramadan'] { --acn-primary: #0f766e; --app-bg: #f1f7f2; --app-surface: #fbfdf9; --app-border: #c9ddcf; --font-sans: 'Inter', sans-serif; }
-.main-layout[data-app-skin='neon'] { --acn-primary: #84cc16; --app-bg: #10131b; --app-surface: #191f2b; --app-border: #394456; --app-text: #e8f3d6; --app-text-muted: #a5b58c; --font-sans: 'Inter', sans-serif; }
-.main-layout[data-app-skin='natal'] { --acn-primary: #b91c1c; --app-bg: #f5f7f3; --app-surface: #fff; --app-border: #d6e1d3; --font-sans: 'Inter', sans-serif; }
-.main-layout[data-app-skin='naruto'] { --acn-primary: #f97316; --app-bg: #fff7ed; --app-surface: #fff; --app-border: #fed7aa; --font-sans: 'Trebuchet MS', 'Inter', sans-serif; }
-.main-layout[data-app-skin='terminal'] { --acn-primary: #22c55e; --app-bg: #07130c; --app-surface: #0c1c12; --app-border: #1d5632; --app-text: #c7f9d4; --app-text-muted: #79b98b; --font-sans: 'Cascadia Mono', 'Consolas', monospace; }
-.main-layout[data-app-skin='blueprint'] { --acn-primary: #38bdf8; --app-bg: #082b50; --app-surface: #103b66; --app-border: #376b98; --app-text: #eff8ff; --app-text-muted: #b9d8ef; --font-sans: 'Inter', sans-serif; }
-.main-layout[data-app-skin='paper'] { --acn-primary: #a16207; --app-bg: #f3eee2; --app-surface: #fffaf0; --app-border: #d8c9aa; --app-text: #433a2c; --app-text-muted: #81745e; --font-sans: Georgia, 'Times New Roman', serif; }
-.main-layout[data-app-skin='win98'], .main-layout[data-app-skin='win2000'] { --acn-primary: #316ac5; --app-bg: #008080; --app-surface: #d4d0c8; --app-border: #808080; --app-text: #111; --app-text-muted: #444; --app-radius: 0px; --font-sans: Tahoma, Verdana, sans-serif; }
-.main-layout[data-app-skin='linux'] { --acn-primary: #d97706; --app-bg: #e9edf2; --app-surface: #fff; --app-border: #c5cbd3; --app-text: #202833; --app-text-muted: #596574; --font-sans: 'Ubuntu', 'Inter', sans-serif; }
-.main-layout[data-app-skin='android'] { --acn-primary: #3ddc84; --app-bg: #f1f8f3; --app-surface: #fff; --app-border: #d5e8db; --app-radius: 1.25rem; --font-sans: Roboto, 'Inter', sans-serif; }
-
-.main-layout[data-app-skin='neon'],
-.main-layout[data-app-skin='terminal'],
-.main-layout[data-app-skin='blueprint'] { background: var(--app-bg); color: var(--app-text); }
-.main-layout[data-app-skin='neon'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']),
-.main-layout[data-app-skin='terminal'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']),
-.main-layout[data-app-skin='blueprint'] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']) { background-color: var(--app-surface); }
-.main-layout[data-app-skin='win98'] :is(button, input, select, textarea, .app-surface),
-.main-layout[data-app-skin='win2000'] :is(button, input, select, textarea, .app-surface) { border-radius: 0 !important; }
-.main-layout[data-app-skin='win98'] :is(button, .app-surface),
-.main-layout[data-app-skin='win2000'] :is(button, .app-surface) { border: 1px solid #808080; box-shadow: inset 1px 1px #fff, inset -1px -1px #404040; }
-.main-layout[data-app-skin='retro-enterprise'] { --acn-primary: #526b85; }
-
-
-/* Shared utility-color bridge: keep legacy Tailwind surfaces readable under every skin. */
-.main-layout[data-app-skin] :is([class~='bg-white'], [class~='dark:bg-slate-900'], [class~='dark:bg-slate-800']) {
-  background-color: var(--app-surface);
-}
-.main-layout[data-app-skin] :is([class~='bg-slate-50'], [class~='bg-slate-100'], [class~='dark:bg-slate-950']) {
-  background-color: var(--app-surface-muted);
-}
-.main-layout[data-app-skin] :is([class~='text-slate-900'], [class~='text-slate-800'], [class~='dark:text-white']) {
-  color: var(--app-text);
-}
-.main-layout[data-app-skin] :is([class~='text-slate-600'], [class~='text-slate-500'], [class~='dark:text-slate-400']) {
-  color: var(--app-text-muted);
-}
-.main-layout[data-app-skin] :is([class~='border-slate-100'], [class~='border-slate-200'], [class~='border-slate-300']) {
-  border-color: var(--app-border);
-}
-
-
-/* Semantic skin layer: visual language is applied to native and shared controls,
-   not only to the palette. Keep this scoped so modules inherit it automatically. */
+/* App skins are isolated to MainLayout. POS has its own layout and stylesheet. */
 .main-layout[data-app-skin] {
-  --app-control-bg: var(--app-surface);
-  --app-control-border: var(--app-border);
-  --app-control-radius: var(--app-radius);
-  --app-control-shadow: none;
-  --app-control-focus: color-mix(in srgb, var(--acn-primary), transparent 78%);
-  --app-control-height: 2.5rem;
-  --app-card-radius: var(--app-radius);
-  --app-card-shadow: var(--app-shadow);
-  --app-font-ui: var(--font-sans);
-}
-.main-layout[data-app-skin] { background: var(--app-bg); color: var(--app-text); font-family: var(--app-font-ui); }
-.main-layout[data-app-skin] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea, [role=combobox], [role=listbox]) {
-  color: var(--app-text);
-  border-color: var(--app-control-border);
-  border-radius: var(--app-control-radius);
-  background-color: var(--app-control-bg);
-}
-.main-layout[data-app-skin] :is(input, select, textarea, button, [role=button], [role=combobox]):focus-visible {
-  outline-color: var(--acn-primary);
-}
-.main-layout[data-app-skin] :is(.app-surface, [role=dialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper] > *) {
-  border-color: var(--app-border);
-  border-radius: var(--app-card-radius);
-  box-shadow: var(--app-card-shadow);
-}
-.main-layout[data-app-skin] :is(button, [role=button], [role=tab], [role=option]) { font-family: var(--app-font-ui); }
-.main-layout[data-app-skin] :is(table, th, td, [role=grid], [role=gridcell], [role=columnheader]) { border-color: var(--app-border); }
-.main-layout[data-app-skin] :is(.rounded-2xl, .rounded-xl, .rounded-lg) { border-radius: var(--app-card-radius); }
-.main-layout[data-app-skin] :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) { box-shadow: var(--app-card-shadow); }
-.main-layout[data-app-skin] :is(input[type=checkbox], input[type=radio], progress) { accent-color: var(--acn-primary); }
-.main-layout[data-app-skin] ::selection { background: var(--acn-primary-100); color: var(--app-text); }
-
-/* Paper: stationery, printed forms, ink and ruled sheets. */
-.main-layout[data-app-skin='paper'] {
-  --app-bg: #e9e0ce; --app-surface: #fffaf0; --app-surface-muted: #f3ead8;
-  --app-border: #d6c5a6; --app-text: #403729; --app-text-muted: #796c57;
-  --app-radius: 2px; --app-shadow: 0 2px 7px rgb(73 54 25 / 10%);
-  --app-control-radius: 2px; --app-control-bg: #fffdf7;
-  --font-sans: Georgia, 'Times New Roman', serif;
-}
-.main-layout[data-app-skin='paper'] {
-  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgb(164 139 99 / 9%) 28px), radial-gradient(ellipse at 15% 5%, #f8f1e3, transparent 55%);
-}
-.main-layout[data-app-skin='paper'] :is(.app-surface, [role=dialog], [role=listbox], table) { border: 1px solid #cbb995; box-shadow: 2px 3px 0 rgb(110 88 54 / 10%); }
-.main-layout[data-app-skin='paper'] :is(input, select, textarea) { border-style: solid; border-width: 1px 1px 2px; }
-.main-layout[data-app-skin='paper'] :is(button, [role=button]) { border-radius: 2px; }
-.main-layout[data-app-skin='paper'] :is(th, [role=columnheader]) { background: #eee3ce; font-family: Georgia, serif; }
-
-/* Android: Material-inspired rounded surfaces, pill actions and soft elevation. */
-.main-layout[data-app-skin='android'] {
-  --app-bg: #f3f6f4; --app-surface: #ffffff; --app-surface-muted: #e8f1eb;
-  --app-border: #d4e3d8; --app-text: #17251c; --app-text-muted: #637469;
-  --app-radius: 1.25rem; --app-shadow: 0 2px 8px rgb(31 71 46 / 9%), 0 1px 2px rgb(31 71 46 / 7%);
-  --app-control-radius: 999px; --app-control-bg: #f7faf8;
-  --font-sans: Roboto, 'Arial', sans-serif;
-}
-.main-layout[data-app-skin='android'] :is(button, [role=button], [role=tab]) { border-radius: 999px; min-height: 2.5rem; font-weight: 600; }
-.main-layout[data-app-skin='android'] :is(.app-surface, [role=dialog], [role=listbox]) { border: 0; border-radius: 1.5rem; }
-.main-layout[data-app-skin='android'] :is(input, select, textarea) { border-width: 1px; }
-.main-layout[data-app-skin='android'] :is(input:focus, select:focus, textarea:focus) { box-shadow: 0 0 0 3px color-mix(in srgb, #3ddc84, transparent 78%); }
-.main-layout[data-app-skin='android'] :is(th, [role=columnheader]) { background: #e8f1eb; }
-
-/* Linux desktop: restrained GNOME-like neutral panels and compact controls. */
-.main-layout[data-app-skin='linux'] {
-  --app-bg: #e9edf2; --app-surface: #ffffff; --app-surface-muted: #e3e7ed;
-  --app-border: #c5cbd3; --app-text: #202833; --app-text-muted: #596574;
-  --app-radius: .55rem; --app-shadow: 0 2px 5px rgb(20 30 45 / 9%);
-  --app-control-radius: .45rem; --app-control-bg: #fff;
-  --font-sans: Ubuntu, Cantarell, 'Segoe UI', sans-serif;
-}
-.main-layout[data-app-skin='linux'] :is(button, [role=button]) { border-radius: .45rem; font-weight: 600; }
-.main-layout[data-app-skin='linux'] :is(.app-surface, [role=dialog], [role=listbox]) { border: 1px solid #c5cbd3; }
-.main-layout[data-app-skin='linux'] :is(th, [role=columnheader]) { background: #edf0f4; }
-
-/* Terminal: monochrome phosphor display, square controls and terminal typography. */
-.main-layout[data-app-skin='terminal'] {
-  --app-bg: #07130c; --app-surface: #0c1c12; --app-surface-muted: #102719;
-  --app-border: #1d5632; --app-text: #c7f9d4; --app-text-muted: #79b98b;
-  --app-radius: 2px; --app-shadow: 0 0 0 1px rgb(34 197 94 / 8%);
-  --app-control-radius: 2px; --app-control-bg: #07150c;
-  --font-sans: 'Cascadia Mono', 'Consolas', monospace;
-}
-.main-layout[data-app-skin='terminal'] :is(button, [role=button]) { border: 1px solid #277342; border-radius: 2px; text-transform: uppercase; letter-spacing: .035em; }
-.main-layout[data-app-skin='terminal'] :is(.app-surface, [role=dialog], [role=listbox]) { border: 1px solid #23623a; }
-.main-layout[data-app-skin='terminal'] :is(th, [role=columnheader]) { background: #102719; color: #9af0b2; }
-.main-layout[data-app-skin='terminal'] :is(input, textarea, select) { caret-color: #4ade80; }
-
-/* Blueprint: drafting-board grid, technical typography and crisp edges. */
-.main-layout[data-app-skin='blueprint'] {
-  --app-bg: #082b50; --app-surface: #103b66; --app-surface-muted: #164875;
-  --app-border: #376b98; --app-text: #eff8ff; --app-text-muted: #b9d8ef;
-  --app-radius: 3px; --app-shadow: 0 0 0 1px rgb(125 211 252 / 5%);
-  --app-control-radius: 3px; --app-control-bg: #0c3156;
-  --font-sans: 'Inter', 'Segoe UI', sans-serif;
-}
-.main-layout[data-app-skin='blueprint'] {
-  background-image: linear-gradient(rgb(125 211 252 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(125 211 252 / 7%) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.main-layout[data-app-skin='blueprint'] :is(button, [role=button]) { border-radius: 3px; border: 1px solid #4c83ad; }
-.main-layout[data-app-skin='blueprint'] :is(.app-surface, [role=dialog], [role=listbox]) { border: 1px solid #4b82ac; }
-
-/* Neon: dark cyber panels, luminous focus and sharper geometry. */
-.main-layout[data-app-skin='neon'] {
-  --app-bg: #10131b; --app-surface: #191f2b; --app-surface-muted: #222b3a;
-  --app-border: #394456; --app-text: #e8f3d6; --app-text-muted: #a5b58c;
-  --app-radius: .45rem; --app-shadow: 0 0 16px rgb(132 204 22 / 7%);
-  --app-control-radius: .4rem; --app-control-bg: #121925;
-  --font-sans: 'Inter', ui-sans-serif, sans-serif;
-}
-.main-layout[data-app-skin='neon'] :is(button, [role=button]) { border-radius: .4rem; }
-.main-layout[data-app-skin='neon'] :is(input:focus, select:focus, textarea:focus, button:focus-visible) { box-shadow: 0 0 0 3px rgb(132 204 22 / 18%), 0 0 12px rgb(132 204 22 / 12%); }
-.main-layout[data-app-skin='neon'] :is(.app-surface, [role=dialog], [role=listbox]) { box-shadow: 0 0 0 1px rgb(132 204 22 / 8%), 0 8px 28px rgb(0 0 0 / 20%); }
-
-/* Sakura / Ramadan / Christmas / Naruto: distinct ornamental accents and geometry. */
-.main-layout[data-app-skin='sakura'] {
-  --app-bg: #fff4f8; --app-surface: #fffafd; --app-surface-muted: #fce8f1;
-  --app-border: #f3c9dc; --app-text: #542c40; --app-text-muted: #93677e;
-  --app-radius: 1.1rem; --app-shadow: 0 5px 18px rgb(190 75 130 / 9%);
-  --app-control-radius: .8rem; --app-control-bg: #fffafd;
-  --font-sans: Nunito, 'Inter', sans-serif;
-}
-.main-layout[data-app-skin='sakura'] :is(button, [role=button]) { border-radius: 999px; }
-.main-layout[data-app-skin='sakura'] :is(.app-surface, [role=dialog], [role=listbox]) { border-top: 3px solid #e78ab5; }
-.main-layout[data-app-skin='ramadan'] {
-  --app-bg: #f1f7f2; --app-surface: #fbfdf9; --app-surface-muted: #e5efe5;
-  --app-border: #c9ddcf; --app-text: #233c30; --app-text-muted: #668071;
-  --app-radius: .65rem; --app-shadow: 0 3px 12px rgb(24 78 55 / 8%);
-  --app-control-radius: .5rem; --app-control-bg: #fff;
-  --font-sans: 'Inter', sans-serif;
-}
-.main-layout[data-app-skin='ramadan'] :is(button, [role=button]) { border-radius: .45rem; }
-.main-layout[data-app-skin='ramadan'] :is(.app-surface, [role=dialog], [role=listbox]) { border-top: 2px solid #b58b43; }
-.main-layout[data-app-skin='natal'] {
-  --app-bg: #f5f7f3; --app-surface: #fff; --app-surface-muted: #eaf0e8;
-  --app-border: #d6e1d3; --app-text: #29382b; --app-text-muted: #6d7d6e;
-  --app-radius: .6rem; --app-shadow: 0 3px 12px rgb(32 76 43 / 8%);
-  --app-control-radius: .45rem; --app-control-bg: #fff;
-  --font-sans: 'Inter', sans-serif;
-}
-.main-layout[data-app-skin='natal'] :is(button, [role=button]) { border-radius: .45rem; }
-.main-layout[data-app-skin='natal'] :is(.app-surface, [role=dialog], [role=listbox]) { border-top: 3px solid #b91c1c; }
-.main-layout[data-app-skin='naruto'] {
-  --app-bg: #fff7ed; --app-surface: #fff; --app-surface-muted: #ffedd5;
-  --app-border: #fed7aa; --app-text: #422b1c; --app-text-muted: #8a6547;
-  --app-radius: .35rem; --app-shadow: 0 3px 12px rgb(194 93 25 / 10%);
-  --app-control-radius: .35rem; --app-control-bg: #fffdf9;
-  --font-sans: 'Trebuchet MS', 'Inter', sans-serif;
-}
-.main-layout[data-app-skin='naruto'] :is(button, [role=button]) { border-radius: .35rem; font-weight: 800; }
-.main-layout[data-app-skin='naruto'] :is(.app-surface, [role=dialog], [role=listbox]) { border-top: 3px solid #f97316; }
-
-/* Windows classic: bevels, inset fields, square corners and title-bar-like headers. */
-.main-layout[data-app-skin='win98'], .main-layout[data-app-skin='win2000'] {
-  --app-bg: #008080; --app-surface: #d4d0c8; --app-surface-muted: #c6c3bb;
-  --app-border: #808080; --app-text: #111; --app-text-muted: #444;
-  --app-radius: 0; --app-shadow: inset 1px 1px #fff, inset -1px -1px #404040;
-  --app-control-radius: 0; --app-control-bg: #fff;
-  --font-sans: Tahoma, Verdana, sans-serif;
-}
-.main-layout[data-app-skin='win98'] :is(button, [role=button]) { border: 2px outset #fff; border-radius: 0; background: #d4d0c8; color: #111; }
-.main-layout[data-app-skin='win98'] :is(button:active, [role=button]:active) { border-style: inset; }
-.main-layout[data-app-skin='win98'] :is(input, select, textarea) { border: 2px inset #aaa; border-radius: 0; background: white; color: #111; }
-.main-layout[data-app-skin='win98'] :is(.app-surface, [role=dialog], [role=listbox]) { border: 2px outset #fff; border-radius: 0; }
-.main-layout[data-app-skin='win98'] :is(th, [role=columnheader]) { background: #000080; color: white; }
-.main-layout[data-app-skin='win2000'] { --app-bg: #3a6ea5; --app-surface: #ece9d8; --app-surface-muted: #dedbd0; --app-border: #7f9db9; }
-.main-layout[data-app-skin='win2000'] :is(button, [role=button]) { border: 1px solid #7f9db9; border-radius: 3px; background: linear-gradient(#fff, #e4e1d7); color: #172536; box-shadow: inset 1px 1px #fff, 1px 1px 1px rgb(0 0 0 / 15%); }
-.main-layout[data-app-skin='win2000'] :is(input, select, textarea) { border: 1px solid #7f9db9; border-radius: 2px; box-shadow: inset 1px 1px 2px #ddd; }
-.main-layout[data-app-skin='win2000'] :is(th, [role=columnheader]) { background: linear-gradient(#fff, #d9e5f2); color: #17395d; }
-
-/* Retro Enterprise / Delphi: compact desktop form controls and raised command buttons. */
-.main-layout[data-app-skin='retro-enterprise'] :is(button, [role=button]) { border: 1px solid #8997a5; border-radius: 3px; background-image: linear-gradient(#f8fafc, #d7dfe7); color: #202b36; box-shadow: inset 1px 1px #fff, 0 1px 1px rgb(0 0 0 / 12%); }
-.main-layout[data-app-skin='retro-enterprise'] :is(button:active, [role=button]:active) { background-image: linear-gradient(#cbd5df, #edf1f5); box-shadow: inset 1px 1px 2px rgb(0 0 0 / 18%); }
-.main-layout[data-app-skin='retro-enterprise'] :is(input, select, textarea) { border-radius: 2px; box-shadow: inset 1px 1px 2px rgb(25 39 53 / 13%); }
-.main-layout[data-app-skin='retro-enterprise'] :is(th, [role=columnheader]) { background: linear-gradient(#f7f9fb, #d5dde5); }
-
-/* Dark-mode tuning retains each skin's identity while preserving contrast. */
-.dark .main-layout[data-app-skin='paper'] { --app-bg: #29251e; --app-surface: #373126; --app-surface-muted: #443b2d; --app-border: #625541; --app-text: #f1e8d6; --app-text-muted: #c4b69b; --app-control-bg: #302a21; }
-.dark .main-layout[data-app-skin='android'] { --app-bg: #101a14; --app-surface: #19251d; --app-surface-muted: #223329; --app-border: #3a5142; --app-text: #e5f4e9; --app-text-muted: #a7c0ae; --app-control-bg: #17221b; }
-.dark .main-layout[data-app-skin='linux'] { --app-bg: #171b22; --app-surface: #222832; --app-surface-muted: #2b3440; --app-border: #414c5a; --app-text: #e7ebf0; --app-text-muted: #aab5c2; --app-control-bg: #1c222b; }
-.dark .main-layout[data-app-skin='sakura'] { --app-bg: #251722; --app-surface: #33202e; --app-surface-muted: #42293a; --app-border: #68445b; --app-text: #f8e8f1; --app-text-muted: #d4a9c0; --app-control-bg: #2c1b27; }
-.dark .main-layout[data-app-skin='ramadan'] { --app-bg: #142019; --app-surface: #1d2d23; --app-surface-muted: #293b2f; --app-border: #405c49; --app-text: #e7f4e9; --app-text-muted: #aec8b4; --app-control-bg: #19271e; }
-.dark .main-layout[data-app-skin='natal'] { --app-bg: #172019; --app-surface: #222e24; --app-surface-muted: #2e3d30; --app-border: #455d48; --app-text: #edf5ed; --app-text-muted: #b5c9b7; --app-control-bg: #1c281e; }
-.dark .main-layout[data-app-skin='naruto'] { --app-bg: #251a12; --app-surface: #342318; --app-surface-muted: #432e1e; --app-border: #68472e; --app-text: #fff0df; --app-text-muted: #d8b99a; --app-control-bg: #2b1e14; }
-.dark .main-layout[data-app-skin='win98'], .dark .main-layout[data-app-skin='win2000'] { --app-bg: #17202a; --app-surface: #303944; --app-surface-muted: #3c4651; --app-border: #77838f; --app-text: #f1f4f7; --app-text-muted: #c3cbd3; --app-control-bg: #202a34; }
-
-
-/* --------------------------------------------------------------------------
-   Skin identity pass — structural components, not just color tokens.
-   Keep semantic action colors intact; change geometry, materials, typography,
-   density and surface treatment across all modules.
-   -------------------------------------------------------------------------- */
-.main-layout[data-app-skin] {
-  --skin-control-height: 2.5rem;
+  --app-font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --skin-card-radius: 0.875rem;
+  --skin-control-radius: 0.625rem;
+  --skin-card-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 8px 24px rgb(15 23 42 / 4%);
   --skin-card-border: 1px solid var(--app-border);
-  --skin-card-shadow: var(--app-shadow);
-  --skin-button-border: 1px solid transparent;
-  --skin-button-shadow: none;
-  --skin-button-transform: none;
-  --skin-heading-tracking: -0.025em;
-}
-.main-layout[data-app-skin],
-.main-layout[data-app-skin] #app {
-  background-color: var(--app-bg);
+  background: var(--app-bg);
   color: var(--app-text);
-  font-family: var(--font-sans);
+  font-family: var(--app-font-ui);
 }
-.main-layout[data-app-skin] :is(main, section, article, aside, nav, header, footer) {
-  border-color: var(--app-border);
-}
-.main-layout[data-app-skin] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl) {
-  border-radius: var(--app-card-radius) !important;
-}
-.main-layout[data-app-skin] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
-  box-shadow: var(--app-card-shadow) !important;
-}
-.main-layout[data-app-skin] :is(button, [role=button], [role=tab]) {
-  border-radius: var(--app-control-radius);
-  font-family: var(--font-sans);
-  transition: background-color var(--app-motion), border-color var(--app-motion), box-shadow var(--app-motion), transform var(--app-motion);
-}
-.main-layout[data-app-skin] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea, [role=combobox]) {
-  min-height: var(--skin-control-height);
-  font-family: var(--font-sans);
-}
-.main-layout[data-app-skin] :is([role=dialog], [role=menu], [role=listbox], [role=alertdialog]) {
+.main-layout[data-app-skin] :is(.app-surface,[role=dialog],[role=menu],[role=listbox],[role=alertdialog]) {
+  color: var(--app-text);
   background-color: var(--app-surface);
-  color: var(--app-text);
-}
-.main-layout[data-app-skin] :is(table, [role=grid]) {
-  background-color: var(--app-surface);
-  color: var(--app-text);
-}
-.main-layout[data-app-skin] :is(th, [role=columnheader]) {
-  color: var(--app-text);
-}
-.main-layout[data-app-skin] :is(.bg-white, [class~='bg-slate-50'], [class~='bg-slate-100']) {
-  color: var(--app-text);
-}
-
-/* Paper — printed stationery, ruled forms, editorial typography. */
-.main-layout[data-app-skin='paper'] {
-  --app-card-radius: 2px;
-  --app-card-shadow: 2px 3px 0 rgb(92 69 35 / 10%);
-  --app-control-radius: 2px;
-  --skin-control-height: 2.35rem;
-  --skin-card-border: 1px solid #cbb995;
-}
-.main-layout[data-app-skin='paper'] {
-  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(156 127 82 / 10%) 32px), linear-gradient(90deg, #e8deca, #f3ecdf 18%, #f3ecdf 82%, #e8deca);
-}
-.main-layout[data-app-skin='paper'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border-radius: 2px !important;
-  border-color: #cbb995;
-}
-.main-layout[data-app-skin='paper'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
-  box-shadow: 2px 3px 0 rgb(92 69 35 / 10%) !important;
-}
-.main-layout[data-app-skin='paper'] :is(h1, h2, h3, h4, th, label) { font-family: Georgia, 'Times New Roman', serif; }
-.main-layout[data-app-skin='paper'] :is(button, [role=button]) { border: 1px solid #b9a783; background-image: linear-gradient(#fffdf8, #eee4d1); color: #493d2a; }
-.main-layout[data-app-skin='paper'] :is(input, select, textarea) { border-bottom-width: 2px !important; }
-
-/* Android — Material surfaces, floating action controls, pill-shaped fields. */
-.main-layout[data-app-skin='android'] {
-  --app-card-radius: 1.5rem;
-  --app-card-shadow: 0 4px 14px rgb(28 67 43 / 10%), 0 1px 3px rgb(28 67 43 / 8%);
-  --app-control-radius: 999px;
-  --skin-control-height: 3rem;
-}
-.main-layout[data-app-skin='android'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border-radius: 1.5rem !important;
-}
-.main-layout[data-app-skin='android'] :is(button, [role=button]) {
-  min-height: 2.75rem;
-  padding-inline: 1.1rem;
-  font-weight: 600;
-}
-.main-layout[data-app-skin='android'] :is(input, select, textarea, [role=combobox]) { padding-inline: 1rem; }
-.main-layout[data-app-skin='android'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
-  box-shadow: var(--app-card-shadow) !important;
-}
-
-/* Linux workstation — compact GNOME-like controls and flat, calm panels. */
-.main-layout[data-app-skin='linux'] {
-  --app-card-radius: .65rem;
-  --app-card-shadow: 0 1px 3px rgb(23 32 43 / 9%);
-  --app-control-radius: .45rem;
-  --skin-control-height: 2.25rem;
-}
-.main-layout[data-app-skin='linux'] :is(button, [role=button]) { min-height: 2.25rem; font-weight: 600; }
-.main-layout[data-app-skin='linux'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl) { border-radius: .65rem !important; }
-.main-layout[data-app-skin='linux'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) { box-shadow: 0 1px 3px rgb(23 32 43 / 9%) !important; }
-.main-layout[data-app-skin='linux'] :is(th, [role=columnheader]) { background: #e7ebf0; border-bottom: 2px solid #c4cbd4; }
-
-/* Terminal — command console, phosphor text and scanline monitor treatment. */
-.main-layout[data-app-skin='terminal'] {
-  --app-card-radius: 2px;
-  --app-card-shadow: 0 0 0 1px rgb(34 197 94 / 12%), 0 0 18px rgb(34 197 94 / 5%);
-  --app-control-radius: 2px;
-  --skin-control-height: 2.35rem;
-}
-.main-layout[data-app-skin='terminal'] {
-  background-image: repeating-linear-gradient(0deg, rgb(34 197 94 / 2%) 0 1px, transparent 1px 4px);
-}
-.main-layout[data-app-skin='terminal'] :is(h1, h2, h3, h4, button, [role=button], th, label) {
-  font-family: 'Cascadia Mono', 'Consolas', monospace;
-  letter-spacing: .025em;
-}
-.main-layout[data-app-skin='terminal'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border: 1px solid #23623a;
-  border-radius: 2px !important;
-}
-.main-layout[data-app-skin='terminal'] :is(button, [role=button]) {
-  border: 1px solid #277342;
-  background: linear-gradient(180deg, #102719, #09170e);
-  color: #9af0b2;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-}
-.main-layout[data-app-skin='terminal'] :is(button:hover, [role=button]:hover) { box-shadow: 0 0 12px rgb(34 197 94 / 18%); }
-.main-layout[data-app-skin='terminal'] :is(input, select, textarea) { border: 1px solid #277342 !important; }
-
-/* Blueprint — technical drafting board, ruled panels and instrument controls. */
-.main-layout[data-app-skin='blueprint'] {
-  --app-card-radius: 3px;
-  --app-card-shadow: 0 0 0 1px rgb(125 211 252 / 12%);
-  --app-control-radius: 3px;
-  --skin-control-height: 2.4rem;
-}
-.main-layout[data-app-skin='blueprint'] {
-  background-image: linear-gradient(rgb(125 211 252 / 9%) 1px, transparent 1px), linear-gradient(90deg, rgb(125 211 252 / 9%) 1px, transparent 1px), linear-gradient(rgb(125 211 252 / 3%) 1px, transparent 1px), linear-gradient(90deg, rgb(125 211 252 / 3%) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px, 6px 6px, 6px 6px;
-}
-.main-layout[data-app-skin='blueprint'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border: 1px solid #4b82ac;
-  border-radius: 3px !important;
-}
-.main-layout[data-app-skin='blueprint'] :is(button, [role=button]) { border: 1px solid #5c9bc8; background: rgb(8 43 80 / 55%); color: #eaf7ff; }
-.main-layout[data-app-skin='blueprint'] :is(th, [role=columnheader]) { background: #164875; border-bottom: 2px solid #67b7e8; }
-
-/* Neon — cyber-console cards with luminous borders and focus feedback. */
-.main-layout[data-app-skin='neon'] {
-  --app-card-radius: .5rem;
-  --app-card-shadow: 0 0 0 1px rgb(132 204 22 / 12%), 0 8px 24px rgb(0 0 0 / 22%);
-  --app-control-radius: .4rem;
-}
-.main-layout[data-app-skin='neon'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border: 1px solid #46533e;
-  border-radius: .5rem !important;
-}
-.main-layout[data-app-skin='neon'] :is(button, [role=button]) { border: 1px solid #536d2c; background: linear-gradient(135deg, #202b25, #151d25); }
-.main-layout[data-app-skin='neon'] :is(button:hover, [role=button]:hover) { box-shadow: 0 0 14px rgb(132 204 22 / 24%); }
-.main-layout[data-app-skin='neon'] :is(input:focus, select:focus, textarea:focus, [role=combobox]:focus) { box-shadow: 0 0 0 2px rgb(132 204 22 / 24%), 0 0 16px rgb(132 204 22 / 12%); }
-
-/* Sakura — soft rose glass, rounded cards and delicate top accent. */
-.main-layout[data-app-skin='sakura'] {
-  --app-card-radius: 1.25rem;
-  --app-card-shadow: 0 7px 22px rgb(190 75 130 / 10%);
-  --app-control-radius: 999px;
-}
-.main-layout[data-app-skin='sakura'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
-  border-radius: 1.25rem !important;
-  border-color: #efc1d6;
-}
-.main-layout[data-app-skin='sakura'] :is(button, [role=button]) { border: 1px solid #edc0d5; background: linear-gradient(145deg, #fffafd, #fce8f1); color: #713b58; }
-.main-layout[data-app-skin='sakura'] :is(th, [role=columnheader]) { background: #fce8f1; color: #713b58; }
-
-/* Ramadan — emerald/gold ornamental panels and dignified square actions. */
-.main-layout[data-app-skin='ramadan'] {
-  --app-card-radius: .7rem;
-  --app-card-shadow: 0 4px 14px rgb(24 78 55 / 9%);
-  --app-control-radius: .5rem;
-}
-.main-layout[data-app-skin='ramadan'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .7rem !important; }
-.main-layout[data-app-skin='ramadan'] :is(button, [role=button]) { border: 1px solid #b7cdbd; background: linear-gradient(#fff, #eaf2eb); color: #234b39; }
-.main-layout[data-app-skin='ramadan'] :is(th, [role=columnheader]) { background: linear-gradient(90deg, #e3eee4, #f4edda); border-bottom: 2px solid #b58b43; }
-
-/* Christmas — evergreen and cranberry surfaces, festive but operationally clear. */
-.main-layout[data-app-skin='natal'] {
-  --app-card-radius: .65rem;
-  --app-card-shadow: 0 4px 14px rgb(32 76 43 / 9%);
-  --app-control-radius: .45rem;
-}
-.main-layout[data-app-skin='natal'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .65rem !important; }
-.main-layout[data-app-skin='natal'] :is(button, [role=button]) { border: 1px solid #c7d7c5; background: linear-gradient(#fff, #edf3eb); color: #24452d; }
-.main-layout[data-app-skin='natal'] :is(th, [role=columnheader]) { background: linear-gradient(90deg, #e8f0e6, #f6e8e8); border-bottom: 2px solid #b91c1c; }
-
-/* Naruto — bold orange action language, angular panels and strong hierarchy. */
-.main-layout[data-app-skin='naruto'] {
-  --app-card-radius: .35rem;
-  --app-card-shadow: 3px 3px 0 rgb(154 72 18 / 13%);
-  --app-control-radius: .35rem;
-}
-.main-layout[data-app-skin='naruto'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .35rem !important; }
-.main-layout[data-app-skin='naruto'] :is(button, [role=button]) { border: 1px solid #e7a36d; background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #7c3515; font-weight: 800; }
-.main-layout[data-app-skin='naruto'] :is(h1, h2, h3) { letter-spacing: -.035em; text-transform: uppercase; }
-.main-layout[data-app-skin='naruto'] :is(th, [role=columnheader]) { background: #ffedd5; border-bottom: 3px solid #f97316; }
-
-/* Windows 98 — classic teal desktop, raised controls and navy title strips. */
-.main-layout[data-app-skin='win98'] {
-  --app-bg: #008080;
-  --app-surface: #d4d0c8;
-  --app-surface-muted: #c6c3bb;
-  --app-border: #808080;
-  --app-text: #111;
-  --app-text-muted: #444;
-  --app-card-radius: 0;
-  --app-card-shadow: inset 1px 1px #fff, inset -1px -1px #404040;
-  --app-control-radius: 0;
-  --skin-control-height: 2.1rem;
-}
-.main-layout[data-app-skin='win98'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 2px outset #fff; border-radius: 0 !important; }
-.main-layout[data-app-skin='win98'] :is(button, [role=button]) { border: 2px outset #fff; border-radius: 0; background: #d4d0c8; color: #111; box-shadow: inset 1px 1px #fff, inset -1px -1px #808080; }
-.main-layout[data-app-skin='win98'] :is(button:active, [role=button]:active) { border-style: inset; }
-.main-layout[data-app-skin='win98'] :is(input, select, textarea) { border: 2px inset #aaa !important; border-radius: 0 !important; background: #fff; color: #111; }
-.main-layout[data-app-skin='win98'] :is(th, [role=columnheader]) { background: #000080; color: #fff; }
-
-/* Windows 2000 — blue desktop shell, gradient titlebars and bevel controls. */
-.main-layout[data-app-skin='win2000'] {
-  --app-bg: #3a6ea5;
-  --app-surface: #ece9d8;
-  --app-surface-muted: #dedbd0;
-  --app-border: #7f9db9;
-  --app-text: #172536;
-  --app-text-muted: #4a5c70;
-  --app-card-radius: 2px;
-  --app-card-shadow: inset 1px 1px #fff, 1px 1px 2px rgb(0 0 0 / 16%);
-  --app-control-radius: 2px;
-  --skin-control-height: 2.25rem;
-}
-.main-layout[data-app-skin='win2000'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 1px solid #7f9db9; border-radius: 2px !important; }
-.main-layout[data-app-skin='win2000'] :is(button, [role=button]) { border: 1px solid #7f9db9; background: linear-gradient(#fff, #e4e1d7); color: #172536; box-shadow: inset 1px 1px #fff, 1px 1px 1px rgb(0 0 0 / 15%); }
-.main-layout[data-app-skin='win2000'] :is(input, select, textarea) { border: 1px solid #7f9db9 !important; border-radius: 2px !important; box-shadow: inset 1px 1px 2px #ddd; }
-.main-layout[data-app-skin='win2000'] :is(th, [role=columnheader]) { background: linear-gradient(#fff, #d9e5f2); color: #17395d; }
-
-/* Retro Enterprise — Delphi-style desktop client, compact raised commands. */
-.main-layout[data-app-skin='retro-enterprise'] {
-  --app-card-radius: 3px;
-  --app-card-shadow: inset 1px 1px #fff, 0 1px 2px rgb(35 48 61 / 16%);
-  --app-control-radius: 2px;
-  --skin-control-height: 2.15rem;
-}
-.main-layout[data-app-skin='retro-enterprise'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 1px solid #8997a5; border-radius: 3px !important; }
-.main-layout[data-app-skin='retro-enterprise'] :is(button, [role=button]) { border: 1px solid #8997a5; background: linear-gradient(#f8fafc, #d7dfe7); color: #202b36; box-shadow: inset 1px 1px #fff, 0 1px 1px rgb(0 0 0 / 12%); }
-.main-layout[data-app-skin='retro-enterprise'] :is(input, select, textarea) { border: 1px solid #8c9aa8 !important; border-radius: 2px !important; box-shadow: inset 1px 1px 2px rgb(25 39 53 / 13%); }
-
-/* Skin-aware dark surfaces for the structural overrides above. */
-.dark .main-layout[data-app-skin='paper'] :is(button, [role=button]) { background: linear-gradient(#494033, #393126); color: #f1e8d6; border-color: #756448; }
-.dark .main-layout[data-app-skin='android'] :is(button, [role=button]) { background: #26382c; color: #e5f4e9; border-color: #48634f; }
-.dark .main-layout[data-app-skin='linux'] :is(th, [role=columnheader]) { background: #303a47; }
-.dark .main-layout[data-app-skin='sakura'] :is(button, [role=button]) { background: linear-gradient(#493044, #392535); color: #f8e8f1; border-color: #79536c; }
-.dark .main-layout[data-app-skin='ramadan'] :is(button, [role=button]) { background: linear-gradient(#2b4033, #203328); color: #e7f4e9; border-color: #526f5a; }
-.dark .main-layout[data-app-skin='natal'] :is(button, [role=button]) { background: linear-gradient(#304333, #253629); color: #edf5ed; border-color: #536c55; }
-.dark .main-layout[data-app-skin='naruto'] :is(button, [role=button]) { background: linear-gradient(#503321, #3b281b); color: #fff0df; border-color: #805a3b; }
-.dark .main-layout[data-app-skin='win98'] :is(button, [role=button]) { background: #303944; color: #f1f4f7; border-color: #9aa6b1; box-shadow: inset 1px 1px #fff, inset -1px -1px #66717b; }
-.dark .main-layout[data-app-skin='win2000'] :is(button, [role=button]) { background: linear-gradient(#4b5d70, #344454); color: #f1f4f7; border-color: #8397aa; }
-.dark .main-layout[data-app-skin='retro-enterprise'] :is(button, [role=button]) { background: linear-gradient(#435366, #344454); color: #edf3f8; border-color: #718397; }
-
-/* Distinct visual identities: theme skins change component language, not just palette. */
-.main-layout[data-app-skin] {
-  --skin-card-radius: var(--app-radius);
-  --skin-control-radius: var(--app-radius);
-  --skin-card-shadow: var(--app-shadow);
-  --skin-control-shadow: none;
-  --skin-card-border: 1px solid var(--app-border);
-  --skin-heading-tracking: -0.025em;
-  --skin-control-height: 2.5rem;
-}
-.main-layout[data-app-skin] :is(.app-surface,[role=dialog],[role=menu],[role=listbox],[data-radix-popper-content-wrapper] > *) {
   border: var(--skin-card-border);
   border-radius: var(--skin-card-radius);
   box-shadow: var(--skin-card-shadow);
 }
-.main-layout[data-app-skin] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea,[role=combobox]) {
+.main-layout[data-app-skin] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea,[role=combobox],[role=listbox]) {
+  color: var(--app-text);
+  background: var(--app-control-bg, var(--app-surface));
+  border-color: var(--app-border);
   border-radius: var(--skin-control-radius);
-  box-shadow: var(--skin-control-shadow);
 }
-.main-layout[data-app-skin] :is(button,[role=button],[role=tab]) { transition: background-color var(--app-motion), border-color var(--app-motion), box-shadow var(--app-motion), color var(--app-motion); }
-.main-layout[data-app-skin] :is(h1,h2,h3,h4) { letter-spacing: var(--skin-heading-tracking); }
-.main-layout[data-app-skin] :is(th,[role=columnheader]) { color: var(--app-text); border-bottom: 1px solid var(--app-border); }
-.main-layout[data-app-skin] :is(tr:hover td,[role=row]:hover [role=gridcell]) { background-color: color-mix(in srgb,var(--acn-primary) 5%,var(--app-surface)); }
-.main-layout[data-app-skin] :is(input,select,textarea):focus-visible { box-shadow: 0 0 0 3px var(--app-control-focus); }
-.main-layout[data-app-skin] :is(.rounded-2xl,.rounded-xl,.rounded-lg) { border-radius: var(--skin-card-radius); }
+.main-layout[data-app-skin] :is(button,[role=button],[role=tab]) {
+  font-family: var(--app-font-ui);
+  border-radius: var(--skin-control-radius);
+  transition: background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,color 160ms ease;
+}
+.main-layout[data-app-skin] :is(th,[role=columnheader]) {
+  color: var(--app-text);
+  background: var(--app-surface-muted);
+  border-color: var(--app-border);
+}
+.main-layout[data-app-skin] :is(table,[role=grid],td,[role=gridcell]) { border-color: var(--app-border); }
+.main-layout[data-app-skin] :is(input,select,textarea,[role=combobox]):focus-visible {
+  outline: 2px solid var(--acn-primary);
+  outline-offset: 1px;
+}
+.main-layout[data-app-skin] :is(input[type=checkbox],input[type=radio],progress) { accent-color: var(--acn-primary); }
 
-/* Default: quiet, contemporary enterprise UI. */
+/* Default — restrained enterprise interface. */
 .main-layout[data-app-skin='default'] {
-  --skin-card-radius: .875rem; --skin-control-radius: .625rem;
-  --skin-card-shadow: 0 1px 2px rgb(15 23 42 / 4%),0 5px 18px rgb(15 23 42 / 3%);
-  --skin-card-border: 1px solid #e2e8f0;
-  --skin-heading-tracking: -.035em;
+  --acn-primary: #2563eb; --app-bg: #f8fafc; --app-surface: #fff; --app-surface-muted: #f1f5f9;
+  --app-border: #e2e8f0; --app-text: #1e293b; --app-text-muted: #64748b; --app-control-bg: #fff;
 }
-.main-layout[data-app-skin='default'] :is(button,[role=button]) { font-weight: 500; }
 
-/* Sakura: airy stationery, soft petals and gentle rounded surfaces. */
+/* Sakura — soft blush, rounded forms and delicate floral atmosphere. */
 .main-layout[data-app-skin='sakura'] {
-  --app-bg: #fff3f7; --app-surface: #fffafd; --app-surface-muted: #fce8f0;
-  --app-border: #f1c9d9; --app-text: #493344; --app-text-muted: #947487;
-  --skin-card-radius: 1.15rem; --skin-control-radius: .8rem;
-  --skin-card-shadow: 0 5px 20px rgb(190 92 139 / 8%);
-  --skin-card-border: 1px solid #f1d3df;
+  --acn-primary: #c84f87; --app-bg: #fff3f7; --app-surface: #fffafd; --app-surface-muted: #fce8f0;
+  --app-border: #f0c8d9; --app-text: #573447; --app-text-muted: #987185; --app-control-bg: #fffafd;
+  --app-font-ui: 'Nunito','Inter',sans-serif; --skin-card-radius: 1.25rem; --skin-control-radius: 999px;
+  --skin-card-shadow: 0 8px 24px rgb(190 95 139 / 9%);
 }
-.main-layout[data-app-skin='sakura'] { background-image: radial-gradient(ellipse at 8% 2%,rgb(255 205 225 / 30%),transparent 34%),radial-gradient(ellipse at 92% 18%,rgb(255 224 235 / 45%),transparent 30%); }
-.main-layout[data-app-skin='sakura'] :is(button,[role=button]) { border-radius: 999px; }
-.main-layout[data-app-skin='sakura'] :is(th,[role=columnheader]) { background: #fbeaf1; }
-.main-layout[data-app-skin='sakura'] :is(.app-surface,[role=dialog]) { border-top-color: #eab5cc; }
+.main-layout[data-app-skin='sakura'] { background-image: radial-gradient(ellipse at 8% 2%,rgb(255 205 225 / 30%),transparent 34%); }
+.main-layout[data-app-skin='sakura'] :is(.app-surface,[role=dialog]) { border-top: 3px solid #e78ab5; }
 
-/* Ramadan: calm emerald architecture with restrained gold accents. */
+/* Ramadan — calm emerald, warm brass accents and architectural geometry. */
 .main-layout[data-app-skin='ramadan'] {
-  --app-bg: #edf4ed; --app-surface: #fbfdf9; --app-surface-muted: #e5eee5;
-  --app-border: #c6d9c8; --app-text: #203b2c; --app-text-muted: #667d6b;
-  --skin-card-radius: .8rem; --skin-control-radius: .45rem;
-  --skin-card-shadow: 0 3px 12px rgb(24 67 43 / 7%);
+  --acn-primary: #0f766e; --app-bg: #edf4ed; --app-surface: #fbfdf9; --app-surface-muted: #e5eee5;
+  --app-border: #c9ddcf; --app-text: #203b30; --app-text-muted: #637d6d; --app-control-bg: #fff;
+  --skin-card-radius: .7rem; --skin-card-shadow: 0 3px 12px rgb(30 70 48 / 7%);
 }
-.main-layout[data-app-skin='ramadan'] :is(header,aside) { border-bottom-color: #c4a45b; }
-.main-layout[data-app-skin='ramadan'] :is(th,[role=columnheader]) { background: #e5eee4; }
-.main-layout[data-app-skin='ramadan'] :is(button,[role=button]) { font-weight: 600; }
-.main-layout[data-app-skin='ramadan'] :is(.app-surface,[role=dialog]) { border-top: 2px solid #b99a51; }
+.main-layout[data-app-skin='ramadan'] :is(.app-surface,[role=dialog]) { border-top: 2px solid #b58b43; }
+.main-layout[data-app-skin='ramadan'] :is(th,[role=columnheader]) { background: linear-gradient(90deg,#e3eee4,#f4edda); }
 
-/* Neon: dark cyber workstation, crisp outlines and restrained glow. */
+/* Neon — dark cyber interface with restrained luminous accents. */
 .main-layout[data-app-skin='neon'] {
-  --app-bg: #090d16; --app-surface: #111827; --app-surface-muted: #182235;
-  --app-border: #34445d; --app-text: #e8f5e9; --app-text-muted: #9cafad;
-  --skin-card-radius: .55rem; --skin-control-radius: .35rem;
-  --skin-card-shadow: 0 0 0 1px rgb(132 204 22 / 8%),0 8px 24px rgb(0 0 0 / 18%);
-  --skin-card-border: 1px solid #34445d;
+  --acn-primary: #a3e635; --app-bg: #090d16; --app-surface: #111827; --app-surface-muted: #182235;
+  --app-border: #344258; --app-text: #edf5e5; --app-text-muted: #a5b58c; --app-control-bg: #0d1522;
+  --skin-card-radius: .55rem; --skin-card-shadow: 0 0 0 1px rgb(163 230 53 / 8%),0 8px 28px rgb(0 0 0 / 24%);
 }
-.main-layout[data-app-skin='neon'] :is(button,[role=button],[role=tab]) { border: 1px solid color-mix(in srgb,var(--acn-primary) 40%,var(--app-border)); text-shadow: 0 0 10px color-mix(in srgb,var(--acn-primary) 25%,transparent); }
-.main-layout[data-app-skin='neon'] :is(button:hover,[role=button]:hover,[role=tab][aria-selected=true]) { box-shadow: 0 0 0 1px var(--acn-primary),0 0 14px color-mix(in srgb,var(--acn-primary) 22%,transparent); }
-.main-layout[data-app-skin='neon'] :is(th,[role=columnheader]) { background: #172235; color: #c5f78b; }
+.main-layout[data-app-skin='neon'] :is(button,[role=button],[role=tab]) { border: 1px solid #536d2c; }
+.main-layout[data-app-skin='neon'] :is(button:hover,[role=button]:hover,[role=tab][aria-selected=true]) { box-shadow: 0 0 0 1px var(--acn-primary),0 0 14px rgb(163 230 53 / 20%); }
 
-/* Natal: warm festive evergreen, cranberry accents and soft lights. */
+/* Natal — evergreen surfaces, cranberry accents and festive restrained detail. */
 .main-layout[data-app-skin='natal'] {
-  --app-bg: #f3f5ef; --app-surface: #fffefa; --app-surface-muted: #eaf0e7;
-  --app-border: #d2ddcf; --app-text: #27372c; --app-text-muted: #718071;
-  --skin-card-radius: .7rem; --skin-control-radius: .45rem;
-  --skin-card-shadow: 0 4px 14px rgb(49 76 49 / 7%);
+  --acn-primary: #b91c1c; --app-bg: #f3f5ef; --app-surface: #fffefa; --app-surface-muted: #e9f0e6;
+  --app-border: #d1ddce; --app-text: #263b2b; --app-text-muted: #687b69; --app-control-bg: #fff;
+  --skin-card-radius: .65rem;
 }
-.main-layout[data-app-skin='natal'] :is(th,[role=columnheader]) { background: #e9f0e6; }
-.main-layout[data-app-skin='natal'] :is(button,[role=button]) { font-weight: 600; }
-.main-layout[data-app-skin='natal'] :is(.app-surface,[role=dialog]) { border-top: 2px solid #b91c1c; }
+.main-layout[data-app-skin='natal'] :is(.app-surface,[role=dialog]) { border-top: 3px solid #b91c1c; }
+.main-layout[data-app-skin='natal'] :is(th,[role=columnheader]) { background: linear-gradient(90deg,#e8f0e6,#f6e8e8); }
 
-/* Naruto: energetic orange, ink-like outlines and action-forward controls. */
+/* Naruto — energetic orange, warm paper and bold condensed hierarchy. */
 .main-layout[data-app-skin='naruto'] {
-  --app-bg: #fff6e9; --app-surface: #fffdf9; --app-surface-muted: #ffecd2;
-  --app-border: #f4c995; --app-text: #392b22; --app-text-muted: #806b59;
-  --skin-card-radius: .65rem; --skin-control-radius: .4rem;
-  --skin-card-shadow: 0 3px 0 rgb(154 82 24 / 9%);
+  --acn-primary: #ea580c; --app-bg: #fff6e9; --app-surface: #fffdf9; --app-surface-muted: #ffecd2;
+  --app-border: #edc9a5; --app-text: #512d1b; --app-text-muted: #89634a; --app-control-bg: #fffdf9;
+  --app-font-ui: 'Trebuchet MS','Inter',sans-serif; --skin-card-radius: .4rem;
 }
-.main-layout[data-app-skin='naruto'] :is(button,[role=button]) { font-weight: 700; border-width: 1px; }
-.main-layout[data-app-skin='naruto'] :is(th,[role=columnheader]) { background: #ffecd2; }
+.main-layout[data-app-skin='naruto'] :is(h1,h2,h3) { letter-spacing: -.035em; text-transform: uppercase; }
 .main-layout[data-app-skin='naruto'] :is(.app-surface,[role=dialog]) { border-left: 3px solid #f97316; }
 
-/* Paper: actual document surfaces, ruled margins, ink and printed table heads. */
+/* Paper — tactile stationery, editorial serif typography and ruled sheets. */
 .main-layout[data-app-skin='paper'] {
-  --app-bg: #e9e0ce; --app-surface: #fffaf0; --app-surface-muted: #f3ead8;
-  --app-border: #d6c5a6; --app-text: #403729; --app-text-muted: #796c57;
-  --skin-card-radius: 2px; --skin-control-radius: 2px;
-  --skin-card-shadow: 2px 3px 0 rgb(110 88 54 / 10%);
-  --skin-card-border: 1px solid #cbb995;
+  --acn-primary: #98651d; --app-bg: #e9e0ce; --app-surface: #fffaf0; --app-surface-muted: #f3ead8;
+  --app-border: #cbb995; --app-text: #433a2c; --app-text-muted: #81745e; --app-control-bg: #fffdf7;
+  --app-font-ui: Georgia,'Times New Roman',serif; --skin-card-radius: 2px; --skin-control-radius: 2px;
+  --skin-card-shadow: 2px 3px 0 rgb(110 88 54 / 10%); --skin-card-border: 1px solid #cbb995;
 }
 .main-layout[data-app-skin='paper'] { background-image: repeating-linear-gradient(0deg,transparent 0 27px,rgb(164 139 99 / 9%) 28px),radial-gradient(ellipse at 15% 5%,#f8f1e3,transparent 55%); }
-.main-layout[data-app-skin='paper'] :is(.app-surface,[role=dialog],table) { background-color: #fffaf0; }
-.main-layout[data-app-skin='paper'] :is(th,[role=columnheader]) { background: #eee3ce; font-family: Georgia,'Times New Roman',serif; }
-.main-layout[data-app-skin='paper'] :is(input,select,textarea) { border-width: 1px 1px 2px; background: #fffdf7; }
-.main-layout[data-app-skin='paper'] :is(button,[role=button]) { border-radius: 2px; box-shadow: 0 1px 0 rgb(90 70 40 / 12%); }
+.main-layout[data-app-skin='paper'] :is(button,[role=button]) { border: 1px solid #b9a783; background: linear-gradient(#fffdf8,#eee4d1); color: #493d2a; }
+.main-layout[data-app-skin='paper'] :is(th,[role=columnheader]) { font-family: Georgia,serif; }
 
-/* Windows 98: teal desktop, raised gray controls and hard pixel edges. */
+/* Windows 98 — teal desktop and hard 3D bevels. */
 .main-layout[data-app-skin='win98'] {
-  --app-bg: #008080; --app-surface: #d4d0c8; --app-surface-muted: #c8c4bc;
-  --app-border: #808080; --app-text: #111; --app-text-muted: #444;
-  --skin-card-radius: 0; --skin-control-radius: 0;
-  --skin-card-shadow: inset 1px 1px #fff,inset -1px -1px #404040;
-  --skin-card-border: 1px solid #808080;
-  --font-sans: Tahoma,Verdana,sans-serif;
+  --acn-primary: #000080; --app-bg: #008080; --app-surface: #d4d0c8; --app-surface-muted: #c6c3bb;
+  --app-border: #808080; --app-text: #111; --app-text-muted: #444; --app-control-bg: #fff;
+  --app-font-ui: Tahoma,Verdana,sans-serif; --skin-card-radius: 0; --skin-control-radius: 0;
+  --skin-card-shadow: inset 1px 1px #fff,inset -1px -1px #404040; --skin-card-border: 2px outset #fff;
 }
-.main-layout[data-app-skin='win98'] :is(.app-surface,[role=dialog]) { border: 2px solid; border-color: #fff #404040 #404040 #fff; }
-.main-layout[data-app-skin='win98'] :is(button,[role=button],input,select) { border: 2px solid; border-color: #fff #404040 #404040 #fff; background: #d4d0c8; color: #111; }
+.main-layout[data-app-skin='win98'] :is(button,[role=button]) { border: 2px outset #fff; background: #d4d0c8; color: #111; }
+.main-layout[data-app-skin='win98'] :is(button:active,[role=button]:active) { border-style: inset; }
+.main-layout[data-app-skin='win98'] :is(input,select,textarea) { border: 2px inset #aaa; background: #fff; color: #111; }
 .main-layout[data-app-skin='win98'] :is(th,[role=columnheader]) { background: #000080; color: #fff; }
-.main-layout[data-app-skin='win98'] :is(.rounded-2xl,.rounded-xl,.rounded-lg) { border-radius: 0 !important; }
 
-/* Windows 2000: cool gray desktop chrome and restrained blue title accents. */
+/* Windows 2000 — blue title-bar era, cream panels and raised controls. */
 .main-layout[data-app-skin='win2000'] {
-  --app-bg: #3a6ea5; --app-surface: #ece9d8; --app-surface-muted: #dcd9c8;
-  --app-border: #9b9a8f; --app-text: #202020; --app-text-muted: #555;
-  --skin-card-radius: 2px; --skin-control-radius: 2px;
-  --skin-card-shadow: inset 1px 1px #fff,0 1px 2px rgb(0 0 0 / 18%);
-  --skin-card-border: 1px solid #9b9a8f;
-  --font-sans: Tahoma,Verdana,sans-serif;
+  --acn-primary: #245b91; --app-bg: #3a6ea5; --app-surface: #ece9d8; --app-surface-muted: #dedbd0;
+  --app-border: #7f9db9; --app-text: #172536; --app-text-muted: #526171; --app-control-bg: #fff;
+  --app-font-ui: Tahoma,Verdana,sans-serif; --skin-card-radius: 2px; --skin-control-radius: 2px;
+  --skin-card-shadow: 0 1px 2px rgb(0 0 0 / 15%); --skin-card-border: 1px solid #7f9db9;
 }
-.main-layout[data-app-skin='win2000'] :is(.app-surface,[role=dialog]) { border-top: 2px solid #fff; }
+.main-layout[data-app-skin='win2000'] :is(button,[role=button]) { border: 1px solid #7f9db9; background: linear-gradient(#fff,#e1dfd2); color: #172536; box-shadow: inset 1px 1px #fff,1px 1px 1px rgb(0 0 0 / 15%); }
 .main-layout[data-app-skin='win2000'] :is(th,[role=columnheader]) { background: linear-gradient(#dce8f5,#b8cce2); color: #17395e; }
-.main-layout[data-app-skin='win2000'] :is(button,[role=button]) { border: 1px solid #7f9db9; background: linear-gradient(#fff,#e1dfd2); }
 
-/* Linux workstation: GNOME-like calm surfaces, compact controls and orange accent. */
+/* Linux desktop — neutral GTK-like panels, compact controls and orange accent. */
 .main-layout[data-app-skin='linux'] {
-  --app-bg: #e9edf2; --app-surface: #fff; --app-surface-muted: #e3e7ed;
-  --app-border: #c5cbd3; --app-text: #202833; --app-text-muted: #596574;
-  --skin-card-radius: .7rem; --skin-control-radius: .45rem;
-  --skin-card-shadow: 0 2px 5px rgb(20 30 45 / 9%);
-  --skin-card-border: 1px solid #c5cbd3;
-  --font-sans: Ubuntu,Cantarell,'Segoe UI',sans-serif;
+  --acn-primary: #c46a12; --app-bg: #e9edf2; --app-surface: #fff; --app-surface-muted: #e3e7ed;
+  --app-border: #c5cbd3; --app-text: #202833; --app-text-muted: #596574; --app-control-bg: #fff;
+  --app-font-ui: 'Ubuntu','Inter',sans-serif; --skin-card-radius: .55rem; --skin-control-radius: .4rem;
+  --skin-card-shadow: 0 1px 3px rgb(23 32 43 / 9%);
 }
-.main-layout[data-app-skin='linux'] :is(button,[role=button]) { font-weight: 600; }
-.main-layout[data-app-skin='linux'] :is(th,[role=columnheader]) { background: #edf0f4; }
+.main-layout[data-app-skin='linux'] :is(button,[role=button]) { min-height: 2.25rem; font-weight: 600; }
 .main-layout[data-app-skin='linux'] :is(.app-surface,[role=dialog]) { border-top: 2px solid #d97706; }
 
-/* Android: Material 3-inspired tonal surfaces, pill actions, soft elevation. */
+/* Android — Material-inspired tonal hierarchy, rounded surfaces and pill actions. */
 .main-layout[data-app-skin='android'] {
-  --app-bg: #f3f6f4; --app-surface: #fff; --app-surface-muted: #e8f1eb;
-  --app-border: #d4e3d8; --app-text: #17251c; --app-text-muted: #637469;
-  --skin-card-radius: 1.5rem; --skin-control-radius: 999px;
-  --skin-card-shadow: 0 1px 2px rgb(31 71 46 / 8%),0 4px 12px rgb(31 71 46 / 8%);
-  --skin-card-border: 1px solid transparent;
-  --font-sans: Roboto,'Arial',sans-serif;
+  --acn-primary: #287a4b; --app-bg: #f3f6f4; --app-surface: #fff; --app-surface-muted: #e8f1eb;
+  --app-border: #d5e3d9; --app-text: #1b3325; --app-text-muted: #62776a; --app-control-bg: #f7faf8;
+  --app-font-ui: Roboto,'Inter',sans-serif; --skin-card-radius: 1.5rem; --skin-control-radius: 999px;
+  --skin-card-shadow: 0 1px 3px rgb(20 50 30 / 10%),0 6px 18px rgb(20 50 30 / 7%);
 }
-.main-layout[data-app-skin='android'] :is(.app-surface,[role=dialog],[role=menu],[role=listbox]) { background: var(--app-surface); }
-.main-layout[data-app-skin='android'] :is(button,[role=button]) { min-height: 2.5rem; padding-inline: 1rem; border-radius: 999px; font-weight: 600; }
-.main-layout[data-app-skin='android'] :is(button[class*='primary'],[role=button][aria-pressed=true]) { box-shadow: 0 2px 5px rgb(31 71 46 / 18%); }
-.main-layout[data-app-skin='android'] :is(input:not([type=checkbox]):not([type=radio]),select,[role=combobox]) { min-height: 2.75rem; border-radius: .75rem; background: #f7faf8; }
-.main-layout[data-app-skin='android'] :is(th,[role=columnheader]) { background: #e8f1eb; }
-.main-layout[data-app-skin='android'] :is([role=tab][aria-selected=true]) { background: #dceee2; color: #14532d; }
-.main-layout[data-app-skin='android'] :is(.app-surface,[role=dialog]) { border: 0; }
+.main-layout[data-app-skin='android'] :is(button,[role=button],[role=tab]) { min-height: 2.5rem; padding-inline: 1rem; font-weight: 600; }
+.main-layout[data-app-skin='android'] :is(input:not([type=checkbox]):not([type=radio]),select,[role=combobox]) { min-height: 2.75rem; border-radius: .75rem; }
+.main-layout[data-app-skin='android'] :is([role=tab][aria-selected=true],[aria-pressed=true]) { background: #dceee2; color: #14532d; }
 
-/* Terminal: real console rhythm, mono text, square frames and phosphor status. */
+/* Terminal — phosphor console, monospaced rhythm and square instrument panels. */
 .main-layout[data-app-skin='terminal'] {
-  --app-bg: #07130c; --app-surface: #0c1c12; --app-surface-muted: #102719;
-  --app-border: #1d5632; --app-text: #c7f9d4; --app-text-muted: #79b98b;
-  --skin-card-radius: 2px; --skin-control-radius: 2px;
-  --skin-card-shadow: 0 0 0 1px rgb(34 197 94 / 8%);
-  --skin-card-border: 1px solid #23623a;
-  --font-sans: 'Cascadia Mono','Consolas',monospace;
+  --acn-primary: #4ade80; --app-bg: #07130c; --app-surface: #0c1c12; --app-surface-muted: #102719;
+  --app-border: #23623a; --app-text: #c7f9d4; --app-text-muted: #79b98b; --app-control-bg: #08170e;
+  --app-font-ui: 'Cascadia Mono','Consolas',monospace; --skin-card-radius: 2px; --skin-control-radius: 2px;
+  --skin-card-shadow: 0 0 0 1px rgb(34 197 94 / 5%); --skin-card-border: 1px solid #23623a;
 }
 .main-layout[data-app-skin='terminal'] :is(button,[role=button]) { border: 1px solid #277342; text-transform: uppercase; letter-spacing: .035em; }
-.main-layout[data-app-skin='terminal'] :is(th,[role=columnheader]) { background: #102719; color: #9af0b2; }
 .main-layout[data-app-skin='terminal'] :is(input,textarea,select) { caret-color: #4ade80; }
 .main-layout[data-app-skin='terminal'] :is(.app-surface,[role=dialog]) { background-image: linear-gradient(rgb(34 197 94 / 2%) 1px,transparent 1px); background-size: 100% 4px; }
 
-/* Blueprint: drafting paper grid, technical panels and cyan construction lines. */
+/* Blueprint — deep drafting board, cyan construction grid and technical panels. */
 .main-layout[data-app-skin='blueprint'] {
-  --app-bg: #082b50; --app-surface: #103b66; --app-surface-muted: #164875;
-  --app-border: #376b98; --app-text: #eff8ff; --app-text-muted: #b9d8ef;
-  --skin-card-radius: 3px; --skin-control-radius: 3px;
-  --skin-card-shadow: 0 0 0 1px rgb(125 211 252 / 5%);
+  --acn-primary: #38bdf8; --app-bg: #082b50; --app-surface: #103b66; --app-surface-muted: #164875;
+  --app-border: #376b98; --app-text: #eff8ff; --app-text-muted: #b9d8ef; --app-control-bg: #0b3157;
+  --skin-card-radius: 3px; --skin-control-radius: 3px; --skin-card-shadow: 0 0 0 1px rgb(125 211 252 / 5%);
   --skin-card-border: 1px solid #4d83ae;
 }
 .main-layout[data-app-skin='blueprint'] { background-image: linear-gradient(rgb(125 211 252 / 8%) 1px,transparent 1px),linear-gradient(90deg,rgb(125 211 252 / 8%) 1px,transparent 1px); background-size: 24px 24px; }
 .main-layout[data-app-skin='blueprint'] :is(.app-surface,[role=dialog]) { background-image: linear-gradient(rgb(125 211 252 / 3%) 1px,transparent 1px),linear-gradient(90deg,rgb(125 211 252 / 3%) 1px,transparent 1px); background-size: 12px 12px; }
-.main-layout[data-app-skin='blueprint'] :is(th,[role=columnheader]) { background: #164875; color: #d8f0ff; }
 .main-layout[data-app-skin='blueprint'] :is(button,[role=button]) { border: 1px solid #4b91c5; }
 
-/* Retro Enterprise: classic business desktop, crisp bevels and compact density. */
+/* Retro Enterprise — classic Delphi/VB business desktop, compact and beveled. */
 .main-layout[data-app-skin='retro-enterprise'] {
-  --app-bg: #c8d0d8; --app-surface: #e7ebef; --app-surface-muted: #d8dfe6;
-  --app-border: #8997a5; --app-text: #202b36; --app-text-muted: #526171;
-  --skin-card-radius: 3px; --skin-control-radius: 2px;
+  --acn-primary: #526b85; --app-bg: #c8d0d8; --app-surface: #e7ebef; --app-surface-muted: #d8dfe6;
+  --app-border: #8997a5; --app-text: #202b36; --app-text-muted: #526171; --app-control-bg: #f8fafc;
+  --app-font-ui: Tahoma,Verdana,Arial,sans-serif; --skin-card-radius: 3px; --skin-control-radius: 2px;
   --skin-card-shadow: inset 0 1px 0 rgb(255 255 255 / 82%),0 1px 2px rgb(35 48 61 / 18%);
   --skin-card-border: 1px solid #8997a5;
-  --font-sans: Tahoma,Verdana,Arial,sans-serif;
 }
-.main-layout[data-app-skin='retro-enterprise'] :is(th,[role=columnheader]) { background: linear-gradient(#f7f9fb,#d5dde5); }
-.main-layout[data-app-skin='retro-enterprise'] :is(button,[role=button],input,select) { border-radius: 2px; }
-.main-layout[data-app-skin='retro-enterprise'] :is(.app-surface,[role=dialog]) { border: 1px solid #8997a5; }
+.main-layout[data-app-skin='retro-enterprise'] :is(button,[role=button]) { border: 1px solid #8997a5; background: linear-gradient(#f8fafc,#d7dfe7); color: #202b36; box-shadow: inset 1px 1px #fff,0 1px 1px rgb(0 0 0 / 12%); }
+
+/* Theme-specific dark palettes. */
+.dark .main-layout[data-app-skin='default'] { --app-bg:#0b1220;--app-surface:#111c2e;--app-surface-muted:#172338;--app-border:#26354b;--app-text:#e2e8f0;--app-text-muted:#94a3b8;--app-control-bg:#111c2e; }
+.dark .main-layout[data-app-skin='sakura'] { --app-bg:#251722;--app-surface:#33202e;--app-surface-muted:#42293a;--app-border:#68445b;--app-text:#f8e8f1;--app-text-muted:#d4a9c0;--app-control-bg:#2c1b27; }
+.dark .main-layout[data-app-skin='ramadan'] { --app-bg:#142019;--app-surface:#1d2d23;--app-surface-muted:#293b2f;--app-border:#405c49;--app-text:#e7f4e9;--app-text-muted:#aec8b4;--app-control-bg:#19271e; }
+.dark .main-layout[data-app-skin='neon'] { --app-bg:#090d16;--app-surface:#111827;--app-surface-muted:#182235;--app-border:#344258;--app-text:#edf5e5;--app-text-muted:#a5b58c;--app-control-bg:#0d1522; }
+.dark .main-layout[data-app-skin='natal'] { --app-bg:#172019;--app-surface:#222e24;--app-surface-muted:#2e3d30;--app-border:#455d48;--app-text:#edf5ed;--app-text-muted:#b5c9b7;--app-control-bg:#1c281e; }
+.dark .main-layout[data-app-skin='naruto'] { --app-bg:#251a12;--app-surface:#342318;--app-surface-muted:#432e1e;--app-border:#68472e;--app-text:#fff0df;--app-text-muted:#d8b99a;--app-control-bg:#2b1e14; }
+.dark .main-layout[data-app-skin='paper'] { --app-bg:#29251e;--app-surface:#373126;--app-surface-muted:#443b2d;--app-border:#625541;--app-text:#f1e8d6;--app-text-muted:#c4b69b;--app-control-bg:#302a21; }
+.dark .main-layout[data-app-skin='win98'] { --app-bg:#17202a;--app-surface:#303944;--app-surface-muted:#3c4651;--app-border:#77838f;--app-text:#f1f4f7;--app-text-muted:#c3cbd3;--app-control-bg:#202a34; }
+.dark .main-layout[data-app-skin='win2000'] { --app-bg:#17202a;--app-surface:#303944;--app-surface-muted:#3c4651;--app-border:#77838f;--app-text:#f1f4f7;--app-text-muted:#c3cbd3;--app-control-bg:#202a34; }
+.dark .main-layout[data-app-skin='linux'] { --app-bg:#171b22;--app-surface:#222832;--app-surface-muted:#2b3440;--app-border:#414c5a;--app-text:#e7ebf0;--app-text-muted:#aab5c2;--app-control-bg:#1c222b; }
+.dark .main-layout[data-app-skin='android'] { --app-bg:#101a14;--app-surface:#19251d;--app-surface-muted:#223329;--app-border:#3a5142;--app-text:#e5f4e9;--app-text-muted:#a7c0ae;--app-control-bg:#17221b; }
+.dark .main-layout[data-app-skin='terminal'] { --app-bg:#050d08;--app-surface:#0a1710;--app-surface-muted:#102719;--app-border:#23623a;--app-text:#c7f9d4;--app-text-muted:#79b98b;--app-control-bg:#07130c; }
+.dark .main-layout[data-app-skin='blueprint'] { --app-bg:#061f3a;--app-surface:#0b3157;--app-surface-muted:#12416d;--app-border:#376b98;--app-text:#eff8ff;--app-text-muted:#b9d8ef;--app-control-bg:#082b50; }
+.dark .main-layout[data-app-skin='retro-enterprise'] { --app-bg:#18212b;--app-surface:#2c3947;--app-surface-muted:#354555;--app-border:#607080;--app-text:#edf3f8;--app-text-muted:#b9c6d2;--app-control-bg:#263442; }
+.dark .main-layout[data-app-skin='paper'] :is(button,[role=button]) { background:linear-gradient(#494033,#393126);color:#f1e8d6;border-color:#756448; }
+.dark .main-layout[data-app-skin='win98'] :is(button,[role=button]) { background:#303944;color:#f1f4f7;border-color:#9aa6b1; }
+.dark .main-layout[data-app-skin='win2000'] :is(button,[role=button]) { background:linear-gradient(#4b5d70,#344454);color:#f1f4f7;border-color:#8397aa; }
+.dark .main-layout[data-app-skin='retro-enterprise'] :is(button,[role=button]) { background:linear-gradient(#435366,#344454);color:#edf3f8;border-color:#718397; }
