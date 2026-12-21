@@ -177,7 +177,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     try {
       const result = await navigationApi.deleteMenu(id)
 
-      await loadNavigation()
+      await refreshNavigation(position.value, section.value)
       await refreshRuntimeNavigation()
 
       return result
@@ -277,6 +277,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
 
     // Actions
     loadNavigation,
+    refreshNavigation,
     saveMenu,
     deleteMenu,
     updateOrder,
