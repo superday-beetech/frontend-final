@@ -82,7 +82,13 @@ export const printerService = {
     if (widthMm > 0 && heightMm > 0) options.size = { width: widthMm, height: heightMm }
     const config = qz.configs.create(printerName, options)
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    await qz.print(config, [{ type: 'pixel', format: 'pdf', flavor: 'base64', data: bytes }])
+    let binary = ''
+    const chunkSize = 0x8000
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+    }
+    const base64 = btoa(binary)
+    await qz.print(config, [{ type: 'pixel', format: 'pdf', flavor: 'base64', data: base64 }])
   },
   async disconnect(): Promise<void> {
     if (connectionPromise) {
