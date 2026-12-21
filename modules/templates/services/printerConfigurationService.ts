@@ -237,7 +237,6 @@ export const printerConfigurationService = {
       deviceName: cacheIsNewer ? identity.deviceName : String(payload.device_name || identity.deviceName),
       deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type as PrinterDeviceType : identity.deviceType,
     }
-    await this.saveDeviceIdentity(remoteIdentity)
     const configuration = cacheIsNewer
       ? cachedForScope!.configuration
       : payload.registered
