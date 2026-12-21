@@ -5,7 +5,7 @@ import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
 
 const toast = useToast()
-const config = reactive<PrinterConfiguration>(printerConfigurationService.loadCache())
+const config = reactive<PrinterConfiguration>({ profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } })
 const identity = reactive<PrinterDeviceIdentity>(printerConfigurationService.getDeviceIdentity())
 const registered = ref(false)
 const loadingDevice = ref(true)
@@ -89,7 +89,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
   <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div><div class="flex items-center gap-2 text-sm text-slate-500"><Printer class="h-4 w-4" /> Pengaturan perangkat</div><h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">Pengaturan Printer</h1><p class="mt-1 max-w-3xl text-sm text-slate-500">Kelola perangkat, metode koneksi, protokol, ukuran media, dan tentukan printer untuk setiap kebutuhan cetak. Desain template tetap terpisah dari perangkat.</p></div>
-      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
+      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" :disabled="loadingDevice" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
     </header>
 
     <section class="rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
