@@ -1,11 +1,24 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Printer, RefreshCw, Plus, Save, Trash2, Radio, CheckCircle2, AlertCircle } from 'lucide-vue-next'
 import { useToast } from '@/shared/composables/useToast'
-import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration } from '../services/printerConfigurationService'
+import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
 
 const toast = useToast()
-const config = reactive<PrinterConfiguration>(printerConfigurationService.load())
+const config = reactive<PrinterConfiguration>(printerConfigurationService.loadCache())
+const identity = reactive<PrinterDeviceIdentity>(printerConfigurationService.getDeviceIdentity())
+const registered = ref(false)
+const loadingDevice = ref(true)
+const deviceSource = ref<'database' | 'cache'>('cache')
+onMounted(async () => {
+  const loaded = await printerConfigurationService.loadDevice()
+  Object.assign(identity, loaded.identity)
+  config.profiles.splice(0, config.profiles.length, ...loaded.configuration.profiles)
+  Object.assign(config.routes, loaded.configuration.routes)
+  registered.value = loaded.registered
+  deviceSource.value = loaded.source
+  loadingDevice.value = false
+})
 const adapter = ref<PrintAdapter>('browser')
 const detected = ref<string[]>([])
 const detecting = ref(false)
@@ -56,9 +69,16 @@ function removeProfile(id: string): void {
   config.profiles.splice(0, config.profiles.length, ...config.profiles.filter(profile => profile.id !== id))
   Object.keys(config.routes).forEach(key => { if (config.routes[key as PrintPurpose] === id) config.routes[key as PrintPurpose] = '' })
 }
-function save(): void {
-  try { printerConfigurationService.save(config); toast.success('Pengaturan printer berhasil disimpan.') }
-  catch { toast.error('Pengaturan printer gagal disimpan.') }
+async function save(): Promise<void> {
+  if (!identity.deviceName.trim()) { toast.warning('Nama perangkat wajib diisi.'); return }
+  try {
+    await printerConfigurationService.save(config, identity)
+    registered.value = true
+    deviceSource.value = 'database'
+    toast.success('Pengaturan printer perangkat berhasil disimpan ke database.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Pengaturan printer gagal disimpan ke database.')
+  }
 }
 function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser', electron: 'Electron', qz: 'QZ Tray' })[value] }
 </script>
@@ -69,6 +89,27 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
       <div><div class="flex items-center gap-2 text-sm text-slate-500"><Printer class="h-4 w-4" /> Pengaturan perangkat</div><h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">Pengaturan Printer</h1><p class="mt-1 max-w-3xl text-sm text-slate-500">Kelola perangkat, metode koneksi, protokol, ukuran media, dan tentukan printer untuk setiap kebutuhan cetak. Desain template tetap terpisah dari perangkat.</p></div>
       <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan</button>
     </header>
+
+    <section class="rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 class="font-semibold text-slate-900 dark:text-white">Identitas terminal ini</h2><p class="mt-1 text-sm text-slate-500">Setiap server, komputer kasir, atau workstation memiliki identitas dan konfigurasi printer sendiri.</p></div>
+        <span class="rounded-full px-3 py-1 text-xs font-medium" :class="registered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">{{ loadingDevice ? 'Memuat…' : registered ? 'Terdaftar di database' : deviceSource === 'cache' ? 'Belum tersinkron / offline' : 'Belum terdaftar' }}</span>
+      </div>
+      <div class="mt-4 grid gap-3 md:grid-cols-3">
+        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Nama terminal
+          <input v-model="identity.deviceName" maxlength="120" placeholder="Contoh: Kasir 01 / Server Gudang" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm dark:border-slate-600 dark:bg-slate-800" />
+        </label>
+        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Jenis perangkat
+          <select v-model="identity.deviceType" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800">
+            <option value="server">Server</option><option value="cashier">Komputer kasir</option><option value="workstation">Workstation</option>
+          </select>
+        </label>
+        <div class="text-xs font-medium text-slate-600 dark:text-slate-300">ID perangkat
+          <div class="mt-1 flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ identity.deviceKey }}</div>
+        </div>
+      </div>
+      <p class="mt-3 text-xs text-slate-500">ID dibuat dan disimpan pada browser/perangkat ini. Database mengikat profil printer ke organisasi, unit aktif, dan ID terminal tersebut. Jangan salin ID terminal ke komputer kasir lain.</p>
+    </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <h2 class="font-semibold text-slate-900 dark:text-white">Deteksi perangkat printer</h2>
