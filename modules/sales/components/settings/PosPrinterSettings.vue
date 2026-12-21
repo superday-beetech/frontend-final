@@ -76,13 +76,15 @@ async function loadDeviceSettings(): Promise<void> {
       form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
       form.autoPrint = loaded.configuration.pos.autoPrint
       form.copies = loaded.configuration.pos.copies
-      localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
+      try { localStorage.setItem(LEGACY_MIGRATED_KEY, '1') } catch { /* Server preferences remain authoritative. */ }
     } else if (localStorage.getItem(LEGACY_MIGRATED_KEY) === '1') {
       form.paperWidth = '80'
       form.templateId = ''
       form.autoPrint = false
       form.copies = 1
     }
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat pengaturan printer terminal.')
   } finally {
     loadingDeviceSettings.value = false
   }
@@ -94,6 +96,7 @@ onMounted(async () => {
 
 async function save(): Promise<void> {
   if (loadingDeviceSettings.value || savingSettings.value) { toast.warning('Tunggu sampai proses pengaturan terminal selesai.'); return }
+  if (!deviceIdentity.deviceKey) { toast.error('Identitas terminal belum tersedia. Muat ulang pengaturan printer terlebih dahulu.'); return }
   const selected = form.templateId
     ? templates.value.find((template) => template.id === Number(form.templateId))
     : undefined
@@ -110,7 +113,7 @@ async function save(): Promise<void> {
   savingSettings.value = true
   try {
     configVersion = await printerConfigurationService.save(deviceConfiguration, deviceIdentity, configVersion)
-    localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
+    try { localStorage.setItem(LEGACY_MIGRATED_KEY, '1') } catch { /* The database save has already succeeded. */ }
     toast.success('Pengaturan POS disimpan ke database untuk terminal ini.')
     emit('close')
   } catch (error) {
