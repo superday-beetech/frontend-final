@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
@@ -22,7 +22,6 @@ const paperHeight = ref(567)
 const quantity = ref(1)
 const loading = ref(true)
 const error = ref('')
-const selectedTemplate = computed(() => templates.value.find(item => item.id === Number(templateId.value)) ?? null)
 
 function fieldValue(element: LabelElement, product: Product): string {
   const binding = element.props.binding?.replace(/^product\./, '')
@@ -46,6 +45,11 @@ async function loadTemplate(id: number): Promise<void> {
   paperWidth.value = Number(settings.width) || 378
   paperHeight.value = Number(settings.height) || 567
 }
+async function handleTemplateChange(): Promise<void> {
+  if (!templateId.value) return
+  try { await loadTemplate(Number(templateId.value)) }
+  catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Gagal memuat template label.') }
+}
 async function initialize(): Promise<void> {
   loading.value = true
   error.value = ''
@@ -58,7 +62,7 @@ async function initialize(): Promise<void> {
         return response.data.data
       })),
     ])
-    templates.value = available.filter(item => Boolean(item.is_active) && item.type === 'label')
+    templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
     products.value = details
     const preferred = templates.value.find(item => Boolean(item.is_default)) ?? templates.value[0]
     if (preferred) {
@@ -72,11 +76,6 @@ async function initialize(): Promise<void> {
     toast.error(error.value)
   } finally { loading.value = false }
 }
-watch(templateId, async id => {
-  if (!id) return
-  try { await loadTemplate(Number(id)) }
-  catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Gagal memuat template label.') }
-})
 onMounted(() => { void initialize() })
 function printLabels(): void {
   if (!elements.value.length || !products.value.length) return
@@ -89,7 +88,7 @@ function printLabels(): void {
     <div class="space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
-          <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
+          <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
             <option value="">Pilih template</option>
             <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
           </select>
