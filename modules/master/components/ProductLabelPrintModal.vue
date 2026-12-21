@@ -287,7 +287,7 @@ async function printLabels(): Promise<void> {
       </div>
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 print:hidden">
       <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm" @click="emit('close')">Tutup</button>
-      <BaseButton :disabled="loading || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
+      <BaseButton :disabled="loading || printing || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
     </div>
   </div>
 </template>
