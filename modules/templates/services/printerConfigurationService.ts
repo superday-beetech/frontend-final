@@ -263,11 +263,12 @@ export const printerConfigurationService = {
       throw new Error(getApiErrorMessage(error, 'Pengaturan printer gagal disimpan ke database.'))
     }
     if (data?.error === true) throw new Error(data?.message || 'Pengaturan printer gagal disimpan.')
-    const scope = data?.data?.scope
+    const payload = data?.data
+    const scope = payload?.scope as { organization_id?: number; unit_id?: number } | undefined
     if (!scope?.organization_id || !scope?.unit_id) throw new Error('Server tidak mengembalikan scope perangkat setelah penyimpanan.')
     await this.saveDeviceIdentity(identity)
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
-    const configVersion = Number(data?.data?.config_version)
+    const configVersion = Number(payload?.config_version)
     if (!Number.isSafeInteger(configVersion) || configVersion < 1) throw new Error('Server tidak mengembalikan versi konfigurasi yang valid.')
     const latestCache = this.readCache()
     if (!(latestCache?.scopeKey === scopeKey && latestCache.configVersion > configVersion)) {
