@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
@@ -37,6 +37,7 @@ const selectedPrinter = ref('')
 const mappedPrinterProfile = ref<PrinterProfile | null>(null)
 const printerLoading = ref(false)
 const printerError = ref('')
+const pendingQrRenders: Promise<void>[] = []
 const loading = ref(true)
 const error = ref('')
 
@@ -52,7 +53,7 @@ function renderBarcode(canvas: Element | null, value: string): void {
 }
 function renderQr(canvas: Element | null, value: string): void {
   if (!(canvas instanceof HTMLCanvasElement) || !value || value === '-') return
-  void QRCode.toCanvas(canvas, value, { width: 100, margin: 0 }).catch(() => undefined)
+  pendingQrRenders.push(QRCode.toCanvas(canvas, value, { width: 100, margin: 0 }).then(() => undefined).catch(() => undefined))
 }
 async function loadTemplate(id: number): Promise<void> {
   const template = await printTemplateService.get(id)
@@ -133,6 +134,8 @@ function copyComputedStyles(source: Element, target: Element): void {
 
 async function printLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
+  await nextTick()
+  await Promise.all(pendingQrRenders.splice(0))
   if (mappedPrinterProfile.value) {
     const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
     if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
