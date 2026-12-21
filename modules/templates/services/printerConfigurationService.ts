@@ -167,30 +167,44 @@ export const printerConfigurationService = {
   },
   async loadDevice(): Promise<LoadedPrinterDevice> {
     const identity = await this.getDeviceIdentity()
+    let data: { data?: Record<string, unknown> }
     try {
-      const { data } = await http.get('/core/printer-devices/current', { params: { device_key: identity.deviceKey } })
-      const payload = data?.data ?? {}
-      const scopeKey = String(payload.scope?.organization_id ?? '') + ':' + String(payload.scope?.unit_id ?? '')
-      if (!payload.scope?.organization_id || !payload.scope?.unit_id) throw new Error('Konteks organisasi/unit tidak tersedia pada respons printer.')
+      const response = await http.get('/core/printer-devices/current', { params: { device_key: identity.deviceKey } })
+      data = response.data
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status
+      if (typeof status === 'number' && status >= 400 && status < 500) throw error
       const cached = this.readCache()
-      const remoteIdentity: PrinterDeviceIdentity = {
-        deviceKey: identity.deviceKey,
-        deviceName: String(payload.device_name || identity.deviceName),
-        deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type : identity.deviceType,
+      return {
+        identity,
+        configuration: cached?.configuration ?? structuredClone(empty),
+        registered: false,
+        source: 'cache',
+        configVersion: cached?.configVersion ?? 0,
       }
-      await this.saveDeviceIdentity(remoteIdentity)
-      const configuration = payload.registered
-        ? normalize(payload.configuration)
-        : cached && (cached.scopeKey === null || cached.scopeKey === scopeKey)
-          ? cached.configuration
-          : structuredClone(empty)
-      const configVersion = Number.isSafeInteger(payload.config_version) && payload.config_version >= 0 ? payload.config_version : 0
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
-      return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database', configVersion }
-    } catch {
-      const cached = this.readCache()
-      return { identity, configuration: cached?.configuration ?? structuredClone(empty), registered: false, source: 'cache', configVersion: cached?.configVersion ?? 0 }
     }
+
+    const payload = data?.data ?? {}
+    const scope = payload.scope as { organization_id?: number; unit_id?: number } | undefined
+    if (!scope?.organization_id || !scope?.unit_id) {
+      throw new Error('Konteks organisasi/unit tidak tersedia pada respons printer. Cache lokal tidak digunakan.')
+    }
+    const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
+    const cached = this.readCache()
+    const remoteIdentity: PrinterDeviceIdentity = {
+      deviceKey: identity.deviceKey,
+      deviceName: String(payload.device_name || identity.deviceName),
+      deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type as PrinterDeviceType : identity.deviceType,
+    }
+    await this.saveDeviceIdentity(remoteIdentity)
+    const configuration = payload.registered
+      ? normalize(payload.configuration)
+      : cached && (cached.scopeKey === null || cached.scopeKey === scopeKey)
+        ? cached.configuration
+        : structuredClone(empty)
+    const configVersion = Number.isSafeInteger(payload.config_version) && Number(payload.config_version) >= 0 ? Number(payload.config_version) : 0
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
+    return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database', configVersion }
   },
   async save(configuration: PrinterConfiguration, identity: PrinterDeviceIdentity, expectedVersion: number): Promise<number> {
     const normalized = normalize(configuration)
