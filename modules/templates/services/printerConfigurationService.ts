@@ -119,7 +119,7 @@ export const printerConfigurationService = {
             transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('Penyimpanan identitas perangkat dibatalkan.')) }
           }
         })
-        localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+        try { localStorage.setItem(DEVICE_KEY, JSON.stringify(identity)) } catch { /* IndexedDB remains the persistent identity store. */ }
         return identity
       } catch { /* Fall back to local storage when IndexedDB is unavailable. */ }
     }
@@ -129,11 +129,11 @@ export const printerConfigurationService = {
       if (valid(saved)) return saved
     } catch { /* Create a fresh local identity when storage is unreadable. */ }
     const identity: PrinterDeviceIdentity = { deviceKey: createDeviceKey(), deviceName: 'Terminal Kasir', deviceType: 'cashier' }
-    localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+    try { localStorage.setItem(DEVICE_KEY, JSON.stringify(identity)) } catch { /* Storage may be disabled by browser policy. */ }
     return identity
   },
   async saveDeviceIdentity(identity: PrinterDeviceIdentity): Promise<void> {
-    localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+    try { localStorage.setItem(DEVICE_KEY, JSON.stringify(identity)) } catch { /* IndexedDB is the primary store. */ }
     if (typeof indexedDB === 'undefined') return
     try { await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open(DEVICE_DB, 1)
@@ -185,7 +185,7 @@ export const printerConfigurationService = {
           ? cached.configuration
           : structuredClone(empty)
       const configVersion = Number.isSafeInteger(payload.config_version) && payload.config_version >= 0 ? payload.config_version : 0
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion }))
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
       return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database', configVersion }
     } catch {
       const cached = this.readCache()
@@ -208,7 +208,7 @@ export const printerConfigurationService = {
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
     const configVersion = Number(data?.data?.config_version)
     if (!Number.isSafeInteger(configVersion) || configVersion < 1) throw new Error('Server tidak mengembalikan versi konfigurasi yang valid.')
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized, configVersion }))
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized, configVersion })) } catch { /* A cache failure must not mask a committed database save. */ }
     return configVersion
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
