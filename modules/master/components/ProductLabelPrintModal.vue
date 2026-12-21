@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
@@ -13,6 +13,11 @@ const props = defineProps<{ productIds: number[] }>()
 const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
 const products = ref<Product[]>([])
+const selectedPrintIds = ref<number[]>([])
+const selectedPrintProducts = computed(() => products.value.filter(product => selectedPrintIds.value.includes(product.id)))
+const labelQuantity = computed(() => Math.max(1, Math.min(500, Number(quantity.value) || 1)))
+function selectAllProducts(): void { selectedPrintIds.value = products.value.map(product => product.id) }
+function clearProductSelection(): void { selectedPrintIds.value = [] }
 const templates = ref<PrintTemplate[]>([])
 const templateId = ref<number | ''>('')
 const elements = ref<LabelElement[]>([])
@@ -68,6 +73,7 @@ async function initialize(): Promise<void> {
     ])
     templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
     products.value = details
+    selectedPrintIds.value = details.map(product => product.id)
     const preferred = templates.value.find(item => Number(item.is_default) === 1) ?? templates.value[0]
     if (preferred) {
       templateId.value = preferred.id
@@ -82,7 +88,7 @@ async function initialize(): Promise<void> {
 }
 onMounted(() => { void initialize() })
 function printLabels(): void {
-  if (!elements.value.length || !products.value.length) return
+  if (!elements.value.length || !selectedPrintProducts.value.length) return
   window.print()
 }
 </script>
@@ -99,16 +105,35 @@ function printLabels(): void {
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
           <input v-model.number="quantity" type="number" min="1" max="500" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm">
         </label>
-        <div class="text-sm text-slate-500">{{ products.length }} produk · {{ products.length * Math.max(1, Math.min(500, Number(quantity) || 1)) }} label</div>
-        <BaseButton :disabled="loading || !elements.length || !products.length" @click="printLabels">Cetak Label</BaseButton>
+        <div class="text-sm text-slate-500">{{ selectedPrintProducts.length }} dari {{ products.length }} produk dipilih · {{ selectedPrintProducts.length * labelQuantity }} label</div>
+        <BaseButton :disabled="loading || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
       </div>
       <div v-if="loading" class="py-12 text-center text-sm text-slate-500">Menyiapkan data produk dan template...</div>
       <div v-else-if="error" class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{{ error }}</div>
-      <div v-else class="rounded-lg bg-slate-100 p-4">
+      <div v-else class="space-y-4">
+        <section class="rounded-lg border border-slate-200 bg-white p-3 print:hidden">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">Pilih produk yang dicetak</h3>
+              <p class="text-xs text-slate-500">Hilangkan centang pada produk yang tidak ingin dicetak.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" @click="selectAllProducts">Pilih semua</button>
+              <button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium" @click="clearProductSelection">Kosongkan</button>
+            </div>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <label v-for="(product, index) in products" :key="product.id" class="flex min-w-0 items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
+              <input v-model="selectedPrintIds" type="checkbox" :value="product.id" class="h-4 w-4 shrink-0 rounded border-slate-300">
+              <span class="min-w-0 truncate"><span class="mr-1 text-slate-400">{{ index + 1 }}.</span>{{ product.name }}</span>
+            </label>
+          </div>
+        </section>
+        <div class="rounded-lg bg-slate-100 p-4">
         <p class="mb-3 text-xs text-slate-500 print:hidden">Preview menggunakan ukuran desain tersimpan ({{ paperWidth }} × {{ paperHeight }} px). Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
         <div class="flex flex-wrap items-start justify-center gap-4">
-          <template v-for="product in products" :key="product.id">
-            <div v-for="copy in Math.max(1, Math.min(500, Number(quantity) || 1))" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: paperWidth + 'px', height: paperHeight + 'px' }">
+          <template v-for="product in selectedPrintProducts" :key="product.id">
+            <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: paperWidth + 'px', height: paperHeight + 'px' }">
               <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
                 <div v-if="element.type === 'text'" class="flex h-full w-full items-center" :style="{ fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left' }">{{ fieldValue(element, product) }}</div>
                 <div v-else-if="element.type === 'barcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderBarcode(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.barcodeValue || product.barcode || ''))" class="max-h-full max-w-full" /></div>
@@ -118,10 +143,11 @@ function printLabels(): void {
             </div>
           </template>
         </div>
+        </div>
       </div>
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 print:hidden">
       <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm" @click="emit('close')">Tutup</button>
-      <BaseButton :disabled="loading || !elements.length || !products.length" @click="printLabels">Cetak Label</BaseButton>
+      <BaseButton :disabled="loading || !elements.length || !selectedPrintProducts.length" @click="printLabels">Cetak Label</BaseButton>
     </div>
   </div>
 </template>
