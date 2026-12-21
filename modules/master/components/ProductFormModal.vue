@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Package, Boxes, Save, X } from 'lucide-vue-next'
+import { Package, Boxes, Save, X } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useCurrencyInput } from '@/shared/composables/useCurrencyInput'

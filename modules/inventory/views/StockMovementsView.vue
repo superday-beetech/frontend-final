@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RefreshCw, Search } from 'lucide-vue-next'
+import { RefreshCw, Search } from '@lucide/vue'
 import { inventoryService } from '../services/inventoryService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw, ClipboardList } from 'lucide-vue-next'
+import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw, ClipboardList } from '@lucide/vue'
 
 import InventoryStockTable from '../components/InventoryStockTable.vue'
 import InventoryStockCard from '../components/InventoryStockCard.vue'
