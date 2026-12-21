@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import customerService, { type CustomerType } from '../services/customerService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 
