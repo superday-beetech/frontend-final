@@ -9,7 +9,7 @@ import { useToast } from '@/shared/composables/useToast'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const toast = useToast()
 const router = useRouter()
