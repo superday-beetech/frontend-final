@@ -160,6 +160,9 @@ export const printerConfigurationService = {
     return configuration.profiles.find(profile => profile.id === id) ?? null
   },
   async printHtml(profile: PrinterProfile, html: string, copies = 1): Promise<void> {
+    if (profile.protocol !== 'html') {
+      throw new Error('Protokol ' + profile.protocol.toUpperCase() + ' belum didukung oleh renderer cetak HTML. Pilih HTML / Driver sampai adapter native tersedia.')
+    }
     if (profile.adapter === 'qz') {
       await printerService.printHtml(profile.deviceName, html, profile.paperWidthMm, profile.paperHeightMm, copies)
       return
@@ -170,24 +173,38 @@ export const printerConfigurationService = {
       await bridge.electronAPI.printers.printHtml({ printerName: profile.deviceName, html, widthMm: profile.paperWidthMm, heightMm: profile.paperHeightMm, marginMm: profile.marginMm, copies, protocol: profile.protocol })
       return
     }
-    this.printInBrowser(html)
+    await this.printInBrowser(html)
   },
-  printInBrowser(html: string): void {
+  async printInBrowser(html: string): Promise<void> {
     const frame = document.createElement('iframe')
     frame.setAttribute('aria-hidden', 'true')
+    frame.title = 'ACN print document'
     Object.assign(frame.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', border: '0' })
     document.body.appendChild(frame)
-    const doc = frame.contentDocument
-    if (!doc) { frame.remove(); throw new Error('Jendela cetak Browser tidak dapat dibuat.') }
-    doc.open()
-    doc.write(html)
-    doc.close()
-    const cleanup = () => window.setTimeout(() => frame.remove(), 1000)
-    frame.contentWindow?.addEventListener('afterprint', cleanup, { once: true })
-    window.setTimeout(() => {
-      try { frame.contentWindow?.focus(); frame.contentWindow?.print(); cleanup() }
-      catch { frame.remove(); throw new Error('Dialog cetak Browser gagal dibuka.') }
-    }, 250)
+    try {
+      const doc = frame.contentDocument
+      const win = frame.contentWindow
+      if (!doc || !win) throw new Error('Frame cetak Browser tidak dapat dibuat.')
+      doc.open()
+      doc.write(html)
+      doc.close()
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()))
+      })
+      if (doc.fonts?.ready) await doc.fonts.ready
+      await Promise.all(Array.from(doc.images).map((img) => img.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true })
+            img.addEventListener('error', () => resolve(), { once: true })
+          })))
+      win.focus()
+      win.print()
+    } catch (error) {
+      throw error instanceof Error ? error : new Error('Dialog cetak Browser gagal dibuka.')
+    } finally {
+      frame.remove()
+    }
   },
   async testProfile(profile: PrinterProfile | null, purposeLabel: string): Promise<void> {
     const name = profile?.deviceName || 'Browser default'
@@ -195,8 +212,8 @@ export const printerConfigurationService = {
     const height = profile?.paperHeightMm || 0
     const printHeight = height > 0 ? height : 100
     const margin = profile?.marginMm ?? 0
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Uji koneksi printer berhasil dikirim</strong><div class="line">Tujuan: ${purposeLabel}</div><div>Profil: ${profile?.name || 'Browser default'}</div><div>Perangkat: ${name}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
-    if (!profile || profile.adapter === 'browser') this.printInBrowser(html)
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Halaman uji cetak ACN</strong><div class="line">Tujuan: ${purposeLabel}</div><div>Profil: ${profile?.name || 'Browser default'}</div><div>Perangkat: ${name}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
+    if (!profile || profile.adapter === 'browser') await this.printInBrowser(html)
     else await this.printHtml({ ...profile, paperHeightMm: printHeight }, html, 1)
   },
   async detect(adapter: PrintAdapter): Promise<string[]> {
