@@ -30,9 +30,17 @@ function readInitialMode(): ThemeMode {
   return normalizeMode(safeStorage.get(STORAGE_KEYS.theme)) ?? 'system'
 }
 
-export type AppSkin = 'modern' | 'retro-enterprise'
+export const APP_SKINS = [
+  'default', 'sakura', 'ramadan', 'neon', 'natal', 'naruto', 'terminal',
+  'blueprint', 'paper', 'win98', 'win2000', 'linux', 'android', 'retro-enterprise',
+] as const
+export type AppSkin = (typeof APP_SKINS)[number]
 
-const skinPreference = ref<AppSkin>(safeStorage.get(STORAGE_KEYS.appSkin) === 'retro-enterprise' ? 'retro-enterprise' : 'modern')
+function normalizeAppSkin(value: unknown): AppSkin {
+  return APP_SKINS.includes(value as AppSkin) ? value as AppSkin : 'default'
+}
+
+const skinPreference = ref<AppSkin>(normalizeAppSkin(safeStorage.get(STORAGE_KEYS.appSkin)))
 
 const preference = ref<ThemeMode>(readInitialMode())
 const systemDark = ref(false)
@@ -72,7 +80,7 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
   root.dataset.posStyle = String(settings.get('Theme.posStyle', 'modern'))
   const configuredSkin = settings.get<unknown>('Theme.appSkin', skinPreference.value)
-  const appSkin: AppSkin = configuredSkin === 'retro-enterprise' ? 'retro-enterprise' : 'modern'
+  const appSkin = normalizeAppSkin(configuredSkin)
   skinPreference.value = appSkin
   root.dataset.appSkin = appSkin
 }
