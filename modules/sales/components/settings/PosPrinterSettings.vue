@@ -7,6 +7,7 @@ import { printerConfigurationService, type PrinterConfiguration, type PrinterDev
 const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
 const LEGACY_KEY = 'pos.printer'
+const LEGACY_MIGRATED_KEY = 'acn.printer.pos-legacy-migrated.v1'
 let deviceIdentity: PrinterDeviceIdentity = printerConfigurationService.getDeviceIdentity()
 let deviceConfiguration: PrinterConfiguration = { profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } }
 
@@ -72,6 +73,12 @@ async function loadDeviceSettings(): Promise<void> {
       form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
       form.autoPrint = loaded.configuration.pos.autoPrint
       form.copies = loaded.configuration.pos.copies
+      localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
+    } else if (localStorage.getItem(LEGACY_MIGRATED_KEY) === '1') {
+      form.paperWidth = '80'
+      form.templateId = ''
+      form.autoPrint = false
+      form.copies = 1
     }
   } finally {
     loadingDeviceSettings.value = false
@@ -99,6 +106,7 @@ async function save(): Promise<void> {
   }
   try {
     await printerConfigurationService.save(deviceConfiguration, deviceIdentity)
+    localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
     toast.success('Pengaturan POS disimpan ke database untuk terminal ini.')
     emit('close')
   } catch (error) {
