@@ -30,6 +30,10 @@ const options = {
     { label: 'Modern', value: 'modern' },
     { label: 'POS Jadul / Klasik', value: 'classic' },
   ],
+  appSkin: [
+    { label: 'Modern Enterprise', value: 'modern' },
+    { label: 'Retro Enterprise (Delphi Classic)', value: 'retro-enterprise' },
+  ],
 } satisfies Record<string, NonNullable<SettingField['options']>>
 
 export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
@@ -39,6 +43,7 @@ export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
     density: { input: 'select', label: 'Kepadatan tampilan', options: options.density },
     motion: { input: 'radio', label: 'Efek gerakan', options: options.motion },
     posStyle: { input: 'radio', label: 'Tampilan kasir (POS)', options: options.posStyle },
+    appSkin: { input: 'radio', label: 'Skin aplikasi', options: options.appSkin },
   },
 }
 
