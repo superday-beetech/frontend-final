@@ -165,7 +165,11 @@ export const printerConfigurationService = {
       if (valid(saved)) return saved
     } catch { /* Create a fresh local identity when storage is unreadable. */ }
     const identity: PrinterDeviceIdentity = { deviceKey: createDeviceKey(), deviceName: 'Terminal Kasir', deviceType: 'cashier' }
-    try { localStorage.setItem(DEVICE_KEY, JSON.stringify(identity)) } catch { /* Storage may be disabled by browser policy. */ }
+    try {
+      localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+    } catch {
+      throw new Error('Browser tidak menyediakan penyimpanan identitas terminal. Aktifkan penyimpanan situs agar konfigurasi printer dapat dipertahankan.')
+    }
     return identity
   },
   async saveDeviceIdentity(identity: PrinterDeviceIdentity): Promise<void> {
