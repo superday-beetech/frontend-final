@@ -10,7 +10,7 @@ import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 
 
 // ── KOMPONEN UI CUSTOM KAMU ──
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
