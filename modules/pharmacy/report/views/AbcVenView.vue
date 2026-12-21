@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RefreshCw, Save, Search, ShieldCheck } from 'lucide-vue-next'
+import { RefreshCw, Save, Search, ShieldCheck } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import reportService, { type AbcVenFilters, type AbcVenItem, type AbcVenReport } from '../services/reportService'

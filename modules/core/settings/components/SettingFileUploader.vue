@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { FileText, Image as ImageIcon, Upload, X, ZoomIn } from 'lucide-vue-next'
+import { FileText, Image as ImageIcon, Upload, X, ZoomIn } from '@lucide/vue'
 import BaseAvatarModal from '@/shared/components/ui/overlay/BaseAvatarModal.vue' // 🟢 Import Modal
 
 interface SettingFile {

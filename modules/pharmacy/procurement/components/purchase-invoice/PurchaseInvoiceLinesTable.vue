@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertTriangle, Info, Package } from 'lucide-vue-next'
+import { AlertTriangle, Info, Package } from '@lucide/vue'
 import type { InvoiceDraftLine } from '../../types/purchaseInvoice'
 import BaseButtonSpin from '@/shared/components/ui/form/BaseButtonSpin.vue'
 

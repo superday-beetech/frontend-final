@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell, CheckCheck, AlertCircle, PackageCheck, Clock, X, AlertTriangle, LoaderCircle, ChevronDown } from 'lucide-vue-next'
+import { Bell, CheckCheck, AlertCircle, PackageCheck, Clock, X, AlertTriangle, LoaderCircle, ChevronDown } from '@lucide/vue'
 import { useNotificationCenter } from '@/shared/composables/useNotificationCenter'
 import type { AppNotification } from '@/shared/services/notification.service'
 import { useToast } from '@/shared/composables/useToast'

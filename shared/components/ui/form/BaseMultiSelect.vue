@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { ChevronDown, Search, X, Check } from 'lucide-vue-next'
+import { ChevronDown, Search, X, Check } from '@lucide/vue'
 
 export interface SelectOption {
   id: string | number

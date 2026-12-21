@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CalendarDays, ClipboardList, FileText, Truck } from 'lucide-vue-next'
+import { Building2, CalendarDays, ClipboardList, FileText, Truck } from '@lucide/vue'
 
 import type { GoodsReceipt } from '../../../types/goodsReceipt'
 

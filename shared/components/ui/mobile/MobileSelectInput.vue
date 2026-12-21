@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { ChevronDown, Search, Check, X, Inbox } from 'lucide-vue-next'
+import { ChevronDown, Search, Check, X, Inbox } from '@lucide/vue'
 
 export interface SelectOption {
   label: string

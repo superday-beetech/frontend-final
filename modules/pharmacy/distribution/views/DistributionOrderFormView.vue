@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, Plus, Trash2, Save } from 'lucide-vue-next'
+import { ArrowLeft, Plus, Trash2, Save } from '@lucide/vue'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'

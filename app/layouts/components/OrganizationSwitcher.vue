@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from 'lucide-vue-next'
+import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from '@lucide/vue'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useNavigationStore } from '@/modules/navigation'
 import { useSettingsStore } from '@/shared/stores/settings.store'

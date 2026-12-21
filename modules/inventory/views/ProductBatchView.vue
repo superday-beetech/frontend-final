@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Search,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
-import { Save } from 'lucide-vue-next'
+import { Save } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'

@@ -2,7 +2,7 @@
 import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import Sortable from 'sortablejs'
 import type { NavigationMenu } from '../types/navigation'
-import { GripVertical, Plus, Pencil, Trash2, Circle, Copy } from 'lucide-vue-next'
+import { GripVertical, Plus, Pencil, Trash2, Circle, Copy } from '@lucide/vue'
 
 defineOptions({ name: 'MenuTreeItem' })
 

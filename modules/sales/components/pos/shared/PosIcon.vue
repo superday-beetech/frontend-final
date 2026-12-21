@@ -53,7 +53,7 @@ import {
   VolumeX,
   Wallet,
   X,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 withDefaults(defineProps<{ name: string; size?: number | string; strokeWidth?: number }>(), {
   size: 18,

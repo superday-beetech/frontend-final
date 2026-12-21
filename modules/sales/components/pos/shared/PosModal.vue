@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, watch } from 'vue'
-import { X } from 'lucide-vue-next'
+import { X } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{

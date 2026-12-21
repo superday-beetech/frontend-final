@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RefreshCw, Settings2 } from 'lucide-vue-next'
+import { RefreshCw, Settings2 } from '@lucide/vue'
 
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'

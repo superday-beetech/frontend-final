@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
-import { ClipboardCheck, X } from 'lucide-vue-next'
+import { ClipboardCheck, X } from '@lucide/vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'

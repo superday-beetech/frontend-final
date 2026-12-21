@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Plus, RefreshCw, Warehouse } from 'lucide-vue-next'
+import { Plus, RefreshCw, Warehouse } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useInventoryLocation } from '../composables/useInventoryLocation'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RefreshCw, Boxes, ArrowLeftRight, ClipboardCheck, AlertTriangle } from 'lucide-vue-next'
+import { RefreshCw, Boxes, ArrowLeftRight, ClipboardCheck, AlertTriangle } from '@lucide/vue'
 import { inventoryService } from '@/modules/inventory/services/inventoryService'
 import type { StockOverview, StockMovement, StockOpname, PaginatedData } from '@/modules/inventory/types/inventory'
 

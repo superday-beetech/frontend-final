@@ -7,7 +7,7 @@ import PosCartItem from '../transaction/PosCartItem.vue'
 import PosConfirmDialog from '../shared/PosConfirmDialog.vue'
 import { usePosHost } from '../../../composables/ui/usePosHost.ts'
 import type { PosCartItem as CartItem, DiscountMode, ProductSearchResult, ProductUnitOption } from '../../../types/sales.ts'
-import { ScanLine } from 'lucide-vue-next'
+import { ScanLine } from '@lucide/vue'
 
 const props = defineProps<{
   items: CartItem[]

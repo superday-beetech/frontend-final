@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { useTemplateStore, type TemplateBlock } from '../../stores/useTemplateStore'
-import { Plus, Trash2, LayoutPanelLeft } from 'lucide-vue-next'
+import { Plus, Trash2, LayoutPanelLeft } from '@lucide/vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import ReceiptTemplateRenderer from '../ReceiptTemplateRenderer.vue'

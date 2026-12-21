@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ClipboardCheck, Save, CheckCircle2, AlertTriangle, RefreshCw, Package } from 'lucide-vue-next'
+import { ArrowLeft, ClipboardCheck, Save, CheckCircle2, AlertTriangle, RefreshCw, Package } from '@lucide/vue'
 
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import { useToast } from '@/shared/composables/useToast'

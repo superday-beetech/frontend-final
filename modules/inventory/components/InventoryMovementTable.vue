@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowDownLeft, ArrowUpRight, History } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowUpRight, History } from '@lucide/vue'
 
 import type { StockMovement } from '../types/inventory'
 

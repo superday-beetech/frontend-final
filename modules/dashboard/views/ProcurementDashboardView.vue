@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RefreshCw, ClipboardList, PackageCheck, Coins } from 'lucide-vue-next'
+import { RefreshCw, ClipboardList, PackageCheck, Coins } from '@lucide/vue'
 import dashboardService from '@/modules/master/services/dashboardService'
 import type { DashboardOverview } from '@/modules/master/types/dashboard'
 const loading = ref(false)

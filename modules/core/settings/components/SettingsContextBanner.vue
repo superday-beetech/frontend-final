@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CircleHelp } from 'lucide-vue-next'
+import { Building2, CircleHelp } from '@lucide/vue'
 
 defineProps<{
   organizationId: number

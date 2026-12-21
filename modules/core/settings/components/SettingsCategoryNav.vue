@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronDown, Settings2 } from 'lucide-vue-next'
+import { ChevronDown, Settings2 } from '@lucide/vue'
 
 const activeType = defineModel<string>('activeType', { required: true })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useOrganizationSelection } from '../mocks/useOrganizationSelection'
-import { Building2, Check, Network, LoaderCircle, AlertCircle, ArrowRight } from 'lucide-vue-next'
+import { Building2, Check, Network, LoaderCircle, AlertCircle, ArrowRight } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { useNavigationStore } from '@/modules/navigation'
 import { useSettingsStore } from '@/shared/stores/settings.store'

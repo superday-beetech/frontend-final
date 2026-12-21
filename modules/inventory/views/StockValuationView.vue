@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RefreshCw, Search, RotateCcw, AlertTriangle, CheckCircle2, Wallet, Boxes } from 'lucide-vue-next'
+import { RefreshCw, Search, RotateCcw, AlertTriangle, CheckCircle2, Wallet, Boxes } from '@lucide/vue'
 import { inventoryService } from '../services/inventoryService'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'

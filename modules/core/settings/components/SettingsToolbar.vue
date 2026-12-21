@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search } from 'lucide-vue-next'
+import { Search } from '@lucide/vue'
 import type { OrganizationSettingScope } from '../types/organization-settings.types'
 
 const search = defineModel<string>('search', { required: true })

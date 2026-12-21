@@ -47,7 +47,7 @@ import {
   Warehouse,
   Circle,
   type LucideIcon,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 export const iconMap = {
   ArrowLeftRight,
