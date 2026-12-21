@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RefreshCw, Receipt, Banknote, Clock3, TrendingUp } from 'lucide-vue-next'
+import { RefreshCw, Receipt, Banknote, Clock3, TrendingUp } from '@lucide/vue'
 import { salesService } from '@/modules/sales/services/salesService'
 import type { Sale } from '@/modules/sales/types/sales'
 

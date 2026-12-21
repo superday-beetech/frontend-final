@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RefreshCw, Package, Users, Truck, Stethoscope } from 'lucide-vue-next'
+import { RefreshCw, Package, Users, Truck, Stethoscope } from '@lucide/vue'
 import productService from '@/modules/master/services/productService'
 import customerService from '@/modules/master/services/customerService'
 import supplierService from '@/modules/master/services/supplierService'
