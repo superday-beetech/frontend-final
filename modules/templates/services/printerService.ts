@@ -17,13 +17,17 @@ async function loadQz(): Promise<QzApi> {
   if (window.qz) return window.qz
   if (!scriptPromise) {
     scriptPromise = new Promise<QzApi>((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-acn-qz]')
+      let existing = document.querySelector<HTMLScriptElement>('script[data-acn-qz]')
+      if (existing?.dataset.acnLoaded === 'true' && !window.qz) { existing.remove(); existing = null }
       const script = existing ?? document.createElement('script')
       script.src = QZ_SCRIPT
       script.async = true
       script.dataset.acnQz = 'true'
-      script.onload = () => window.qz ? resolve(window.qz) : reject(new Error('Library QZ Tray tidak tersedia.'))
-      script.onerror = () => reject(new Error('Gagal memuat library QZ Tray. Periksa koneksi internet.'))
+      script.onload = () => {
+        if (window.qz) { script.dataset.acnLoaded = 'true'; resolve(window.qz) }
+        else { script.remove(); reject(new Error('Library QZ Tray tidak tersedia.')) }
+      }
+      script.onerror = () => { script.remove(); reject(new Error('Gagal memuat library QZ Tray. Periksa koneksi internet.')) }
       if (!existing) document.head.appendChild(script)
     }).catch(error => { scriptPromise = null; throw error })
   }
