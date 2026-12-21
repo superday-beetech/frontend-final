@@ -2,7 +2,6 @@
 import { onMounted, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
-import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { printTemplateService, type PrintTemplate } from '@/modules/templates/services/printTemplateService'
@@ -84,8 +83,7 @@ function printLabels(): void {
 </script>
 
 <template>
-  <BaseModal :open="true" title="Preview & Cetak Label Produk" max-width="full" centered :scrollable="true" @close="emit('close')">
-    <div class="space-y-4">
+  <div class="space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">Template Label
           <select v-model="templateId" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
@@ -116,12 +114,11 @@ function printLabels(): void {
           </template>
         </div>
       </div>
-    </div>
-    <template #footer>
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 print:hidden">
       <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm" @click="emit('close')">Tutup</button>
       <BaseButton :disabled="loading || !elements.length || !products.length" @click="printLabels">Cetak Label</BaseButton>
-    </template>
-  </BaseModal>
+    </div>
+  </div>
 </template>
 
 <style>
