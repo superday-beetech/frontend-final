@@ -11,6 +11,7 @@ declare global { interface Window { qz?: QzApi } }
 
 const QZ_SCRIPT = 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.5/qz-tray.js'
 let scriptPromise: Promise<QzApi> | null = null
+let connectionPromise: Promise<QzApi> | null = null
 
 async function loadQz(): Promise<QzApi> {
   if (window.qz) return window.qz
@@ -32,10 +33,13 @@ async function loadQz(): Promise<QzApi> {
 export const printerService = {
   async connect(): Promise<QzApi> {
     const qz = await loadQz()
-    if (!qz.websocket.isActive()) {
-      await qz.websocket.connect()
+    if (qz.websocket.isActive()) return qz
+    if (!connectionPromise) {
+      connectionPromise = qz.websocket.connect()
+        .then(() => qz)
+        .finally(() => { connectionPromise = null })
     }
-    return qz
+    return connectionPromise
   },
   async listPrinters(): Promise<PrinterDevice[]> {
     const qz = await this.connect()
@@ -69,6 +73,9 @@ export const printerService = {
     await qz.print(config, [{ type: 'pixel', format: 'pdf', flavor: 'base64', data: bytes }])
   },
   async disconnect(): Promise<void> {
+    if (connectionPromise) {
+      try { await connectionPromise } catch { /* Nothing to disconnect after a failed connection. */ }
+    }
     if (window.qz?.websocket.isActive()) await window.qz.websocket.disconnect()
   },
 }
