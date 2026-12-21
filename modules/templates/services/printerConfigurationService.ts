@@ -48,7 +48,7 @@ const DEVICE_DB = 'acn-printer-device'
 const DEVICE_STORE = 'identity'
 const CACHE_KEY = 'acn.printer.configuration.cache.v1'
 const LEGACY_CONFIG_KEY = 'acn.printer.configuration.v1'
-interface PrinterConfigurationCache { scopeKey: string | null; configuration: PrinterConfiguration; configVersion: number }
+interface PrinterConfigurationCache { scopeKey: string | null; deviceKey: string | null; configuration: PrinterConfiguration; configVersion: number }
 const empty: PrinterConfiguration = {
   profiles: [],
   routes: { receipt: '', label: '', invoice: '', report: '', document: '' },
@@ -191,11 +191,11 @@ export const printerConfigurationService = {
     try {
       const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')
       if (raw && typeof raw === 'object' && raw.configuration && typeof raw.scopeKey === 'string') {
-        return { scopeKey: raw.scopeKey, configuration: normalize(raw.configuration), configVersion: Number.isSafeInteger(raw.configVersion) && raw.configVersion >= 0 ? raw.configVersion : 0 }
+        return { scopeKey: raw.scopeKey, deviceKey: typeof raw.deviceKey === 'string' ? raw.deviceKey : null, configuration: normalize(raw.configuration), configVersion: Number.isSafeInteger(raw.configVersion) && raw.configVersion >= 0 ? raw.configVersion : 0 }
       }
-      if (raw && typeof raw === 'object') return { scopeKey: null, configuration: normalize(raw), configVersion: 0 }
+      if (raw && typeof raw === 'object') return { scopeKey: null, deviceKey: null, configuration: normalize(raw), configVersion: 0 }
       const legacy = JSON.parse(localStorage.getItem(LEGACY_CONFIG_KEY) ?? 'null')
-      return legacy && typeof legacy === 'object' ? { scopeKey: null, configuration: normalize(legacy), configVersion: 0 } : null
+      return legacy && typeof legacy === 'object' ? { scopeKey: null, deviceKey: null, configuration: normalize(legacy), configVersion: 0 } : null
     } catch { return null }
   },
   loadCache(): PrinterConfiguration {
@@ -212,7 +212,7 @@ export const printerConfigurationService = {
       if (typeof status === 'number') throw new Error(getApiErrorMessage(error, 'Gagal memuat konfigurasi printer terminal.'))
       const cached = this.readCache()
       const activeScopeKey = getOfflineOrganizationScopeKey()
-      const safeCache = cached && activeScopeKey && cached.scopeKey === activeScopeKey ? cached : null
+      const safeCache = cached && activeScopeKey && cached.scopeKey === activeScopeKey && (!cached.deviceKey || cached.deviceKey === identity.deviceKey) ? cached : null
       return {
         identity,
         configuration: safeCache?.configuration ?? structuredClone(empty),
@@ -229,7 +229,7 @@ export const printerConfigurationService = {
     }
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
     const cached = this.readCache()
-    const cachedForScope = cached && (cached.scopeKey === null || cached.scopeKey === scopeKey) ? cached : null
+    const cachedForScope = cached && (cached.scopeKey === null || cached.scopeKey === scopeKey) && (!cached.deviceKey || cached.deviceKey === identity.deviceKey) ? cached : null
     const remoteVersion = Number.isSafeInteger(payload.config_version) && Number(payload.config_version) >= 0 ? Number(payload.config_version) : 0
     // A response from an older in-flight GET must not roll back a save already committed by another tab.
     const cacheIsNewer = Boolean(cachedForScope && cachedForScope.scopeKey === scopeKey && cachedForScope.configVersion > remoteVersion)
@@ -244,7 +244,7 @@ export const printerConfigurationService = {
         ? normalize(payload.configuration)
         : cachedForScope?.configuration ?? structuredClone(empty)
     const configVersion = cacheIsNewer ? cachedForScope!.configVersion : remoteVersion
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, deviceKey: identity.deviceKey, configuration, configVersion })) } catch { /* Cache is optional; the database remains authoritative. */ }
     return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered || cacheIsNewer), source: 'database', configVersion }
   },
   async save(configuration: PrinterConfiguration, identity: PrinterDeviceIdentity, expectedVersion: number): Promise<number> {
@@ -272,12 +272,12 @@ export const printerConfigurationService = {
     if (!Number.isSafeInteger(configVersion) || configVersion < 1) throw new Error('Server tidak mengembalikan versi konfigurasi yang valid.')
     const latestCache = this.readCache()
     if (!(latestCache?.scopeKey === scopeKey && latestCache.configVersion > configVersion)) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized, configVersion })) } catch { /* A cache failure must not mask a committed database save. */ }
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, deviceKey: identity.deviceKey, configuration: normalized, configVersion })) } catch { /* A cache failure must not mask a committed database save. */ }
     }
     return configVersion
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
-    const configuration = this.loadCache()
+    const configuration = this.readCache()?.configuration ?? structuredClone(empty)
     const id = configuration.routes[purpose]
     return configuration.profiles.find(profile => profile.id === id) ?? null
   },
