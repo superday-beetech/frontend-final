@@ -90,7 +90,7 @@ function serializeTree(): MenuHierarchy[] | null {
 
     return menuElements.map((el, index) => {
       const id = String(el.dataset.menuId ?? '').trim()
-      if (!/^\\d+$/.test(id) || Number(id) <= 0) {
+      if (!/^\d+$/.test(id) || Number(id) <= 0) {
         throw new Error('ID menu tidak valid pada struktur drag-and-drop.')
       }
 
