@@ -82,6 +82,13 @@
     scrollbar-gutter: stable;
   }
 
+  /* The application shell must occupy the viewport; body min-height alone
+     does not stretch #app when its children have intrinsic content height. */
+  #app {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
   body {
     min-width: 320px;
     min-height: 100vh;
