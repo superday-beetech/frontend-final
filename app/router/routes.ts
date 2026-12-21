@@ -83,6 +83,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { title: 'Templates' },
       },
       {
+        path: '/settings/printers',
+        name: 'PrinterSettings',
+        component: resolveView('templates/PrinterSettingsView'),
+        meta: { requiresAuth: true, title: 'Pengaturan Printer' },
+      },
+      {
         path: '/templates/label',
         name: 'ProductLabelDesigner',
         component: resolveView('templates/LabelDesignerView'),
