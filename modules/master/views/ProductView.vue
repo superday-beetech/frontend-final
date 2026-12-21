@@ -117,12 +117,12 @@ function toggleVisibleSelection(checked: boolean): void {
   const visibleIds = products.value.map((product) => product.id)
   selectedProductIds.value = checked ? [...new Set([...selectedProductIds.value, ...visibleIds])] : selectedProductIds.value.filter((id) => !visibleIds.includes(id))
 }
-function printSelectedLabels(): void {
+function printSelectedLabels(purpose: 'product' | 'shelf' = 'product'): void {
   if (!selectedProductIds.value.length) return
   modalStore.open({
-    title: 'Preview & Cetak Label Produk',
+    title: purpose === 'shelf' ? 'Preview & Cetak Label Rak' : 'Preview & Cetak Label Barang',
     component: ProductLabelPrintModal,
-    props: { productIds: [...selectedProductIds.value] },
+    props: { productIds: [...selectedProductIds.value], purpose },
     size: 'full',
     centered: true,
     scrollable: true,
@@ -325,7 +325,8 @@ function deleteFromAction(product: Product) {
 
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="printProducts">Cetak / PDF</button>
-        <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-medium text-blue-700 disabled:opacity-50" @click="printSelectedLabels"><Printer class="h-4 w-4" />Cetak Label ({{ selectedProductIds.length }})</button>
+        <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-medium text-blue-700 disabled:opacity-50" @click="printSelectedLabels('product')"><Printer class="h-4 w-4" />Label Barang ({{ selectedProductIds.length }})</button>
+        <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 text-sm font-medium text-violet-700 disabled:opacity-50" @click="printSelectedLabels('shelf')"><Printer class="h-4 w-4" />Label Rak ({{ selectedProductIds.length }})</button>
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('csv')">CSV</button>
         <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('excel')">Excel</button>
         <!-- Tombol Reload di Header -->
