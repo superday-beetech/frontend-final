@@ -199,7 +199,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
 
     try {
       const result = await navigationApi.updateOrder(tree)
-      await loadNavigation()
+      await refreshNavigation(position.value, section.value)
       await refreshRuntimeNavigation()
 
       //   console.log('[NAVIGATION] Update order success:', result)
@@ -240,7 +240,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     try {
       const result = await navigationApi.saveRegistry(section.value, items)
 
-      await loadNavigation()
+      await refreshNavigation(position.value, section.value)
       await refreshRuntimeNavigation()
 
       // RouteRegistryImport.vue menggunakan response.data.inserted/skipped.
