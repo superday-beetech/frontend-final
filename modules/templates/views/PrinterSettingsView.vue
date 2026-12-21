@@ -18,6 +18,22 @@ const purposes: Array<{ value: PrintPurpose; label: string; description: string 
   { value: 'document', label: 'Dokumen lainnya', description: 'Dokumen umum' },
 ]
 const selectedCount = computed(() => config.profiles.length)
+const testingProfileId = ref('')
+const testingPurpose = ref('')
+async function testProfile(profile: PrinterProfile): Promise<void> {
+  testingProfileId.value = profile.id
+  try { await printerConfigurationService.testProfile(profile, 'Uji profil printer'); toast.success('Perintah test print dikirim. Periksa hasil cetak pada perangkat.') }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Test print gagal.') }
+  finally { testingProfileId.value = '' }
+}
+async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> {
+  testingPurpose.value = purpose
+  const profileId = config.routes[purpose]
+  const profile = config.profiles.find(item => item.id === profileId) ?? null
+  try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print Browser dibuka sebagai fallback.') }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
+  finally { testingPurpose.value = '' }
+}
 function createProfile(): void {
   const deviceName = detected.value[0] ?? (adapter.value === 'browser' ? 'Browser default' : '')
   if (!deviceName) { toast.warning('Deteksi dan pilih perangkat terlebih dahulu.'); return }
@@ -74,7 +90,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
       <div class="flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Profil printer terpasang</h2><p class="text-xs text-slate-500">{{ selectedCount }} profil terdaftar</p></div></div>
       <div v-if="!config.profiles.length" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada profil. Pilih Browser, Electron, atau QZ Tray lalu jalankan deteksi.</div>
       <article v-for="profile in config.profiles" :key="profile.id" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <div class="mb-4 flex items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p></div></div><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Hapus profil" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div>
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p></div></div><div class="flex items-center gap-2"><button type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300" :disabled="!!testingProfileId" @click="testProfile(profile)"><Printer class="h-4 w-4" />{{ testingProfileId === profile.id ? 'Mengirim…' : 'Test print' }}</button><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="Hapus profil" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div></div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label class="text-xs text-slate-500">Nama profil<input v-model="profile.name" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
           <label class="text-xs text-slate-500">Jenis koneksi<select v-model="profile.connection" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="system">Driver sistem</option><option value="usb">USB</option><option value="bluetooth">Bluetooth</option><option value="network">LAN / Wi-Fi</option></select></label>
@@ -89,7 +105,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-3"><h2 class="font-semibold text-slate-900 dark:text-white">Pemetaan kebutuhan cetak</h2><p class="text-sm text-slate-500">Tentukan profil printer untuk masing-masing proses. Template tidak menyimpan pilihan perangkat.</p></div>
       <div class="divide-y divide-slate-100 dark:divide-slate-700">
-        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_280px] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in config.profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }}</option></select></div>
+        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in config.profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
       </div>
     </section>
     <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>
