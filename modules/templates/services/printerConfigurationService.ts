@@ -230,6 +230,12 @@ export const printerConfigurationService = {
     const id = configuration.routes[purpose]
     return configuration.profiles.find(profile => profile.id === id) ?? null
   },
+  async printPdfForPurpose(purpose: PrintPurpose, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
+    const loaded = await this.loadDevice()
+    const profileId = loaded.configuration.routes[purpose]
+    const profile = loaded.configuration.profiles.find(item => item.id === profileId) ?? null
+    await this.printPdf(profile, blob, fallbackWindow, copies)
+  },
   async printPdf(profile: PrinterProfile | null, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
     const openInBrowser = (): void => {
       const url = URL.createObjectURL(blob)
