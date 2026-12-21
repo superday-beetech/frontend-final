@@ -5,6 +5,10 @@ import { useSettingsStore } from '@/shared/stores/settings.store'
 export type ThemeMode = 'light' | 'dark' | 'system'
 type EffectiveTheme = 'light' | 'dark'
 
+function normalizeMode(value: unknown): ThemeMode | null {
+  return value === 'light' || value === 'dark' || value === 'system' ? value : null
+}
+
 const THEME_COLORS: Record<string, string> = {
   blue: '#2563eb', indigo: '#4f46e5', violet: '#7c3aed', emerald: '#059669',
   teal: '#0d9488', amber: '#d97706', rose: '#e11d48', slate: '#475569',
