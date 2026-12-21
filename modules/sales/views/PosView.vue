@@ -48,7 +48,7 @@ import { usePosTransactionActions } from '../composables/transaction/usePosTrans
 import { usePosTransactionAdjustments } from '../composables/pricing/usePosTransactionAdjustments.ts'
 import { usePosShortcutHelp } from '../composables/ui/usePosShortcutHelp.ts'
 import { usePosTransactionState } from '../composables/transaction/usePosTransactionState.ts'
-import BaseCard from '@/shared/components/ui/primitives/BaseCard.vue'
+import BaseCard from '@/shared/components/ui/form/BaseCard.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 
 // Modal & Tipe
