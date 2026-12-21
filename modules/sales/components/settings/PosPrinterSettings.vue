@@ -2,10 +2,13 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { printTemplateService, type PrintTemplate } from '@/modules/templates/services/printTemplateService'
+import { printerConfigurationService, type PrinterConfiguration, type PrinterDeviceIdentity } from '@/modules/templates/services/printerConfigurationService'
 
 const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
-const KEY = 'pos.printer'
+const LEGACY_KEY = 'pos.printer'
+let deviceIdentity: PrinterDeviceIdentity = printerConfigurationService.getDeviceIdentity()
+let deviceConfiguration: PrinterConfiguration = { profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } }
 
 interface PrinterSettings {
   paperWidth: '58' | '80'
@@ -16,7 +19,7 @@ interface PrinterSettings {
 
 function load(): PrinterSettings {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>
+    const raw = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? '{}') as Record<string, unknown>
     return {
       paperWidth: raw.paperWidth === '58' ? '58' : '80',
       templateId: raw.templateId == null ? '' : String(raw.templateId),
@@ -57,27 +60,42 @@ watch(() => form.templateId, (id) => {
   if (selected?.paper_type === '80mm') form.paperWidth = '80'
 })
 
-onMounted(loadTemplates)
+async function loadDeviceSettings(): Promise<void> {
+  const loaded = await printerConfigurationService.loadDevice()
+  deviceIdentity = loaded.identity
+  deviceConfiguration = loaded.configuration
+  if (loaded.configuration.pos) {
+    form.paperWidth = loaded.configuration.pos.paperWidth
+    form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
+    form.autoPrint = loaded.configuration.pos.autoPrint
+    form.copies = loaded.configuration.pos.copies
+  }
+}
 
-function save(): void {
+onMounted(async () => {
+  await Promise.all([loadTemplates(), loadDeviceSettings()])
+})
+
+async function save(): Promise<void> {
+  const selected = form.templateId
+    ? templates.value.find((template) => template.id === Number(form.templateId))
+    : undefined
+  if (form.templateId && !selected) {
+    toast.warning('Template yang dipilih tidak tersedia. Muat ulang daftar template atau pilih otomatis.')
+    return
+  }
+  deviceConfiguration.pos = {
+    paperWidth: form.paperWidth === '58' ? '58' : '80',
+    templateId: selected?.id ?? null,
+    autoPrint: Boolean(form.autoPrint),
+    copies: Math.min(5, Math.max(1, Math.trunc(Number(form.copies) || 1))),
+  }
   try {
-    const selected = form.templateId
-      ? templates.value.find((template) => template.id === Number(form.templateId))
-      : undefined
-    if (form.templateId && !selected) {
-      toast.warning('Template yang dipilih tidak tersedia. Muat ulang daftar template atau pilih otomatis.')
-      return
-    }
-    localStorage.setItem(KEY, JSON.stringify({
-      paperWidth: form.paperWidth === '58' ? '58' : '80',
-      templateId: selected?.id ?? null,
-      autoPrint: Boolean(form.autoPrint),
-      copies: Math.min(5, Math.max(1, Math.trunc(Number(form.copies) || 1))),
-    } satisfies Omit<PrinterSettings, 'templateId'> & { templateId: number | null }))
-    toast.success('Pengaturan printer dan template struk disimpan.')
+    await printerConfigurationService.save(deviceConfiguration, deviceIdentity)
+    toast.success('Pengaturan POS disimpan ke database untuk terminal ini.')
     emit('close')
-  } catch {
-    toast.error('Gagal menyimpan pengaturan printer.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal menyimpan pengaturan POS ke database.')
   }
 }
 </script>
@@ -114,7 +132,7 @@ function save(): void {
       <label class="pos-label" for="pos-copies">Jumlah salinan</label>
       <input id="pos-copies" v-model.number="form.copies" type="number" min="1" max="5" class="pos-input" />
     </div>
-    <p class="text-xs text-slate-500">Pencetakan memakai dialog printer browser. Pastikan ukuran kertas pada dialog cetak sama dengan profil printer di atas.</p>
+    <p class="text-xs text-slate-500">Pengaturan lebar kertas, template, cetak otomatis, dan jumlah salinan disimpan pada database untuk terminal ini. Pilihan printer fisik diatur pada Pengaturan Printer.</p>
     <button type="submit" class="pos-button pos-button-primary w-full">Simpan</button>
   </form>
 </template>
