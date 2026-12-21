@@ -109,8 +109,9 @@ function checkboxValue(row: SettingRow): boolean {
   return row.value === 'true'
 }
 
-function setCheckboxValue(row: SettingRow, value: boolean): void {
-  row.value = value ? 'true' : 'false'
+function setCheckboxValue(row: SettingRow, value: string | number | boolean): void {
+  const enabled = value === true || value === 1 || value === '1' || value === 'true'
+  row.value = enabled ? 'true' : 'false'
 }
 
 function fieldLabel(row: SettingRow): string {
