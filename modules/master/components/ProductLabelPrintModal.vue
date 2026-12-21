@@ -180,8 +180,14 @@ async function performPrintLabels(): Promise<void> {
       await printerConfigurationService.printHtml({ ...mappedPrinterProfile.value, paperWidthMm: mediaWidthMm.value, paperHeightMm: mediaHeightMm.value, marginMm: mediaMarginMm.value }, html)
       toast.success('Pekerjaan cetak label dikirim melalui profil ' + mappedPrinterProfile.value.name + '.')
     } catch (cause) {
-      printerError.value = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
-      toast.error(printerError.value)
+      const message = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
+      try {
+        await printerConfigurationService.printInBrowser(html)
+        toast.warning(message + ' Dialog cetak Browser dibuka sebagai fallback.')
+      } catch (fallbackError) {
+        printerError.value = fallbackError instanceof Error ? fallbackError.message : message
+        toast.error(printerError.value)
+      }
     }
     return
   }
