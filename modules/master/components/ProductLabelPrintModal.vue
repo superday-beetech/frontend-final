@@ -173,7 +173,7 @@ async function printLabels(): Promise<void> {
   }
   if (printMode.value === 'qz') {
     if (!selectedPrinter.value) { printerError.value = 'Pilih printer terlebih dahulu.'; return }
-    const sheets = Array.from(document.querySelectorAll<HTMLElement>('.label-sheet'))
+    const sheets = Array.from(printRoot.value?.querySelectorAll<HTMLElement>('.label-sheet') ?? [])
     if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
     const printableSheets = sheets.map(sheet => { const clone = sheet.cloneNode(true) as HTMLElement; const sourceCanvases = Array.from(sheet.querySelectorAll('canvas')); const targetCanvases = Array.from(clone.querySelectorAll('canvas')); sourceCanvases.forEach((canvas, index) => { const image = document.createElement('img'); image.src = canvas.toDataURL('image/png'); image.style.width = canvas.style.width || canvas.width + 'px'; image.style.height = canvas.style.height || canvas.height + 'px'; targetCanvases[index]?.replaceWith(image) }); return clone.outerHTML }).join('');
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+printableSheets+'</body></html>'
