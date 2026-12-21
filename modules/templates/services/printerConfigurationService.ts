@@ -43,6 +43,7 @@ export interface LoadedPrinterDevice {
 
 const DEVICE_KEY = 'acn.printer.device.identity.v1'
 const CACHE_KEY = 'acn.printer.configuration.cache.v1'
+const LEGACY_CONFIG_KEY = 'acn.printer.configuration.v1'
 const empty: PrinterConfiguration = {
   profiles: [],
   routes: { receipt: '', label: '', invoice: '', report: '', document: '' },
@@ -92,7 +93,7 @@ export const printerConfigurationService = {
     localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
   },
   loadCache(): PrinterConfiguration {
-    try { return normalize(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')) }
+    try { return normalize(JSON.parse(localStorage.getItem(CACHE_KEY) ?? localStorage.getItem(LEGACY_CONFIG_KEY) ?? 'null')) }
     catch { return structuredClone(empty) }
   },
   async loadDevice(): Promise<LoadedPrinterDevice> {
@@ -106,7 +107,9 @@ export const printerConfigurationService = {
         deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type : identity.deviceType,
       }
       this.saveDeviceIdentity(remoteIdentity)
-      const configuration = normalize(payload.configuration)
+      const configuration = payload.registered
+        ? normalize(payload.configuration)
+        : this.loadCache()
       localStorage.setItem(CACHE_KEY, JSON.stringify(configuration))
       return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database' }
     } catch {
