@@ -532,3 +532,275 @@
 :root.dark[data-app-skin='natal'] { --app-bg: #172019; --app-surface: #222e24; --app-surface-muted: #2e3d30; --app-border: #455d48; --app-text: #edf5ed; --app-text-muted: #b5c9b7; --app-control-bg: #1c281e; }
 :root.dark[data-app-skin='naruto'] { --app-bg: #251a12; --app-surface: #342318; --app-surface-muted: #432e1e; --app-border: #68472e; --app-text: #fff0df; --app-text-muted: #d8b99a; --app-control-bg: #2b1e14; }
 :root.dark[data-app-skin='win98'], :root.dark[data-app-skin='win2000'] { --app-bg: #17202a; --app-surface: #303944; --app-surface-muted: #3c4651; --app-border: #77838f; --app-text: #f1f4f7; --app-text-muted: #c3cbd3; --app-control-bg: #202a34; }
+
+
+/* --------------------------------------------------------------------------
+   Skin identity pass — structural components, not just color tokens.
+   Keep semantic action colors intact; change geometry, materials, typography,
+   density and surface treatment across all modules.
+   -------------------------------------------------------------------------- */
+:root[data-app-skin] {
+  --skin-control-height: 2.5rem;
+  --skin-card-border: 1px solid var(--app-border);
+  --skin-card-shadow: var(--app-shadow);
+  --skin-button-border: 1px solid transparent;
+  --skin-button-shadow: none;
+  --skin-button-transform: none;
+  --skin-heading-tracking: -0.025em;
+}
+:root[data-app-skin] body,
+:root[data-app-skin] #app {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--font-sans);
+}
+:root[data-app-skin] :is(main, section, article, aside, nav, header, footer) {
+  border-color: var(--app-border);
+}
+:root[data-app-skin] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl) {
+  border-radius: var(--app-card-radius) !important;
+}
+:root[data-app-skin] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow: var(--app-card-shadow) !important;
+}
+:root[data-app-skin] :is(button, [role=button], [role=tab]) {
+  border-radius: var(--app-control-radius);
+  font-family: var(--font-sans);
+  transition: background-color var(--app-motion), border-color var(--app-motion), box-shadow var(--app-motion), transform var(--app-motion);
+}
+:root[data-app-skin] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea, [role=combobox]) {
+  min-height: var(--skin-control-height);
+  font-family: var(--font-sans);
+}
+:root[data-app-skin] :is([role=dialog], [role=menu], [role=listbox], [role=alertdialog]) {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+:root[data-app-skin] :is(table, [role=grid]) {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+:root[data-app-skin] :is(th, [role=columnheader]) {
+  color: var(--app-text);
+}
+:root[data-app-skin] :is(.bg-white, [class~='bg-slate-50'], [class~='bg-slate-100']) {
+  color: var(--app-text);
+}
+
+/* Paper — printed stationery, ruled forms, editorial typography. */
+:root[data-app-skin='paper'] {
+  --app-card-radius: 2px;
+  --app-card-shadow: 2px 3px 0 rgb(92 69 35 / 10%);
+  --app-control-radius: 2px;
+  --skin-control-height: 2.35rem;
+  --skin-card-border: 1px solid #cbb995;
+}
+:root[data-app-skin='paper'] body {
+  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(156 127 82 / 10%) 32px), linear-gradient(90deg, #e8deca, #f3ecdf 18%, #f3ecdf 82%, #e8deca);
+}
+:root[data-app-skin='paper'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border-radius: 2px !important;
+  border-color: #cbb995;
+}
+:root[data-app-skin='paper'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow: 2px 3px 0 rgb(92 69 35 / 10%) !important;
+}
+:root[data-app-skin='paper'] :is(h1, h2, h3, h4, th, label) { font-family: Georgia, 'Times New Roman', serif; }
+:root[data-app-skin='paper'] :is(button, [role=button]) { border: 1px solid #b9a783; background-image: linear-gradient(#fffdf8, #eee4d1); color: #493d2a; }
+:root[data-app-skin='paper'] :is(input, select, textarea) { border-bottom-width: 2px !important; }
+
+/* Android — Material surfaces, floating action controls, pill-shaped fields. */
+:root[data-app-skin='android'] {
+  --app-card-radius: 1.5rem;
+  --app-card-shadow: 0 4px 14px rgb(28 67 43 / 10%), 0 1px 3px rgb(28 67 43 / 8%);
+  --app-control-radius: 999px;
+  --skin-control-height: 3rem;
+}
+:root[data-app-skin='android'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border-radius: 1.5rem !important;
+}
+:root[data-app-skin='android'] :is(button, [role=button]) {
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  font-weight: 600;
+}
+:root[data-app-skin='android'] :is(input, select, textarea, [role=combobox]) { padding-inline: 1rem; }
+:root[data-app-skin='android'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+/* Linux workstation — compact GNOME-like controls and flat, calm panels. */
+:root[data-app-skin='linux'] {
+  --app-card-radius: .65rem;
+  --app-card-shadow: 0 1px 3px rgb(23 32 43 / 9%);
+  --app-control-radius: .45rem;
+  --skin-control-height: 2.25rem;
+}
+:root[data-app-skin='linux'] :is(button, [role=button]) { min-height: 2.25rem; font-weight: 600; }
+:root[data-app-skin='linux'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl) { border-radius: .65rem !important; }
+:root[data-app-skin='linux'] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) { box-shadow: 0 1px 3px rgb(23 32 43 / 9%) !important; }
+:root[data-app-skin='linux'] :is(th, [role=columnheader]) { background: #e7ebf0; border-bottom: 2px solid #c4cbd4; }
+
+/* Terminal — command console, phosphor text and scanline monitor treatment. */
+:root[data-app-skin='terminal'] {
+  --app-card-radius: 2px;
+  --app-card-shadow: 0 0 0 1px rgb(34 197 94 / 12%), 0 0 18px rgb(34 197 94 / 5%);
+  --app-control-radius: 2px;
+  --skin-control-height: 2.35rem;
+}
+:root[data-app-skin='terminal'] body {
+  background-image: repeating-linear-gradient(0deg, rgb(34 197 94 / 2%) 0 1px, transparent 1px 4px);
+}
+:root[data-app-skin='terminal'] :is(h1, h2, h3, h4, button, [role=button], th, label) {
+  font-family: 'Cascadia Mono', 'Consolas', monospace;
+  letter-spacing: .025em;
+}
+:root[data-app-skin='terminal'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border: 1px solid #23623a;
+  border-radius: 2px !important;
+}
+:root[data-app-skin='terminal'] :is(button, [role=button]) {
+  border: 1px solid #277342;
+  background: linear-gradient(180deg, #102719, #09170e);
+  color: #9af0b2;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+:root[data-app-skin='terminal'] :is(button:hover, [role=button]:hover) { box-shadow: 0 0 12px rgb(34 197 94 / 18%); }
+:root[data-app-skin='terminal'] :is(input, select, textarea) { border: 1px solid #277342 !important; }
+
+/* Blueprint — technical drafting board, ruled panels and instrument controls. */
+:root[data-app-skin='blueprint'] {
+  --app-card-radius: 3px;
+  --app-card-shadow: 0 0 0 1px rgb(125 211 252 / 12%);
+  --app-control-radius: 3px;
+  --skin-control-height: 2.4rem;
+}
+:root[data-app-skin='blueprint'] body {
+  background-image: linear-gradient(rgb(125 211 252 / 9%) 1px, transparent 1px), linear-gradient(90deg, rgb(125 211 252 / 9%) 1px, transparent 1px), linear-gradient(rgb(125 211 252 / 3%) 1px, transparent 1px), linear-gradient(90deg, rgb(125 211 252 / 3%) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 6px 6px, 6px 6px;
+}
+:root[data-app-skin='blueprint'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border: 1px solid #4b82ac;
+  border-radius: 3px !important;
+}
+:root[data-app-skin='blueprint'] :is(button, [role=button]) { border: 1px solid #5c9bc8; background: rgb(8 43 80 / 55%); color: #eaf7ff; }
+:root[data-app-skin='blueprint'] :is(th, [role=columnheader]) { background: #164875; border-bottom: 2px solid #67b7e8; }
+
+/* Neon — cyber-console cards with luminous borders and focus feedback. */
+:root[data-app-skin='neon'] {
+  --app-card-radius: .5rem;
+  --app-card-shadow: 0 0 0 1px rgb(132 204 22 / 12%), 0 8px 24px rgb(0 0 0 / 22%);
+  --app-control-radius: .4rem;
+}
+:root[data-app-skin='neon'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border: 1px solid #46533e;
+  border-radius: .5rem !important;
+}
+:root[data-app-skin='neon'] :is(button, [role=button]) { border: 1px solid #536d2c; background: linear-gradient(135deg, #202b25, #151d25); }
+:root[data-app-skin='neon'] :is(button:hover, [role=button]:hover) { box-shadow: 0 0 14px rgb(132 204 22 / 24%); }
+:root[data-app-skin='neon'] :is(input:focus, select:focus, textarea:focus, [role=combobox]:focus) { box-shadow: 0 0 0 2px rgb(132 204 22 / 24%), 0 0 16px rgb(132 204 22 / 12%); }
+
+/* Sakura — soft rose glass, rounded cards and delicate top accent. */
+:root[data-app-skin='sakura'] {
+  --app-card-radius: 1.25rem;
+  --app-card-shadow: 0 7px 22px rgb(190 75 130 / 10%);
+  --app-control-radius: 999px;
+}
+:root[data-app-skin='sakura'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) {
+  border-radius: 1.25rem !important;
+  border-color: #efc1d6;
+}
+:root[data-app-skin='sakura'] :is(button, [role=button]) { border: 1px solid #edc0d5; background: linear-gradient(145deg, #fffafd, #fce8f1); color: #713b58; }
+:root[data-app-skin='sakura'] :is(th, [role=columnheader]) { background: #fce8f1; color: #713b58; }
+
+/* Ramadan — emerald/gold ornamental panels and dignified square actions. */
+:root[data-app-skin='ramadan'] {
+  --app-card-radius: .7rem;
+  --app-card-shadow: 0 4px 14px rgb(24 78 55 / 9%);
+  --app-control-radius: .5rem;
+}
+:root[data-app-skin='ramadan'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .7rem !important; }
+:root[data-app-skin='ramadan'] :is(button, [role=button]) { border: 1px solid #b7cdbd; background: linear-gradient(#fff, #eaf2eb); color: #234b39; }
+:root[data-app-skin='ramadan'] :is(th, [role=columnheader]) { background: linear-gradient(90deg, #e3eee4, #f4edda); border-bottom: 2px solid #b58b43; }
+
+/* Christmas — evergreen and cranberry surfaces, festive but operationally clear. */
+:root[data-app-skin='natal'] {
+  --app-card-radius: .65rem;
+  --app-card-shadow: 0 4px 14px rgb(32 76 43 / 9%);
+  --app-control-radius: .45rem;
+}
+:root[data-app-skin='natal'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .65rem !important; }
+:root[data-app-skin='natal'] :is(button, [role=button]) { border: 1px solid #c7d7c5; background: linear-gradient(#fff, #edf3eb); color: #24452d; }
+:root[data-app-skin='natal'] :is(th, [role=columnheader]) { background: linear-gradient(90deg, #e8f0e6, #f6e8e8); border-bottom: 2px solid #b91c1c; }
+
+/* Naruto — bold orange action language, angular panels and strong hierarchy. */
+:root[data-app-skin='naruto'] {
+  --app-card-radius: .35rem;
+  --app-card-shadow: 3px 3px 0 rgb(154 72 18 / 13%);
+  --app-control-radius: .35rem;
+}
+:root[data-app-skin='naruto'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border-radius: .35rem !important; }
+:root[data-app-skin='naruto'] :is(button, [role=button]) { border: 1px solid #e7a36d; background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #7c3515; font-weight: 800; }
+:root[data-app-skin='naruto'] :is(h1, h2, h3) { letter-spacing: -.035em; text-transform: uppercase; }
+:root[data-app-skin='naruto'] :is(th, [role=columnheader]) { background: #ffedd5; border-bottom: 3px solid #f97316; }
+
+/* Windows 98 — classic teal desktop, raised controls and navy title strips. */
+:root[data-app-skin='win98'] {
+  --app-bg: #008080;
+  --app-surface: #d4d0c8;
+  --app-surface-muted: #c6c3bb;
+  --app-border: #808080;
+  --app-text: #111;
+  --app-text-muted: #444;
+  --app-card-radius: 0;
+  --app-card-shadow: inset 1px 1px #fff, inset -1px -1px #404040;
+  --app-control-radius: 0;
+  --skin-control-height: 2.1rem;
+}
+:root[data-app-skin='win98'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 2px outset #fff; border-radius: 0 !important; }
+:root[data-app-skin='win98'] :is(button, [role=button]) { border: 2px outset #fff; border-radius: 0; background: #d4d0c8; color: #111; box-shadow: inset 1px 1px #fff, inset -1px -1px #808080; }
+:root[data-app-skin='win98'] :is(button:active, [role=button]:active) { border-style: inset; }
+:root[data-app-skin='win98'] :is(input, select, textarea) { border: 2px inset #aaa !important; border-radius: 0 !important; background: #fff; color: #111; }
+:root[data-app-skin='win98'] :is(th, [role=columnheader]) { background: #000080; color: #fff; }
+
+/* Windows 2000 — blue desktop shell, gradient titlebars and bevel controls. */
+:root[data-app-skin='win2000'] {
+  --app-bg: #3a6ea5;
+  --app-surface: #ece9d8;
+  --app-surface-muted: #dedbd0;
+  --app-border: #7f9db9;
+  --app-text: #172536;
+  --app-text-muted: #4a5c70;
+  --app-card-radius: 2px;
+  --app-card-shadow: inset 1px 1px #fff, 1px 1px 2px rgb(0 0 0 / 16%);
+  --app-control-radius: 2px;
+  --skin-control-height: 2.25rem;
+}
+:root[data-app-skin='win2000'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 1px solid #7f9db9; border-radius: 2px !important; }
+:root[data-app-skin='win2000'] :is(button, [role=button]) { border: 1px solid #7f9db9; background: linear-gradient(#fff, #e4e1d7); color: #172536; box-shadow: inset 1px 1px #fff, 1px 1px 1px rgb(0 0 0 / 15%); }
+:root[data-app-skin='win2000'] :is(input, select, textarea) { border: 1px solid #7f9db9 !important; border-radius: 2px !important; box-shadow: inset 1px 1px 2px #ddd; }
+:root[data-app-skin='win2000'] :is(th, [role=columnheader]) { background: linear-gradient(#fff, #d9e5f2); color: #17395d; }
+
+/* Retro Enterprise — Delphi-style desktop client, compact raised commands. */
+:root[data-app-skin='retro-enterprise'] {
+  --app-card-radius: 3px;
+  --app-card-shadow: inset 1px 1px #fff, 0 1px 2px rgb(35 48 61 / 16%);
+  --app-control-radius: 2px;
+  --skin-control-height: 2.15rem;
+}
+:root[data-app-skin='retro-enterprise'] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .rounded-3xl, [role=dialog], [role=listbox]) { border: 1px solid #8997a5; border-radius: 3px !important; }
+:root[data-app-skin='retro-enterprise'] :is(button, [role=button]) { border: 1px solid #8997a5; background: linear-gradient(#f8fafc, #d7dfe7); color: #202b36; box-shadow: inset 1px 1px #fff, 0 1px 1px rgb(0 0 0 / 12%); }
+:root[data-app-skin='retro-enterprise'] :is(input, select, textarea) { border: 1px solid #8c9aa8 !important; border-radius: 2px !important; box-shadow: inset 1px 1px 2px rgb(25 39 53 / 13%); }
+
+/* Skin-aware dark surfaces for the structural overrides above. */
+:root.dark[data-app-skin='paper'] :is(button, [role=button]) { background: linear-gradient(#494033, #393126); color: #f1e8d6; border-color: #756448; }
+:root.dark[data-app-skin='android'] :is(button, [role=button]) { background: #26382c; color: #e5f4e9; border-color: #48634f; }
+:root.dark[data-app-skin='linux'] :is(th, [role=columnheader]) { background: #303a47; }
+:root.dark[data-app-skin='sakura'] :is(button, [role=button]) { background: linear-gradient(#493044, #392535); color: #f8e8f1; border-color: #79536c; }
+:root.dark[data-app-skin='ramadan'] :is(button, [role=button]) { background: linear-gradient(#2b4033, #203328); color: #e7f4e9; border-color: #526f5a; }
+:root.dark[data-app-skin='natal'] :is(button, [role=button]) { background: linear-gradient(#304333, #253629); color: #edf5ed; border-color: #536c55; }
+:root.dark[data-app-skin='naruto'] :is(button, [role=button]) { background: linear-gradient(#503321, #3b281b); color: #fff0df; border-color: #805a3b; }
+:root.dark[data-app-skin='win98'] :is(button, [role=button]) { background: #303944; color: #f1f4f7; border-color: #9aa6b1; box-shadow: inset 1px 1px #fff, inset -1px -1px #66717b; }
+:root.dark[data-app-skin='win2000'] :is(button, [role=button]) { background: linear-gradient(#4b5d70, #344454); color: #f1f4f7; border-color: #8397aa; }
+:root.dark[data-app-skin='retro-enterprise'] :is(button, [role=button]) { background: linear-gradient(#435366, #344454); color: #edf3f8; border-color: #718397; }
