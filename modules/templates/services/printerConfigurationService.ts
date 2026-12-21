@@ -135,7 +135,7 @@ export const printerConfigurationService = {
   async saveDeviceIdentity(identity: PrinterDeviceIdentity): Promise<void> {
     localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
     if (typeof indexedDB === 'undefined') return
-    await new Promise<void>((resolve, reject) => {
+    try { await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open(DEVICE_DB, 1)
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(DEVICE_STORE)) request.result.createObjectStore(DEVICE_STORE)
@@ -149,7 +149,7 @@ export const printerConfigurationService = {
         transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error('Gagal memperbarui identitas perangkat.')) }
         transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('Pembaruan identitas perangkat dibatalkan.')) }
       }
-    })
+    }) } catch { /* The server remains authoritative; localStorage is the compatibility fallback. */ }
   },
   readCache(): PrinterConfigurationCache | null {
     try {
