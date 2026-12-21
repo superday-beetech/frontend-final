@@ -18,7 +18,7 @@ const emit = defineEmits<{
   (e: 'edit', menu: NavigationMenu): void
   (e: 'clone', menu: NavigationMenu): void
   (e: 'delete', menu: NavigationMenu): void
-  (e: 'treeChange'): void
+  (e: 'treeChange', menuId?: string): void
 }>()
 
 const listElement = ref<HTMLElement | null>(null)
@@ -46,8 +46,8 @@ function initSortable() {
       const draggedId = (evt.dragged as HTMLElement).dataset.menuId
       return !(evt.to as HTMLElement).closest(`[data-menu-id="${draggedId}"]`)
     },
-    onEnd() {
-      emit('treeChange')
+    onEnd(evt: Sortable.SortableEvent) {
+      emit('treeChange', String((evt.item as HTMLElement).dataset.menuId ?? ''))
     },
   })
 }
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
         @edit="(item) => emit('edit', item)"
         @clone="(item) => emit('clone', item)"
         @delete="(item) => emit('delete', item)"
-        @tree-change="emit('treeChange')"
+        @tree-change="(menuId) => emit('treeChange', menuId)"
       />
     </li>
   </ul>
