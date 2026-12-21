@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown } from '@lucide/vue'
 
 const legends = [
   { color: 'bg-violet-500', label: 'Unit', note: 'Prioritas tertinggi' },
