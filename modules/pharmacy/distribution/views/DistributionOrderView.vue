@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Plus, RefreshCw, Eye, Search, ClipboardList } from 'lucide-vue-next'
+import { Plus, RefreshCw, Eye, Search, ClipboardList } from '@lucide/vue'
 
 import distributionService from '../services/distributionService'
 import type { DistributionOrder } from '../types/distribution'

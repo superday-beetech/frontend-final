@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertCircle, CheckCircle2, ClipboardList, Clock3, XCircle } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, ClipboardList, Clock3, XCircle } from '@lucide/vue'
 
 import type { GoodsReceiptStatus } from '../../../types/goodsReceipt'
 
