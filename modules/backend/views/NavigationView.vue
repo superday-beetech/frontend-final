@@ -114,19 +114,17 @@ function applyHierarchyToStore(tree: MenuHierarchy[]) {
   const menuMap = new Map<string, NavigationMenu>(menuItems.value.map((menu) => [String(menu.id), menu] as const))
   const flattened: NavigationMenu[] = []
 
-  function walk(nodes: MenuHierarchy[]) {
+  function walk(nodes: MenuHierarchy[], parentId: string | null = null) {
     for (const node of nodes) {
       const menu = menuMap.get(String(node.id))
       if (!menu) continue
-
-      const parentId = node.parent_id === null || node.parent_id === '0' ? null : String(node.parent_id)
 
       flattened.push({
         ...menu,
         parent_id: parentId,
         sequence: node.sequence,
       })
-      walk(node.children ?? [])
+      walk(node.children ?? [], String(node.id))
     }
   }
 
