@@ -128,7 +128,7 @@ async function save(): Promise<void> {
   <form class="flex flex-col gap-4" @submit.prevent="save">
     <div class="space-y-1.5">
       <label class="pos-label" for="pos-paper">Lebar kertas printer</label>
-      <select id="pos-paper" v-model="form.paperWidth" class="pos-select">
+      <select id="pos-paper" v-model="form.paperWidth" class="pos-select" :disabled="loadingDeviceSettings || savingSettings">
         <option value="58">58 mm</option>
         <option value="80">80 mm</option>
       </select>
@@ -136,7 +136,7 @@ async function save(): Promise<void> {
 
     <div class="space-y-1.5">
       <label class="pos-label" for="pos-receipt-template">Template struk POS</label>
-      <select id="pos-receipt-template" v-model="form.templateId" class="pos-select" :disabled="loadingTemplates">
+      <select id="pos-receipt-template" v-model="form.templateId" class="pos-select" :disabled="loadingTemplates || loadingDeviceSettings || savingSettings">
         <option value="">Otomatis berdasarkan lebar kertas</option>
         <option v-for="template in templates" :key="template.id" :value="String(template.id)">
           {{ template.name }} · {{ template.paper_type.toUpperCase() }}{{ template.is_default ? ' · Default' : '' }}
@@ -149,12 +149,12 @@ async function save(): Promise<void> {
     </div>
 
     <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
-      <input id="pos-autoprint" v-model="form.autoPrint" type="checkbox" class="pos-checkbox" />
+      <input id="pos-autoprint" v-model="form.autoPrint" :disabled="loadingDeviceSettings || savingSettings" type="checkbox" class="pos-checkbox" />
       <span>Cetak struk otomatis setelah transaksi dikonfirmasi server</span>
     </label>
     <div class="space-y-1.5">
       <label class="pos-label" for="pos-copies">Jumlah salinan</label>
-      <input id="pos-copies" v-model.number="form.copies" type="number" min="1" max="5" class="pos-input" />
+      <input id="pos-copies" v-model.number="form.copies" :disabled="loadingDeviceSettings || savingSettings" type="number" min="1" max="5" class="pos-input" />
     </div>
     <p class="text-xs text-slate-500">Pengaturan lebar kertas, template, cetak otomatis, dan jumlah salinan disimpan pada database untuk terminal ini. Pilihan printer fisik diatur pada Pengaturan Printer.</p>
     <button type="submit" class="pos-button pos-button-primary w-full" :disabled="loadingDeviceSettings || savingSettings">Simpan</button>
