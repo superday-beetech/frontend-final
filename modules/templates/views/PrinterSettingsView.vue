@@ -107,7 +107,7 @@ function removeProfile(id: string): void {
 async function save(): Promise<void> {
   if (loadingDevice.value || saving.value) return
   if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Identitas dan nama perangkat wajib tersedia.'); return }
-  const incompatiblePurposes = (['receipt', 'label'] as const).filter(purpose => {
+  const incompatiblePurposes: PrintPurpose[] = (['receipt', 'label'] as const).filter(purpose => {
     const profile = config.profiles.find(item => item.id === config.routes[purpose])
     return Boolean(profile && profile.protocol !== 'html')
   })
