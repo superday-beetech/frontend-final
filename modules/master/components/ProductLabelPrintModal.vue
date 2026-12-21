@@ -54,8 +54,8 @@ async function loadTemplate(id: number): Promise<void> {
   paperWidth.value = Number(settings.width) || 378
   paperHeight.value = Number(settings.height) || 567
   mediaType.value = String(settings.mediaType ?? template.paper_config?.type ?? 'thermal-gap')
-  mediaWidthMm.value = Number(settings.mediaWidthMm ?? template.paper_config?.width) || Math.round(paperWidth.value * 25.4 / 96)
-  mediaHeightMm.value = Number(settings.mediaHeightMm ?? template.paper_config?.height) || Math.round(paperHeight.value * 25.4 / 96)
+  mediaWidthMm.value = Number(settings.mediaWidthMm ?? (template.paper_config?.unit === 'mm' ? template.paper_config.width : undefined)) || Math.round(paperWidth.value * 25.4 / 96)
+  mediaHeightMm.value = Number(settings.mediaHeightMm ?? (template.paper_config?.unit === 'mm' ? template.paper_config.height : undefined)) || Math.round(paperHeight.value * 25.4 / 96)
   mediaGapMm.value = Number(settings.gapMm ?? template.paper_config?.gap) || 0
   mediaMarginMm.value = Number(settings.marginMm ?? template.paper_config?.margin) || 0
 }
@@ -103,7 +103,7 @@ function printLabels(): void {
   document.getElementById(styleId)?.remove()
   const style = document.createElement('style')
   style.id = styleId
-  style.textContent = '@media print { @page { size: ' + mediaWidthMm.value + 'mm ' + mediaHeightMm.value + 'mm; margin: ' + mediaMarginMm.value + 'mm; } .label-sheet { width: ' + mediaWidthMm.value + 'mm !important; height: ' + mediaHeightMm.value + 'mm !important; margin-bottom: ' + mediaGapMm.value + 'mm !important; } }'
+  style.textContent = '@media print { @page { size: ' + mediaWidthMm.value + 'mm ' + mediaHeightMm.value + 'mm; margin: ' + mediaMarginMm.value + 'mm; } .label-sheet { width: ' + mediaWidthMm.value + 'mm !important; height: ' + mediaHeightMm.value + 'mm !important;  } }'
   document.head.appendChild(style)
   window.print()
   window.setTimeout(() => style.remove(), 1000)
