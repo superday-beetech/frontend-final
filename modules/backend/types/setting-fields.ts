@@ -18,15 +18,6 @@ const options = {
     { label: 'Rose', value: 'rose', color: '#e11d48' },
     { label: 'Slate', value: 'slate', color: '#475569' },
   ],
-  layout: [
-    { label: 'Sidebar vertikal', value: 'vertical' },
-    { label: 'Horizontal', value: 'horizontal' },
-  ],
-  sidebar: [
-    { label: 'Standar', value: 'default' },
-    { label: 'Ringkas', value: 'compact' },
-    { label: 'Ikon saja', value: 'icon' },
-  ],
   density: [
     { label: 'Nyaman', value: 'comfortable' },
     { label: 'Ringkas', value: 'compact' },
@@ -45,8 +36,6 @@ export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
   Theme: {
     mode: { input: 'radio', label: 'Mode tampilan', options: options.mode },
     color: { input: 'radio', label: 'Warna utama', options: options.color },
-    layout: { input: 'select', label: 'Tata letak aplikasi', options: options.layout },
-    sidebar: { input: 'select', label: 'Gaya sidebar', options: options.sidebar },
     density: { input: 'select', label: 'Kepadatan tampilan', options: options.density },
     motion: { input: 'radio', label: 'Efek gerakan', options: options.motion },
     posStyle: { input: 'radio', label: 'Tampilan kasir (POS)', options: options.posStyle },
