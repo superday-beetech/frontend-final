@@ -10,6 +10,8 @@ const LEGACY_KEY = 'pos.printer'
 const LEGACY_MIGRATED_KEY = 'acn.printer.pos-legacy-migrated.v1'
 let deviceIdentity: PrinterDeviceIdentity = printerConfigurationService.getDeviceIdentity()
 let deviceConfiguration: PrinterConfiguration = { profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } }
+let configVersion = 0
+const savingSettings = ref(false)
 
 interface PrinterSettings {
   paperWidth: '58' | '80'
@@ -68,6 +70,7 @@ async function loadDeviceSettings(): Promise<void> {
     const loaded = await printerConfigurationService.loadDevice()
     deviceIdentity = loaded.identity
     deviceConfiguration = loaded.configuration
+    configVersion = loaded.configVersion
     if (loaded.configuration.pos) {
       form.paperWidth = loaded.configuration.pos.paperWidth
       form.templateId = loaded.configuration.pos.templateId == null ? '' : String(loaded.configuration.pos.templateId)
@@ -90,7 +93,7 @@ onMounted(async () => {
 })
 
 async function save(): Promise<void> {
-  if (loadingDeviceSettings.value) { toast.warning('Tunggu sampai konfigurasi terminal selesai dimuat.'); return }
+  if (loadingDeviceSettings.value || savingSettings.value) { toast.warning('Tunggu sampai proses pengaturan terminal selesai.'); return }
   const selected = form.templateId
     ? templates.value.find((template) => template.id === Number(form.templateId))
     : undefined
@@ -104,13 +107,16 @@ async function save(): Promise<void> {
     autoPrint: Boolean(form.autoPrint),
     copies: Math.min(5, Math.max(1, Math.trunc(Number(form.copies) || 1))),
   }
+  savingSettings.value = true
   try {
-    await printerConfigurationService.save(deviceConfiguration, deviceIdentity)
+    configVersion = await printerConfigurationService.save(deviceConfiguration, deviceIdentity, configVersion)
     localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
     toast.success('Pengaturan POS disimpan ke database untuk terminal ini.')
     emit('close')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : 'Gagal menyimpan pengaturan POS ke database.')
+  } finally {
+    savingSettings.value = false
   }
 }
 </script>
@@ -148,6 +154,6 @@ async function save(): Promise<void> {
       <input id="pos-copies" v-model.number="form.copies" type="number" min="1" max="5" class="pos-input" />
     </div>
     <p class="text-xs text-slate-500">Pengaturan lebar kertas, template, cetak otomatis, dan jumlah salinan disimpan pada database untuk terminal ini. Pilihan printer fisik diatur pada Pengaturan Printer.</p>
-    <button type="submit" class="pos-button pos-button-primary w-full" :disabled="loadingDeviceSettings">Simpan</button>
+    <button type="submit" class="pos-button pos-button-primary w-full" :disabled="loadingDeviceSettings || savingSettings">Simpan</button>
   </form>
 </template>
