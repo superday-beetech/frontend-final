@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { GitBranch, RefreshCw, Warehouse, MapPin, Layers3, Box } from 'lucide-vue-next'
+import { GitBranch, RefreshCw, Warehouse, MapPin, Layers3, Box } from '@lucide/vue'
 import { useInventoryLocation } from '../composables/useInventoryLocation'
 import type { InventoryLocation } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
