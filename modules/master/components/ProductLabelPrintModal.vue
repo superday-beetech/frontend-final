@@ -57,12 +57,13 @@ async function initialize(): Promise<void> {
       printTemplateService.list('label'),
       Promise.all(props.productIds.map(async id => {
         const response = await productService.getById(id)
-        if (response.data.error || !response.data.data) {
-          const message = response.data.message
-          const detail = Array.isArray(message) ? message.join(', ') : message
-          throw new Error(typeof detail === 'string' && detail.trim() ? detail : 'Gagal memuat produk.')
+        const payload = response.data
+        const product = payload.data
+        if (payload.error || product == null) {
+          const message = payload.message
+          throw new Error(typeof message === 'string' && message.trim() ? message : 'Gagal memuat produk.')
         }
-        return response.data.data
+        return product
       })),
     ])
     templates.value = available.filter(item => Number(item.is_active) === 1 && item.type === 'label')
