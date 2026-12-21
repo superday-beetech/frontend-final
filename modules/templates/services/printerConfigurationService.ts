@@ -43,6 +43,8 @@ export interface LoadedPrinterDevice {
 }
 
 const DEVICE_KEY = 'acn.printer.device.identity.v1'
+const DEVICE_DB = 'acn-printer-device'
+const DEVICE_STORE = 'identity'
 const CACHE_KEY = 'acn.printer.configuration.cache.v1'
 const LEGACY_CONFIG_KEY = 'acn.printer.configuration.v1'
 interface PrinterConfigurationCache { scopeKey: string | null; configuration: PrinterConfiguration; configVersion: number }
@@ -71,28 +73,83 @@ function normalize(value: unknown): PrinterConfiguration {
 }
 
 export const printerConfigurationService = {
-  getDeviceIdentity(): PrinterDeviceIdentity {
+  async getDeviceIdentity(): Promise<PrinterDeviceIdentity> {
+    const valid = (value: unknown): value is PrinterDeviceIdentity => {
+      if (!value || typeof value !== 'object') return false
+      const item = value as Partial<PrinterDeviceIdentity>
+      return typeof item.deviceKey === 'string' && /^[a-f0-9-]{32,64}$/i.test(item.deviceKey)
+        && typeof item.deviceName === 'string'
+        && ['server', 'cashier', 'workstation'].includes(String(item.deviceType))
+    }
+    if (typeof indexedDB !== 'undefined') {
+      try {
+        const identity = await new Promise<PrinterDeviceIdentity>((resolve, reject) => {
+          const request = indexedDB.open(DEVICE_DB, 1)
+          request.onupgradeneeded = () => {
+            const db = request.result
+            if (!db.objectStoreNames.contains(DEVICE_STORE)) db.createObjectStore(DEVICE_STORE)
+          }
+          request.onerror = () => reject(request.error ?? new Error('Gagal membuka penyimpanan identitas perangkat.'))
+          request.onsuccess = () => {
+            const db = request.result
+            const transaction = db.transaction(DEVICE_STORE, 'readwrite')
+            const store = transaction.objectStore(DEVICE_STORE)
+            let selected: PrinterDeviceIdentity | null = null
+            const get = store.get('current')
+            get.onsuccess = () => {
+              if (valid(get.result)) {
+                selected = get.result
+              } else {
+                let legacy: unknown = null
+                try { legacy = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') } catch { /* Ignore invalid legacy storage. */ }
+                selected = valid(legacy) ? legacy : {
+                  deviceKey: createDeviceKey(),
+                  deviceName: 'Terminal Kasir',
+                  deviceType: 'cashier',
+                }
+                store.put(selected, 'current')
+              }
+            }
+            transaction.oncomplete = () => {
+              db.close()
+              if (selected) resolve(selected)
+              else reject(new Error('Identitas perangkat tidak dapat dibuat.'))
+            }
+            transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error('Gagal menyimpan identitas perangkat.')) }
+            transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('Penyimpanan identitas perangkat dibatalkan.')) }
+          }
+        })
+        localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+        return identity
+      } catch { /* Fall back to local storage when IndexedDB is unavailable. */ }
+    }
+
     try {
       const saved = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as Partial<PrinterDeviceIdentity> | null
-      if (saved && typeof saved.deviceKey === 'string' && saved.deviceKey) {
-        return {
-          deviceKey: saved.deviceKey,
-          deviceName: typeof saved.deviceName === 'string' && saved.deviceName ? saved.deviceName : 'Terminal Kasir',
-          deviceType: ['server', 'cashier', 'workstation'].includes(String(saved.deviceType)) ? saved.deviceType as PrinterDeviceType : 'cashier',
-        }
-      }
+      if (valid(saved)) return saved
     } catch { /* Create a fresh local identity when storage is unreadable. */ }
-
-    const identity: PrinterDeviceIdentity = {
-      deviceKey: createDeviceKey(),
-      deviceName: 'Terminal Kasir',
-      deviceType: 'cashier',
-    }
+    const identity: PrinterDeviceIdentity = { deviceKey: createDeviceKey(), deviceName: 'Terminal Kasir', deviceType: 'cashier' }
     localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
     return identity
   },
-  saveDeviceIdentity(identity: PrinterDeviceIdentity): void {
+  async saveDeviceIdentity(identity: PrinterDeviceIdentity): Promise<void> {
     localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+    if (typeof indexedDB === 'undefined') return
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(DEVICE_DB, 1)
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(DEVICE_STORE)) request.result.createObjectStore(DEVICE_STORE)
+      }
+      request.onerror = () => reject(request.error ?? new Error('Gagal membuka penyimpanan identitas perangkat.'))
+      request.onsuccess = () => {
+        const db = request.result
+        const transaction = db.transaction(DEVICE_STORE, 'readwrite')
+        transaction.objectStore(DEVICE_STORE).put(identity, 'current')
+        transaction.oncomplete = () => { db.close(); resolve() }
+        transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error('Gagal memperbarui identitas perangkat.')) }
+        transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('Pembaruan identitas perangkat dibatalkan.')) }
+      }
+    })
   },
   readCache(): PrinterConfigurationCache | null {
     try {
@@ -109,7 +166,7 @@ export const printerConfigurationService = {
     return this.readCache()?.configuration ?? structuredClone(empty)
   },
   async loadDevice(): Promise<LoadedPrinterDevice> {
-    const identity = this.getDeviceIdentity()
+    const identity = await this.getDeviceIdentity()
     try {
       const { data } = await http.get('/core/printer-devices/current', { params: { device_key: identity.deviceKey } })
       const payload = data?.data ?? {}
@@ -121,7 +178,7 @@ export const printerConfigurationService = {
         deviceName: String(payload.device_name || identity.deviceName),
         deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type : identity.deviceType,
       }
-      this.saveDeviceIdentity(remoteIdentity)
+      await this.saveDeviceIdentity(remoteIdentity)
       const configuration = payload.registered
         ? normalize(payload.configuration)
         : cached && (cached.scopeKey === null || cached.scopeKey === scopeKey)
@@ -147,7 +204,7 @@ export const printerConfigurationService = {
     if (data?.error === true) throw new Error(data?.message || 'Pengaturan printer gagal disimpan.')
     const scope = data?.data?.scope
     if (!scope?.organization_id || !scope?.unit_id) throw new Error('Server tidak mengembalikan scope perangkat setelah penyimpanan.')
-    this.saveDeviceIdentity(identity)
+    await this.saveDeviceIdentity(identity)
     const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
     const configVersion = Number(data?.data?.config_version)
     if (!Number.isSafeInteger(configVersion) || configVersion < 1) throw new Error('Server tidak mengembalikan versi konfigurasi yang valid.')
