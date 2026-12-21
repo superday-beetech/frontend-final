@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 // Tambahkan Loader2 untuk ikon loading
-import { X, Upload, Check, Camera, ZoomIn, Square, Circle, Move, Loader2 } from 'lucide-vue-next'
+import { X, Upload, Check, Camera, ZoomIn, Square, Circle, Move, Loader2 } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{

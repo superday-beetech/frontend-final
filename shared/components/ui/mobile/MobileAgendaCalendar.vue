@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Tag, Plus } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Tag, Plus } from '@lucide/vue'
 import type { CalendarEvent, CalendarDayCell } from '@/shared/types/calendar'
 
 const props = withDefaults(
