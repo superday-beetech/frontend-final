@@ -106,7 +106,18 @@ function removeProfile(id: string): void {
 }
 async function save(): Promise<void> {
   if (loadingDevice.value || saving.value) return
-  if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Nama perangkat wajib diisi.'); return }
+  if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Identitas dan nama perangkat wajib tersedia.'); return }
+  const incompatiblePurposes = (['receipt', 'label'] as const).filter(purpose => {
+    const profile = config.profiles.find(item => item.id === config.routes[purpose])
+    return Boolean(profile && profile.protocol !== 'html')
+  })
+  const reportProfile = config.profiles.find(item => item.id === config.routes.report)
+  if (reportProfile && reportProfile.adapter !== 'browser' && reportProfile.protocol !== 'pdf') incompatiblePurposes.push('report')
+  if (incompatiblePurposes.length) {
+    incompatiblePurposes.forEach(purpose => { config.routes[purpose] = '' })
+    toast.warning('Pemetaan yang tidak cocok dengan protokol printer dikosongkan. Periksa kembali lalu simpan.')
+    return
+  }
   saving.value = true
   try {
     configVersion = await printerConfigurationService.save(config, identity, configVersion)
