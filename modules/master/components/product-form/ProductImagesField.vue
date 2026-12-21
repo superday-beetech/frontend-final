@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImagePlus, Plus, Star, Trash2 } from 'lucide-vue-next'
+import { ImagePlus, Plus, Star, Trash2 } from '@lucide/vue'
 
 interface ImageRow {
   id?: number

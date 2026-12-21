@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Package, Image as ImageIcon, Info, Boxes } from 'lucide-vue-next'
+import { Package, Image as ImageIcon, Info, Boxes } from '@lucide/vue'
 
 import productService, { type Product, type ProductAttributes } from '../services/productService'
 import { formatCurrency } from '@/modules/sales/utils/format'

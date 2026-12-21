@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Save, RefreshCw, ShieldCheck, Boxes, CalendarClock, Calculator } from 'lucide-vue-next'
+import { Save, RefreshCw, ShieldCheck, Boxes, CalendarClock, Calculator } from '@lucide/vue'
 import { organizationSettingsApi } from '@/modules/core/settings/api/organization-settings.api'
 import { useOrganizationContext } from '@/modules/core/settings/composables/useOrganizationContext'
 import type { OrganizationSettingScope } from '@/modules/core/settings/types/organization-settings.types'

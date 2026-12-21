@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Search, RefreshCw, FileSpreadsheet, FileText, ClipboardList, ChevronLeft, ChevronRight, X, Eye } from 'lucide-vue-next'
+import { Plus, Search, RefreshCw, FileSpreadsheet, FileText, ClipboardList, ChevronLeft, ChevronRight, X, Eye } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'

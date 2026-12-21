@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Plus, RefreshCw, ClipboardList, CheckCircle2, Trash2 } from 'lucide-vue-next'
+import { Plus, RefreshCw, ClipboardList, CheckCircle2, Trash2 } from '@lucide/vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
