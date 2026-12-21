@@ -15,6 +15,8 @@ onMounted(async () => {
   Object.assign(identity, loaded.identity)
   config.profiles.splice(0, config.profiles.length, ...loaded.configuration.profiles)
   Object.assign(config.routes, loaded.configuration.routes)
+  if (loaded.configuration.pos) config.pos = loaded.configuration.pos
+  else delete config.pos
   registered.value = loaded.registered
   deviceSource.value = loaded.source
   loadingDevice.value = false
