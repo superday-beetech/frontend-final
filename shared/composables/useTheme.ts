@@ -5,6 +5,18 @@ import { useSettingsStore } from '@/shared/stores/settings.store'
 export type ThemeMode = 'light' | 'dark' | 'system'
 type EffectiveTheme = 'light' | 'dark'
 
+const THEME_COLORS: Record<string, string> = {
+  blue: '#2563eb', indigo: '#4f46e5', violet: '#7c3aed', emerald: '#059669',
+  teal: '#0d9488', amber: '#d97706', rose: '#e11d48', slate: '#475569',
+}
+
+function resolveColor(value: unknown): string | null {
+  const candidate = String(value ?? '').trim().toLowerCase()
+  if (candidate === 'blue' || candidate === '') return null
+  if (THEME_COLORS[candidate]) return THEME_COLORS[candidate]
+  return /^#[0-9a-f]{6}$/i.test(candidate) ? candidate : null
+}
+
 function readInitialMode(): ThemeMode {
   return normalizeMode(safeStorage.get(STORAGE_KEYS.theme)) ?? 'system'
 }
@@ -53,7 +65,10 @@ function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
 
   root.classList.toggle('dark', currentTheme.value === 'dark')
   root.style.colorScheme = currentTheme.value
-  // The active skin owns its accent token; do not override it with the generic color setting.
+  // Skin accent is the default; an explicitly chosen custom accent remains supported.
+  const customAccent = resolveColor(settings.get('Theme.color', 'blue'))
+  if (customAccent) root.style.setProperty('--acn-primary', customAccent)
+  else root.style.removeProperty('--acn-primary')
   root.dataset.density = String(settings.get('Theme.density', 'comfortable'))
   const motionSetting = settings.get<unknown>('Theme.motion', true)
   root.dataset.motion = motionSetting === false || motionSetting === 'false' || motionSetting === 0 || motionSetting === '0' ? 'reduced' : 'full'
