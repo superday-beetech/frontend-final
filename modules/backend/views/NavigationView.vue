@@ -83,25 +83,30 @@ function serializeTree(): MenuHierarchy[] | null {
     return null
   }
 
-  function serializeList(list: HTMLElement, parentId: string | null): MenuHierarchy[] {
+  function serializeList(list: HTMLElement): MenuHierarchy[] {
     const menuElements = Array.from(list.children).filter(
       (el): el is HTMLElement => el instanceof HTMLElement && el.classList.contains('menu-item')
     )
+
     return menuElements.map((el, index) => {
-      const id = String(el.dataset.menuId ?? '')
+      const id = String(el.dataset.menuId ?? '').trim()
+      if (!/^\\d+$/.test(id) || Number(id) <= 0) {
+        throw new Error('ID menu tidak valid pada struktur drag-and-drop.')
+      }
+
       const childList = Array.from(el.children).find(
         (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains('menu-tree-list')
       )
+
       return {
         id,
-        parent_id: parentId,
         sequence: index + 1,
-        children: childList ? serializeList(childList, id) : [],
+        children: childList ? serializeList(childList) : [],
       }
     })
   }
 
-  const tree = serializeList(root, null)
+  const tree = serializeList(root)
   return tree.length > 0 ? tree : null
 }
 
