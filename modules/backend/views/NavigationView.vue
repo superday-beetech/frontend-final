@@ -13,7 +13,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
-import { Plus, Route, GripVertical, Menu as MenuIcon, AlertCircle } from 'lucide-vue-next'
+import { Plus, Route, GripVertical, Menu as MenuIcon, AlertCircle } from '@lucide/vue'
 
 const store = useAdminNavigation()
 const modalStore = useModal()

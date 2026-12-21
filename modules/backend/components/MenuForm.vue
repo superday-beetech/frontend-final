@@ -10,7 +10,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import { useModal } from '@/shared/composables/useModal'
 import { useToast } from '@/shared/composables/useToast'
-import { AlertCircle } from 'lucide-vue-next'
+import { AlertCircle } from '@lucide/vue'
 import MenuRoleSelector from './MenuRoleSelector.vue'
 import MenuActiveToggle from './MenuActiveToggle.vue'
 

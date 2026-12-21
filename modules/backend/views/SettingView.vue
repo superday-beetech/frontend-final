@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Undo2,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import BaseAlert from '@/shared/components/ui/feedback/BaseAlert.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'

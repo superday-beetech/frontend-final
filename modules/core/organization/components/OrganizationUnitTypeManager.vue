@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Pencil, Plus, Ban, X, CheckCircle2 } from 'lucide-vue-next'
+import { Pencil, Plus, Ban, X, CheckCircle2 } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
