@@ -126,6 +126,9 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           height: `${store.paperHeight}px`,
           transform: `scale(${store.zoom})`,
           transformOrigin: 'center center',
+          backgroundColor: '#fff',
+          backgroundImage: 'linear-gradient(to right, rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(to right, rgba(100,116,139,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(100,116,139,.22) 1px, transparent 1px)',
+          backgroundSize: '10px 10px, 10px 10px, 50px 50px, 50px 50px',
         }"
         @click.stop
       >
@@ -148,7 +151,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           <div
             v-if="el.type === 'text'"
             class="w-full h-full flex items-center pointer-events-none"
-            :style="{ fontSize: `${el.props.fontSize}px`, fontWeight: el.props.fontWeight, textAlign: el.props.textAlign }"
+            :style="{ fontSize: `${el.props.fontSize}px`, fontWeight: el.props.fontWeight, textAlign: el.props.textAlign, justifyContent: el.props.textAlign === 'center' ? 'center' : el.props.textAlign === 'right' ? 'flex-end' : 'flex-start' }"
           >
             {{ fieldValue(el, product) }}
           </div>
