@@ -18,6 +18,16 @@ const products = ref<Product[]>([])
 const selectedPrintIds = ref<number[]>([])
 const MAX_LABELS_PER_JOB = 500
 const selectedPrintProducts = computed(() => products.value.filter(product => selectedPrintIds.value.includes(product.id)).slice(0, MAX_LABELS_PER_JOB))
+const skippedPositions = ref<number[]>([])
+const printSlots = computed(() => selectedPrintProducts.value.flatMap(product =>
+  Array.from({ length: labelQuantity.value }, (_, copyIndex) => ({
+    position: (selectedPrintProducts.value.indexOf(product) * labelQuantity.value) + copyIndex + 1,
+    product,
+    copy: copyIndex + 1,
+  })),
+))
+const skippedPositionSet = computed(() => new Set(skippedPositions.value))
+const printableSlotCount = computed(() => Math.max(0, printSlots.value.length - skippedPositions.value.length))
 const labelQuantity = computed(() => {
   const requested = Math.max(1, Math.min(MAX_LABELS_PER_JOB, Math.trunc(Number(quantity.value) || 1)))
   const selectedCount = Math.max(1, selectedPrintProducts.value.length)
@@ -351,17 +361,24 @@ async function printLabels(): Promise<void> {
         <div class="rounded-lg bg-slate-100 p-4">
         <p class="mb-3 text-xs text-slate-500 print:hidden">Preview {{ props.purpose === 'shelf' ? 'label rak' : 'label barang' }} · media fisik {{ mediaWidthMm }} × {{ mediaHeightMm }} mm · {{ mediaType === 'thermal-gap' ? 'Thermal sticker (gap)' : mediaType === 'thermal-continuous' ? 'Thermal continuous' : 'Label sheet' }}. Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
         <div class="flex flex-wrap items-start justify-center gap-4">
-          <template v-for="product in selectedPrintProducts" :key="product.id">
-            <div v-for="copy in labelQuantity" :key="product.id + '-' + copy" class="label-sheet relative shrink-0 overflow-hidden bg-white" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
-              <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
-                <div v-if="element.type === 'text'" data-label-text class="flex h-full w-full items-center" :style="{ display: 'flex', alignItems: 'center', fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left', justifyContent: element.props.textAlign === 'center' ? 'center' : element.props.textAlign === 'right' ? 'flex-end' : 'flex-start', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.2 }">{{ fieldValue(element, product) }}</div>
-                <div v-else-if="element.type === 'barcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderBarcode(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.barcodeValue || product.barcode || ''))" class="max-h-full max-w-full" /></div>
-                <div v-else-if="element.type === 'qrcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderQr(node as Element, element.props.binding ? fieldValue(element, product) : (element.props.qrValue || ''))" class="max-h-full max-w-full" /></div>
-                <img v-else-if="element.type === 'image' && element.props.url" :src="element.props.url" alt="" class="h-full w-full object-contain">
-              </div>
+          <div v-for="slot in printSlots" :key="slot.position" class="flex flex-col gap-1">
+            <label class="flex items-center gap-1.5 text-xs text-slate-600 print:hidden">
+              <input v-model="skippedPositions" type="checkbox" :value="slot.position" :disabled="printing" class="h-3.5 w-3.5 rounded border-slate-300">
+              <span>Lewati posisi {{ slot.position }}</span>
+            </label>
+            <div class="label-sheet relative shrink-0 overflow-hidden bg-white" :class="skippedPositionSet.has(slot.position) ? 'label-sheet-skipped' : ''" :data-label-position="slot.position" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
+              <template v-if="!skippedPositionSet.has(slot.position)">
+                <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
+                  <div v-if="element.type === 'text'" data-label-text class="flex h-full w-full items-center" :style="{ display: 'flex', alignItems: 'center', fontSize: (element.props.fontSize || 12) + 'px', fontWeight: element.props.fontWeight || 'normal', textAlign: element.props.textAlign || 'left', justifyContent: element.props.textAlign === 'center' ? 'center' : element.props.textAlign === 'right' ? 'flex-end' : 'flex-start', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.2 }">{{ fieldValue(element, slot.product) }}</div>
+                  <div v-else-if="element.type === 'barcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderBarcode(node as Element, element.props.binding ? fieldValue(element, slot.product) : (element.props.barcodeValue || slot.product.barcode || ''))" class="max-h-full max-w-full" /></div>
+                  <div v-else-if="element.type === 'qrcode'" class="flex h-full w-full items-center justify-center"><canvas :ref="node => renderQr(node as Element, element.props.binding ? fieldValue(element, slot.product) : (element.props.qrValue || ''))" class="max-h-full max-w-full" /></div>
+                  <img v-else-if="element.type === 'image' && element.props.url" :src="element.props.url" alt="" class="h-full w-full object-contain">
+                </div>
+              </template>
             </div>
-          </template>
+          </div>
         </div>
+        <p class="mt-2 text-xs text-slate-500 print:hidden">{{ printableSlotCount }} posisi dicetak · {{ skippedPositions.length }} posisi dilewati. Posisi yang dilewati tetap kosong dan tidak menggeser label berikutnya.</p>
         </div>
       </div>
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 print:hidden">
@@ -377,5 +394,6 @@ async function printLabels(): Promise<void> {
   body * { visibility: hidden !important; }
   .acn-label-print-root .label-sheet, .acn-label-print-root .label-sheet * { visibility: visible !important; }
   .acn-label-print-root .label-sheet { position: relative !important; display: block !important; margin: 0 !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .acn-label-print-root .label-sheet-skipped { background: #fff !important; border: 0 !important; }
 }
 </style>
