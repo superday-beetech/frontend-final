@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
@@ -8,6 +8,29 @@ import { useFloatingPanel } from '../composables/useFloatingPanel'
 import { useDismissableLayer } from '../composables/useDismissLayer'
 
 defineOptions({ name: 'HorizontalMenuItem' })
+
+// A small pointer-travel grace period prevents teleported submenus from
+// collapsing while the pointer crosses the visual gap between panels.
+const BRANCH_CLOSE_DELAY = 220
+const branchCloseTimers = new Map<string, Set<ReturnType<typeof setTimeout>>>()
+
+function cancelBranchClose(branchId: string): void {
+  const timers = branchCloseTimers.get(branchId)
+  if (!timers) return
+  timers.forEach((timer) => clearTimeout(timer))
+  branchCloseTimers.delete(branchId)
+}
+
+function scheduleBranchClose(branchId: string, closeMenu: () => void): void {
+  const timers = branchCloseTimers.get(branchId) ?? new Set<ReturnType<typeof setTimeout>>()
+  const timer = setTimeout(() => {
+    timers.delete(timer)
+    if (timers.size === 0) branchCloseTimers.delete(branchId)
+    closeMenu()
+  }, BRANCH_CLOSE_DELAY)
+  timers.add(timer)
+  branchCloseTimers.set(branchId, timers)
+}
 
 interface Props {
   item: DynamicMenu
@@ -88,12 +111,21 @@ function openOnHover(): void {
   if (hasChildren.value) open.value = true
 }
 
+function keepBranchOpen(): void {
+  cancelBranchClose(menuBranchId.value)
+}
+
 function closeWhenLeavingBranch(event: MouseEvent): void {
+  const branchId = menuBranchId.value
   const nextTarget = event.relatedTarget
-  if (nextTarget instanceof Element && nextTarget.closest(`[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`)) {
+  if (nextTarget instanceof Element && nextTarget.closest(`[data-horizontal-menu-branch="${CSS.escape(branchId)}"]`)) {
+    cancelBranchClose(branchId)
     return
   }
-  close()
+
+  // Teleported panels are not DOM descendants of their trigger. Delay closing
+  // so pointer movement through the panel gap does not destroy the submenu.
+  scheduleBranchClose(branchId, close)
 }
 
 
@@ -122,6 +154,11 @@ const { style: panelStyle, flipped } = useFloatingPanel({
   getAnchor: (el) => el.closest<HTMLElement>(PANEL_SELECTOR),
 })
 
+onUnmounted(() => {
+  // Remove only this branch's pending pointer timers when its root unmounts.
+  if (props.depth === 0) cancelBranchClose(menuBranchId.value)
+})
+
 useDismissableLayer(open, {
   isInside: (target) => target.closest(`[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`) !== null,
   onDismiss: close,
@@ -135,7 +172,7 @@ const chevronClass = computed(() => ({
 </script>
 
 <template>
-  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId" @mouseleave="closeWhenLeavingBranch">
+  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId" @mouseenter="keepBranchOpen" @mouseleave="closeWhenLeavingBranch">
     <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
@@ -176,6 +213,7 @@ const chevronClass = computed(() => ({
         :data-depth="depth"
         :class="PANEL_CLASS"
         :style="panelStyle"
+        @mouseenter="keepBranchOpen"
         @mouseleave="closeWhenLeavingBranch"
         @keydown.esc="closeAndRestoreFocus"
       >
