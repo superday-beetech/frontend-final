@@ -4,25 +4,11 @@ import LabelCanvas from '../components//label/LabelCanvas.vue'
 import PropertiesPanel from '../components//label/PropertiesPanel.vue'
 import { useLabelStore } from '../stores/useLabelStore'
 import { useToast } from '@/shared/composables/useToast'
-import { Save, RotateCcw, Printer, FolderOpen } from 'lucide-vue-next'
+import { Save, RotateCcw, FolderOpen } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import productService, { type Product } from '@/modules/master/services/productService'
 import type { PrintTemplate } from '../services/printTemplateService'
 
-const route = useRoute()
 const store = useLabelStore()
-const selectedProducts = ref<Product[]>([])
-async function loadSelectedProducts(): Promise<void> {
-  const raw = route.query.product_ids
-  const ids = String(Array.isArray(raw) ? raw.join(',') : raw || '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0)
-  if (!ids.length) return
-  try {
-    const responses = await Promise.all(ids.map((id) => productService.getById(id)))
-    selectedProducts.value = responses.map((response) => response.data.data).filter((product): product is Product => Boolean(product))
-    if (selectedProducts.value.length) toast.success(String(selectedProducts.value.length) + ' produk dimuat untuk cetak label.')
-  } catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat produk untuk label.') }
-}
 const toast = useToast()
 const savedTemplates = ref<PrintTemplate[]>([])
 const selectedTemplateId = ref<number | ''>('')
@@ -57,11 +43,7 @@ function resetDesign() {
   if (window.confirm('Reset desain label saat ini? Perubahan yang belum disimpan akan hilang.')) { store.reset(); toast.success('Desain label direset.') }
 }
 
-onMounted(async () => { await refreshTemplates(); await loadSelectedProducts() })
-
-function printPreview() {
-  window.print()
-}
+onMounted(async () => { await refreshTemplates() })
 </script>
 
 <template>
@@ -92,49 +74,14 @@ function printPreview() {
           <RotateCcw class="w-3.5 h-3.5" />
           Reset
         </button>
-        <button
-          @click="printPreview"
-          class="flex items-center gap-1.5 rounded bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
-        >
-          <Printer class="w-3.5 h-3.5" />
-          {{ selectedProducts.length ? 'Cetak Label (' + selectedProducts.length + ')' : 'Print Preview' }}
-        </button>
       </div>
     </header>
 
     <!-- Main Content (3 Panel) -->
     <div class="flex flex-1 overflow-hidden">
       <FieldPanel />
-      <LabelCanvas :products="selectedProducts" />
+      <LabelCanvas />
       <PropertiesPanel />
     </div>
   </div>
 </template>
-
-<style>
-@media print {
-  @page { margin: 0; }
-  body * { visibility: hidden !important; }
-  #label-print-sheet, #label-print-sheet * { visibility: visible !important; }
-  #label-print-sheet {
-    page-break-after: always !important;
-    break-after: page !important;
-    position: relative !important;
-    display: block !important;
-    left: auto !important;
-    top: auto !important;
-    margin: 0 auto !important;
-    page-break-after: always !important;
-    break-after: page !important;
-    margin: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    transform: none !important;
-    transition: none !important;
-    overflow: hidden !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  #label-print-sheet .group button { display: none !important; }
-}
-</style>
