@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, KeyRound, Settings, LogOut, ChevronDown } from 'lucide-vue-next'
+import { User, KeyRound, Settings, LogOut, ChevronDown } from '@lucide/vue'
 import { useAuthStore } from '@/modules/auth'
 import { useNavigationStore } from '@/modules/navigation'
 import { useSettingsStore } from '@/shared/stores/settings.store'
