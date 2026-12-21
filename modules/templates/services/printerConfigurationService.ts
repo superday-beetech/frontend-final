@@ -253,9 +253,14 @@ export const printerConfigurationService = {
     return configuration.profiles.find(profile => profile.id === id) ?? null
   },
   async printPdfForPurpose(purpose: PrintPurpose, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
-    const loaded = await this.loadDevice()
-    const profileId = loaded.configuration.routes[purpose]
-    const profile = loaded.configuration.profiles.find(item => item.id === profileId) ?? null
+    let profile: PrinterProfile | null = null
+    try {
+      const loaded = await this.loadDevice()
+      const profileId = loaded.configuration.routes[purpose]
+      profile = loaded.configuration.profiles.find(item => item.id === profileId) ?? null
+    } catch {
+      // Never use a cache when tenant scope cannot be verified; use the explicit browser fallback.
+    }
     await this.printPdf(profile, blob, fallbackWindow, copies)
   },
   async printPdf(profile: PrinterProfile | null, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
