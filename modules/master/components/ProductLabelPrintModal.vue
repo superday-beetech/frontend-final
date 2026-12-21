@@ -119,6 +119,18 @@ async function loadPrinters(): Promise<void> {
     printerError.value = cause instanceof Error ? cause.message : 'Tidak dapat menghubungkan QZ Tray.'
   } finally { printerLoading.value = false }
 }
+function copyComputedStyles(source: Element, target: Element): void {
+  const computed = window.getComputedStyle(source)
+  const inlineStyles = Array.from(computed).map((property) => property + ':' + computed.getPropertyValue(property) + ';').join('')
+  target.setAttribute('style', (target.getAttribute('style') ?? '') + ';' + inlineStyles)
+  const sourceChildren = Array.from(source.children)
+  const targetChildren = Array.from(target.children)
+  sourceChildren.forEach((child, index) => {
+    const targetChild = targetChildren[index]
+    if (targetChild) copyComputedStyles(child, targetChild)
+  })
+}
+
 async function printLabels(): Promise<void> {
   if (!elements.value.length || !selectedPrintProducts.value.length) return
   if (mappedPrinterProfile.value) {
@@ -126,6 +138,7 @@ async function printLabels(): Promise<void> {
     if (!sheets.length) { printerError.value = 'Tidak ada label untuk dicetak.'; return }
     const printableSheets = sheets.map(sheet => {
       const clone = sheet.cloneNode(true) as HTMLElement
+      copyComputedStyles(sheet, clone)
       const sourceCanvases = Array.from(sheet.querySelectorAll('canvas'))
       const targetCanvases = Array.from(clone.querySelectorAll('canvas'))
       sourceCanvases.forEach((canvas, index) => {
@@ -141,7 +154,7 @@ async function printLabels(): Promise<void> {
     }).join('')
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:'+mediaWidthMm.value+'mm '+mediaHeightMm.value+'mm;margin:'+mediaMarginMm.value+'mm}html,body{margin:0;padding:0}.label-sheet{position:relative;width:'+mediaWidthMm.value+'mm!important;height:'+mediaHeightMm.value+'mm!important;overflow:hidden;background:#fff;page-break-after:always;break-after:page}*{box-sizing:border-box}</style></head><body>'+printableSheets+'</body></html>'
     try {
-      await printerConfigurationService.printHtml(mappedPrinterProfile.value, html)
+      await printerConfigurationService.printHtml({ ...mappedPrinterProfile.value, paperWidthMm: mediaWidthMm.value, paperHeightMm: mediaHeightMm.value, marginMm: mediaMarginMm.value }, html)
       toast.success('Pekerjaan cetak label dikirim melalui profil ' + mappedPrinterProfile.value.name + '.')
     } catch (cause) {
       printerError.value = cause instanceof Error ? cause.message : 'Gagal mengirim pekerjaan cetak.'
