@@ -173,7 +173,7 @@ export const printerConfigurationService = {
       data = response.data
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response?.status
-      if (typeof status === 'number' && status >= 400 && status < 500) throw error
+      if (typeof status === 'number') throw error
       const cached = this.readCache()
       return {
         identity,
