@@ -1,4 +1,4 @@
-/* import * as LucideIcons from 'lucide-vue-next'
+/* import * as LucideIcons from '@lucide/vue'
 
 export function useLucideIcon() {
   function getIcon(name?: string) {
@@ -12,7 +12,7 @@ export function useLucideIcon() {
  */
 import type { Component } from 'vue'
 import { iconMap, type IconName } from '@/shared/types/icons'
-import { Circle } from 'lucide-vue-next'
+import { Circle } from '@lucide/vue'
 
 /**
  * Fungsi untuk meresolve nama ikon dari database (string)
