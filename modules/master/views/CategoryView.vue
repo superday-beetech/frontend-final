@@ -6,7 +6,7 @@ import { useCategoryTypes } from '../composables/useCategoryTypes'
 import type { CategoryTypeOption } from '../services/categoryTypeService'
 
 // Ikon
-import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from '@lucide/vue'
 
 // ── KOMPONEN UI CUSTOM KAMU ──
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'

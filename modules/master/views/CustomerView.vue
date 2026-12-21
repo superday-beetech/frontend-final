@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
-import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from 'lucide-vue-next'
+import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from '@lucide/vue'
 
 import customerService, { type Customer, type CustomerPagination, type CustomerType } from '../services/customerService.ts'
 import CustomerFormModal from '../components/CustomerFormModal.vue'
