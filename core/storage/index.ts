@@ -2,6 +2,7 @@
 export const STORAGE_KEYS = {
   // Dibaca juga oleh skrip inline di index.html (cegah flash tema). Ubah keduanya bersamaan.
   theme: 'cakra_theme',
+  appSkin: 'cakra_app_skin',
   sidebarMini: 'cakra_sidebar_mini',
   mockSession: 'cakra_mock_session',
 } as const
