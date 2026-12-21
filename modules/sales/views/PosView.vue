@@ -21,6 +21,7 @@ import PosTaxInput from '../components/pos/transaction/PosTaxInput.vue'
 import PosTransactionNotes from '../components/pos/transaction/PosTransactionNotes.vue'
 import PosDock from '../components/pos/layout/PosDock.vue'
 import PosReceipt from '../components/pos/receipt/PosReceipt.vue'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 
 import { usePos } from '../composables/usePos.ts'
 import { usePosAdditionalCharges } from '../composables/pricing/usePosAdditionalCharges.ts'
@@ -88,18 +89,28 @@ const receiptPaperWidth = ref<'58' | '80'>('80')
 const receiptTemplateId = ref<number | null>(null)
 const receiptCopies = ref(1)
 
-function openReceipt(autoPrint = false): void {
+async function openReceipt(autoPrint = false): Promise<void> {
   if (!currentSale.value || currentSale.value.status !== 'posted') {
     toast.warning('Struk hanya tersedia untuk transaksi yang sudah dikonfirmasi server.')
     return
   }
+
   try {
-    const raw = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown>
-    receiptPaperWidth.value = raw.paperWidth === '58' ? '58' : '80'
-    const selectedTemplateId = Number(raw.templateId)
-    receiptTemplateId.value = Number.isSafeInteger(selectedTemplateId) && selectedTemplateId > 0 ? selectedTemplateId : null
-    receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(raw.copies) || 1)))
-    receiptAutoPrint.value = autoPrint && raw.autoPrint === true
+    const loaded = await printerConfigurationService.loadDevice()
+    const preferences = loaded.configuration.pos
+    if (preferences) {
+      receiptPaperWidth.value = preferences.paperWidth
+      receiptTemplateId.value = preferences.templateId
+      receiptCopies.value = preferences.copies
+      receiptAutoPrint.value = autoPrint && preferences.autoPrint
+    } else {
+      const raw = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown>
+      receiptPaperWidth.value = raw.paperWidth === '58' ? '58' : '80'
+      const selectedTemplateId = Number(raw.templateId)
+      receiptTemplateId.value = Number.isSafeInteger(selectedTemplateId) && selectedTemplateId > 0 ? selectedTemplateId : null
+      receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(raw.copies) || 1)))
+      receiptAutoPrint.value = autoPrint && raw.autoPrint === true
+    }
   } catch {
     receiptPaperWidth.value = '80'
     receiptTemplateId.value = null
@@ -107,6 +118,7 @@ function openReceipt(autoPrint = false): void {
     receiptAutoPrint.value = false
   }
   showReceipt.value = true
+}
 }
 const cashierShift = ref<CashierShift | null>(null)
 const cashierShiftLoading = ref(false)
