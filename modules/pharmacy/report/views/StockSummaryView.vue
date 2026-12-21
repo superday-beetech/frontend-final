@@ -4,6 +4,7 @@ import reportService from '../services/reportService'
 import type { StockSummaryFilter, StockSummaryItem, StockSummaryReport } from '../services/reportService'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 
 const loading = ref(false)
 const exporting = ref(false)
