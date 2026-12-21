@@ -5,7 +5,7 @@ import { useAdminNavigation } from '../stores/navigation'
 import type { MenuPosition, RouteRegistryCandidate, RouteRegistrySaveItem } from '../types/navigation'
 
 // ── KOMPONEN & COMPOSABLES KUSTOM ──
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import { useModal } from '@/shared/composables/useModal'
