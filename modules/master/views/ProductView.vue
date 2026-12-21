@@ -16,7 +16,7 @@ import ProductLabelPrintModal from '../components/ProductLabelPrintModal.vue'
 // Komponen UI
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
