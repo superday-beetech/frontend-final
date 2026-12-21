@@ -49,11 +49,16 @@ const currentTheme = computed<EffectiveTheme>(() => {
 })
 
 let appearanceInitialized = false
+let configuredModeApplied = false
 
 function applyAppearance(settings: ReturnType<typeof useSettingsStore>): void {
   const root = document.documentElement
-  const configuredMode = normalizeMode(settings.get('Theme.mode', preference.value))
-  if (configuredMode && configuredMode !== preference.value) preference.value = configuredMode
+  if (settings.initialized && !configuredModeApplied) {
+    const configuredMode = normalizeMode(settings.get('Theme.mode', preference.value))
+    if (configuredMode) preference.value = configuredMode
+    configuredModeApplied = true
+    safeStorage.set(STORAGE_KEYS.theme, preference.value)
+  }
 
   root.classList.toggle('dark', currentTheme.value === 'dark')
   root.style.colorScheme = currentTheme.value
