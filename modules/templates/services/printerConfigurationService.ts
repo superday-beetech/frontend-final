@@ -1,8 +1,11 @@
+import { http } from '@/core/api/client'
 import { printerService } from '@/modules/templates/services/printerService'
 
 export type PrintPurpose = 'receipt' | 'label' | 'invoice' | 'report' | 'document'
 export type PrintAdapter = 'browser' | 'electron' | 'qz'
 export type PrinterConnection = 'system' | 'usb' | 'bluetooth' | 'network'
+export type PrinterDeviceType = 'server' | 'cashier' | 'workstation'
+
 export interface PrinterProfile {
   id: string
   name: string
@@ -19,11 +22,33 @@ export interface PrinterConfiguration {
   profiles: PrinterProfile[]
   routes: Record<PrintPurpose, string>
 }
-const KEY = 'acn.printer.configuration.v1'
+export interface PrinterDeviceIdentity {
+  deviceKey: string
+  deviceName: string
+  deviceType: PrinterDeviceType
+}
+export interface LoadedPrinterDevice {
+  identity: PrinterDeviceIdentity
+  configuration: PrinterConfiguration
+  registered: boolean
+  source: 'database' | 'cache'
+}
+
+const DEVICE_KEY = 'acn.printer.device.identity.v1'
+const CACHE_KEY = 'acn.printer.configuration.cache.v1'
 const empty: PrinterConfiguration = {
   profiles: [],
   routes: { receipt: '', label: '', invoice: '', report: '', document: '' },
 }
+
+function createDeviceKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.random() * 16 | 0
+    return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
+  })
+}
+
 function normalize(value: unknown): PrinterConfiguration {
   if (!value || typeof value !== 'object') return structuredClone(empty)
   const raw = value as Partial<PrinterConfiguration>
@@ -33,16 +58,67 @@ function normalize(value: unknown): PrinterConfiguration {
   const routes = { ...empty.routes, ...(raw.routes ?? {}) }
   return { profiles, routes }
 }
+
 export const printerConfigurationService = {
-  load(): PrinterConfiguration {
-    try { return normalize(JSON.parse(localStorage.getItem(KEY) ?? 'null')) }
+  getDeviceIdentity(): PrinterDeviceIdentity {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as Partial<PrinterDeviceIdentity> | null
+      if (saved && typeof saved.deviceKey === 'string' && saved.deviceKey) {
+        return {
+          deviceKey: saved.deviceKey,
+          deviceName: typeof saved.deviceName === 'string' && saved.deviceName ? saved.deviceName : 'Terminal Kasir',
+          deviceType: ['server', 'cashier', 'workstation'].includes(String(saved.deviceType)) ? saved.deviceType as PrinterDeviceType : 'cashier',
+        }
+      }
+    } catch { /* Create a fresh local identity when storage is unreadable. */ }
+
+    const identity: PrinterDeviceIdentity = {
+      deviceKey: createDeviceKey(),
+      deviceName: 'Terminal Kasir',
+      deviceType: 'cashier',
+    }
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+    return identity
+  },
+  saveDeviceIdentity(identity: PrinterDeviceIdentity): void {
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
+  },
+  loadCache(): PrinterConfiguration {
+    try { return normalize(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')) }
     catch { return structuredClone(empty) }
   },
-  save(configuration: PrinterConfiguration): void {
-    localStorage.setItem(KEY, JSON.stringify(configuration))
+  async loadDevice(): Promise<LoadedPrinterDevice> {
+    const identity = this.getDeviceIdentity()
+    try {
+      const { data } = await http.get('/core/printer-devices/current', { params: { device_key: identity.deviceKey } })
+      const payload = data?.data ?? {}
+      const remoteIdentity: PrinterDeviceIdentity = {
+        deviceKey: identity.deviceKey,
+        deviceName: String(payload.device_name || identity.deviceName),
+        deviceType: ['server', 'cashier', 'workstation'].includes(String(payload.device_type)) ? payload.device_type : identity.deviceType,
+      }
+      this.saveDeviceIdentity(remoteIdentity)
+      const configuration = normalize(payload.configuration)
+      localStorage.setItem(CACHE_KEY, JSON.stringify(configuration))
+      return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database' }
+    } catch {
+      return { identity, configuration: this.loadCache(), registered: false, source: 'cache' }
+    }
+  },
+  async save(configuration: PrinterConfiguration, identity: PrinterDeviceIdentity): Promise<void> {
+    const normalized = normalize(configuration)
+    const { data } = await http.put('/core/printer-devices/current', {
+      device_key: identity.deviceKey,
+      device_name: identity.deviceName,
+      device_type: identity.deviceType,
+      configuration: normalized,
+    })
+    if (data?.error === true) throw new Error(data?.message || 'Pengaturan printer gagal disimpan.')
+    this.saveDeviceIdentity(identity)
+    localStorage.setItem(CACHE_KEY, JSON.stringify(normalized))
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
-    const configuration = this.load()
+    const configuration = this.loadCache()
     const id = configuration.routes[purpose]
     return configuration.profiles.find(profile => profile.id === id) ?? null
   },
