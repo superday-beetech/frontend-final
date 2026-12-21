@@ -4,7 +4,7 @@ import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import doctorService, { type Doctor, type DoctorPayload } from '../services/doctorService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const props = defineProps<{ doctor?: Doctor | null }>()
 const emit = defineEmits<{ select: [value: Doctor]; close: [] }>()
