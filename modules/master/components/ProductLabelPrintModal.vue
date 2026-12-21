@@ -381,10 +381,9 @@ async function printLabels(): Promise<void> {
         <p class="mb-3 text-xs text-slate-500 print:hidden">Preview {{ props.purpose === 'shelf' ? 'label rak' : 'label barang' }} · media fisik {{ mediaWidthMm }} × {{ mediaHeightMm }} mm · {{ mediaType === 'thermal-gap' ? 'Thermal sticker (gap)' : mediaType === 'thermal-continuous' ? 'Thermal continuous' : 'Label sheet' }}. Setiap produk dicetak sesuai jumlah yang ditentukan.</p>
         <div class="flex flex-wrap items-start justify-center gap-4">
           <div v-for="slot in printSlots" :key="slot.position" class="flex flex-col gap-1">
-            <label class="flex items-center gap-1.5 text-xs text-slate-600 print:hidden">
-              <input v-model="skippedPositions" type="checkbox" :value="slot.position" :disabled="printing" class="h-3.5 w-3.5 rounded border-slate-300">
-              <span>Lewati posisi {{ slot.position }}</span>
-            </label>
+            <div class="print:hidden">
+              <BaseCheckbox :model-value="skippedPositionSet.has(slot.position)" :disabled="printing" variant="svg-draw" :label="`Lewati posisi ${slot.position}`" @update:model-value="toggleSkippedPosition(slot.position, $event)" />
+            </div>
             <div class="label-sheet relative shrink-0 overflow-hidden bg-white" :class="skippedPositionSet.has(slot.position) ? 'label-sheet-skipped' : ''" :data-label-position="slot.position" :style="{ width: mediaWidthMm + 'mm', height: mediaHeightMm + 'mm' }">
               <template v-if="!skippedPositionSet.has(slot.position)">
                 <div v-for="element in elements" :key="element.id" class="absolute overflow-hidden" :style="{ left: element.x + 'px', top: element.y + 'px', width: element.width + 'px', height: element.height + 'px', transform: 'rotate(' + element.rotation + 'deg)' }">
