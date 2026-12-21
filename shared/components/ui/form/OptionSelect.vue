@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { ChevronDown, Check, Search } from 'lucide-vue-next'
+import { ChevronDown, Check, Search } from '@lucide/vue'
 
 import { DEFAULT_PER_PAGE_OPTIONS } from '@/shared/composables/useOption'
 import type { OptionItem } from '@/shared/composables/useOption'

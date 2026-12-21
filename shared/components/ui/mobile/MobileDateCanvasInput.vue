@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Check, ChevronDown, AlertCircle } from 'lucide-vue-next'
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Check, ChevronDown, AlertCircle } from '@lucide/vue'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 
 const props = withDefaults(
