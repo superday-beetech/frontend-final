@@ -69,7 +69,7 @@ async function printReceipt(): Promise<void> {
     const height = profile.paperHeightMm > 0 ? profile.paperHeightMm + 'mm' : 'auto'
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + width + 'mm ' + height + ';margin:' + profile.marginMm + 'mm}html,body{margin:0;padding:0;color:#000;background:#fff;font-family:Arial,sans-serif}.pos-receipt-print{width:' + width + 'mm;max-width:none;margin:0;padding:3mm;box-sizing:border-box}.pos-receipt-copy{break-after:page;page-break-after:always}.pos-receipt-copy:last-child{break-after:auto;page-break-after:auto}*{box-sizing:border-box}</style></head><body>' + clone.outerHTML + '</body></html>'
     try {
-      await printerConfigurationService.printHtml(profile, html, copies.value)
+      await printerConfigurationService.printHtml(profile, html, 1)
     } catch (error) {
       console.error('[PosReceipt] Gagal mengirim ke printer terpetakan.', error)
       window.print()
