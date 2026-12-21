@@ -5,7 +5,7 @@ import AppTopbar from '@/app/layouts/components/AppTopbar.vue'
 import AppFooter from '@/app/layouts/components/AppFooter.vue'
 import QuickDrawer from '@/app/layouts/components/QuickDrawer.vue'
 import FloatingChatButton from '@/app/layouts/components/FloatingChatButton.vue'
-import HorizontalMenuItem from '@/app/layouts/components/HorizontalMenuItem.vue'
+import HorizontalNavItem from '@/app/layouts/components/HorizontalMenuItem.vue'
 import { useSettingsStore } from '@/shared/stores/settings.store'
 import { useTheme } from '@/shared/composables/useTheme'
 import { useNavigationStore } from '@/app/navigation'
@@ -43,7 +43,7 @@ const horizontalMenus = computed(() =>
         class="layout-primary-nav relative isolate z-50 flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto overflow-y-visible whitespace-nowrap border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900"
         aria-label="Navigasi utama"
       >
-        <HorizontalMenuItem v-for="menu in horizontalMenus" :key="menu.id" :item="menu" :branch-id="String(menu.id)" />
+        <HorizontalNavItem v-for="menu in horizontalMenus" :key="menu.id" :item="menu" :branch-id="String(menu.id)" />
       </nav>
 
       <main class="smooth-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
