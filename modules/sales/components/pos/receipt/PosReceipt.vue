@@ -19,6 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 const templateRows = ref<ReceiptTemplateRow[] | null>(null)
 const templateRenderers = ref<Array<{ renderCodes: () => Promise<void> }>>([])
 const templateName = ref('')
+const receiptRoot = ref<HTMLElement | null>(null)
 const templateLoading = ref(true)
 const printerProfile = ref<PrinterProfile | null>(null)
 const paperPadding = ref(3)
@@ -64,7 +65,7 @@ function copyComputedStyles(source: Element, target: Element): void {
 async function printReceipt(): Promise<void> {
   await prepareReceiptForPrint()
   const profile = printerProfile.value
-  const source = document.querySelector<HTMLElement>('.pos-receipt-print')
+  const source = receiptRoot.value?.querySelector<HTMLElement>('.pos-receipt-print') ?? null
   if (profile && source) {
     const clone = source.cloneNode(true) as HTMLElement
     copyComputedStyles(source, clone)
@@ -124,7 +125,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="pos-receipt-overlay" role="dialog" aria-modal="true" aria-label="Struk penjualan">
+  <div ref="receiptRoot" class="pos-receipt-overlay" role="dialog" aria-modal="true" aria-label="Struk penjualan">
     <section class="pos-receipt-dialog">
       <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div><h2 class="text-sm font-bold text-slate-900">Struk transaksi</h2><p class="text-xs text-slate-500">{{ sale.sale_number }}</p><p v-if="templateName" class="text-[11px] text-slate-500">Template: {{ templateName }}</p></div>
