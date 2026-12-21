@@ -45,7 +45,8 @@ type DividerCandidate = DynamicMenu & {
 /** Match divider values from both legacy and normalized navigation payloads. */
 function isDivider(item: DividerCandidate): boolean {
   const flag = item.is_divider
-  return flag === true || flag === 1 || ['1', 'true'].includes(String(flag).toLowerCase()) || item.url === 'divider'
+  const normalizedFlag = String(flag ?? '').trim().toLowerCase()
+  return flag === true || normalizedFlag === '1' || normalizedFlag === 'true' || item.url?.trim().toLowerCase() === 'divider'
 }
 
 const visibleChildren = computed(() => (props.item.children ?? []).filter((child) => !isDivider(child as DividerCandidate)))
