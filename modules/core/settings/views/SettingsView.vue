@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Plus, RefreshCw } from '@lucide/vue'
 
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 import type { OrganizationSetting, OrganizationSettingInputType, OrganizationSettingScope } from '../types/organization-settings.types'
 
