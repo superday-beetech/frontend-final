@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('lucide-vue-next')) return 'icons'
+              if (id.includes('@lucide/vue')) return 'icons'
               if (id.includes('vue') || id.includes('pinia')) return 'vue'
               return 'vendor'
             }

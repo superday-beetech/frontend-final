@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTheme } from '@/shared/composables/useTheme'
-import { Sun, Moon } from 'lucide-vue-next'
+import { Sun, Moon } from '@lucide/vue'
 
 const { currentTheme, toggleTheme } = useTheme()
 </script>
