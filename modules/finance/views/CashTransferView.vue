@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeftRight, RefreshCw } from '@lucide/vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
-import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import { useAuthStore } from '@/modules/auth'
 import { useConfirm } from '@/shared/composables/useConfirm'
