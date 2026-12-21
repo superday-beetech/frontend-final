@@ -471,6 +471,96 @@
   color: #eee7d8 !important;
 }
 
+/* Paper: style the actual shared-control shells, not only their native children.
+   BaseInput/BaseTextarea keep their visible border on a .group wrapper;
+   BaseSelect renders its desktop trigger as [role=combobox]. */
+.main-layout[data-app-skin='paper'] .group.flex.items-center.rounded-xl.border,
+.main-layout[data-app-skin='paper'] .group.relative.rounded-xl.border {
+  border: 1px solid #b9a783 !important;
+  border-bottom: 2px solid #9e855c !important;
+  border-radius: 2px !important;
+  background: #fffdf7 !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 5%) !important;
+}
+.main-layout[data-app-skin='paper'] .group.flex.items-center.rounded-xl.border:focus-within,
+.main-layout[data-app-skin='paper'] .group.relative.rounded-xl.border:focus-within {
+  border-color: #987b4d !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 5%),0 0 0 2px rgb(152 123 77 / 14%) !important;
+}
+.main-layout[data-app-skin='paper'] .group.flex.items-center.rounded-xl.border > input,
+.main-layout[data-app-skin='paper'] .group.relative.rounded-xl.border > textarea {
+  color: #393329 !important;
+  font-family: 'Segoe UI',Arial,sans-serif !important;
+}
+.main-layout[data-app-skin='paper'] [role='combobox'] {
+  min-height: 2.55rem !important;
+  border: 1px solid #b9a783 !important;
+  border-bottom: 2px solid #9e855c !important;
+  border-radius: 2px !important;
+  background: #fffdf7 !important;
+  color: #393329 !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 5%) !important;
+}
+.main-layout[data-app-skin='paper'] select {
+  border: 1px solid #b9a783 !important;
+  border-bottom: 2px solid #9e855c !important;
+  border-radius: 2px !important;
+  background-color: #fffdf7 !important;
+}
+.main-layout[data-app-skin='paper'] button.inline-flex.items-center.justify-center {
+  min-height: 2.2rem !important;
+  border: 1px solid #a99168 !important;
+  border-radius: 2px !important;
+  background: linear-gradient(#fffdf7 0%,#eee5d5 100%) !important;
+  color: #433824 !important;
+  box-shadow: 0 1px 0 #d4c5a7, inset 0 1px rgb(255 255 255 / 85%) !important;
+  letter-spacing: .01em;
+}
+.main-layout[data-app-skin='paper'] button.inline-flex.items-center.justify-center:hover {
+  border-color: #8e744b !important;
+  background: linear-gradient(#f8f0e2 0%,#e9dcc5 100%) !important;
+}
+.main-layout[data-app-skin='paper'] button.inline-flex.items-center.justify-center:active {
+  transform: translateY(1px);
+  background: #e9ddc8 !important;
+  box-shadow: inset 0 1px 2px rgb(65 49 25 / 18%) !important;
+}
+.main-layout[data-app-skin='paper'] button.inline-flex.items-center.justify-center:disabled {
+  opacity: .55;
+  box-shadow: none !important;
+}
+.main-layout[data-app-skin='paper'] .rounded-full.border,
+.main-layout[data-app-skin='paper'] span.rounded-full {
+  border-radius: 2px !important;
+}
+.main-layout[data-app-skin='paper'] .divide-y > :not(:first-child) {
+  border-top: 1px solid #d8c9ad !important;
+}
+.main-layout[data-app-skin='paper'] .border-dashed { border-style: dashed !important; }
+.main-layout[data-app-skin='paper'] .border-b,
+.main-layout[data-app-skin='paper'] .border-t { border-color: #d2c5aa !important; }
+.main-layout[data-app-skin='paper'] .bg-slate-50,
+.main-layout[data-app-skin='paper'] .bg-slate-50\/80,
+.main-layout[data-app-skin='paper'] .bg-slate-50\/70 {
+  background-color: #f5efe3 !important;
+}
+.dark .main-layout[data-app-skin='paper'] .group.flex.items-center.rounded-xl.border,
+.dark .main-layout[data-app-skin='paper'] .group.relative.rounded-xl.border,
+.dark .main-layout[data-app-skin='paper'] [role='combobox'] {
+  border-color: #75694f !important;
+  background: #302d25 !important;
+  color: #eee7d8 !important;
+}
+.dark .main-layout[data-app-skin='paper'] .group.flex.items-center.rounded-xl.border > input,
+.dark .main-layout[data-app-skin='paper'] .group.relative.rounded-xl.border > textarea {
+  color: #eee7d8 !important;
+}
+.dark .main-layout[data-app-skin='paper'] button.inline-flex.items-center.justify-center {
+  border-color: #75694f !important;
+  background: linear-gradient(#514a3a 0%,#3c382e 100%) !important;
+  color: #eee7d8 !important;
+  box-shadow: 0 1px 0 #625946,inset 0 1px rgb(255 255 255 / 8%) !important;
+}
 /* Windows 98 — teal desktop and hard 3D bevels. */
 .main-layout[data-app-skin='win98'] {
   --acn-primary: #000080; --app-bg: #008080; --app-surface: #d4d0c8; --app-surface-muted: #c6c3bb;
