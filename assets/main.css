@@ -205,3 +205,94 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Global Retro Enterprise skin: classic Delphi / VB desktop language.
+   Scoped to the root attribute so the default application remains untouched. */
+:root[data-app-skin='retro-enterprise'] {
+  --app-bg: #c8d0d8;
+  --app-surface: #e7ebef;
+  --app-surface-muted: #d8dfe6;
+  --app-border: #8997a5;
+  --app-text: #202b36;
+  --app-text-muted: #526171;
+  --app-radius: 3px;
+  --app-shadow: inset 0 1px 0 rgb(255 255 255 / 82%), 0 1px 2px rgb(35 48 61 / 18%);
+  --font-sans: Tahoma, Verdana, Arial, sans-serif;
+}
+:root[data-app-skin='retro-enterprise'] body {
+  background-color: var(--app-bg);
+  font-size: 13px;
+  -webkit-font-smoothing: auto;
+}
+:root[data-app-skin='retro-enterprise'] :is(header, aside, nav, main, footer) {
+  scrollbar-color: #9aa7b4 #dce2e8;
+}
+:root[data-app-skin='retro-enterprise'] :is(button, [role='button']) {
+  border-radius: 3px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  transition-duration: 80ms;
+}
+:root[data-app-skin='retro-enterprise'] :is(input, select, textarea) {
+  border-radius: 2px !important;
+  border-color: #8c9aa8 !important;
+  background-color: #fff;
+  color: #202b36;
+  box-shadow: inset 1px 1px 2px rgb(25 39 53 / 13%);
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+}
+:root[data-app-skin='retro-enterprise'] :is(table, [role='grid']) {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+:root[data-app-skin='retro-enterprise'] :is(th, [role='columnheader']) {
+  background: linear-gradient(#f7f9fb, #d5dde5);
+  color: #263747;
+  border-color: #9ba8b4;
+  font-weight: 700;
+}
+:root[data-app-skin='retro-enterprise'] :is(td, [role='gridcell']) {
+  border-color: #c1cbd4;
+}
+:root[data-app-skin='retro-enterprise'] :is(.app-surface, [role='dialog'], [data-state='open'][data-side]) {
+  border-color: #8997a5;
+  border-radius: 3px;
+  box-shadow: var(--app-shadow);
+}
+:root[data-app-skin='retro-enterprise'] :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
+  border-radius: 3px !important;
+}
+:root[data-app-skin='retro-enterprise'] :is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 72%), 0 1px 2px rgb(35 48 61 / 16%);
+}
+:root[data-app-skin='retro-enterprise'] :is(.bg-white, .dark\:bg-slate-900, .dark\:bg-slate-800) {
+  background-color: #e9edf1;
+}
+:root[data-app-skin='retro-enterprise'] :is(.border-slate-100, .border-slate-200, .border-slate-300) {
+  border-color: #aab5bf;
+}
+:root.dark[data-app-skin='retro-enterprise'] {
+  --app-bg: #202b37;
+  --app-surface: #2c3947;
+  --app-surface-muted: #354555;
+  --app-border: #596b7c;
+  --app-text: #e7edf3;
+  --app-text-muted: #b3c0cc;
+  --app-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 28%);
+}
+:root.dark[data-app-skin='retro-enterprise'] :is(input, select, textarea) {
+  background-color: #182330;
+  color: #e7edf3;
+  border-color: #627487 !important;
+}
+:root.dark[data-app-skin='retro-enterprise'] :is(th, [role='columnheader']) {
+  background: linear-gradient(#435366, #344454);
+  color: #edf3f8;
+  border-color: #627487;
+}
+:root.dark[data-app-skin='retro-enterprise'] :is(.bg-white, .dark\:bg-slate-900, .dark\:bg-slate-800) {
+  background-color: #2c3947;
+}
+@media (max-width: 640px) {
+  :root[data-app-skin='retro-enterprise'] body { font-size: 12px; }
+}
