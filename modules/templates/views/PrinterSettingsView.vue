@@ -57,9 +57,12 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
 }
-function createProfile(): void {
-  const deviceName = detected.value[0] ?? (adapter.value === 'browser' ? 'Browser default' : '')
-  if (!deviceName) { toast.warning('Deteksi dan pilih perangkat terlebih dahulu.'); return }
+function createProfile(deviceName: string): void {
+  if (!deviceName.trim()) return
+  if (config.profiles.some(profile => profile.adapter === adapter.value && profile.deviceName === deviceName)) {
+    toast.warning('Printer tersebut sudah memiliki profil pada terminal ini.')
+    return
+  }
   const profile: PrinterProfile = {
     id: crypto.randomUUID(), name: deviceName, adapter: adapter.value, deviceName,
     connection: 'system', protocol: 'html', paperWidthMm: 80, paperHeightMm: 0,
@@ -67,7 +70,7 @@ function createProfile(): void {
   }
   config.profiles.push(profile)
   if (profile.isDefault) Object.keys(config.routes).forEach(key => { config.routes[key as PrintPurpose] = profile.id })
-  toast.success('Profil printer ditambahkan. Atur media dan tujuan cetaknya.')
+  toast.success('Profil ' + deviceName + ' ditambahkan. Atur media dan tujuan cetaknya.')
 }
 async function detect(): Promise<void> {
   detecting.value = true; detectionError.value = ''; detected.value = []
@@ -81,7 +84,7 @@ function removeProfile(id: string): void {
 }
 async function save(): Promise<void> {
   if (loadingDevice.value || saving.value) return
-  if (!identity.deviceName.trim()) { toast.warning('Nama perangkat wajib diisi.'); return }
+  if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Nama perangkat wajib diisi.'); return }
   saving.value = true
   try {
     configVersion = await printerConfigurationService.save(config, identity, configVersion)
@@ -137,7 +140,7 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
         <div class="flex items-end"><div class="w-full rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>{{ adapterLabel(adapter) }}</b><p class="mt-1">{{ adapter === 'browser' ? 'Menggunakan dialog cetak browser dan printer default sistem.' : adapter === 'electron' ? 'Mendeteksi printer melalui Electron preload API.' : 'Mendeteksi printer yang terdaftar pada sistem operasi melalui QZ Tray.' }}</p></div></div>
         <button type="button" class="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="detecting" @click="detect"><RefreshCw class="h-4 w-4" :class="detecting ? 'animate-spin' : ''" /> {{ detecting ? 'Mendeteksi…' : 'Deteksi printer' }}</button>
       </div>
-      <div v-if="detected.length" class="mt-3 flex flex-wrap gap-2"><span v-for="device in detected" :key="device" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CheckCircle2 class="h-4 w-4" />{{ device }}</span><button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white" @click="createProfile"><Plus class="mr-1 inline h-4 w-4" /> Tambahkan profil</button></div>
+      <div v-if="detected.length" class="mt-3 flex flex-wrap gap-2"><div v-for="device in detected" :key="device" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CheckCircle2 class="h-4 w-4" /><span>{{ device }}</span><button type="button" class="rounded-md bg-blue-600 px-2 py-1 text-xs text-white" @click="createProfile(device)"><Plus class="mr-1 inline h-3 w-3" /> Tambahkan</button></div></div>
       <p v-if="detectionError" class="mt-3 flex items-center gap-2 text-sm text-amber-700"><AlertCircle class="h-4 w-4" />{{ detectionError }}</p>
     </section>
 
