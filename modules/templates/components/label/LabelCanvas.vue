@@ -94,7 +94,9 @@ function onResize(event: MouseEvent) {
     const widthChanged = east || west
     const heightChanged = north || south
     if (widthChanged && heightChanged) {
-      const scale = Math.max(width / resizeStartWidth, height / resizeStartHeight)
+      const scaleX = width / resizeStartWidth
+      const scaleY = height / resizeStartHeight
+      const scale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY
       width = resizeStartWidth * scale
       height = resizeStartHeight * scale
     } else if (widthChanged) {
@@ -355,7 +357,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
                 '-right-1.5 -top-1.5': handle.id === 'ne',
                 '-right-1.5 top-1/2 -translate-y-1/2': handle.id === 'e',
                 '-bottom-1.5 -right-1.5': handle.id === 'se',
-                'bottom-1.5 left-1/2 -translate-x-1/2': handle.id === 's',
+                '-bottom-1.5 left-1/2 -translate-x-1/2': handle.id === 's',
                 '-bottom-1.5 -left-1.5': handle.id === 'sw',
                 '-left-1.5 top-1/2 -translate-y-1/2': handle.id === 'w',
               }"
