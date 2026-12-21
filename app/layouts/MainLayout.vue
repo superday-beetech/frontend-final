@@ -21,7 +21,7 @@ const { layout } = useLayoutPreference()
     :data-app-layout="layout"
   >
     <!-- Sidebar (Full / Mini / Mobile Drawer) -->
-    <AppSidebar v-if="layout === 'vertical' || layout === 'compact' || layout === 'hybrid'" />
+    <AppSidebar v-if="layout === 'vertical' || layout === 'compact' || layout === 'hybrid'" :compact="layout === 'compact'" />
 
     <!-- Right Content Wrapper -->
     <div class="flex flex-1 flex-col overflow-hidden min-w-0">
