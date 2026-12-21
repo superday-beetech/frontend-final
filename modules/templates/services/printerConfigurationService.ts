@@ -44,6 +44,7 @@ export interface LoadedPrinterDevice {
 const DEVICE_KEY = 'acn.printer.device.identity.v1'
 const CACHE_KEY = 'acn.printer.configuration.cache.v1'
 const LEGACY_CONFIG_KEY = 'acn.printer.configuration.v1'
+interface PrinterConfigurationCache { scopeKey: string | null; configuration: PrinterConfiguration }
 const empty: PrinterConfiguration = {
   profiles: [],
   routes: { receipt: '', label: '', invoice: '', report: '', document: '' },
@@ -92,15 +93,28 @@ export const printerConfigurationService = {
   saveDeviceIdentity(identity: PrinterDeviceIdentity): void {
     localStorage.setItem(DEVICE_KEY, JSON.stringify(identity))
   },
+  readCache(): PrinterConfigurationCache | null {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')
+      if (raw && typeof raw === 'object' && raw.configuration && typeof raw.scopeKey === 'string') {
+        return { scopeKey: raw.scopeKey, configuration: normalize(raw.configuration) }
+      }
+      if (raw && typeof raw === 'object') return { scopeKey: null, configuration: normalize(raw) }
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_CONFIG_KEY) ?? 'null')
+      return legacy && typeof legacy === 'object' ? { scopeKey: null, configuration: normalize(legacy) } : null
+    } catch { return null }
+  },
   loadCache(): PrinterConfiguration {
-    try { return normalize(JSON.parse(localStorage.getItem(CACHE_KEY) ?? localStorage.getItem(LEGACY_CONFIG_KEY) ?? 'null')) }
-    catch { return structuredClone(empty) }
+    return this.readCache()?.configuration ?? structuredClone(empty)
   },
   async loadDevice(): Promise<LoadedPrinterDevice> {
     const identity = this.getDeviceIdentity()
     try {
       const { data } = await http.get('/core/printer-devices/current', { params: { device_key: identity.deviceKey } })
       const payload = data?.data ?? {}
+      const scopeKey = String(payload.scope?.organization_id ?? '') + ':' + String(payload.scope?.unit_id ?? '')
+      if (!payload.scope?.organization_id || !payload.scope?.unit_id) throw new Error('Konteks organisasi/unit tidak tersedia pada respons printer.')
+      const cached = this.readCache()
       const remoteIdentity: PrinterDeviceIdentity = {
         deviceKey: identity.deviceKey,
         deviceName: String(payload.device_name || identity.deviceName),
@@ -109,8 +123,10 @@ export const printerConfigurationService = {
       this.saveDeviceIdentity(remoteIdentity)
       const configuration = payload.registered
         ? normalize(payload.configuration)
-        : this.loadCache()
-      localStorage.setItem(CACHE_KEY, JSON.stringify(configuration))
+        : cached && (cached.scopeKey === null || cached.scopeKey === scopeKey)
+          ? cached.configuration
+          : structuredClone(empty)
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration }))
       return { identity: remoteIdentity, configuration, registered: Boolean(payload.registered), source: 'database' }
     } catch {
       return { identity, configuration: this.loadCache(), registered: false, source: 'cache' }
@@ -125,8 +141,11 @@ export const printerConfigurationService = {
       configuration: normalized,
     })
     if (data?.error === true) throw new Error(data?.message || 'Pengaturan printer gagal disimpan.')
+    const scope = data?.data?.scope
+    if (!scope?.organization_id || !scope?.unit_id) throw new Error('Server tidak mengembalikan scope perangkat setelah penyimpanan.')
     this.saveDeviceIdentity(identity)
-    localStorage.setItem(CACHE_KEY, JSON.stringify(normalized))
+    const scopeKey = String(scope.organization_id) + ':' + String(scope.unit_id)
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ scopeKey, configuration: normalized }))
   },
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
     const configuration = this.loadCache()
