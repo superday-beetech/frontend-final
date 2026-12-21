@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import type { OrganizationSetting, OrganizationSettingInputType } from '../types/organization-settings.types'
 import BaseButton from '@/shared/components/ui/primitives/BaseButton.vue'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
-import { Save } from 'lucide-vue-next'
+import { Save } from '@lucide/vue'
 
 const props = defineProps<{
   modelValue: boolean // 🟢 Kontrol buka/tutup
