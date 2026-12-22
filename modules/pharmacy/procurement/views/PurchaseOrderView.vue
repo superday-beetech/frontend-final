@@ -293,27 +293,51 @@ async function openEditModal(order: PurchaseOrder) {
   }
 }
 
+const approvingOrderIds = ref(new Set<number>())
+
 async function approveOrder(order: PurchaseOrder) {
-  if (order.status !== 'draft') return
+  const orderId = Number(order.id)
+  if (order.status !== 'draft' || approvingOrderIds.value.has(orderId)) return
 
-  const confirmed = await confirm({
-    title: 'Setujui Purchase Order',
-    message: `Setujui Purchase Order ${order.order_number}? Setelah disetujui, PO tidak dapat diedit atau dihapus.`,
-    confirmText: 'Ya, Setujui',
-    variant: 'primary',
-  })
+  // ConfirmDialog adalah dialog global terpisah dari ModalHost. Tutup detail PO
+  // terlebih dahulu agar backdrop/z-index modal detail tidak menutupi konfirmasi.
+  approvingOrderIds.value = new Set(approvingOrderIds.value).add(orderId)
+  modalStore.close()
 
-  if (!confirmed) return
-
+  let confirmed = false
   try {
-    const response = await purchaseOrderService.approve(order.id)
+    confirmed = await confirm({
+      title: 'Setujui Purchase Order',
+      message: `Setujui Purchase Order ${order.order_number}? Setelah disetujui, PO tidak dapat diedit atau dihapus.`,
+      confirmText: 'Ya, Setujui',
+      variant: 'primary',
+      closeOnBackdrop: false,
+    })
+
+    if (!confirmed) {
+      await openDetailById(orderId)
+      return
+    }
+
+    const response = await purchaseOrderService.approve(orderId)
     if (response.error) throw createEnvelopeError(response.message)
+
     toast.success('Purchase Order berhasil disetujui.')
     await loadOrders(pagination.value.page)
-    await openDetailById(Number(order.id))
+    await openDetailById(orderId)
   } catch (error) {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal menyetujui Purchase Order.'))
+    // Jika request gagal, kembalikan detail agar pengguna dapat mencoba lagi.
+    try {
+      await openDetailById(orderId)
+    } catch (detailError) {
+      console.error('Gagal memulihkan detail Purchase Order:', detailError)
+    }
+  } finally {
+    const next = new Set(approvingOrderIds.value)
+    next.delete(orderId)
+    approvingOrderIds.value = next
   }
 }
 
