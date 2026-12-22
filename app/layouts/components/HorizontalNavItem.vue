@@ -135,8 +135,15 @@ function containsActivePath(item: DynamicMenu, path: string): boolean {
 
 function activate(): void {
   cancelClose()
-  if (hasChildren.value) activePath.value = [...currentPath.value]
-  else activePath.value = currentPath.value.slice(0, -1)
+  if (hasChildren.value) {
+    // Keep a deeper active descendant expanded when entering its ancestor.
+    // Only replace the path when the pointer moves to a different branch.
+    if (!pathMatches(activePath.value, currentPath.value)) {
+      activePath.value = [...currentPath.value]
+    }
+  } else {
+    activePath.value = currentPath.value.slice(0, -1)
+  }
 }
 
 function openOnClick(): void {
