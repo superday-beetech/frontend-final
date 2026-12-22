@@ -299,7 +299,7 @@ onMounted(() => {
           @click="returnToPurchaseOrder"
         >
           <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
-          {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali ke PO Asal' }}
+          {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
         <button
