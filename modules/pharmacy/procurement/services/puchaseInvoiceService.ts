@@ -113,7 +113,7 @@ const purchaseInvoiceService = {
   async createPaymentForInvoices(payload: {
     supplier_id: number
     payment_date: string
-    amount: number
+    amount: string | number
     payment_method: string
     allocations: Array<{ purchase_invoice_id: number; amount: string | number }>
     reference_number?: string | null
