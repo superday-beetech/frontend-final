@@ -87,7 +87,13 @@ function findActiveMenuPath(item: DynamicMenu, targetPath: string, ancestors: st
   if (isDivider(item as DividerCandidate)) return null
 
   const path = [...ancestors, String(item.id)]
-  const normalizePath = (value: string) => value.replace(/\\/+$/, '')
+  const normalizePath = (value: string): string => {
+    let normalized = value
+    while (normalized.length > 1 && normalized.endsWith('/')) {
+      normalized = normalized.slice(0, -1)
+    }
+    return normalized
+  }
   if (item.path && normalizePath(item.path) === normalizePath(targetPath)) {
     return path
   }
