@@ -63,9 +63,11 @@ const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const isRoot = computed(() => props.depth === 0)
 const menuBranchId = computed(() => props.branchId ?? String(props.item.id))
-const currentPath = computed(() => props.itemPath?.length
-  ? props.itemPath
-  : [String(props.item.id)])
+const currentPath = computed<string[]>(() =>
+  props.itemPath && props.itemPath.length > 0
+    ? props.itemPath
+    : [String(props.item.id)]
+)
 
 type DividerCandidate = DynamicMenu & {
   is_divider?: string | number | boolean | null
