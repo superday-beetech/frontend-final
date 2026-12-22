@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
@@ -22,24 +22,41 @@ const props = withDefaults(defineProps<Props>(), {
   itemPath: undefined,
 })
 
-// A single active path governs the complete navigation tree. This prevents
-// independent recursive instances from leaving stale sibling/child panels open.
-const activePath = ref<string[]>([])
+// Recursive script-setup instances have isolated state. The root owns one
+// navigation state and provides it to every descendant instance.
+interface HorizontalNavState {
+  activePath: ReturnType<typeof ref<string[]>>
+  cancelClose: () => void
+  scheduleClose: () => void
+}
+
 const CLOSE_DELAY = 180
+const inheritedState = inject<HorizontalNavState | null>('horizontal-nav-state', null)
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 
-function cancelClose(): void {
-  if (closeTimer) clearTimeout(closeTimer)
-  closeTimer = undefined
-}
+const navState: HorizontalNavState = inheritedState ?? (() => {
+  const state: HorizontalNavState = {
+    activePath: ref<string[]>([]),
+    cancelClose: () => {
+      if (closeTimer) clearTimeout(closeTimer)
+      closeTimer = undefined
+    },
+    scheduleClose: () => {
+      state.cancelClose()
+      closeTimer = setTimeout(() => {
+        state.activePath.value = []
+        closeTimer = undefined
+      }, CLOSE_DELAY)
+    },
+  }
+  return state
+})()
 
-function scheduleClose(): void {
-  cancelClose()
-  closeTimer = setTimeout(() => {
-    activePath.value = []
-    closeTimer = undefined
-  }, CLOSE_DELAY)
-}
+if (!inheritedState) provide('horizontal-nav-state', navState)
+
+const activePath = navState.activePath
+const cancelClose = navState.cancelClose
+const scheduleClose = navState.scheduleClose
 
 const route = useRoute()
 const trigger = ref<HTMLElement | null>(null)
