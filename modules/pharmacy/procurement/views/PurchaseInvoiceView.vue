@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -29,6 +30,8 @@ interface SupplierOption {
   name: string
 }
 
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 const loading = ref(false)
@@ -835,6 +838,13 @@ async function printReport(): Promise<void> {
 
 onMounted(async () => {
   await Promise.all([loadSuppliers(), loadInvoices(1), loadExpenseAccounts()])
+  const requestedInvoiceId = Number(route.query.open_invoice)
+  if (Number.isInteger(requestedInvoiceId) && requestedInvoiceId > 0) {
+    await openInvoiceDetail({ id: requestedInvoiceId } as PurchaseInvoice)
+    const nextQuery = { ...route.query }
+    delete nextQuery.open_invoice
+    await router.replace({ query: nextQuery })
+  }
 })
 </script>
 
