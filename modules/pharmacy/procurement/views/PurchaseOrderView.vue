@@ -342,6 +342,28 @@ async function approveOrder(order: PurchaseOrder) {
 }
 
 // Saving a GR from this flow creates a draft only; stock changes after the separate posting action.
+async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number): Promise<void> {
+  if (!Number.isInteger(receiptId) || receiptId <= 0) return
+
+  const receipt = await goodsReceiptService.getById(receiptId)
+  if (!receipt || Number(receipt.purchase_order_id) !== purchaseOrderId) {
+    throw createEnvelopeError('Goods Receipt tidak sesuai dengan Purchase Order yang sedang dibuka.')
+  }
+
+  await modalStore.open({
+    title: `Detail Goods Receipt - ${receipt.receipt_number}`,
+    component: GoodsReceiptDetailModal,
+    size: 'xl',
+    centered: true,
+    props: { receiptId },
+    onSelect: async () => {
+      await loadOrders(pagination.value.page)
+      // Kembali ke konteks PO setelah posting, dengan progres penerimaan terbaru.
+      await openDetailById(purchaseOrderId)
+    },
+  })
+}
+
 async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
   await modalStore.open({
     title: `Goods Receipt - ${order.order_number}`,
@@ -349,6 +371,13 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
     size: 'xl',
     centered: true,
     props: { initialPurchaseOrderId: Number(order.id) },
+    onOpenReceipt: async (receiptId: number) => {
+      try {
+        await openGoodsReceiptDetail(receiptId, Number(order.id))
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
+      }
+    },
     onSelect: async (value: unknown) => {
       if (saving.value) return
       saving.value = true
@@ -360,14 +389,7 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
         }
         toast.success('Goods Receipt tersimpan sebagai Draft. Stok belum berubah sampai GR diposting.')
         await loadOrders(pagination.value.page)
-        await modalStore.open({
-          title: `Detail Goods Receipt - ${receipt.receipt_number}`,
-          component: GoodsReceiptDetailModal,
-          size: 'xl',
-          centered: true,
-          props: { receiptId: Number(receipt.id) },
-          onSelect: async () => { await loadOrders(pagination.value.page) },
-        })
+        await openGoodsReceiptDetail(Number(receipt.id), Number(order.id))
       } catch (error) {
         toast.error(getApiErrorMessage(error, 'Gagal membuat Goods Receipt.'))
       } finally {
