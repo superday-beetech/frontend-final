@@ -197,8 +197,7 @@ const chevronClass = computed(() => ({
       :to="leafPath"
       :role="itemRole"
       :class="itemClass"
-      @pointerdown.capture="closeAllMenus"
-      @click.capture="closeAllMenus"
+      @click="closeAllMenus"
     >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
