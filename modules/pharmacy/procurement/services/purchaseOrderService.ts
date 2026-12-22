@@ -49,9 +49,9 @@ export const purchaseOrderService = {
 
   async getPaymentMonitoringDetail(purchaseOrderId: number) {
     const response = await api.get<ApiResponse<{
-      id: number; order_number: string; supplier_name: string;
+      id: number; order_number: string; supplier_id: number; supplier_name: string;
       order_amount: string; received_amount: string; invoiced_amount: string;
-      paid_amount: string; outstanding_amount: string;
+      paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
       payments: Array<{ id: number; payment_number: string; payment_date: string; payment_method: string; reference_number?: string | null; invoice_number: string; allocated_amount: string; allocation_date: string }>
       items: Array<{
         purchase_order_item_id: number; product_id: number; sku?: string;
