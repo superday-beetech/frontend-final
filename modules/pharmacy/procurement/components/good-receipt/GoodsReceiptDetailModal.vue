@@ -279,10 +279,7 @@ async function createInvoiceFromReceipt(): Promise<void> {
     if (!created?.id || !created.invoice_number) throw new Error('Server tidak mengembalikan draft invoice yang valid.')
     toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR. Membuka detail invoice...')
     emit('select', props.receiptId)
-    if (props.onInvoiceCreated) {
-      await props.onInvoiceCreated(created.id)
-    } else {
-    }
+    if (props.onInvoiceCreated) await props.onInvoiceCreated(created.id)
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal membuat draft invoice dari Goods Receipt.'))
   } finally {
