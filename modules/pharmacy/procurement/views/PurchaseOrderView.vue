@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Search, Eye, Pencil, Trash2, CheckCircle2, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -119,6 +119,27 @@ async function loadMasterOptions() {
     suppliers.value = []
     products.value = []
   }
+}
+
+function closeActionMenus(except?: HTMLDetailsElement): void {
+  document.querySelectorAll<HTMLDetailsElement>('details[data-row-actions][open]').forEach((menu) => {
+    if (menu !== except) menu.open = false
+  })
+}
+
+function handleActionMenuToggle(event: Event): void {
+  const menu = event.currentTarget as HTMLDetailsElement | null
+  if (menu?.open) closeActionMenus(menu)
+}
+
+function handleActionMenuPointerDown(event: PointerEvent): void {
+  const target = event.target
+  if (target instanceof Element && target.closest('details[data-row-actions]')) return
+  closeActionMenus()
+}
+
+function handleActionMenuKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeActionMenus()
 }
 
 let listRequestSequence = 0
@@ -534,9 +555,16 @@ async function printReport(): Promise<void> {
 }
 
 onMounted(async () => {
+  document.addEventListener('pointerdown', handleActionMenuPointerDown)
+  document.addEventListener('keydown', handleActionMenuKeydown)
   await Promise.all([loadMasterOptions(), loadOrders()])
 })
 </script>
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleActionMenuPointerDown)
+  document.removeEventListener('keydown', handleActionMenuKeydown)
+})
 
 <template>
   <div class="min-w-0 space-y-5">
@@ -688,7 +716,7 @@ onMounted(async () => {
                 <button
                   type="button"
                   class="text-left font-semibold text-primary-700 transition hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200"
-                  @click="openDetail(order)"
+                  @click="closeActionMenus(); openDetail(order)"
                 >
                   {{ order.order_number }}
                 </button>
@@ -708,7 +736,7 @@ onMounted(async () => {
                 {{ formatCurrency(order.total_amount) }}
               </td>
               <td class="px-4 py-3.5 text-center">
-                <details class="group relative inline-block text-left">
+                <details data-row-actions class="group relative inline-block text-left" @toggle="handleActionMenuToggle">
                   <summary
                     class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
                     :aria-label="'Aksi untuk ' + order.order_number"
@@ -721,16 +749,16 @@ onMounted(async () => {
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="approveOrder(order)">
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); approveOrder(order)">
                       <CheckCircle2 class="h-4 w-4 text-emerald-600" />
                       Setujui PO
                     </button>
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openEditModal(order)">
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); openEditModal(order)">
                       <Pencil class="h-4 w-4 text-amber-600" />
                       Edit PO
                     </button>
                     <div v-if="order.status === 'draft'" class="my-1 border-t border-slate-100 dark:border-slate-800" />
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="deleteOrder(order)">
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="closeActionMenus(); deleteOrder(order)">
                       <Trash2 class="h-4 w-4" />
                       Hapus PO
                     </button>
