@@ -42,6 +42,7 @@ const selectedInvoice = ref<PurchaseInvoice | null>(null)
 const detailInvoice = ref<PurchaseInvoice | null>(null)
 const showDetailForm = ref(false)
 const loadingDetail = ref(false)
+const linkingReceipts = ref(false)
 
 const search = ref('')
 const statusFilter = ref<InvoiceStatus | ''>('')
@@ -567,6 +568,51 @@ async function openInvoiceDetail(invoice: PurchaseInvoice): Promise<void> {
     toast.error(getApiErrorMessage(error, 'Gagal memuat detail invoice.'))
   } finally {
     loadingDetail.value = false
+  }
+}
+
+async function linkInvoiceToAvailableReceipts(): Promise<void> {
+  const invoice = detailInvoice.value
+  if (!invoice || invoice.status !== 'draft' || invoice.source_type === 'expense' || linkingReceipts.value) return
+  linkingReceipts.value = true
+  try {
+    const candidates = await purchaseInvoiceService.getAvailableReceipts(invoice.supplier_id)
+    const remainingByGrItem = new Map<number, number>()
+    const candidateItems = (candidates ?? [])
+      .filter(receipt => !invoice.purchase_order_id || Number(receipt.purchase_order_id) === Number(invoice.purchase_order_id))
+      .flatMap(receipt => (receipt.items ?? []).map(item => ({ receipt, item })))
+      .filter(({ item }) => Number(item.remaining_quantity_base) > 0)
+    const mappings = (invoice.items ?? []).map(line => {
+      let remaining = Number(line.quantity_base ?? (Number(line.quantity) * Number(line.conversion_factor)))
+      const allocations: Array<{ goods_receipt_item_id: number; quantity_base_allocated: string }> = []
+      for (const { item } of candidateItems) {
+        if (remaining <= 0.000001) break
+        if (Number(item.product_id) !== Number(line.product_id) || Number(item.unit_id) !== Number(line.unit_id)) continue
+        if (invoice.source_type === 'purchase_order' && Number(item.purchase_order_item_id) !== Number(line.purchase_order_item_id)) continue
+        const itemId = Number(item.goods_receipt_item_id)
+        const available = remainingByGrItem.has(itemId)
+          ? remainingByGrItem.get(itemId) as number
+          : Number(item.remaining_quantity_base)
+        const allocated = Math.min(remaining, available)
+        if (allocated <= 0.000001) continue
+        allocations.push({ goods_receipt_item_id: itemId, quantity_base_allocated: allocated.toFixed(3) })
+        remainingByGrItem.set(itemId, available - allocated)
+        remaining -= allocated
+      }
+      if (remaining > 0.0005) {
+        throw new Error(`Belum cukup kuantitas GR posted untuk item ${line.product_name || line.product_id}. Sisa belum tertaut: ${remaining.toFixed(3)}.`)
+      }
+      if (!line.id) throw new Error('ID baris invoice tidak tersedia.')
+      return { purchase_invoice_item_id: line.id, receipt_allocations: allocations }
+    })
+    const updated = await purchaseInvoiceService.linkReceipts(invoice.id, { items: mappings })
+    detailInvoice.value = updated
+    toast.success('Invoice ' + invoice.invoice_number + ' berhasil dihubungkan ke Goods Receipt.')
+    await loadInvoices(pagination.page)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal menghubungkan invoice ke Goods Receipt.'))
+  } finally {
+    linkingReceipts.value = false
   }
 }
 
@@ -1113,6 +1159,15 @@ onMounted(async () => {
       </div>
     </div>
     <template #footer>
+      <BaseButton
+        v-if="detailInvoice?.status === 'draft' && detailInvoice.source_type !== 'expense' && (detailInvoice.items?.length ?? 0) > 0 && !detailInvoice.items?.some(item => (item.receipt_allocations?.length ?? 0) > 0)"
+        variant="secondary"
+        :loading="linkingReceipts"
+        :disabled="linkingReceipts"
+        @click="linkInvoiceToAvailableReceipts"
+      >
+        Hubungkan ke GR
+      </BaseButton>
       <BaseButton variant="secondary" @click="showDetailForm = false">Tutup</BaseButton>
       <BaseButton v-if="detailInvoice?.status === 'posted' && Number(detailInvoice.outstanding_amount) > 0" @click="payFromInvoiceDetail">
         Bayar Supplier
