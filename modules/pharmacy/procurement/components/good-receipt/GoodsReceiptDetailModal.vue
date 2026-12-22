@@ -38,7 +38,7 @@ const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
 const creatingInvoice = ref(false)
-const invoiceAvailability = ref<'loading' | 'available' | 'exhausted' | 'error'>('loading')
+const invoiceAvailability = ref<'loading' | 'available' | 'pending' | 'exhausted' | 'error'>('loading')
 let invoiceAvailabilityRequestSequence = 0
 const returning = ref(false)
 const showBatchForm = ref(false)
@@ -206,9 +206,17 @@ async function loadInvoiceAvailability(): Promise<void> {
     const candidates = await purchaseInvoiceService.getAvailableReceipts(supplierId)
     if (currentRequest !== invoiceAvailabilityRequestSequence || Number(receipt.value?.id) !== Number(current.id)) return
     const candidate = (candidates ?? []).find(item => Number(item.id) === Number(current.id))
-    invoiceAvailability.value = (candidate?.items ?? []).some(item => Number(item.remaining_quantity_base) > 0)
+    const items = candidate?.items ?? []
+    const hasRemaining = items.some(item => Number(item.remaining_quantity_base) > 0)
+    const hasPendingInvoiceAllocation = items.some(item => Number(item.pending_invoice_quantity_base ?? 0) > 0)
+    const hasPostedInvoiceAllocation = items.some(item => Number(item.posted_invoice_quantity_base ?? 0) > 0)
+    invoiceAvailability.value = hasRemaining
       ? 'available'
-      : 'exhausted'
+      : hasPendingInvoiceAllocation
+        ? 'pending'
+        : hasPostedInvoiceAllocation
+          ? 'exhausted'
+          : 'exhausted'
   } catch {
     if (currentRequest === invoiceAvailabilityRequestSequence) invoiceAvailability.value = 'error'
   }
@@ -597,9 +605,9 @@ onMounted(() => {
             :disabled="creatingInvoice || posting || invoiceAvailability !== 'available'"
             @click="createInvoiceFromReceipt"
           >
-            {{ invoiceAvailability === 'exhausted' ? 'GR Sudah Ditagihkan' : 'Buat Draft Invoice' }}
+            {{ invoiceAvailability === 'exhausted' ? 'GR Sudah Ditagihkan' : invoiceAvailability === 'pending' ? 'Menunggu Posting Invoice' : 'Buat Draft Invoice' }}
           </BaseButton>
-          <span v-if="receipt.status === 'posted' && invoiceAvailability === 'exhausted'" class="self-center text-xs text-slate-500">Seluruh kuantitas GR sudah ditautkan ke invoice.</span>
+          <span v-if="receipt.status === 'posted' && invoiceAvailability === 'pending'" class="self-center text-xs text-amber-700 dark:text-amber-300">Seluruh kuantitas GR sudah dialokasikan ke invoice draft atau menunggu verifikasi. Posting invoice terlebih dahulu.</span><span v-else-if="receipt.status === 'posted' && invoiceAvailability === 'exhausted'" class="self-center text-xs text-slate-500">Seluruh kuantitas GR sudah tercakup dalam invoice posted.</span>
           <span v-else-if="receipt.status === 'posted' && invoiceAvailability === 'error'" class="self-center text-xs text-amber-700 dark:text-amber-300">Sisa kuantitas invoice gagal dimuat. Muat ulang detail GR.</span>
           <button
             v-if="isDraft && !showBatchForm"
