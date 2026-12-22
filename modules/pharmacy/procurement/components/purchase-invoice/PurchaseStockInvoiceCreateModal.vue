@@ -34,7 +34,9 @@ const productOptions = computed(() => props.products.map(x => ({ label: (x.sku ?
 const selectedProduct = (line: StockLine) => props.products.find(x => x.id === Number(line.product_id))
 const unitOptions = (line: StockLine) => {
   const product = selectedProduct(line)
-  const units = (product?.units ?? []).filter(unit => Number(unit.is_active) === 1)
+  const activeUnits = (product?.units ?? []).filter(unit => Number(unit.is_active) === 1)
+  const purchaseUnits = activeUnits.filter(unit => Number(unit.is_purchase_unit) === 1)
+  const units = purchaseUnits.length > 0 ? purchaseUnits : activeUnits.filter(unit => Number(unit.is_base) === 1)
   return units.map(unit => ({ label: (unit.unit_name || unit.unit_abbreviation || ('Satuan #' + unit.unit_id)) + (Number(unit.is_purchase_unit) === 1 ? ' · Pembelian' : ''), value: String(unit.unit_id) }))
 }
 const subtotal = computed(() => lines.value.reduce((sum, line) => sum + Math.max(0, Number(line.quantity) || 0) * Math.max(0, Number(line.unit_price) || 0) - Math.max(0, Number(line.discount_amount) || 0), 0))
@@ -54,8 +56,10 @@ watch(() => props.show, shown => {
 })
 function onProductChange(line: StockLine): void {
   const product = selectedProduct(line)
-  const units = (product?.units ?? []).filter(unit => Number(unit.is_active) === 1)
-  const unit = units.find(x => Number(x.is_purchase_unit) === 1) || units.find(x => Number(x.is_base) === 1) || units[0]
+  const activeUnits = (product?.units ?? []).filter(unit => Number(unit.is_active) === 1)
+  const purchaseUnits = activeUnits.filter(unit => Number(unit.is_purchase_unit) === 1)
+  const units = purchaseUnits.length > 0 ? purchaseUnits : activeUnits.filter(unit => Number(unit.is_base) === 1)
+  const unit = units[0]
   line.unit_id = String(unit?.unit_id ?? product?.unit_id ?? '')
   line.conversion_factor = String(unit?.conversion_factor ?? 1)
   line.unit_price = Number(product?.purchase_price ?? 0)
