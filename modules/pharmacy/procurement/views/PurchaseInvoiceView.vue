@@ -9,6 +9,8 @@ import { getApiErrorMessage } from '@/core/api/errors'
 import supplierService from '@/modules/master/services/supplierService'
 import purchaseInvoiceService from '../services/puchaseInvoiceService'
 import PurchaseInvoiceCreateModal from '../components/purchase-invoice/PurchaseInvoiceCreateModal.vue'
+import PurchaseExpenseInvoiceCreateModal from '../components/purchase-invoice/PurchaseExpenseInvoiceCreateModal.vue'
+import accountingService from '@/modules/accounting/services/accountingService'
 import type {
   InvoiceStatus,
   CreatePurchaseInvoicePayload,
@@ -263,6 +265,51 @@ async function loadAvailableReceipts(): Promise<void> {
     toast.error(getApiErrorMessage(error, 'Gagal memuat Goods Receipt.'))
   } finally {
     loadingReceipts.value = false
+  }
+}
+
+async function loadExpenseAccounts(): Promise<void> {
+  try {
+    const response = await accountingService.getChartOfAccounts()
+    const accounts = response.data?.data ?? []
+    expenseAccounts.value = accounts
+      .filter((account: { account_type?: string; is_active?: number; allow_posting?: number }) =>
+        account.account_type === 'expense' && Number(account.is_active) === 1 && Number(account.allow_posting) === 1)
+      .map((account: { id: number; code: string; name: string; account_type: string; is_active: number; allow_posting: number }) => ({
+        id: Number(account.id), code: account.code, name: account.name,
+        account_type: account.account_type, is_active: Number(account.is_active), allow_posting: Number(account.allow_posting),
+      }))
+  } catch (error) {
+    expenseAccounts.value = []
+    toast.error(getApiErrorMessage(error, 'Gagal memuat akun beban dari Accounting.'))
+  }
+}
+
+function openExpenseCreateForm(): void {
+  showCreateForm.value = false
+  showExpenseCreateForm.value = true
+  showPaymentForm.value = false
+  if (expenseAccounts.value.length === 0) void loadExpenseAccounts()
+}
+
+function closeExpenseCreateForm(): void {
+  if (saving.value) return
+  showExpenseCreateForm.value = false
+}
+
+async function submitExpenseInvoice(payload: CreatePurchaseInvoicePayload): Promise<void> {
+  if (saving.value) return
+  saving.value = true
+  try {
+    const created = await purchaseInvoiceService.create(payload)
+    if (!created?.id || !created.invoice_number) throw new Error('Invoice biaya tidak berhasil dibuat atau respons server tidak valid.')
+    toast.success(`Draft invoice biaya ${created.invoice_number} berhasil dibuat.`)
+    showExpenseCreateForm.value = false
+    await loadInvoices(1)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal membuat invoice biaya non-stok.'))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -681,7 +728,7 @@ async function printReport(): Promise<void> {
 }
 
 onMounted(async () => {
-  await Promise.all([loadSuppliers(), loadInvoices(1)])
+  await Promise.all([loadSuppliers(), loadInvoices(1), loadExpenseAccounts()])
 })
 </script>
 
@@ -704,6 +751,14 @@ onMounted(async () => {
           @click="openCreateForm"
         >
           Buat Invoice
+        </button>
+        <button
+          type="button"
+          class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 disabled:opacity-50 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-300"
+          :disabled="loading || exporting || saving"
+          @click="openExpenseCreateForm"
+        >
+          Invoice Biaya
         </button>
       </div>
     </div>
@@ -879,6 +934,15 @@ onMounted(async () => {
       </div>
     </section>
 
+    <PurchaseExpenseInvoiceCreateModal
+      :show="showExpenseCreateForm"
+      :suppliers="suppliers"
+      :accounts="expenseAccounts"
+      :saving="saving"
+      :format-currency="formatCurrency"
+      @close="closeExpenseCreateForm"
+      @submit="submitExpenseInvoice"
+    />
     <PurchaseInvoiceCreateModal
       :show="showCreateForm"
       :suppliers="suppliers"
