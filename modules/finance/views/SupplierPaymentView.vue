@@ -35,6 +35,7 @@ interface SupplierPayment {
   reference_number: string | null;
   notes: string | null;
   created_at?: string;
+  status?: 'posted' | 'void';
 }
 
 const modalStore = useModal();
@@ -127,6 +128,28 @@ const savePayment = async (payload: SupplierPaymentPayload): Promise<boolean> =>
     saving.value = false;
   }
 };
+
+const voidPayment = async (item: SupplierPayment): Promise<void> => {
+  if (saving.value || item.status === 'void') return
+  const reason = window.prompt(`Alasan pembatalan pembayaran ${item.payment_number}:`)
+  if (!reason?.trim()) return
+  const accepted = await confirmDialog.confirmAction(
+    'Batalkan Pembayaran Supplier',
+    `Pembayaran ${item.payment_number} akan dibalik dengan jurnal pembalik dan kas masuk. Lanjutkan?`,
+    'danger'
+  )
+  if (!accepted) return
+  saving.value = true
+  try {
+    const response = await financeService.voidSupplierPayment(item.id, reason.trim())
+    toast.success(response.data?.message ?? 'Pembayaran supplier berhasil dibatalkan.')
+    await loadPayments()
+  } catch (error: any) {
+    toast.error(error.response?.data?.message ?? 'Gagal membatalkan pembayaran supplier.')
+  } finally {
+    saving.value = false
+  }
+}
 
 const openCreateModal = async () => {
   if (supplierLoading.value) return;
@@ -234,16 +257,18 @@ onMounted(async () => {
                 <th>Metode</th>
                 <th class="text-right">Nominal</th>
                 <th>Referensi</th>
+                <th>Status</th>
+                <th class="text-right">Aksi</th>
               </tr>
             </thead>
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="7" class="text-center py-4">Memuat data pembayaran...</td>
+                <td colspan="9" class="text-center py-4">Memuat data pembayaran...</td>
               </tr>
 
               <tr v-else-if="filteredPayments.length === 0">
-                <td colspan="7" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
+                <td colspan="9" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
               </tr>
 
               <tr v-for="item in filteredPayments" :key="item.id">
@@ -272,6 +297,23 @@ onMounted(async () => {
                 </td>
 
                 <td>{{ item.reference_number || "-" }}</td>
+                <td>
+                  <span :class="item.status === 'void' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'" class="inline-flex rounded-full px-2 py-1 text-xs font-semibold">
+                    {{ item.status === 'void' ? 'Dibatalkan' : 'Posted' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button
+                    v-if="authStore.hasPermission('finance.supplier_payments.void') && item.status !== 'void'"
+                    type="button"
+                    class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                    :disabled="saving"
+                    @click="voidPayment(item)"
+                  >
+                    Batalkan
+                  </button>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
               </tr>
             </tbody>
           </table>
