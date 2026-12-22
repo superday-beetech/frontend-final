@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
+import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal, Trash2 } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -242,6 +242,27 @@ function openDetailModal(receipt: GoodsReceipt): void {
       await loadReceipts(pagination.value.page)
     },
   })
+}
+
+async function deleteDraftReceipt(receipt: GoodsReceipt): Promise<void> {
+  if (saving.value || loading.value || receipt.status !== 'draft') return
+  const receiptId = Number(receipt.id)
+  if (!Number.isInteger(receiptId) || receiptId <= 0) {
+    toast.error('ID Goods Receipt tidak valid.')
+    return
+  }
+  if (!window.confirm(`Hapus draft Goods Receipt ${receipt.receipt_number}? Kuantitas reservasi PO akan dilepas.`)) return
+
+  saving.value = true
+  try {
+    await goodsReceiptService.deleteDraft(receiptId)
+    toast.success('Draft Goods Receipt berhasil dihapus dan reservasi PO dilepas.')
+    await loadReceipts(pagination.value.page)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal menghapus draft Goods Receipt.'))
+  } finally {
+    saving.value = false
+  }
 }
 
 const statusTheme: Record<string, { badge: string; dot: string }> = {
@@ -497,6 +518,16 @@ onBeforeUnmount(() => {
                     <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailModal(receipt)">
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
+                    </button>
+                    <button
+                      v-if="receipt.status === 'draft'"
+                      type="button"
+                      class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                      :disabled="saving"
+                      @click="closeActionMenus(); deleteDraftReceipt(receipt)"
+                    >
+                      <Trash2 class="h-4 w-4" />
+                      Hapus draft
                     </button>
                   </div>
                 </details>
