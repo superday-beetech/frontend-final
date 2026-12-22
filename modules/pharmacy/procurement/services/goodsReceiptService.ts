@@ -76,6 +76,11 @@ const goodsReceiptService = {
     return response.data
   },
 
+  async voidPosted(id: number, reason: string) {
+    const response = await api.post<ApiResponse<{ receipt_id: number; status: string }>>(`${BASE_URL}/void-goods-receipt/${id}`, { reason })
+    return response.data
+  },
+
   async numberPreview() {
     const response = await api.get<ApiResponse<{ receipt_number: string }>>(`${BASE_URL}/number-preview`)
 
