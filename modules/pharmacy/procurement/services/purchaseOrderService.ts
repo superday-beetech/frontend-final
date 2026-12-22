@@ -52,9 +52,10 @@ export const purchaseOrderService = {
       id: number; order_number: string; supplier_name: string;
       order_amount: string; received_amount: string; invoiced_amount: string;
       paid_amount: string; outstanding_amount: string;
+      payments: Array<{ id: number; payment_number: string; payment_date: string; payment_method: string; reference_number?: string | null; invoice_number: string; allocated_amount: string; allocation_date: string }>
       items: Array<{
         purchase_order_item_id: number; product_id: number; sku?: string;
-        product_name: string; unit_name?: string; ordered_quantity: string;
+        product_name: string; unit_name?: string; invoice_numbers?: string | null; ordered_quantity: string;
         received_quantity: string; received_amount: string; invoiced_amount: string;
         paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
         payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
