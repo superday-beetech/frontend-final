@@ -261,7 +261,7 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-if="loading && orders.length === 0"><td colspan="9" class="px-4 py-12 text-center text-slate-500">Memuat data monitoring...</td></tr>
-            <tr v-else-if="orders.length === 0"><td colspan="8" class="px-4 py-12 text-center text-slate-500">Belum ada data Purchase Order.</td></tr>
+            <tr v-else-if="orders.length === 0"><td colspan="9" class="px-4 py-12 text-center text-slate-500">Belum ada data Purchase Order.</td></tr>
             <template v-for="order in orders" :key="order.id">
               <tr class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                 <td class="px-3 py-3 text-center">
@@ -288,7 +288,10 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
                   <div v-else-if="detail" class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div><h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Rincian barang · {{ detail.order_number }}</h3><p class="mt-0.5 text-xs text-slate-500">{{ detail.supplier_name }}</p></div>
-                      <div class="text-right text-xs text-slate-500">Total dibayar <strong class="ml-1 text-emerald-700 dark:text-emerald-300">{{ money(detail.paid_amount) }}</strong></div>
+                      <div class="flex flex-wrap items-center gap-3 text-right text-xs text-slate-500">
+                        <span>Kredit retur <strong class="ml-1 text-amber-700 dark:text-amber-300">{{ money(detail.return_credit_amount) }}</strong></span>
+                        <span>Total dibayar <strong class="ml-1 text-emerald-700 dark:text-emerald-300">{{ money(detail.paid_amount) }}</strong></span>
+                      </div>
                     </div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                       <table class="w-full min-w-[1080px] text-xs">
