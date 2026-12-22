@@ -559,12 +559,11 @@ onMounted(async () => {
   document.addEventListener('keydown', handleActionMenuKeydown)
   await Promise.all([loadMasterOptions(), loadOrders()])
 })
-</script>
-
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleActionMenuPointerDown)
   document.removeEventListener('keydown', handleActionMenuKeydown)
 })
+</script>
 
 <template>
   <div class="min-w-0 space-y-5">
