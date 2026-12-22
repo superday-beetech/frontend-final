@@ -43,7 +43,7 @@ const form = reactive({
   notes: "",
 });
 
-const idempotencyKey = crypto.randomUUID()
+const idempotencyKey = ref(crypto.randomUUID())
 const invoices = ref<PurchaseInvoiceOption[]>([]);
 const selectedInvoiceIds = ref<number[]>([]);
 const invoiceLoading = ref(false);
@@ -83,6 +83,11 @@ const allocatedTotal = computed(() =>
 
 const supplierAdvance = computed(() =>
   Math.max(0, Number(((Number(form.amount) || 0) - allocatedTotal.value).toFixed(2)))
+);
+
+watch(
+  () => [form.supplier_id, form.payment_date, form.amount, form.payment_method, form.custom_payment_method, form.reference_number, selectedInvoiceIds.value.join(',')],
+  () => { idempotencyKey.value = crypto.randomUUID() }
 );
 
 function unwrapResponse(response: any): any {
@@ -193,7 +198,7 @@ const submit = () => {
           })),
         }
       : {}),
-    ...(supplierAdvance.value > 0 ? { idempotency_key: idempotencyKey } : {}),
+    ...(supplierAdvance.value > 0 ? { idempotency_key: idempotencyKey.value } : {}),
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
