@@ -14,6 +14,7 @@ export interface SupplierPaymentPayload {
   supplier_id: number;
   purchase_invoice_id?: number | null;
   allocations?: SupplierPaymentAllocationPayload[];
+  idempotency_key?: string;
   payment_date: string;
   amount: number;
   payment_method: string;
