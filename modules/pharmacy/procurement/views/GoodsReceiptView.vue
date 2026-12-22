@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal, Trash2 } from '@lucide/vue'
+import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal, Trash2, RotateCcw } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -242,6 +242,29 @@ function openDetailModal(receipt: GoodsReceipt): void {
       await loadReceipts(pagination.value.page)
     },
   })
+}
+
+async function voidPostedReceipt(receipt: GoodsReceipt): Promise<void> {
+  if (saving.value || loading.value || receipt.status !== 'posted') return
+  const receiptId = Number(receipt.id)
+  if (!Number.isInteger(receiptId) || receiptId <= 0) {
+    toast.error('ID Goods Receipt tidak valid.')
+    return
+  }
+  const reason = window.prompt(`Alasan pembatalan Goods Receipt ${receipt.receipt_number}:`)
+  if (!reason?.trim()) return
+  if (!window.confirm(`Batalkan GR ${receipt.receipt_number}? Stok dan jurnal akan dibalik. Proses ditolak otomatis jika stok sudah dipakai, ada reservasi, invoice, atau retur.`)) return
+
+  saving.value = true
+  try {
+    await goodsReceiptService.voidPosted(receiptId, reason.trim())
+    toast.success('Goods Receipt berhasil dibatalkan dengan pembalikan stok dan jurnal.')
+    await loadReceipts(pagination.value.page)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Goods Receipt tidak dapat dibatalkan.'))
+  } finally {
+    saving.value = false
+  }
 }
 
 async function deleteDraftReceipt(receipt: GoodsReceipt): Promise<void> {
@@ -528,6 +551,16 @@ onBeforeUnmount(() => {
                     >
                       <Trash2 class="h-4 w-4" />
                       Hapus draft
+                    </button>
+                    <button
+                      v-if="receipt.status === 'posted'"
+                      type="button"
+                      class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                      :disabled="saving"
+                      @click="closeActionMenus(); voidPostedReceipt(receipt)"
+                    >
+                      <RotateCcw class="h-4 w-4" />
+                      Batalkan posted
                     </button>
                   </div>
                 </details>
