@@ -370,13 +370,15 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
     component: GoodsReceiptFormModal,
     size: 'xl',
     centered: true,
-    props: { initialPurchaseOrderId: Number(order.id) },
-    onOpenReceipt: async (receiptId: number) => {
-      try {
-        await openGoodsReceiptDetail(receiptId, Number(order.id))
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
-      }
+    props: {
+      initialPurchaseOrderId: Number(order.id),
+      onOpenReceipt: async (receiptId: number) => {
+        try {
+          await openGoodsReceiptDetail(receiptId, Number(order.id))
+        } catch (error) {
+          toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
+        }
+      },
     },
     onSelect: async (value: unknown) => {
       if (saving.value) return
