@@ -42,9 +42,14 @@ export interface PurchaseInvoiceReceiptAllocation {
 
 export interface PurchaseInvoiceItem {
   id?: number
+  line_type?: 'inventory' | 'expense'
+  account_id?: number | null
+  account_code?: string | null
+  account_name?: string | null
+  description?: string | null
   purchase_order_item_id: number | null
-  product_id: number
-  unit_id: number
+  product_id: number | null
+  unit_id: number | null
   product_name?: string
   sku?: string
   unit_name?: string
