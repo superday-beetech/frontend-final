@@ -21,6 +21,8 @@ interface MonitoringOrder {
   supplier_name: string
   received_amount: string
   invoiced_amount: string
+  return_credit_amount: string
+  uninvoiced_return_amount?: string
   paid_amount: string
   outstanding_amount: string
   overdue_amount: string
@@ -37,6 +39,8 @@ interface MonitoringItem {
   received_quantity: string
   received_amount: string
   invoiced_amount: string
+  return_credit_amount: string
+  uninvoiced_return_amount?: string
   paid_amount: string
   outstanding_amount: string
   unbilled_received_amount: string
@@ -49,6 +53,7 @@ interface MonitoringDetail {
   order_amount: string
   received_amount: string
   invoiced_amount: string
+  return_credit_amount: string
   paid_amount: string
   outstanding_amount: string
   payments: Array<{ id: number; payment_number: string; payment_date: string; payment_method: string; reference_number?: string | null; invoice_number: string; allocated_amount: string; allocation_date: string }>
@@ -65,6 +70,7 @@ const summary = reactive({
   total_orders: 0,
   received_amount: '0',
   invoiced_amount: '0',
+  return_credit_amount: '0',
   unbilled_received_amount: '0',
   paid_amount: '0',
   outstanding_amount: '0',
@@ -113,6 +119,7 @@ async function loadMonitoring(page = pagination.page): Promise<void> {
         total_orders: 0,
         received_amount: '0',
         invoiced_amount: '0',
+        return_credit_amount: '0',
         unbilled_received_amount: '0',
         paid_amount: '0',
         outstanding_amount: '0',
@@ -188,7 +195,7 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
       </template>
     </PageHeader>
 
-    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-7">
       <article class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-center justify-between text-xs font-medium text-slate-500">Total PO <FileText class="h-4 w-4" /></div>
         <p class="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{{ summary.total_orders.toLocaleString('id-ID') }}</p>
@@ -200,6 +207,10 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
       <article class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-center justify-between text-xs font-medium text-slate-500">Nilai invoice <FileText class="h-4 w-4" /></div>
         <p class="mt-2 text-lg font-bold tabular-nums text-slate-900 dark:text-white">{{ money(summary.invoiced_amount) }}</p>
+      </article>
+      <article class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+        <div class="flex items-center justify-between text-xs font-medium text-amber-700 dark:text-amber-300">Kredit retur <RefreshCw class="h-4 w-4" /></div>
+        <p class="mt-2 text-lg font-bold tabular-nums text-amber-700 dark:text-amber-300">{{ money(summary.return_credit_amount) }}</p>
       </article>
       <article class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
         <div class="flex items-center justify-between text-xs font-medium text-amber-700 dark:text-amber-300">Diterima belum ditagih <Clock3 class="h-4 w-4" /></div>
@@ -234,7 +245,7 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Buka satu PO untuk melihat status pembayaran setiap barang.</p>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[1050px] text-sm">
+        <table class="w-full min-w-[1180px] text-sm">
           <thead class="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
             <tr>
               <th class="w-10 px-3 py-3"></th>
@@ -242,14 +253,15 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
               <th class="px-4 py-3 text-left">Tanggal</th>
               <th class="px-4 py-3 text-right">Diterima</th>
               <th class="px-4 py-3 text-right">Ditagihkan</th>
+              <th class="px-4 py-3 text-right">Kredit retur</th>
               <th class="px-4 py-3 text-right">Dibayar</th>
               <th class="px-4 py-3 text-right">Sisa tagihan</th>
               <th class="px-4 py-3 text-left">Status pembayaran</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="loading && orders.length === 0"><td colspan="8" class="px-4 py-12 text-center text-slate-500">Memuat data monitoring...</td></tr>
-            <tr v-else-if="orders.length === 0"><td colspan="8" class="px-4 py-12 text-center text-slate-500">Belum ada data Purchase Order.</td></tr>
+            <tr v-if="loading && orders.length === 0"><td colspan="9" class="px-4 py-12 text-center text-slate-500">Memuat data monitoring...</td></tr>
+            <tr v-else-if="orders.length === 0"><td colspan="9" class="px-4 py-12 text-center text-slate-500">Belum ada data Purchase Order.</td></tr>
             <template v-for="order in orders" :key="order.id">
               <tr class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                 <td class="px-3 py-3 text-center">
@@ -265,22 +277,26 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
                 <td class="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">{{ date(order.order_date) }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ money(order.received_amount) }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ money(order.invoiced_amount) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-amber-700 dark:text-amber-300">{{ money(order.return_credit_amount) }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-emerald-700 dark:text-emerald-300">{{ money(order.paid_amount) }}</td>
                 <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{{ money(order.outstanding_amount) }}</td>
                 <td class="px-4 py-3"><span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset" :class="statusClass(order.payment_status)">{{ statusLabel(order.payment_status) }}</span><p v-if="Number(order.overdue_amount) > 0" class="mt-1 text-[11px] text-rose-600 dark:text-rose-300">Terlambat {{ money(order.overdue_amount) }}</p></td>
               </tr>
               <tr v-if="expandedId === order.id">
-                <td colspan="8" class="bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40">
+                <td colspan="9" class="bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40">
                   <div v-if="detailLoadingId === order.id" class="py-5 text-center text-sm text-slate-500">Memuat rincian item dan alokasi pembayaran...</div>
                   <div v-else-if="detail" class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div><h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Rincian barang · {{ detail.order_number }}</h3><p class="mt-0.5 text-xs text-slate-500">{{ detail.supplier_name }}</p></div>
-                      <div class="text-right text-xs text-slate-500">Total dibayar <strong class="ml-1 text-emerald-700 dark:text-emerald-300">{{ money(detail.paid_amount) }}</strong></div>
+                      <div class="flex flex-wrap items-center gap-3 text-right text-xs text-slate-500">
+                        <span>Kredit retur <strong class="ml-1 text-amber-700 dark:text-amber-300">{{ money(detail.return_credit_amount) }}</strong></span>
+                        <span>Total dibayar <strong class="ml-1 text-emerald-700 dark:text-emerald-300">{{ money(detail.paid_amount) }}</strong></span>
+                      </div>
                     </div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                      <table class="w-full min-w-[950px] text-xs">
+                      <table class="w-full min-w-[1080px] text-xs">
                         <thead class="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-slate-800">
-                          <tr><th class="px-3 py-2.5 text-left">Barang</th><th class="px-3 py-2.5 text-right">Qty PO</th><th class="px-3 py-2.5 text-right">Qty diterima</th><th class="px-3 py-2.5 text-right">Nilai diterima</th><th class="px-3 py-2.5 text-right">Ditagihkan</th><th class="px-3 py-2.5 text-right">Dibayar</th><th class="px-3 py-2.5 text-right">Sisa invoice</th><th class="px-3 py-2.5 text-left">Status</th></tr>
+                          <tr><th class="px-3 py-2.5 text-left">Barang</th><th class="px-3 py-2.5 text-right">Qty PO</th><th class="px-3 py-2.5 text-right">Qty diterima</th><th class="px-3 py-2.5 text-right">Nilai diterima</th><th class="px-3 py-2.5 text-right">Ditagihkan</th><th class="px-3 py-2.5 text-right">Kredit retur</th><th class="px-3 py-2.5 text-right">Dibayar</th><th class="px-3 py-2.5 text-right">Sisa invoice</th><th class="px-3 py-2.5 text-left">Status</th></tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                           <tr v-for="item in detail.items" :key="item.purchase_order_item_id">
@@ -289,11 +305,12 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
                             <td class="px-3 py-3 text-right tabular-nums">{{ Number(item.received_quantity).toLocaleString('id-ID') }}</td>
                             <td class="px-3 py-3 text-right tabular-nums">{{ money(item.received_amount) }}</td>
                             <td class="px-3 py-3 text-right tabular-nums">{{ money(item.invoiced_amount) }}</td>
+                            <td class="px-3 py-3 text-right font-semibold tabular-nums text-amber-700 dark:text-amber-300">{{ money(item.return_credit_amount) }}</td>
                             <td class="px-3 py-3 text-right font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ money(item.paid_amount) }}</td>
                             <td class="px-3 py-3 text-right tabular-nums">{{ money(item.outstanding_amount) }}</td>
                             <td class="px-3 py-3"><span class="inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ring-1 ring-inset" :class="statusClass(item.payment_status)">{{ statusLabel(item.payment_status) }}</span><p v-if="Number(item.unbilled_received_amount) > 0" class="mt-1 text-[10px] text-amber-700 dark:text-amber-300">Belum ditagih: {{ money(item.unbilled_received_amount) }}</p></td>
                           </tr>
-                          <tr v-if="detail.items.length === 0"><td colspan="8" class="px-3 py-6 text-center text-slate-500">PO belum memiliki rincian barang.</td></tr>
+                          <tr v-if="detail.items.length === 0"><td colspan="9" class="px-3 py-6 text-center text-slate-500">PO belum memiliki rincian barang.</td></tr>
                         </tbody>
                       </table>
                     </div>
