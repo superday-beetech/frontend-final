@@ -273,6 +273,8 @@ async function openDetailById(id: number): Promise<void> {
         await approveOrder(detail)
       } else if (action === 'receive') {
         await openGoodsReceipt(detail)
+      } else if (action === 'cancel') {
+        await cancelOrder(detail)
       }
     },
   })
@@ -395,6 +397,39 @@ async function approveOrder(order: PurchaseOrder) {
     const next = new Set(approvingOrderIds.value)
     next.delete(orderId)
     approvingOrderIds.value = next
+  }
+}
+
+async function cancelOrder(order: PurchaseOrderDetail): Promise<void> {
+  const orderId = Number(order.id)
+  if (!Number.isInteger(orderId) || orderId <= 0 || !['approved', 'ordered', 'partial'].includes(order.status)) return
+  modalStore.close()
+  const confirmed = await confirm({
+    title: 'Batalkan sisa Purchase Order',
+    message: `Batalkan sisa kuantitas PO ${order.order_number}? Riwayat GR yang sudah posted tetap dipertahankan.`,
+    confirmText: 'Ya, Batalkan Sisa',
+    variant: 'danger',
+    closeOnBackdrop: false,
+  })
+  if (!confirmed) {
+    await openDetailById(orderId)
+    return
+  }
+  const reason = window.prompt('Masukkan alasan pembatalan sisa Purchase Order:')
+  if (!reason?.trim()) {
+    toast.warning('Pembatalan dibatalkan karena alasan belum diisi.')
+    await openDetailById(orderId)
+    return
+  }
+  try {
+    const response = await purchaseOrderService.cancel(orderId, reason.trim())
+    if (response.error) throw createEnvelopeError(response.message)
+    toast.success('Sisa Purchase Order berhasil dibatalkan.')
+    await loadOrders(pagination.value.page)
+    await openDetailById(orderId)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal membatalkan sisa Purchase Order.'))
+    await openDetailById(orderId)
   }
 }
 
