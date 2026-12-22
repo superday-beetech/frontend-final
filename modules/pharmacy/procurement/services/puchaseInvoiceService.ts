@@ -50,6 +50,16 @@ const purchaseInvoiceService = {
     return response.data.data
   },
 
+  async linkReceipts(id: number, payload: {
+    items: Array<{
+      purchase_invoice_item_id: number
+      receipt_allocations: Array<{ goods_receipt_item_id: number; quantity_base_allocated: string }>
+    }>
+  }) {
+    const response = await api.post<ApiResponse<PurchaseInvoice>>(`${BASE_URL}/link-receipts/${id}`, payload)
+    return response.data.data
+  },
+
   async verify(id: number) {
     const response = await api.post<ApiResponse<PurchaseInvoice>>(`${BASE_URL}/verify/${id}`)
 
