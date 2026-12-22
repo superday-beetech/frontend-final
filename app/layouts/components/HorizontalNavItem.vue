@@ -9,160 +9,164 @@ import { useDismissableLayer } from '../composables/useDismissLayer'
 
 defineOptions({ name: 'HorizontalNavItem' })
 
-// A small pointer-travel grace period prevents teleported submenus from
-// collapsing while the pointer crosses the visual gap between panels.
-const BRANCH_CLOSE_DELAY = 220
-const branchCloseTimers = new Map<string, Set<ReturnType<typeof setTimeout>>>()
-
-function cancelBranchClose(branchId: string): void {
-  const timers = branchCloseTimers.get(branchId)
-  if (!timers) return
-  timers.forEach((timer) => clearTimeout(timer))
-  branchCloseTimers.delete(branchId)
-}
-
-function scheduleBranchClose(branchId: string, closeMenu: () => void): void {
-  const timers = branchCloseTimers.get(branchId) ?? new Set<ReturnType<typeof setTimeout>>()
-  const timer = setTimeout(() => {
-    timers.delete(timer)
-    if (timers.size === 0) branchCloseTimers.delete(branchId)
-    closeMenu()
-  }, BRANCH_CLOSE_DELAY)
-  timers.add(timer)
-  branchCloseTimers.set(branchId, timers)
-}
-
 interface Props {
   item: DynamicMenu
   depth?: number
-  /** Id of the root item. Set by the component itself when it renders children. */
   branchId?: string
+  itemPath?: string[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   depth: 0,
   branchId: undefined,
+  itemPath: undefined,
 })
 
-const PANEL_SELECTOR = '[data-horizontal-menu-panel]'
+// A single active path governs the complete navigation tree. This prevents
+// independent recursive instances from leaving stale sibling/child panels open.
+const activePath = ref<string[]>([])
+const CLOSE_DELAY = 180
+let closeTimer: ReturnType<typeof setTimeout> | undefined
 
-const ITEM_BASE_CLASS = 'flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors'
-const ITEM_ACTIVE_CLASS = 'bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300'
-const ITEM_IDLE_CLASS = 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-const PANEL_CLASS =
-  'fixed z-[9999] box-border max-h-[70vh] min-w-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/5'
+function cancelClose(): void {
+  if (closeTimer) clearTimeout(closeTimer)
+  closeTimer = undefined
+}
+
+function scheduleClose(): void {
+  cancelClose()
+  closeTimer = setTimeout(() => {
+    activePath.value = []
+    closeTimer = undefined
+  }, CLOSE_DELAY)
+}
 
 const route = useRoute()
 const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
-const open = ref(false)
-
-// ── Derived state ────────────────────────────────────────────────────────────
 const isRoot = computed(() => props.depth === 0)
+const menuBranchId = computed(() => props.branchId ?? String(props.item.id))
+const currentPath = computed(() => props.itemPath?.length
+  ? props.itemPath
+  : [String(props.item.id)])
 
 type DividerCandidate = DynamicMenu & {
   is_divider?: string | number | boolean | null
   url?: string | null
 }
 
-/** Match divider values from both legacy and normalized navigation payloads. */
 function isDivider(item: DividerCandidate): boolean {
-  const flag = item.is_divider
-  const normalizedFlag = String(flag ?? '').trim().toLowerCase()
-  return flag === true || normalizedFlag === '1' || normalizedFlag === 'true' || item.url?.trim().toLowerCase() === 'divider'
+  const flag = String(item.is_divider ?? '').trim().toLowerCase()
+  return item.is_divider === true || flag === '1' || flag === 'true' || item.url?.trim().toLowerCase() === 'divider'
 }
 
-const visibleChildren = computed(() => (props.item.children ?? []).filter((child) => !isDivider(child as DividerCandidate)))
+const visibleChildren = computed(() =>
+  (props.item.children ?? []).filter(child => !isDivider(child as DividerCandidate))
+)
 const hasChildren = computed(() => visibleChildren.value.length > 0)
-const leafPath = computed(() => (hasChildren.value ? undefined : props.item.path || undefined))
-// One stable identifier shared by the whole recursively rendered menu tree.
-const menuBranchId = computed(() => props.branchId ?? String(props.item.id))
+const leafPath = computed(() => hasChildren.value ? undefined : props.item.path || undefined)
 const icon = computed(() => getLucideIcon(props.item.icon))
-const chevronIcon = computed(() => (isRoot.value ? ChevronDown : ChevronRight))
-// Only entries inside a `role="menu"` panel are menu items.
-const itemRole = computed(() => (isRoot.value ? undefined : 'menuitem'))
+const chevronIcon = computed(() => isRoot.value ? ChevronDown : ChevronRight)
+const itemRole = computed(() => isRoot.value ? undefined : 'menuitem')
+
+function pathMatches(candidate: string[], prefix: string[]): boolean {
+  return candidate.length >= prefix.length && prefix.every((part, index) => candidate[index] === part)
+}
+
+const open = computed(() => hasChildren.value && pathMatches(activePath.value, currentPath.value))
 const isActive = computed(() => containsActivePath(props.item, route.path))
+const ITEM_BASE_CLASS = 'flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors'
+const ITEM_ACTIVE_CLASS = 'bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300'
+const ITEM_IDLE_CLASS = 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+const PANEL_CLASS = 'fixed z-[9999] box-border max-h-[70vh] min-w-60 max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-950/5 dark:border-slate-700 dark:bg-slate-900 dark:ring-white/5'
 const itemClass = computed(() => [ITEM_BASE_CLASS, isActive.value || open.value ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS])
 
 function containsActivePath(item: DynamicMenu, path: string): boolean {
-  return !isDivider(item as DividerCandidate) && (item.path === path || !!item.children?.some((child) => containsActivePath(child, path)))
+  return !isDivider(item as DividerCandidate) &&
+    (item.path === path || !!item.children?.some(child => containsActivePath(child, path)))
 }
 
-function hasActiveDescendant(item: DynamicMenu, path: string): boolean {
-  return !!item.children?.some((child) =>
-    !isDivider(child as DividerCandidate) &&
-    (child.path === path || hasActiveDescendant(child, path))
-  )
+function findActivePath(item: DynamicMenu, path: string, prefix: string[] = []): string[] | null {
+  if (isDivider(item as DividerCandidate)) return null
+  const next = [...prefix, String(item.id)]
+  if (item.path === path && item.children?.length) return next
+  for (const child of item.children ?? []) {
+    const match = findActivePath(child, path, next)
+    if (match) return match
+  }
+  return null
 }
 
+function activate(): void {
+  cancelClose()
+  if (hasChildren.value) activePath.value = [...currentPath.value]
+  else activePath.value = currentPath.value.slice(0, -1)
+}
 
-// ── Open / close ─────────────────────────────────────────────────────────────
 function openOnClick(): void {
-  // A parent item expands its submenu; it must not collapse immediately
-  // when it was already opened by hover.
-  if (hasChildren.value) open.value = true
-}
-
-function close(): void {
-  open.value = false
-}
-
-function openOnHover(): void {
-  if (hasChildren.value) open.value = true
-}
-
-function keepBranchOpen(): void {
-  cancelBranchClose(menuBranchId.value)
+  cancelClose()
+  if (open.value) {
+    activePath.value = currentPath.value.slice(0, -1)
+  } else if (hasChildren.value) {
+    activePath.value = [...currentPath.value]
+  }
 }
 
 function closeWhenLeavingBranch(event: MouseEvent): void {
-  const branchId = menuBranchId.value
   const nextTarget = event.relatedTarget
-  if (nextTarget instanceof Element && nextTarget.closest(`[data-horizontal-menu-branch="${CSS.escape(branchId)}"]`)) {
-    cancelBranchClose(branchId)
+  if (nextTarget instanceof Element && nextTarget.closest(
+    `[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`
+  )) {
+    cancelClose()
     return
   }
-
-  // Teleported panels are not DOM descendants of their trigger. Delay closing
-  // so pointer movement through the panel gap does not destroy the submenu.
-  scheduleBranchClose(branchId, close)
+  scheduleClose()
 }
 
-
 function closeAndRestoreFocus(): void {
-  if (!open.value) return
-  close()
+  activePath.value = []
+  cancelClose()
   trigger.value?.focus()
 }
 
-// Keep the complete ancestor chain expanded when the current route is nested.
+// Only the root instance restores the active ancestor chain from the route.
+// Recursive instances share the path and never compete with one another.
 watch(
-  [() => route.path, () => props.item],
-  ([path]) => {
-    open.value = hasChildren.value && hasActiveDescendant(props.item, path)
+  () => route.path,
+  path => {
+    if (!isRoot.value) return
+    const routePath = findActivePath(props.item, path)
+    if (routePath) activePath.value = routePath
+    else if (activePath.value[0] === String(props.item.id)) activePath.value = []
   },
   { immediate: true }
 )
 
-// ── Positioning & dismissal ──────────────────────────────────────────────────
 const { style: panelStyle, flipped } = useFloatingPanel({
   open,
   trigger,
   panel,
-  placement: () => (isRoot.value ? 'bottom-start' : 'side-start'),
+  placement: () => isRoot.value ? 'bottom-start' : 'side-start',
   gap: 4,
-  // Submenus are aligned to their parent panel rather than to the row that opened them.
-  getAnchor: (el) => el.closest<HTMLElement>(PANEL_SELECTOR),
 })
+
+if (isRoot.value) {
+  useDismissableLayer(open, {
+    isInside: target => target.closest(
+      `[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`
+    ) !== null,
+    onDismiss: () => {
+      activePath.value = []
+      cancelClose()
+    },
+  })
+}
 
 onUnmounted(() => {
-  // Remove only this branch's pending pointer timers when its root unmounts.
-  if (props.depth === 0) cancelBranchClose(menuBranchId.value)
-})
-
-useDismissableLayer(open, {
-  isInside: (target) => target.closest(`[data-horizontal-menu-branch="${CSS.escape(menuBranchId.value)}"]`) !== null,
-  onDismiss: close,
+  if (isRoot.value) {
+    cancelClose()
+    activePath.value = []
+  }
 })
 
 const chevronClass = computed(() => ({
@@ -173,7 +177,13 @@ const chevronClass = computed(() => ({
 </script>
 
 <template>
-  <div v-if="!isDivider(item as DividerCandidate)" class="relative shrink-0" :data-horizontal-menu-branch="menuBranchId" @mouseenter="keepBranchOpen" @mouseleave="closeWhenLeavingBranch">
+  <div
+    v-if="!isDivider(item as DividerCandidate)"
+    class="relative shrink-0"
+    :data-horizontal-menu-branch="menuBranchId"
+    @mouseenter="activate"
+    @mouseleave="closeWhenLeavingBranch"
+  >
     <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
@@ -190,8 +200,10 @@ const chevronClass = computed(() => ({
       class="w-full text-left"
       :class="itemClass"
       @click="openOnClick"
-      @mouseenter="openOnHover"
-      @keydown.esc="closeAndRestoreFocus"
+      @keydown.esc.stop.prevent="closeAndRestoreFocus"
+      @keydown.right.prevent="activate"
+      @keydown.left.prevent="activePath = currentPath.slice(0, -1)"
+      @keydown.down.prevent="activate"
     >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       <span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
@@ -214,11 +226,18 @@ const chevronClass = computed(() => ({
         :data-depth="depth"
         :class="PANEL_CLASS"
         :style="panelStyle"
-        @mouseenter="keepBranchOpen"
+        @mouseenter="cancelClose"
         @mouseleave="closeWhenLeavingBranch"
-        @keydown.esc="closeAndRestoreFocus"
+        @keydown.esc.stop.prevent="closeAndRestoreFocus"
       >
-        <HorizontalNavItem v-for="child in visibleChildren" :key="child.id" :item="child" :depth="depth + 1" :branch-id="menuBranchId" />
+        <HorizontalNavItem
+          v-for="child in visibleChildren"
+          :key="child.id"
+          :item="child"
+          :depth="depth + 1"
+          :branch-id="menuBranchId"
+          :item-path="[...currentPath, String(child.id)]"
+        />
       </div>
     </Teleport>
   </div>
