@@ -622,12 +622,22 @@ async function openInvoiceDetail(invoice: PurchaseInvoice): Promise<void> {
 async function linkInvoiceToAvailableReceipts(): Promise<void> {
   const invoice = detailInvoice.value
   if (!invoice || invoice.status !== 'draft' || invoice.source_type === 'expense' || linkingReceipts.value) return
+  const confirmed = await confirm({
+    title: 'Hubungkan Invoice ke GR',
+    message: 'Sistem akan mencocokkan produk dan satuan, lalu mengalokasikan kuantitas ke GR posted tertua yang masih memiliki sisa. Lanjutkan?',
+    confirmText: 'Hubungkan ke GR',
+    cancelText: 'Batal',
+    variant: 'primary',
+    closeOnBackdrop: false,
+  })
+  if (!confirmed) return
   linkingReceipts.value = true
   try {
     const candidates = await purchaseInvoiceService.getAvailableReceipts(invoice.supplier_id)
     const remainingByGrItem = new Map<number, number>()
     const candidateItems = (candidates ?? [])
       .filter(receipt => !invoice.purchase_order_id || Number(receipt.purchase_order_id) === Number(invoice.purchase_order_id))
+      .sort((a, b) => a.received_date.localeCompare(b.received_date) || a.id - b.id)
       .flatMap(receipt => (receipt.items ?? []).map(item => ({ receipt, item })))
       .filter(({ item }) => Number(item.remaining_quantity_base) > 0)
     const mappings = (invoice.items ?? []).map(line => {
@@ -846,7 +856,7 @@ onMounted(async () => {
           :disabled="loading || exporting || saving"
           @click="openCreateForm"
         >
-          Buat Invoice
+          Dari GR
         </button>
         <button
           type="button"
@@ -1232,7 +1242,7 @@ onMounted(async () => {
         :disabled="linkingReceipts"
         @click="linkInvoiceToAvailableReceipts"
       >
-        Hubungkan ke GR
+        Hubungkan ke GR (otomatis)
       </BaseButton>
       <BaseButton variant="secondary" @click="showDetailForm = false">Tutup</BaseButton>
       <BaseButton v-if="detailInvoice?.status === 'posted' && Number(detailInvoice.outstanding_amount) > 0" @click="payFromInvoiceDetail">
