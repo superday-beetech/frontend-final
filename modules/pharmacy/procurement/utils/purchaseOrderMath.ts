@@ -4,8 +4,8 @@
  */
 
 export const MONEY_SCALE = 2
-export const COST_SCALE = 4
-export const QTY_SCALE = 4
+export const COST_SCALE = 2
+export const QTY_SCALE = 3
 
 export function toNumber(value: unknown): number {
   const number = Number(value)
