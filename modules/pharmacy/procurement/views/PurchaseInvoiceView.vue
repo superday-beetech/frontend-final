@@ -1224,7 +1224,8 @@ onMounted(async () => {
         <div><div class="text-xs text-slate-500">Tanggal invoice</div><div class="mt-1">{{ detailInvoice.invoice_date }}</div></div>
         <div><div class="text-xs text-slate-500">Jatuh tempo</div><div class="mt-1">{{ detailInvoice.due_date || '-' }}</div></div>
         <div><div class="text-xs text-slate-500">Total invoice</div><div class="mt-1 font-semibold">{{ formatCurrency(detailInvoice.total_amount) }}</div></div>
-        <div><div class="text-xs text-slate-500">Sudah dialokasikan</div><div class="mt-1">{{ formatCurrency(detailInvoice.allocated_payment_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Sudah dibayar</div><div class="mt-1">{{ formatCurrency(detailInvoice.allocated_payment_amount ?? 0) }}</div></div>
+        <div><div class="text-xs text-slate-500">Kredit retur</div><div class="mt-1 font-semibold text-amber-700 dark:text-amber-300">{{ formatCurrency(detailInvoice.return_credit_amount ?? 0) }}</div></div>
         <div><div class="text-xs text-slate-500">Sisa tagihan</div><div class="mt-1 font-semibold text-primary-700 dark:text-primary-300">{{ formatCurrency(detailInvoice.outstanding_amount ?? 0) }}</div></div>
         <div><div class="text-xs text-slate-500">Status</div><div class="mt-1 font-semibold">{{ detailInvoice.status }}</div></div>
       </div>
