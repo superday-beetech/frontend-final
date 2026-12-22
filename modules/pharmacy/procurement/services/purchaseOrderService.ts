@@ -27,6 +27,42 @@ export const purchaseOrderService = {
     return response.data
   },
 
+
+  async getPaymentMonitoring(params: { search?: string; page?: number; per_page?: number } = {}) {
+    const response = await api.get<ApiResponse<{
+      items: Array<{
+        id: number; order_number: string; order_date: string; expected_date?: string | null;
+        order_status: string; order_amount: string; supplier_id: number; supplier_name: string;
+        received_amount: string; invoiced_amount: string; paid_amount: string;
+        outstanding_amount: string; overdue_amount: string;
+        payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
+      }>
+      summary: {
+        total_orders: number; received_amount: string; invoiced_amount: string;
+        paid_amount: string; outstanding_amount: string; overdue_amount: string;
+      }
+      pagination: { page: number; per_page: number; total: number; total_pages: number }
+      allocation_method: string
+    }>>(`${BASE_URL}/payment-monitoring`, { params })
+    return response.data.data
+  },
+
+  async getPaymentMonitoringDetail(purchaseOrderId: number) {
+    const response = await api.get<ApiResponse<{
+      id: number; order_number: string; supplier_name: string;
+      order_amount: string; received_amount: string; invoiced_amount: string;
+      paid_amount: string; outstanding_amount: string;
+      items: Array<{
+        purchase_order_item_id: number; product_id: number; sku?: string;
+        product_name: string; unit_name?: string; ordered_quantity: string;
+        received_quantity: string; received_amount: string; invoiced_amount: string;
+        paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
+        payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
+      }>
+    }>>(`${BASE_URL}/payment-monitoring`, { params: { purchase_order_id: purchaseOrderId } })
+    return response.data.data
+  },
+
   async getAll(params: PurchaseOrderListParams = {}): Promise<ApiResponse<PurchaseOrderListResult>> {
     const response = await api.get<ApiResponse<PurchaseOrderListResult>>(`${BASE_URL}`, { params })
 
