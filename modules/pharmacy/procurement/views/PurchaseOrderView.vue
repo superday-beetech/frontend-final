@@ -355,7 +355,14 @@ async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number
     component: GoodsReceiptDetailModal,
     size: 'xl',
     centered: true,
-    props: { receiptId, startPosting },
+    props: {
+      receiptId,
+      startPosting,
+      onBackToPurchaseOrder: async () => {
+        await loadOrders(pagination.value.page)
+        await openDetailById(purchaseOrderId)
+      },
+    },
     onSelect: async () => {
       await loadOrders(pagination.value.page)
       // Kembali ke konteks PO setelah posting, dengan progres penerimaan terbaru.
