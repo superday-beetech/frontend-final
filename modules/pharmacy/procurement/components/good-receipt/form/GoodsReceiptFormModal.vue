@@ -46,7 +46,7 @@ type NumberMode = 'auto' | 'manual'
 const props = defineProps<{
   initialPurchaseOrderId?: number
   onOpenReceipt?: (receiptId: number) => void | Promise<void>
-  onBackToPurchaseOrder?: () => void | Promise<void>
+  returnToPurchaseOrder?: () => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -59,11 +59,11 @@ const isBusy = computed(() => modalStore.state.busy)
 const returningToPurchaseOrder = ref(false)
 
 async function returnToPurchaseOrder(): Promise<void> {
-  if (!props.onBackToPurchaseOrder || returningToPurchaseOrder.value || isBusy.value) return
+  if (!props.returnToPurchaseOrder || returningToPurchaseOrder.value || isBusy.value) return
 
   returningToPurchaseOrder.value = true
   try {
-    await props.onBackToPurchaseOrder()
+    await props.returnToPurchaseOrder()
   } finally {
     returningToPurchaseOrder.value = false
   }
@@ -733,7 +733,7 @@ onMounted(async () => {
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
       <button
-        v-if="props.initialPurchaseOrderId && props.onBackToPurchaseOrder"
+        v-if="props.initialPurchaseOrderId && props.returnToPurchaseOrder"
         type="button"
         class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         :disabled="isBusy || returningToPurchaseOrder"
