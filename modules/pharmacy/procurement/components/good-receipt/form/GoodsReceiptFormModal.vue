@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { CalendarDays, ClipboardList, PackageCheck } from '@lucide/vue'
 
 import { useModal } from '@/shared/composables/useModal'
 import type { OptionItem } from '@/shared/composables/useOption'
@@ -10,7 +11,7 @@ import goodsReceiptService from '../../../services/goodsReceiptService'
 
 import type { PurchaseOrder, PurchaseOrderDetail, PurchaseOrderDetailItem } from '../../../types/purchaseOrder'
 
-import type { GoodsReceiptPayload } from '../../../types/goodsReceipt'
+import type { GoodsReceipt, GoodsReceiptPayload } from '../../../types/goodsReceipt'
 import { getLocalDate } from '../../../utils/purchaseOrderMath'
 
 import GoodsReceiptNumberField from './GoodsReceiptNumberField.vue'
@@ -64,6 +65,9 @@ const numberPreviewError = ref('')
 
 const purchaseOrders = ref<PurchaseOrderOption[]>([])
 const selectedOrder = ref<PurchaseOrderDetail | null>(null)
+const receiptHistory = ref<GoodsReceipt[]>([])
+const loadingReceiptHistory = ref(false)
+const receiptHistoryError = ref('')
 
 const form = reactive({
   number_mode: 'auto' as NumberMode,
@@ -76,6 +80,7 @@ const form = reactive({
 })
 
 let orderRequestSequence = 0
+let receiptHistoryRequestSequence = 0
 let numberPreviewSequence = 0
 
 function numberValue(value: unknown): number {
@@ -215,6 +220,62 @@ function clearSelectedOrder(): void {
   selectedOrder.value = null
   form.items = []
   loadDetailError.value = ''
+  receiptHistory.value = []
+  receiptHistoryError.value = ''
+  receiptHistoryRequestSequence++
+  loadingReceiptHistory.value = false
+}
+
+async function loadReceiptHistory(purchaseOrderId: number): Promise<void> {
+  const requestId = ++receiptHistoryRequestSequence
+  loadingReceiptHistory.value = true
+  receiptHistoryError.value = ''
+
+  try {
+    const result = await goodsReceiptService.getAll({
+      purchase_order_id: purchaseOrderId,
+      page: 1,
+      per_page: 100,
+    })
+
+    if (requestId !== receiptHistoryRequestSequence || form.purchase_order_id !== purchaseOrderId) return
+
+    receiptHistory.value = (result?.items ?? [])
+      .filter((receipt) => Number(receipt.purchase_order_id) === purchaseOrderId)
+      .sort((a, b) => {
+        const dateA = new Date(a.received_date || a.created_at || 0).getTime()
+        const dateB = new Date(b.received_date || b.created_at || 0).getTime()
+        return dateB - dateA
+      })
+  } catch (error) {
+    if (requestId === receiptHistoryRequestSequence) {
+      receiptHistory.value = []
+      receiptHistoryError.value = getErrorMessage(error, 'Riwayat penerimaan tidak dapat dimuat.')
+    }
+  } finally {
+    if (requestId === receiptHistoryRequestSequence) loadingReceiptHistory.value = false
+  }
+}
+
+function formatHistoryDate(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value.includes('T') ? value : `${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date)
+}
+
+function historyQuantity(receipt: GoodsReceipt): number {
+  return (receipt.items ?? []).reduce((total, item) => total + Number(item.quantity_received || 0), 0)
+}
+
+function historyStatusLabel(status: GoodsReceipt['status']): string {
+  if (status === 'posted') return 'Diposting'
+  if (status === 'draft') return 'Draft / Reservasi'
+  return 'Dibatalkan'
 }
 
 async function loadPurchaseOrders(): Promise<void> {
@@ -335,6 +396,7 @@ async function selectPurchaseOrder(value?: number): Promise<void> {
 
     selectedOrder.value = order
     form.items = mappedItems
+    void loadReceiptHistory(requestedId)
   } catch (error) {
     if (requestId === orderRequestSequence) {
       clearSelectedOrder()
@@ -514,6 +576,80 @@ onMounted(async () => {
       @update:received-date="form.received_date = $event"
       @update:supplier-delivery-number="form.supplier_delivery_number = $event"
     />
+
+    <!-- Riwayat GR untuk PO terpilih -->
+    <section
+      v-if="form.purchase_order_id > 0"
+      class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <ClipboardList :size="17" class="text-slate-500" />
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Riwayat Penerimaan Sebelumnya</h3>
+            <p class="text-xs text-slate-500">Tanggal dan kuantitas dari dokumen GR terkait PO ini.</p>
+          </div>
+        </div>
+        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          {{ receiptHistory.length }} dokumen
+        </span>
+      </div>
+
+      <div v-if="loadingReceiptHistory" class="flex items-center gap-2 px-4 py-4 text-sm text-slate-500">
+        <span class="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-r-primary-600" />
+        Memuat riwayat penerimaan...
+      </div>
+
+      <div v-else-if="receiptHistoryError" class="px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+        {{ receiptHistoryError }} Riwayat tidak memblokir pembuatan GR baru.
+      </div>
+
+      <div v-else-if="receiptHistory.length === 0" class="px-4 py-4 text-sm text-slate-500">
+        Belum ada dokumen penerimaan sebelumnya untuk PO ini.
+      </div>
+
+      <div v-else class="overflow-x-auto">
+        <table class="w-full min-w-[560px] text-sm">
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/70">
+            <tr>
+              <th class="px-4 py-2.5 text-left font-semibold">Tanggal diterima</th>
+              <th class="px-4 py-2.5 text-left font-semibold">Nomor GR</th>
+              <th class="px-4 py-2.5 text-right font-semibold">Kuantitas</th>
+              <th class="px-4 py-2.5 text-left font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="receipt in receiptHistory" :key="receipt.id">
+              <td class="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
+                <span class="inline-flex items-center gap-1.5">
+                  <CalendarDays :size="14" class="text-slate-400" />
+                  {{ formatHistoryDate(receipt.received_date) }}
+                </span>
+              </td>
+              <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ receipt.receipt_number }}</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+                <span class="inline-flex items-center justify-end gap-1.5">
+                  <PackageCheck :size="14" class="text-slate-400" />
+                  {{ historyQuantity(receipt).toLocaleString('id-ID', { maximumFractionDigits: 4 }) }}
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
+                  :class="receipt.status === 'posted'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+                    : receipt.status === 'draft'
+                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'"
+                >
+                  {{ historyStatusLabel(receipt.status) }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <div
       v-if="loadingOrderDetail"
