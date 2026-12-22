@@ -358,7 +358,7 @@ async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number
     props: {
       receiptId,
       startPosting,
-      returnToPurchaseOrder: async () => {
+      onBack: async () => {
         await loadOrders(pagination.value.page)
         await openDetailById(purchaseOrderId)
       },
