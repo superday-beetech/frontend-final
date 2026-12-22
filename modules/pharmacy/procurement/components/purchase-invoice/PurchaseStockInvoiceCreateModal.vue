@@ -7,6 +7,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import type { Product } from '@/modules/master/services/productService'
 import type { CreatePurchaseInvoicePayload } from '../../types/purchaseInvoice'
+import { getLocalDate } from '../../utils/purchaseOrderMath'
 
 interface SupplierOption { id: number; name: string }
 interface StockLine {
@@ -27,7 +28,7 @@ const props = defineProps<{
   formatCurrency: (value: number | string) => string
 }>()
 const emit = defineEmits<{ close: []; submit: [payload: CreatePurchaseInvoicePayload] }>()
-const draft = reactive({ supplier_id: '', supplier_invoice_number: '', invoice_date: new Date().toISOString().slice(0, 10), due_date: '', discount_amount: 0, tax_amount: 0, notes: '' })
+const draft = reactive({ supplier_id: '', supplier_invoice_number: '', invoice_date: getLocalDate(), due_date: '', discount_amount: 0, tax_amount: 0, notes: '' })
 const lines = ref<StockLine[]>([])
 const supplierOptions = computed(() => props.suppliers.map(x => ({ label: x.name, value: String(x.id) })))
 const productOptions = computed(() => props.products.map(x => ({ label: (x.sku ? x.sku + ' · ' : '') + x.name, value: String(x.id) })))
@@ -50,7 +51,7 @@ const valid = computed(() => !!draft.supplier_id && !!draft.invoice_date && line
 function emptyLine(): StockLine { return { product_id: '', unit_id: '', quantity: '1', conversion_factor: '1', unit_price: 0, discount_amount: 0, tax_amount: 0 } }
 watch(() => props.show, shown => {
   if (!shown) return
-  draft.supplier_id = ''; draft.supplier_invoice_number = ''; draft.invoice_date = new Date().toISOString().slice(0, 10)
+  draft.supplier_id = ''; draft.supplier_invoice_number = ''; draft.invoice_date = getLocalDate()
   draft.due_date = ''; draft.discount_amount = 0; draft.tax_amount = 0; draft.notes = ''
   lines.value = [emptyLine()]
 })
