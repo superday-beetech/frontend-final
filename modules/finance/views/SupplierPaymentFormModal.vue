@@ -85,6 +85,11 @@ const supplierAdvance = computed(() =>
   Math.max(0, Number(((Number(form.amount) || 0) - allocatedTotal.value).toFixed(2)))
 );
 
+
+watch(
+  () => [form.supplier_id, form.payment_date, form.amount, form.payment_method, form.custom_payment_method, form.reference_number, selectedInvoiceIds.value.join(',')],
+  () => { idempotencyKey.value = crypto.randomUUID() }
+)
 watch(
   () => [form.supplier_id, form.payment_date, form.amount, form.payment_method, form.custom_payment_method, form.reference_number, selectedInvoiceIds.value.join(',')],
   () => { idempotencyKey.value = crypto.randomUUID() }
