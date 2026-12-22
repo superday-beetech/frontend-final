@@ -256,7 +256,10 @@ async function loadReceiptHistory(purchaseOrderId: number): Promise<void> {
     if (requestId !== receiptHistoryRequestSequence || form.purchase_order_id !== purchaseOrderId) return
 
     receiptHistory.value = detailedReceipts
-      .filter((receipt) => Number(receipt.purchase_order_id) === purchaseOrderId)
+      .filter(
+        (receipt): receipt is GoodsReceipt =>
+          receipt !== null && Number(receipt.purchase_order_id) === purchaseOrderId
+      )
       .sort((a, b) => {
         const dateA = new Date(a.received_date || a.created_at || 0).getTime()
         const dateB = new Date(b.received_date || b.created_at || 0).getTime()
