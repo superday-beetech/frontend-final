@@ -240,7 +240,21 @@ async function loadReceiptHistory(purchaseOrderId: number): Promise<void> {
 
     if (requestId !== receiptHistoryRequestSequence || form.purchase_order_id !== purchaseOrderId) return
 
-    receiptHistory.value = (result?.items ?? [])
+    // Endpoint index hanya mengembalikan header GR; kuantitas item tersedia
+    // pada endpoint detail. Ambil detail tiap dokumen agar total tidak terbaca 0.
+    const headers = (result?.items ?? [])
+      .filter((receipt) => Number(receipt.purchase_order_id) === purchaseOrderId)
+
+    const detailedReceipts = await Promise.all(
+      headers.map(async (receipt) => {
+        const detail = await goodsReceiptService.getById(Number(receipt.id))
+        return detail
+      })
+    )
+
+    if (requestId !== receiptHistoryRequestSequence || form.purchase_order_id !== purchaseOrderId) return
+
+    receiptHistory.value = detailedReceipts
       .filter((receipt) => Number(receipt.purchase_order_id) === purchaseOrderId)
       .sort((a, b) => {
         const dateA = new Date(a.received_date || a.created_at || 0).getTime()
