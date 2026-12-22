@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, CheckCircle2 } from '@lucide/vue'
+import { Plus, Search, Eye, Pencil, Trash2, CheckCircle2, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 
 import { http as api } from '@/core/api/client'
@@ -15,7 +15,11 @@ import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDeta
 import PurchaseOrderFormModal from '../components/PurchaseOrderFormModal.vue'
 import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue'
 
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
+import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
 
 import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderDetail, PurchaseOrderPagination } from '../types/purchaseOrder'
@@ -117,32 +121,45 @@ async function loadMasterOptions() {
   }
 }
 
-async function loadOrders(page = 1) {
+let listRequestSequence = 0
+
+async function loadOrders(page = 1): Promise<boolean> {
+  const requestId = ++listRequestSequence
+  const params = {
+    search: filters.search.trim() || undefined,
+    status: filters.status || undefined,
+    supplier_id: filters.supplier_id ? Number(filters.supplier_id) : undefined,
+    page,
+    per_page: pagination.value.per_page,
+  }
+
   loading.value = true
   try {
-    const response = await purchaseOrderService.getAll({
-      search: filters.search.trim() || undefined,
-      status: filters.status || undefined,
-      supplier_id: filters.supplier_id ? Number(filters.supplier_id) : undefined,
-      page,
-      per_page: pagination.value.per_page,
-    })
+    const response = await purchaseOrderService.getAll(params)
+
+    // Respons request lama tidak boleh menimpa hasil filter atau halaman terbaru.
+    if (requestId !== listRequestSequence) return false
 
     if (response.error) {
       throw createEnvelopeError(response.message)
     }
 
-    if (!response.data) {
-      throw createEnvelopeError('Data Purchase Order tidak tersedia.')
+    if (!response.data?.pagination || !Array.isArray(response.data.items)) {
+      throw createEnvelopeError('Format data Purchase Order dari server tidak valid.')
     }
 
-    orders.value = response.data.items ?? []
+    orders.value = response.data.items
     pagination.value = response.data.pagination
+    return true
   } catch (error) {
+    if (requestId !== listRequestSequence) return false
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal mengambil data Purchase Order.'))
+    return false
   } finally {
-    loading.value = false
+    if (requestId === listRequestSequence) {
+      loading.value = false
+    }
   }
 }
 
@@ -249,17 +266,36 @@ async function openDetail(order: PurchaseOrder): Promise<void> {
   }
 }
 
-function statusClass(status: string) {
+function statusClass(status: string): string {
   const classes: Record<string, string> = {
-    draft: 'bg-light-secondary text-secondary',
-    approved: 'bg-light-info text-info',
-    ordered: 'bg-light-primary text-primary',
-    partial: 'bg-light-warning text-warning',
-    received: 'bg-light-success text-success',
-    cancelled: 'bg-light-danger text-danger',
+    draft: 'bg-slate-100 text-slate-700 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20',
+    approved: 'bg-sky-50 text-sky-700 ring-sky-500/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20',
+    ordered: 'bg-indigo-50 text-indigo-700 ring-indigo-500/15 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-400/20',
+    partial: 'bg-amber-50 text-amber-700 ring-amber-500/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
+    received: 'bg-emerald-50 text-emerald-700 ring-emerald-500/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+    cancelled: 'bg-rose-50 text-rose-700 ring-rose-500/15 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20',
   }
 
-  return classes[status] ?? 'bg-light-secondary text-secondary'
+  return classes[status] ?? classes.draft
+}
+
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    draft: 'Draft',
+    approved: 'Disetujui',
+    ordered: 'Dipesan',
+    partial: 'Diterima Sebagian',
+    received: 'Diterima',
+    cancelled: 'Dibatalkan',
+  }
+
+  return labels[status] ?? status
+}
+
+function changePerPage(value: number): void {
+  if (!Number.isInteger(value) || value < 1 || value === pagination.value.per_page) return
+  pagination.value.per_page = value
+  void loadOrders(1)
 }
 
 // Perbaikan: Pastikan props tidak undefined (fallback || [])
@@ -503,236 +539,225 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full">
-    <!-- Header -->
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
-      <div>
-        <h4 class="mb-1 text-lg font-semibold text-slate-800 dark:text-slate-100">Purchase Order</h4>
-        <p class="text-slate-500 mb-0">Pengelolaan pesanan pembelian kepada supplier.</p>
-      </div>
-
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-          :disabled="loading || exporting || saving"
-          @click="openCreateModal"
-        >
+  <div class="min-w-0 space-y-5">
+    <PageHeader
+      title="Purchase Order"
+      subtitle="Kelola pesanan pembelian, persetujuan, dan penerimaan barang dari supplier."
+    >
+      <template #actions>
+        <BaseButton variant="secondary" :disabled="loading || exporting" :loading="exporting" @click="printReport">
+          <Printer class="h-4 w-4" />
+          Cetak PDF
+        </BaseButton>
+        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('excel')">
+          <FileSpreadsheet class="h-4 w-4" />
+          Excel
+        </BaseButton>
+        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('csv')">
+          <FileText class="h-4 w-4" />
+          CSV
+        </BaseButton>
+        <BaseButton :disabled="loading || exporting || saving" @click="openCreateModal">
           <Plus class="h-4 w-4" />
           Buat Purchase Order
-        </button>
-      </div>
-    </div>
+        </BaseButton>
+      </template>
+    </PageHeader>
 
-    <!-- Filters -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="p-5">
-        <div class="grid grid-cols-12 gap-3 items-end">
-          <div class="col-span-12 lg:col-span-4">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Pencarian</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="Nomor PO atau nama supplier"
-              @keyup.enter="searchOrders"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-3">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Supplier</label>
-            <OptionSelect
-              v-model="filters.supplier_id"
-              :options="supplierFilterOptions"
-              placeholder="Semua Supplier"
-              search-placeholder="Cari supplier..."
-              empty-text="Supplier tidak ditemukan"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-3">
-            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Status</label>
-            <OptionSelect
-              v-model="filters.status"
-              :options="statusFilterOptions"
-              placeholder="Semua Status"
-              search-placeholder="Cari status..."
-              empty-text="Status tidak ditemukan"
-            />
-          </div>
-
-          <div class="col-span-12 lg:col-span-2 flex gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700 flex-1"
-              @click="searchOrders"
-            >
-              <Search class="h-4 w-4" />
-              Cari
-            </button>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              @click="resetFilters"
-            >
-              Reset
-            </button>
-          </div>
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Filter Purchase Order</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Cari berdasarkan nomor PO, supplier, atau status.</p>
         </div>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Filter dapat dikombinasikan</span>
       </div>
-    </div>
 
-    <!-- Table -->
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 mt-4">
-      <div class="p-5">
-        <div class="flex justify-between items-center mb-3">
-          <h5 class="text-base font-semibold mb-0">Daftar Purchase Order</h5>
-          <span class="text-xs text-slate-500">Total {{ pagination.total }} data</span>
+      <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(240px,1.5fr)_minmax(200px,1fr)_minmax(180px,1fr)_auto]">
+        <BaseInput
+          v-model="filters.search"
+          label="Pencarian"
+          placeholder="Nomor PO atau nama supplier"
+          :icon="Search"
+          clearable
+          @keyup.enter="searchOrders"
+        />
+
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Supplier</label>
+          <OptionSelect
+            v-model="filters.supplier_id"
+            :options="supplierFilterOptions"
+            placeholder="Semua Supplier"
+            search-placeholder="Cari supplier..."
+            empty-text="Supplier tidak ditemukan"
+          />
         </div>
 
-        <div class="w-full overflow-x-auto">
-          <table class="w-full border-collapse text-sm align-middle">
-            <thead>
-              <tr class="border-b border-slate-200 dark:border-slate-700">
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Nomor PO
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Supplier
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Tanggal Order
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Estimasi
-                </th>
-                <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-                <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total</th>
-                <th class="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Aksi</th>
-              </tr>
-            </thead>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Status</label>
+          <OptionSelect
+            v-model="filters.status"
+            :options="statusFilterOptions"
+            placeholder="Semua Status"
+            :searchable="false"
+          />
+        </div>
 
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr v-if="loading">
-                <td colspan="7" class="text-center py-5 text-slate-500">
-                  <div class="inline-flex items-center gap-2">
-                    <div
-                      class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent text-primary-600"
-                    ></div>
-                    Memuat data...
-                  </div>
-                </td>
-              </tr>
+        <div class="flex flex-wrap gap-2">
+          <BaseButton :disabled="loading" :loading="loading" @click="searchOrders">
+            <Search class="h-4 w-4" />
+            Cari
+          </BaseButton>
+          <BaseButton variant="secondary" :disabled="loading" @click="resetFilters">
+            Reset
+          </BaseButton>
+        </div>
+      </div>
+    </section>
 
-              <tr v-else-if="orders.length === 0">
-                <td colspan="7" class="text-center text-slate-500 py-5">Belum ada Purchase Order.</td>
-              </tr>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 dark:border-slate-800 sm:px-5">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Daftar Purchase Order</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Pantau status pesanan dan tindak lanjut setiap transaksi.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {{ pagination.total }} PO
+          </span>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            icon-only
+            title="Muat ulang daftar"
+            aria-label="Muat ulang daftar Purchase Order"
+            :disabled="loading"
+            :loading="loading"
+            @click="loadOrders(pagination.page)"
+          >
+            <RefreshCw class="h-4 w-4" />
+          </BaseButton>
+        </div>
+      </div>
 
-              <tr v-for="order in orders" :key="order.id" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                <td class="px-3 py-3">
-                  <span class="font-semibold text-slate-800 dark:text-slate-100">{{ order.order_number }}</span>
-                </td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ order.supplier_name || '-' }}</td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ formatDate(order.order_date) }}</td>
-                <td class="px-3 py-3 text-slate-600 dark:text-slate-300">{{ formatDate(order.expected_date) }}</td>
-                <td class="px-3 py-3">
-                  <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="statusClass(order.status)">
-                    {{ order.status }}
+      <div class="w-full overflow-x-auto">
+        <table class="w-full min-w-[850px] border-collapse text-sm">
+          <thead class="bg-slate-50/90 dark:bg-slate-800/60">
+            <tr class="border-b border-slate-200 dark:border-slate-700">
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nomor PO</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Supplier</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tanggal Order</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Estimasi</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
+              <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</th>
+              <th class="w-20 px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="loading && orders.length === 0">
+              <td colspan="7" class="px-4 py-14 text-center">
+                <span class="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <span class="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-r-primary-600" />
+                  Memuat Purchase Order...
+                </span>
+              </td>
+            </tr>
+
+            <tr v-else-if="orders.length === 0">
+              <td colspan="7" class="px-4 py-14 text-center">
+                <div class="mx-auto flex max-w-sm flex-col items-center">
+                  <span class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                    <FileText class="h-5 w-5" />
                   </span>
-                </td>
-                <td class="px-3 py-3 text-right font-semibold text-slate-800 dark:text-slate-100">
-                  {{ formatCurrency(order.total_amount) }}
-                </td>
-                <td class="px-3 py-3 text-center">
-                  <div class="flex justify-center gap-1">
-                    <button
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-primary-50 text-primary-700 hover:bg-primary-100"
-                      title="Detail"
-                      @click="openDetail(order)"
-                    >
-                      <Eye class="h-4 w-4" />
-                    </button>
+                  <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Purchase Order tidak ditemukan</p>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Ubah kata kunci atau filter, atau buat Purchase Order baru.</p>
+                  <BaseButton class="mt-3" size="sm" variant="secondary" :disabled="loading" @click="resetFilters">Reset filter</BaseButton>
+                </div>
+              </td>
+            </tr>
 
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                      title="Setujui PO"
-                      @click="approveOrder(order)"
-                    >
-                      <CheckCircle2 class="h-4 w-4" />
+            <tr
+              v-for="order in orders"
+              v-else
+              :key="order.id"
+              class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+            >
+              <td class="px-4 py-3.5">
+                <button
+                  type="button"
+                  class="text-left font-semibold text-primary-700 transition hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200"
+                  @click="openDetail(order)"
+                >
+                  {{ order.order_number }}
+                </button>
+                <p class="mt-0.5 text-[11px] text-slate-400">ID #{{ order.id }}</p>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="font-medium text-slate-700 dark:text-slate-200">{{ order.supplier_name || '-' }}</span>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300">{{ formatDate(order.order_date) }}</td>
+              <td class="px-4 py-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300">{{ formatDate(order.expected_date) }}</td>
+              <td class="px-4 py-3.5">
+                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset" :class="statusClass(order.status)">
+                  {{ statusLabel(order.status) }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+                {{ formatCurrency(order.total_amount) }}
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <details class="group relative inline-block text-left">
+                  <summary
+                    class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
+                    :aria-label="'Aksi untuk ' + order.order_number"
+                    title="Aksi lainnya"
+                  >
+                    <MoreHorizontal class="h-5 w-5" />
+                  </summary>
+                  <div class="absolute right-0 z-20 mt-1 min-w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900">
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetail(order)">
+                      <Eye class="h-4 w-4 text-slate-400" />
+                      Lihat detail
                     </button>
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                      title="Edit"
-                      @click="openEditModal(order)"
-                    >
-                      <Pencil class="h-4 w-4" />
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="approveOrder(order)">
+                      <CheckCircle2 class="h-4 w-4 text-emerald-600" />
+                      Setujui PO
                     </button>
-
-                    <button
-                      v-if="order.status === 'draft'"
-                      type="button"
-                      class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                      title="Hapus"
-                      @click="deleteOrder(order)"
-                    >
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openEditModal(order)">
+                      <Pencil class="h-4 w-4 text-amber-600" />
+                      Edit PO
+                    </button>
+                    <div v-if="order.status === 'draft'" class="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="deleteOrder(order)">
                       <Trash2 class="h-4 w-4" />
+                      Hapus PO
                     </button>
                   </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="pagination.total > 0" class="flex flex-wrap justify-between items-center gap-3 mt-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500">Tampilkan</span>
-            <select
-              v-model.number="pagination.per_page"
-              class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              @change="loadOrders(1)"
-            >
-              <option :value="10">10</option>
-              <option :value="25">25</option>
-              <option :value="50">50</option>
-              <option :value="100">100</option>
-            </select>
-            <span class="text-xs text-slate-500">data</span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500">Halaman {{ pagination.page }} dari {{ pagination.total_pages }}</span>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              :disabled="!pagination.has_prev || loading"
-              @click="loadOrders(pagination.page - 1)"
-            >
-              <ChevronLeft class="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              class="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-              :disabled="!pagination.has_next || loading"
-              @click="loadOrders(pagination.page + 1)"
-            >
-              <ChevronRight class="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+
+      <div v-if="loading && orders.length > 0" class="h-0.5 overflow-hidden bg-slate-100 dark:bg-slate-800">
+        <div class="h-full w-1/3 animate-pulse bg-primary-500" />
+      </div>
+
+      <div class="px-4 py-4 sm:px-5">
+        <TablePaginationBar
+          :current-page="pagination.page"
+          :total-pages="pagination.total_pages"
+          :total-items="pagination.total"
+          :per-page="pagination.per_page"
+          :loading="loading"
+          item-label="Purchase Order"
+          @update:page="loadOrders"
+          @update:per-page="changePerPage"
+        />
+      </div>
+    </section>
   </div>
 </template>
