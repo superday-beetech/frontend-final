@@ -71,6 +71,11 @@ const goodsReceiptService = {
     return response.data.data
   },
 
+  async deleteDraft(id: number) {
+    const response = await api.delete<ApiResponse<null>>(`${BASE_URL}/delete-goods-receipt/${id}`)
+    return response.data
+  },
+
   async numberPreview() {
     const response = await api.get<ApiResponse<{ receipt_number: string }>>(`${BASE_URL}/number-preview`)
 
