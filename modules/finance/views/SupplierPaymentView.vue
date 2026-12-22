@@ -55,7 +55,7 @@ const filteredPayments = computed(() => payments.value.filter(item => {
   return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
 }));
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
-const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + Number(item.amount || 0), 0));
+const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + (item.status === 'void' ? 0 : Number(item.amount || 0)), 0));
 
 const supplierName = (supplierId: number) => {
   return suppliers.value.find((supplier) => supplier.id === supplierId)?.name ?? `Supplier #${supplierId}`;
