@@ -20,6 +20,7 @@ const toast = useToast()
 const props = defineProps<{
   receiptId: number
   startPosting?: boolean
+  onBackToPurchaseOrder?: () => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -274,7 +275,17 @@ onMounted(() => {
       </section>
 
       <!-- Actions -->
-      <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+      <div class="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <button
+          v-if="props.onBackToPurchaseOrder"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          :disabled="posting"
+          @click="props.onBackToPurchaseOrder?.()"
+        >
+          Kembali ke PO Asal
+        </button>
+        <div class="ml-auto flex flex-wrap justify-end gap-2">
         <button
           v-if="isDraft && !showBatchForm"
           type="button"
@@ -303,6 +314,7 @@ onMounted(() => {
         >
           Tutup
         </button>
+        </div>
       </div>
     </template>
   </div>
