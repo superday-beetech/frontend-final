@@ -129,9 +129,13 @@ function closeWhenLeavingBranch(event: MouseEvent): void {
   scheduleClose()
 }
 
-function closeAndRestoreFocus(): void {
-  activePath.value = []
+function closeAllMenus(): void {
   cancelClose()
+  activePath.value = []
+}
+
+function closeAndRestoreFocus(): void {
+  closeAllMenus()
   trigger.value?.focus()
 }
 
@@ -188,7 +192,14 @@ const chevronClass = computed(() => ({
     @mouseenter="activate"
     @mouseleave="closeWhenLeavingBranch"
   >
-    <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass" @click="activePath = []; cancelClose()">
+    <RouterLink
+      v-if="leafPath"
+      :to="leafPath"
+      :role="itemRole"
+      :class="itemClass"
+      @pointerdown.capture="closeAllMenus"
+      @click.capture="closeAllMenus"
+    >
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
     </RouterLink>
