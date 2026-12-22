@@ -6,6 +6,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import CurrencyInput from '@/shared/components/ui/form/CurrencyInput.vue'
 import type { CreatePurchaseInvoicePayload } from '../../types/purchaseInvoice'
+import { getLocalDate } from '../../utils/purchaseOrderMath'
 
 interface SupplierOption { id: number; name: string }
 interface ExpenseAccountOption { id: number; code: string; name: string }
@@ -33,7 +34,7 @@ interface ExpenseLine {
 const draft = reactive({
   supplier_id: '',
   supplier_invoice_number: '',
-  invoice_date: new Date().toISOString().slice(0, 10),
+  invoice_date: getLocalDate(),
   due_date: '',
   notes: '',
 })
@@ -52,7 +53,7 @@ watch(() => props.show, shown => {
   if (!shown) return
   draft.supplier_id = ''
   draft.supplier_invoice_number = ''
-  draft.invoice_date = new Date().toISOString().slice(0, 10)
+  draft.invoice_date = getLocalDate()
   draft.due_date = ''
   draft.notes = ''
   lines.value = [{ account_id: '', description: '', amount: 0, tax_amount: 0 }]
