@@ -125,11 +125,6 @@ function searchReceipts(): void {
   void loadReceipts(1)
 }
 
-function changeStatus(value: unknown): void {
-  status.value = (value as GoodsReceiptStatus) || ''
-  void loadReceipts(1)
-}
-
 function changePerPage(value: number): void {
   if (!Number.isInteger(value) || value < 1 || value === pagination.value.per_page) return
   pagination.value.per_page = value
@@ -307,12 +302,11 @@ onMounted(() => {
   document.addEventListener('keydown', handleActionMenuKeydown)
   void loadReceipts(1)
 })
-</script>
-
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleActionMenuPointerDown)
   document.removeEventListener('keydown', handleActionMenuKeydown)
 })
+</script>
 
 <template>
   <div class="min-w-0 space-y-5">
