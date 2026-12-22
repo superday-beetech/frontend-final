@@ -19,6 +19,7 @@ const toast = useToast()
 
 const props = defineProps<{
   receiptId: number
+  startPosting?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -75,8 +76,17 @@ async function loadDetail(): Promise<void> {
     receipt.value = result ?? null
 
     if (!receipt.value) {
+      showBatchForm.value = false
       loadError.value = 'Data Goods Receipt tidak ditemukan.'
+      return
     }
+
+    // Aksi dari riwayat PO langsung membuka alokasi lot/serial setelah detail valid.
+    showBatchForm.value = Boolean(
+      props.startPosting &&
+      receipt.value.status === 'draft' &&
+      receipt.value.items?.length
+    )
   } catch (error: unknown) {
     if (currentRequest !== requestSequence) return
 
