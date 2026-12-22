@@ -26,6 +26,7 @@ const props = defineProps<{
   receiptId: number
   startPosting?: boolean
   onBack?: () => void | Promise<void>
+  onInvoiceCreated?: (invoiceId: number) => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -276,9 +277,13 @@ async function createInvoiceFromReceipt(): Promise<void> {
       }),
     })
     if (!created?.id || !created.invoice_number) throw new Error('Server tidak mengembalikan draft invoice yang valid.')
-    toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR.')
-    await loadFinancialSummary()
+    toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR. Membuka detail invoice...')
     emit('select', props.receiptId)
+    if (props.onInvoiceCreated) {
+      await props.onInvoiceCreated(created.id)
+    } else {
+      toast.info?.('Draft invoice berhasil dibuat. Buka menu Invoice Pembelian untuk melanjutkan.')
+    }
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal membuat draft invoice dari Goods Receipt.'))
   } finally {
