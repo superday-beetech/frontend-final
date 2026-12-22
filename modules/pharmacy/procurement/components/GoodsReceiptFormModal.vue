@@ -18,7 +18,7 @@ const emit = defineEmits<{
   <GoodsReceiptFormModal
     :initial-purchase-order-id="props.initialPurchaseOrderId"
     :on-open-receipt="props.onOpenReceipt"
-    :on-back-to-purchase-order="props.returnToPurchaseOrder"
+    :return-to-purchase-order="props.returnToPurchaseOrder"
     @select="emit('select', $event)"
     @close="emit('close')"
   />
