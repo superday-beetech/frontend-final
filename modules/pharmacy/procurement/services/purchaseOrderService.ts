@@ -33,12 +33,12 @@ export const purchaseOrderService = {
       items: Array<{
         id: number; order_number: string; order_date: string; expected_date?: string | null;
         order_status: string; order_amount: string; supplier_id: number; supplier_name: string;
-        received_amount: string; invoiced_amount: string; unbilled_received_amount: string; paid_amount: string;
+        received_amount: string; invoiced_amount: string; return_credit_amount: string; uninvoiced_return_amount: string; unbilled_received_amount: string; paid_amount: string;
         outstanding_amount: string; overdue_amount: string;
         payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
       }>
       summary: {
-        total_orders: number; received_amount: string; invoiced_amount: string; unbilled_received_amount: string;
+        total_orders: number; received_amount: string; invoiced_amount: string; return_credit_amount: string; uninvoiced_return_amount: string; unbilled_received_amount: string;
         paid_amount: string; outstanding_amount: string; overdue_amount: string;
       }
       pagination: { page: number; per_page: number; total: number; total_pages: number }
@@ -50,14 +50,14 @@ export const purchaseOrderService = {
   async getPaymentMonitoringDetail(purchaseOrderId: number) {
     const response = await api.get<ApiResponse<{
       id: number; order_number: string; supplier_id: number; supplier_name: string;
-      order_amount: string; received_amount: string; invoiced_amount: string;
-      paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
+      order_amount: string; received_amount: string; invoiced_amount: string; return_credit_amount: string;
+      uninvoiced_return_amount: string; paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
       payments: Array<{ id: number; payment_number: string; payment_date: string; payment_method: string; reference_number?: string | null; invoice_number: string; allocated_amount: string; allocation_date: string }>
       items: Array<{
         purchase_order_item_id: number; product_id: number; sku?: string;
         product_name: string; unit_name?: string; invoice_numbers?: string | null; ordered_quantity: string;
-        received_quantity: string; received_amount: string; invoiced_amount: string;
-        paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
+        received_quantity: string; received_amount: string; invoiced_amount: string; return_credit_amount: string;
+        uninvoiced_return_amount: string; paid_amount: string; outstanding_amount: string; unbilled_received_amount: string;
         payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
       }>
     }>>(`${BASE_URL}/payment-monitoring`, { params: { purchase_order_id: purchaseOrderId } })
