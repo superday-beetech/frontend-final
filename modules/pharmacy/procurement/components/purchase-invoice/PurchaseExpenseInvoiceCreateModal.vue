@@ -93,7 +93,7 @@ function submit(): void {
     :open="show"
     title="Buat Invoice Biaya / Non-Stok"
     description="Untuk ongkir terpisah, listrik, internet, jasa, dan perlengkapan yang tidak masuk kartu stok."
-    max-width="3xl"
+    max-width="xl"
     :centered="true"
     :busy="saving"
     :close-on-backdrop="!saving"
