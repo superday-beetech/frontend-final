@@ -342,7 +342,7 @@ async function approveOrder(order: PurchaseOrder) {
 }
 
 // Saving a GR from this flow creates a draft only; stock changes after the separate posting action.
-async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number): Promise<void> {
+async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number, startPosting = false): Promise<void> {
   if (!Number.isInteger(receiptId) || receiptId <= 0) return
 
   const receipt = await goodsReceiptService.getById(receiptId)
@@ -355,7 +355,7 @@ async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number
     component: GoodsReceiptDetailModal,
     size: 'xl',
     centered: true,
-    props: { receiptId },
+    props: { receiptId, startPosting },
     onSelect: async () => {
       await loadOrders(pagination.value.page)
       // Kembali ke konteks PO setelah posting, dengan progres penerimaan terbaru.
@@ -374,7 +374,7 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
       initialPurchaseOrderId: Number(order.id),
       onOpenReceipt: async (receiptId: number) => {
         try {
-          await openGoodsReceiptDetail(receiptId, Number(order.id))
+          await openGoodsReceiptDetail(receiptId, Number(order.id), true)
         } catch (error) {
           toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
         }
