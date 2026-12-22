@@ -107,6 +107,21 @@ async function loadMonitoring(page = pagination.page): Promise<void> {
       per_page: pagination.per_page,
     })
     if (disposed) return
+    if (!result) {
+      orders.value = []
+      Object.assign(summary, {
+        total_orders: 0,
+        received_amount: '0',
+        invoiced_amount: '0',
+        unbilled_received_amount: '0',
+        paid_amount: '0',
+        outstanding_amount: '0',
+        overdue_amount: '0',
+      })
+      Object.assign(pagination, { page: 1, per_page: pagination.per_page, total: 0, total_pages: 0 })
+      allocationMethod.value = ''
+      return
+    }
     orders.value = result.items ?? []
     Object.assign(summary, result.summary ?? {})
     Object.assign(pagination, result.pagination ?? {})
@@ -131,6 +146,11 @@ async function toggleDetail(order: MonitoringOrder): Promise<void> {
   try {
     const result = await purchaseOrderService.getPaymentMonitoringDetail(order.id)
     if (disposed || requestId !== detailRequestSequence || expandedId.value !== order.id) return
+    if (!result) {
+      detail.value = null
+      toast.error('Rincian pembayaran PO tidak tersedia.')
+      return
+    }
     detail.value = result
   } catch (error) {
     if (requestId === detailRequestSequence) {
