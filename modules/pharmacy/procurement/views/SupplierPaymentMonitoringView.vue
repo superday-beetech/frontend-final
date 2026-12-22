@@ -32,6 +32,7 @@ interface MonitoringItem {
   sku?: string
   product_name: string
   unit_name?: string
+  invoice_numbers?: string | null
   ordered_quantity: string
   received_quantity: string
   received_amount: string
@@ -50,6 +51,7 @@ interface MonitoringDetail {
   invoiced_amount: string
   paid_amount: string
   outstanding_amount: string
+  payments: Array<{ id: number; payment_number: string; payment_date: string; payment_method: string; reference_number?: string | null; invoice_number: string; allocated_amount: string; allocation_date: string }>
   items: MonitoringItem[]
 }
 const toast = useToast()
