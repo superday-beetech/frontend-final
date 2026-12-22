@@ -46,6 +46,7 @@ type NumberMode = 'auto' | 'manual'
 const props = defineProps<{
   initialPurchaseOrderId?: number
   onOpenReceipt?: (receiptId: number) => void | Promise<void>
+  onBackToPurchaseOrder?: () => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -55,6 +56,18 @@ const emit = defineEmits<{
 
 const modalStore = useModal()
 const isBusy = computed(() => modalStore.state.busy)
+const returningToPurchaseOrder = ref(false)
+
+async function returnToPurchaseOrder(): Promise<void> {
+  if (!props.onBackToPurchaseOrder || returningToPurchaseOrder.value || isBusy.value) return
+
+  returningToPurchaseOrder.value = true
+  try {
+    await props.onBackToPurchaseOrder()
+  } finally {
+    returningToPurchaseOrder.value = false
+  }
+}
 
 const loadingOrders = ref(false)
 const loadingOrderDetail = ref(false)
@@ -718,7 +731,20 @@ onMounted(async () => {
 
     <GoodsReceiptNotesField v-model="form.notes" :busy="isBusy" />
 
-    <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+      <button
+        v-if="props.initialPurchaseOrderId && props.onBackToPurchaseOrder"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        :disabled="isBusy || returningToPurchaseOrder"
+        @click="returnToPurchaseOrder"
+      >
+        <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
+        <span v-else aria-hidden="true">←</span>
+        {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali' }}
+      </button>
+
+      <div class="ml-auto flex flex-wrap justify-end gap-2">
       <button
         type="button"
         class="rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
@@ -737,6 +763,7 @@ onMounted(async () => {
         <span v-if="isBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-r-white" />
         Simpan Draft
       </button>
+      </div>
     </div>
   </div>
 </template>
