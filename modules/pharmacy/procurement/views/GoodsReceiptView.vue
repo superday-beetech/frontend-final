@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -12,8 +13,12 @@ import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDeta
 
 import type { GoodsReceipt, GoodsReceiptPayload, GoodsReceiptPagination, GoodsReceiptStatus } from '../types/goodsReceipt'
 
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
+import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
-import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 
 const toast = useToast()
 const modalStore = useModal()
@@ -45,11 +50,6 @@ const statusOptions: OptionItem[] = [
 
 const formatNumber = (value: number): string => new Intl.NumberFormat('id-ID').format(Number(value) || 0)
 
-const rangeStart = computed(() => (pagination.value.total > 0 ? (pagination.value.page - 1) * pagination.value.per_page + 1 : 0))
-
-const rangeEnd = computed(() => Math.min(pagination.value.page * pagination.value.per_page, pagination.value.total))
-
-const totalPages = computed(() => Math.max(1, pagination.value.total_pages))
 
 /**
  * Sequence guard:
@@ -111,12 +111,10 @@ function changeStatus(value: unknown): void {
   void loadReceipts(1)
 }
 
-function changePage(page: number): void {
-  if (loading.value || page < 1 || page > pagination.value.total_pages) {
-    return
-  }
-
-  void loadReceipts(page)
+function changePerPage(value: number): void {
+  if (!Number.isInteger(value) || value < 1 || value === pagination.value.per_page) return
+  pagination.value.per_page = value
+  void loadReceipts(1)
 }
 
 function openCreateModal(): void {
@@ -291,280 +289,194 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="relative space-y-6">
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute -top-24 right-0 -z-10 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl dark:bg-primary-500/10"
-    />
-
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute -bottom-32 left-10 -z-10 h-72 w-72 rounded-full bg-fuchsia-500/5 blur-3xl dark:bg-fuchsia-500/10"
-    />
-
-    <!-- Header -->
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="flex items-center gap-2.5">
-        <span
-          class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-primary-500 to-primary-700 text-white shadow-lg shadow-primary-500/30"
-        >
-          <i class="ti ti-package-import text-lg" />
-        </span>
-
-        <div>
-          <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Goods Receipt</h1>
-
-          <p class="text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">Pengelolaan penerimaan barang dari supplier</p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="printReport">Cetak / PDF</button>
-        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('csv')">CSV</button>
-        <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="loading || exporting" @click="downloadReport('excel')">Excel</button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-xl bg-linear-to-br from-primary-500 via-primary-600 to-primary-700 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary-600/30 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
-          :disabled="saving || loading || exporting"
-          @click="openCreateModal"
-        >
-          <i class="ti ti-plus text-base" />
-          Buat Penerimaan
-        </button>
-      </div>
-    </div>
-
-    <!-- Main card -->
-    <div
-      class="overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-2xl shadow-slate-900/5 ring-1 ring-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/70 dark:ring-white/5"
+  <div class="min-w-0 space-y-5">
+    <PageHeader
+      title="Goods Receipt"
+      subtitle="Kelola penerimaan barang dari supplier, pantau status, dan lanjutkan proses posting persediaan."
     >
-      <div class="space-y-5 p-4 sm:p-6">
-        <!-- Filters -->
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div
-            class="group flex w-full max-w-xl items-stretch rounded-xl shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-primary-500/40 dark:ring-slate-700"
-          >
-            <div class="relative flex-1">
-              <i class="ti ti-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <template #actions>
+        <BaseButton variant="secondary" :disabled="loading || exporting" :loading="exporting" @click="printReport">
+          <Printer class="h-4 w-4" />
+          Cetak PDF
+        </BaseButton>
+        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('excel')">
+          <FileSpreadsheet class="h-4 w-4" />
+          Excel
+        </BaseButton>
+        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('csv')">
+          <FileText class="h-4 w-4" />
+          CSV
+        </BaseButton>
+        <BaseButton :disabled="saving || loading || exporting" @click="openCreateModal">
+          <Plus class="h-4 w-4" />
+          Buat Penerimaan
+        </BaseButton>
+      </template>
+    </PageHeader>
 
-              <input
-                v-model="search"
-                type="search"
-                class="w-full rounded-l-xl border-0 bg-white/70 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:bg-slate-900/60 dark:text-slate-100"
-                placeholder="Cari nomor GR, PO, supplier..."
-                @keyup.enter="searchReceipts"
-              />
-            </div>
-
-            <button
-              type="button"
-              class="rounded-r-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
-              :disabled="loading"
-              @click="searchReceipts"
-            >
-              Cari
-            </button>
-          </div>
-
-          <div class="w-full lg:w-48">
-            <BaseSelect
-              v-model="status"
-              :options="statusOptions"
-              placeholder="Semua Status"
-              :searchable="false"
-              @update:model-value="changeStatus"
-            />
-          </div>
-
-          <div class="lg:ml-auto">
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
-              :disabled="loading"
-              @click="loadReceipts(pagination.page)"
-            >
-              <i class="ti ti-refresh" :class="{ 'animate-spin': loading }" />
-              Muat Ulang
-            </button>
-          </div>
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Filter Goods Receipt</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Cari nomor penerimaan, Purchase Order, atau supplier.</p>
         </div>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Filter dapat dikombinasikan</span>
+      </div>
 
-        <!-- Loading -->
-        <div v-if="loading" class="flex flex-col items-center justify-center gap-3 py-14">
-          <div
-            class="h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-r-primary-600 dark:border-slate-700 dark:border-r-primary-400"
+      <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(240px,1.5fr)_minmax(180px,1fr)_auto]">
+        <BaseInput
+          v-model="search"
+          label="Pencarian"
+          placeholder="Nomor GR, nomor PO, atau supplier"
+          :icon="Search"
+          clearable
+          @keyup.enter="searchReceipts"
+        />
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Status</label>
+          <OptionSelect
+            v-model="status"
+            :options="statusOptions"
+            placeholder="Semua Status"
+            :searchable="false"
           />
-
-          <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Memuat data penerimaan...</p>
         </div>
-
-        <!-- Table -->
-        <div
-          v-else
-          class="overflow-x-auto rounded-2xl border border-slate-200/70 bg-white/60 shadow-inner dark:border-slate-800 dark:bg-slate-900/40"
-        >
-          <table class="min-w-full text-sm">
-            <thead>
-              <tr class="bg-slate-50 dark:bg-slate-800/80">
-                <th class="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Nomor Penerimaan
-                </th>
-
-                <th class="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Purchase Order
-                </th>
-
-                <th class="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Supplier
-                </th>
-
-                <th class="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Tanggal Terima
-                </th>
-
-                <th class="px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Status
-                </th>
-
-                <th class="px-4 py-3.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Aksi
-                </th>
-              </tr>
-            </thead>
-
-            <tbody class="divide-y divide-slate-100/80 dark:divide-slate-800/70">
-              <tr
-                v-for="(receipt, index) in receipts"
-                :key="receipt.id"
-                class="group transition-colors hover:bg-primary-50/50 dark:hover:bg-primary-500/5"
-                :style="{ animationDelay: `${index * 25}ms` }"
-              >
-                <td class="px-4 py-3.5">
-                  <span class="font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                    {{ receipt.receipt_number }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-3.5">
-                  <span
-                    class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                  >
-                    {{ receipt.order_number || '-' }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-3.5 text-slate-700 dark:text-slate-300">
-                  {{ receipt.supplier_name || '-' }}
-                </td>
-
-                <td class="px-4 py-3.5 text-slate-600 dark:text-slate-300">
-                  {{ receipt.received_date }}
-                </td>
-
-                <td class="px-4 py-3.5">
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ring-1 ring-inset"
-                    :class="statusBadgeClass(receipt.status)"
-                  >
-                    <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(receipt.status)" />
-                    {{ receipt.status }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-3.5 text-right">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-primary-500/30 bg-white/70 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-sm hover:bg-primary-50 dark:bg-slate-900/50 dark:text-primary-300"
-                    title="Detail"
-                    @click="openDetailModal(receipt)"
-                  >
-                    <i class="ti ti-eye" />
-                    Detail
-                  </button>
-                </td>
-              </tr>
-
-              <tr v-if="receipts.length === 0">
-                <td colspan="6" class="px-4 py-16 text-center">
-                  <div class="mx-auto flex max-w-xs flex-col items-center gap-3">
-                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
-                      <i class="ti ti-package-off text-2xl" />
-                    </div>
-
-                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Belum ada data Goods Receipt.</p>
-
-                    <p class="text-xs text-slate-400">Coba ubah filter atau buat penerimaan baru.</p>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div
-          v-if="!loading && pagination.total > 0"
-          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/70 bg-slate-50/60 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40"
-        >
-          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Menampilkan
-            <strong class="text-slate-700 dark:text-slate-200">{{ rangeStart }}–{{ rangeEnd }}</strong>
-            dari
-            <strong class="text-slate-700 dark:text-slate-200">
-              {{ formatNumber(pagination.total) }}
-            </strong>
-            data
-          </p>
-
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
-              :disabled="!pagination.has_prev || loading"
-              @click="changePage(pagination.page - 1)"
-            >
-              <i class="ti ti-chevron-left" />
-              Sebelumnya
-            </button>
-
-            <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              Halaman
-              <strong class="text-slate-900 dark:text-white">
-                {{ pagination.page }}
-              </strong>
-              / {{ totalPages }}
-            </span>
-
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"
-              :disabled="!pagination.has_next || loading"
-              @click="changePage(pagination.page + 1)"
-            >
-              Berikutnya
-              <i class="ti ti-chevron-right" />
-            </button>
-          </div>
+        <div class="flex flex-wrap gap-2">
+          <BaseButton :disabled="loading" :loading="loading" @click="searchReceipts">
+            <Search class="h-4 w-4" />
+            Cari
+          </BaseButton>
+          <BaseButton variant="secondary" :disabled="loading" @click="status = ''; search = ''; searchReceipts()">
+            Reset
+          </BaseButton>
         </div>
       </div>
-    </div>
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 dark:border-slate-800 sm:px-5">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Daftar Penerimaan Barang</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Detail penerimaan dan proses posting tetap mengikuti alur Goods Receipt.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {{ pagination.total }} GR
+          </span>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            icon-only
+            title="Muat ulang daftar"
+            aria-label="Muat ulang daftar Goods Receipt"
+            :disabled="loading"
+            :loading="loading"
+            @click="loadReceipts(pagination.page)"
+          >
+            <RefreshCw class="h-4 w-4" />
+          </BaseButton>
+        </div>
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <table class="w-full min-w-[820px] border-collapse text-sm">
+          <thead class="bg-slate-50/90 dark:bg-slate-800/60">
+            <tr class="border-b border-slate-200 dark:border-slate-700">
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nomor Penerimaan</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Purchase Order</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Supplier</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tanggal Terima</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
+              <th class="w-20 px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="loading && receipts.length === 0">
+              <td colspan="6" class="px-4 py-14 text-center">
+                <span class="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <span class="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-r-primary-600" />
+                  Memuat Goods Receipt...
+                </span>
+              </td>
+            </tr>
+            <tr v-else-if="receipts.length === 0">
+              <td colspan="6" class="px-4 py-14 text-center">
+                <div class="mx-auto flex max-w-sm flex-col items-center">
+                  <span class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                    <FileText class="h-5 w-5" />
+                  </span>
+                  <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Goods Receipt tidak ditemukan</p>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Ubah kata kunci atau filter, atau buat penerimaan baru.</p>
+                  <BaseButton class="mt-3" size="sm" variant="secondary" :disabled="loading" @click="status = ''; search = ''; searchReceipts()">Reset filter</BaseButton>
+                </div>
+              </td>
+            </tr>
+            <tr
+              v-for="receipt in receipts"
+              v-else
+              :key="receipt.id"
+              class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+            >
+              <td class="px-4 py-3.5">
+                <button
+                  type="button"
+                  class="text-left font-semibold text-primary-700 transition hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200"
+                  @click="openDetailModal(receipt)"
+                >
+                  {{ receipt.receipt_number }}
+                </button>
+                <p class="mt-0.5 text-[11px] text-slate-400">ID #{{ receipt.id }}</p>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {{ receipt.order_number || '-' }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 font-medium text-slate-700 dark:text-slate-200">{{ receipt.supplier_name || '-' }}</td>
+              <td class="whitespace-nowrap px-4 py-3.5 text-slate-600 dark:text-slate-300">{{ receipt.received_date || '-' }}</td>
+              <td class="px-4 py-3.5">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ring-1 ring-inset" :class="statusBadgeClass(receipt.status)">
+                  <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(receipt.status)" />
+                  {{ receipt.status === 'posted' ? 'Posted' : receipt.status === 'draft' ? 'Draft' : 'Cancelled' }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <details class="group relative inline-block text-left">
+                  <summary
+                    class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
+                    :aria-label="'Aksi untuk ' + receipt.receipt_number"
+                    title="Aksi lainnya"
+                  >
+                    <MoreHorizontal class="h-5 w-5" />
+                  </summary>
+                  <div class="absolute right-0 z-20 mt-1 min-w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900">
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailModal(receipt)">
+                      <Eye class="h-4 w-4 text-slate-400" />
+                      Lihat detail
+                    </button>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="loading && receipts.length > 0" class="h-0.5 overflow-hidden bg-slate-100 dark:bg-slate-800">
+        <div class="h-full w-1/3 animate-pulse bg-primary-500" />
+      </div>
+      <div class="px-4 py-4 sm:px-5">
+        <TablePaginationBar
+          :current-page="pagination.page"
+          :total-pages="pagination.total_pages"
+          :total-items="pagination.total"
+          :per-page="pagination.per_page"
+          :loading="loading"
+          item-label="Goods Receipt"
+          @update:page="loadReceipts"
+          @update:per-page="changePerPage"
+        />
+      </div>
+    </section>
   </div>
 </template>
-
-<style scoped>
-tbody tr {
-  animation: rowFadeIn 0.4s ease both;
-}
-
-@keyframes rowFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-</style>
