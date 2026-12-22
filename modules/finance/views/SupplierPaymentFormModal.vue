@@ -192,7 +192,8 @@ const submit = () => {
             amount: allocationAmount,
           })),
         }
-      : { idempotency_key: idempotencyKey }),
+      : {}),
+    ...(supplierAdvance.value > 0 ? { idempotency_key: idempotencyKey } : {}),
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
