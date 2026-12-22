@@ -63,6 +63,7 @@ const summary = reactive({
   total_orders: 0,
   received_amount: '0',
   invoiced_amount: '0',
+  unbilled_received_amount: '0',
   paid_amount: '0',
   outstanding_amount: '0',
   overdue_amount: '0',
@@ -165,7 +166,7 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
       </template>
     </PageHeader>
 
-    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
       <article class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-center justify-between text-xs font-medium text-slate-500">Total PO <FileText class="h-4 w-4" /></div>
         <p class="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{{ summary.total_orders.toLocaleString('id-ID') }}</p>
@@ -178,8 +179,12 @@ onBeforeUnmount(() => { disposed = true; detailRequestSequence++ })
         <div class="flex items-center justify-between text-xs font-medium text-slate-500">Nilai invoice <FileText class="h-4 w-4" /></div>
         <p class="mt-2 text-lg font-bold tabular-nums text-slate-900 dark:text-white">{{ money(summary.invoiced_amount) }}</p>
       </article>
+      <article class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+        <div class="flex items-center justify-between text-xs font-medium text-amber-700 dark:text-amber-300">Diterima belum ditagih <Clock3 class="h-4 w-4" /></div>
+        <p class="mt-2 text-lg font-bold tabular-nums text-amber-700 dark:text-amber-300">{{ money(summary.unbilled_received_amount) }}</p>
+      </article>
       <article class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-500">Sudah dibayar <Wallet class="h-4 w-4" /></div>
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">Pembayaran teralokasi <Wallet class="h-4 w-4" /></div>
         <p class="mt-2 text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-300">{{ money(summary.paid_amount) }}</p>
       </article>
       <article class="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/60 dark:bg-rose-950/20">
