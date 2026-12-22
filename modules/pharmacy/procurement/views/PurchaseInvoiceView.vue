@@ -1096,12 +1096,12 @@ onMounted(async () => {
       <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
         <table class="min-w-full text-sm">
           <thead class="bg-slate-50 text-left dark:bg-slate-800">
-            <tr><th class="px-3 py-2">Produk</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Total</th></tr>
+            <tr><th class="px-3 py-2">Akun / Item</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Total</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="(line, index) in detailInvoice.items || []" :key="line.id ?? index">
-              <td class="px-3 py-2"><div class="font-medium">{{ line.product_name || ('Produk #' + line.product_id) }}</div><div class="text-xs text-slate-500">{{ line.unit_name || '-' }}</div></td>
-              <td class="px-3 py-2 text-right">{{ formatNumber(line.quantity) }}</td>
+              <td class="px-3 py-2"><div class="font-medium">{{ line.line_type === 'expense' ? (line.account_code ? line.account_code + ' · ' : '') + (line.account_name || 'Akun beban') : (line.product_name || ('Produk #' + line.product_id)) }}</div><div class="text-xs text-slate-500">{{ line.line_type === 'expense' ? (line.description || line.notes || '-') : (line.unit_name || '-') }}</div></td>
+              <td class="px-3 py-2 text-right">{{ line.line_type === 'expense' ? '-' : formatNumber(line.quantity) }}</td>
               <td class="px-3 py-2 text-right">{{ formatCurrency(line.unit_price) }}</td>
               <td class="px-3 py-2 text-right">{{ formatCurrency(line.total_amount ?? 0) }}</td>
             </tr>
