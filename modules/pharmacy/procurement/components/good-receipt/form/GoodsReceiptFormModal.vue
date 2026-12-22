@@ -630,6 +630,7 @@ onMounted(async () => {
               <th class="px-4 py-2.5 text-left font-semibold">Nomor GR</th>
               <th class="px-4 py-2.5 text-right font-semibold">Kuantitas</th>
               <th class="px-4 py-2.5 text-left font-semibold">Status</th>
+              <th class="px-4 py-2.5 text-right font-semibold">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -658,6 +659,19 @@ onMounted(async () => {
                 >
                   {{ historyStatusLabel(receipt.status) }}
                 </span>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <button
+                  v-if="receipt.status === 'draft'"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-900/30 dark:text-primary-200 dark:hover:bg-primary-900/50"
+                  :disabled="isBusy"
+                  @click="emit('openReceipt', Number(receipt.id))"
+                >
+                  <PackageCheck :size="13" />
+                  Lanjutkan Posting
+                </button>
+                <span v-else class="text-xs text-slate-400">—</span>
               </td>
             </tr>
           </tbody>
