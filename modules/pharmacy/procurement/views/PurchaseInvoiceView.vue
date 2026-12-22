@@ -788,6 +788,15 @@ onMounted(async () => {
               <td class="px-4 py-3">
                 <div class="flex justify-end gap-1.5">
                   <button
+                    v-if="invoice.status === 'posted' && Number(invoice.outstanding_amount) > 0"
+                    type="button"
+                    class="rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/20"
+                    :disabled="paymentInvoicesLoading || invoicePaymentSaving"
+                    @click="openPaymentForm(invoice)"
+                  >
+                    Bayar
+                  </button>
+                  <button
                     type="button"
                     class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                     :disabled="loadingDetail"
