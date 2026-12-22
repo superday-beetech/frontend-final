@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, AlertCircle, Package, RefreshCw, StickyNote } from '@lucide/vue'
+import { ArrowLeft, AlertCircle, Package, RefreshCw, StickyNote, Wallet, LoaderCircle } from '@lucide/vue'
+import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 import GoodsReceiptHeader from './detail/GoodsReceiptHeader.vue'
 import GoodsReceiptSummary from './detail/GoodsReceiptSummary.vue'
@@ -10,8 +12,11 @@ import GoodsReceiptBatchList from './detail/GoodsReceiptBatchList.vue'
 import GoodsReceiptBatchModal from '../GoodsReceiptBatchModal.vue'
 
 import goodsReceiptService, { type GoodsReceiptPostPayload } from '../../services/goodsReceiptService'
+import purchaseOrderService from '../../services/purchaseOrderService'
+import purchaseInvoiceService from '../../services/puchaseInvoiceService'
 
 import type { GoodsReceipt } from '../../types/goodsReceipt'
+import type { PurchaseInvoice } from '../../types/purchaseInvoice'
 
 import { useToast } from '@/shared/composables/useToast'
 
@@ -35,10 +40,60 @@ const returning = ref(false)
 const showBatchForm = ref(false)
 const loadError = ref('')
 
+interface PurchaseOrderFinancialSummary {
+  id: number
+  supplier_id: number
+  supplier_name: string
+  received_amount: string
+  invoiced_amount: string
+  paid_amount: string
+  outstanding_amount: string
+  unbilled_received_amount: string
+}
+
+const financial = ref<PurchaseOrderFinancialSummary | null>(null)
+const financialLoading = ref(false)
+const financialError = ref('')
+const showPaymentForm = ref(false)
+const paymentInvoicesLoading = ref(false)
+const paymentSaving = ref(false)
+const paymentInvoices = ref<PurchaseInvoice[]>([])
+const selectedPaymentInvoiceIds = ref<number[]>([])
+const paymentDraft = ref({ payment_date: '', amount: '', payment_method: 'transfer', reference_number: '', notes: '' })
 let requestSequence = 0
+let financialRequestSequence = 0
+let paymentRequestSequence = 0
 
 const receiptItems = computed(() => receipt.value?.items ?? [])
 const isDraft = computed(() => receipt.value?.status === 'draft')
+const selectedPaymentInvoices = computed(() => {
+  const selected = new Set(selectedPaymentInvoiceIds.value)
+  return paymentInvoices.value.filter((invoice) => selected.has(invoice.id))
+    .sort((a, b) => (a.due_date || a.invoice_date).localeCompare(b.due_date || b.invoice_date) || a.id - b.id)
+})
+const paymentAllocationPreview = computed(() => {
+  let remaining = Math.max(0, Math.round((Number(paymentDraft.value.amount) || 0) * 100))
+  return selectedPaymentInvoices.value.flatMap((invoice) => {
+    const outstanding = Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100))
+    const allocated = Math.min(outstanding, remaining)
+    remaining -= allocated
+    return allocated > 0 ? [{ purchase_invoice_id: invoice.id, amount: (allocated / 100).toFixed(2) }] : []
+  })
+})
+const paymentAllocatedCents = computed(() => paymentAllocationPreview.value.reduce((total, item) => total + Math.round(Number(item.amount) * 100), 0))
+const financialStatus = computed(() => {
+  if (!financial.value) return 'unknown'
+  const invoiced = Number(financial.value.invoiced_amount || 0)
+  const received = Number(financial.value.received_amount || 0)
+  const paid = Number(financial.value.paid_amount || 0)
+  const outstanding = Number(financial.value.outstanding_amount || 0)
+  if (invoiced <= 0) return received > 0 ? 'not_invoiced' : 'not_received'
+  if (outstanding <= 0) return 'paid'
+  return paid > 0 ? 'partial' : 'unpaid'
+})
+const financialStatusLabel = computed(() => ({ unknown: 'Tidak tersedia', not_received: 'Belum ada tagihan', not_invoiced: 'Menunggu invoice', unpaid: 'Belum dibayar', partial: 'DP / Dibayar sebagian', paid: 'Lunas' }[financialStatus.value] ?? 'Tidak tersedia'))
+const formatMoney = (value: string | number | null | undefined): string => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(value || 0))
+const localToday = (): string => { const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); return date.toISOString().slice(0, 10) }
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
@@ -89,6 +144,7 @@ async function loadDetail(): Promise<void> {
       receipt.value.status === 'draft' &&
       receipt.value.items?.length
     )
+    void loadFinancialSummary()
   } catch (error: unknown) {
     if (currentRequest !== requestSequence) return
 
