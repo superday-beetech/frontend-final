@@ -36,6 +36,7 @@ const emit = defineEmits<{
 const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
+const creatingInvoice = ref(false)
 const returning = ref(false)
 const showBatchForm = ref(false)
 const loadError = ref('')
@@ -226,6 +227,63 @@ function closeSupplierPayment(): void {
   showPaymentForm.value = false
   paymentInvoices.value = []
   selectedPaymentInvoiceIds.value = []
+}
+
+async function createInvoiceFromReceipt(): Promise<void> {
+  const current = receipt.value
+  if (!current || current.status !== 'posted' || creatingInvoice.value) return
+  const supplierId = Number((current as GoodsReceipt & { supplier_id?: number }).supplier_id)
+  if (!Number.isInteger(supplierId) || supplierId < 1) {
+    toast.error('Supplier pada Goods Receipt tidak tersedia. Muat ulang detail GR terlebih dahulu.')
+    return
+  }
+  creatingInvoice.value = true
+  try {
+    const candidates = await purchaseInvoiceService.getAvailableReceipts(supplierId)
+    const candidate = (candidates ?? []).find(item => Number(item.id) === Number(current.id))
+    const items = (candidate?.items ?? []).filter(item => Number(item.remaining_quantity_base) > 0)
+    if (!candidate || items.length === 0) {
+      toast.error('Tidak ada kuantitas GR yang tersisa untuk ditagihkan. GR mungkin sudah seluruhnya ditautkan ke invoice.')
+      return
+    }
+    const invoiceDate = localToday()
+    const created = await purchaseInvoiceService.create({
+      source_type: candidate.purchase_order_id ? 'purchase_order' : 'direct',
+      purchase_order_id: candidate.purchase_order_id,
+      supplier_id: supplierId,
+      invoice_date: invoiceDate,
+      discount_amount: '0',
+      tax_amount: '0',
+      other_charges: '0',
+      notes: 'Draft dibuat dari Goods Receipt ' + current.receipt_number,
+      items: items.map(item => {
+        const factor = Number(item.conversion_factor) || 1
+        const quantityBase = Number(item.remaining_quantity_base)
+        return {
+          purchase_order_item_id: item.purchase_order_item_id,
+          product_id: item.product_id,
+          unit_id: item.unit_id,
+          quantity: (quantityBase / factor).toFixed(3),
+          conversion_factor: String(factor),
+          unit_price: String(item.unit_cost),
+          discount_amount: '0',
+          tax_amount: '0',
+          receipt_allocations: [{
+            goods_receipt_item_id: item.goods_receipt_item_id,
+            quantity_base_allocated: quantityBase.toFixed(3),
+          }],
+        }
+      }),
+    })
+    if (!created?.id || !created.invoice_number) throw new Error('Server tidak mengembalikan draft invoice yang valid.')
+    toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR.')
+    await loadFinancialSummary()
+    emit('select', props.receiptId)
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, 'Gagal membuat draft invoice dari Goods Receipt.'))
+  } finally {
+    creatingInvoice.value = false
+  }
 }
 
 async function submitSupplierPayment(): Promise<void> {
@@ -500,6 +558,16 @@ onMounted(() => {
           {{ returning ? 'Memuat...' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
+          <BaseButton
+            v-if="receipt.status === 'posted'"
+            size="sm"
+            variant="secondary"
+            :loading="creatingInvoice"
+            :disabled="creatingInvoice || posting"
+            @click="createInvoiceFromReceipt"
+          >
+            Buat Draft Invoice
+          </BaseButton>
           <button
             v-if="isDraft && !showBatchForm"
             type="button"
