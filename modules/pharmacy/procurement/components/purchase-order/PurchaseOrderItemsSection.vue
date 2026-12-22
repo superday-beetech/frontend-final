@@ -131,7 +131,7 @@ const showInvalidItems = computed(() => props.items.length > 0 && props.invalidI
 
               <!-- QUANTITY -->
               <td class="px-3 py-2 align-top">
-                <BaseButtonSpin v-model="item.quantity" :min="1" :step="1" size="sm" :disabled="isBusy" />
+                <BaseButtonSpin v-model="item.quantity" :min="0.001" :step="0.001" size="sm" :disabled="isBusy" />
               </td>
 
               <!-- UNIT -->
@@ -151,13 +151,13 @@ const showInvalidItems = computed(() => props.items.length > 0 && props.invalidI
                 </p>
               </td>
 
-              <!-- UNIT COST (backend menerima sampai 4 desimal) -->
+              <!-- UNIT COST (dua desimal sesuai kolom database) -->
               <td class="px-2 py-2 align-top">
                 <CurrencyInput
                   v-model="item.unit_cost"
                   :min="0"
                   allow-decimal
-                  :max-decimals="4"
+                  :max-decimals="2"
                   size="sm"
                   placeholder="0"
                   :disabled="isBusy"
