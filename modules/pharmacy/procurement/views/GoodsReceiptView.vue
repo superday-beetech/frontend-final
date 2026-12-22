@@ -48,8 +48,6 @@ const statusOptions: OptionItem[] = [
   { value: 'cancelled', label: 'Cancelled' },
 ]
 
-const formatNumber = (value: number): string => new Intl.NumberFormat('id-ID').format(Number(value) || 0)
-
 
 /**
  * Sequence guard:
