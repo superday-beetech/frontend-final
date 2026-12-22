@@ -38,6 +38,8 @@ const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
 const creatingInvoice = ref(false)
+const invoiceAvailability = ref<'loading' | 'available' | 'exhausted' | 'error'>('loading')
+let invoiceAvailabilityRequestSequence = 0
 const returning = ref(false)
 const showBatchForm = ref(false)
 const loadError = ref('')
@@ -147,6 +149,7 @@ async function loadDetail(): Promise<void> {
       receipt.value.items?.length
     )
     void loadFinancialSummary()
+    void loadInvoiceAvailability()
   } catch (error: unknown) {
     if (currentRequest !== requestSequence) return
 
@@ -183,6 +186,31 @@ async function loadFinancialSummary(): Promise<void> {
     financialError.value = getErrorMessage(error, 'Gagal memuat status keuangan PO.')
   } finally {
     if (currentRequest === financialRequestSequence) financialLoading.value = false
+  }
+}
+
+async function loadInvoiceAvailability(): Promise<void> {
+  const currentRequest = ++invoiceAvailabilityRequestSequence
+  const current = receipt.value
+  invoiceAvailability.value = 'loading'
+  if (!current || current.status !== 'posted') {
+    invoiceAvailability.value = 'exhausted'
+    return
+  }
+  const supplierId = Number((current as GoodsReceipt & { supplier_id?: number }).supplier_id)
+  if (!Number.isInteger(supplierId) || supplierId < 1) {
+    invoiceAvailability.value = 'error'
+    return
+  }
+  try {
+    const candidates = await purchaseInvoiceService.getAvailableReceipts(supplierId)
+    if (currentRequest !== invoiceAvailabilityRequestSequence || Number(receipt.value?.id) !== Number(current.id)) return
+    const candidate = (candidates ?? []).find(item => Number(item.id) === Number(current.id))
+    invoiceAvailability.value = (candidate?.items ?? []).some(item => Number(item.remaining_quantity_base) > 0)
+      ? 'available'
+      : 'exhausted'
+  } catch {
+    if (currentRequest === invoiceAvailabilityRequestSequence) invoiceAvailability.value = 'error'
   }
 }
 
@@ -387,6 +415,8 @@ watch(
     paymentRequestSequence += 1
     financialRequestSequence += 1
     financial.value = null
+    invoiceAvailabilityRequestSequence += 1
+    invoiceAvailability.value = 'loading'
     receipt.value = null
     void loadDetail()
   }
@@ -563,12 +593,14 @@ onMounted(() => {
             v-if="receipt.status === 'posted'"
             size="sm"
             variant="secondary"
-            :loading="creatingInvoice"
-            :disabled="creatingInvoice || posting"
+            :loading="creatingInvoice || invoiceAvailability === 'loading'"
+            :disabled="creatingInvoice || posting || invoiceAvailability !== 'available'"
             @click="createInvoiceFromReceipt"
           >
-            Buat Draft Invoice
+            {{ invoiceAvailability === 'exhausted' ? 'GR Sudah Ditagihkan' : 'Buat Draft Invoice' }}
           </BaseButton>
+          <span v-if="receipt.status === 'posted' && invoiceAvailability === 'exhausted'" class="self-center text-xs text-slate-500">Seluruh kuantitas GR sudah ditautkan ke invoice.</span>
+          <span v-else-if="receipt.status === 'posted' && invoiceAvailability === 'error'" class="self-center text-xs text-amber-700 dark:text-amber-300">Sisa kuantitas invoice gagal dimuat. Muat ulang detail GR.</span>
           <button
             v-if="isDraft && !showBatchForm"
             type="button"
