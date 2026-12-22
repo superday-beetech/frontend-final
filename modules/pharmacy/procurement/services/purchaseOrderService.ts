@@ -79,7 +79,12 @@ export const purchaseOrderService = {
   async numberPreview(): Promise<{ order_number: string }> {
     const response = await api.get<ApiResponse<{ order_number: string }>>(`${BASE_URL}/number-preview`)
 
-    return response.data.data
+    const data = response.data.data
+    if (!data?.order_number) {
+      throw new Error('Nomor PO belum dapat dibuat.')
+    }
+
+    return data
   },
 
   async create(payload: CreatePurchaseOrderPayload): Promise<ApiResponse<PurchaseOrder>> {
