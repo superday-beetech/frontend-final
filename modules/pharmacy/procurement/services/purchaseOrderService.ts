@@ -33,12 +33,12 @@ export const purchaseOrderService = {
       items: Array<{
         id: number; order_number: string; order_date: string; expected_date?: string | null;
         order_status: string; order_amount: string; supplier_id: number; supplier_name: string;
-        received_amount: string; invoiced_amount: string; paid_amount: string;
+        received_amount: string; invoiced_amount: string; unbilled_received_amount: string; paid_amount: string;
         outstanding_amount: string; overdue_amount: string;
         payment_status: 'not_received' | 'not_invoiced' | 'unpaid' | 'partial' | 'paid';
       }>
       summary: {
-        total_orders: number; received_amount: string; invoiced_amount: string;
+        total_orders: number; received_amount: string; invoiced_amount: string; unbilled_received_amount: string;
         paid_amount: string; outstanding_amount: string; overdue_amount: string;
       }
       pagination: { page: number; per_page: number; total: number; total_pages: number }
