@@ -480,7 +480,7 @@ async function createInvoice(): Promise<void> {
         purchase_order_item_id: line.item.purchase_order_item_id,
         product_id: line.item.product_id,
         unit_id: line.item.unit_id,
-        quantity: quantity.toFixed(3),
+        quantity: quantity.toFixed(6),
         conversion_factor: String(factor),
         unit_price: String(line.item.unit_cost),
         discount_amount: '0',
