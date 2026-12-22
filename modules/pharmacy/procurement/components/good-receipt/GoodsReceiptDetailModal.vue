@@ -20,7 +20,7 @@ const toast = useToast()
 const props = defineProps<{
   receiptId: number
   startPosting?: boolean
-  returnToPurchaseOrder?: () => void | Promise<void>
+  onBack?: () => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
-const returningToPurchaseOrder = ref(false)
+const returning = ref(false)
 const showBatchForm = ref(false)
 const loadError = ref('')
 
@@ -103,17 +103,24 @@ async function loadDetail(): Promise<void> {
   }
 }
 
-async function returnToPurchaseOrder(): Promise<void> {
-  if (!props.returnToPurchaseOrder || posting.value || returningToPurchaseOrder.value) return
+async function handleBack(): Promise<void> {
+  if (posting.value || returning.value) return
 
-  returningToPurchaseOrder.value = true
+  if (showBatchForm.value) {
+    closeBatchForm()
+    return
+  }
+
+  if (!props.onBack) return
+
+  returning.value = true
 
   try {
-    await props.returnToPurchaseOrder()
+    await props.onBack()
   } catch (error: unknown) {
-    toast.error(getErrorMessage(error, 'Gagal kembali ke Purchase Order asal.'))
+    toast.error(getErrorMessage(error, 'Gagal kembali ke tampilan sebelumnya.'))
   } finally {
-    returningToPurchaseOrder.value = false
+    returning.value = false
   }
 }
 
@@ -292,45 +299,35 @@ onMounted(() => {
       <!-- Actions -->
       <div class="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
         <button
-          v-if="props.returnToPurchaseOrder"
+          v-if="props.onBack || showBatchForm"
           type="button"
           class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          :disabled="posting || returningToPurchaseOrder"
-          @click="returnToPurchaseOrder"
+          :disabled="posting || returning"
+          @click="handleBack"
         >
-          <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
-          <ArrowLeft v-if="!returningToPurchaseOrder" :size="16" aria-hidden="true" />
-          {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali' }}
+          <span v-if="returning" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
+          <ArrowLeft v-if="!returning" :size="16" aria-hidden="true" />
+          {{ returning ? 'Memuat...' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
-        <button
-          v-if="isDraft && !showBatchForm"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-          :disabled="posting || !receiptItems.length"
-          @click="openBatchForm"
-        >
-          Lanjutkan Posting
-        </button>
+          <button
+            v-if="isDraft && !showBatchForm"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="posting || !receiptItems.length"
+            @click="openBatchForm"
+          >
+            Lanjutkan Posting
+          </button>
 
-        <button
-          v-if="showBatchForm && isDraft"
-          type="button"
-          class="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
-          :disabled="posting"
-          @click="closeBatchForm"
-        >
-          Kembali ke Detail
-        </button>
-
-        <button
-          type="button"
-          class="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
-          :disabled="posting"
-          @click="emit('close')"
-        >
-          Tutup
-        </button>
+          <button
+            type="button"
+            class="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+            :disabled="posting"
+            @click="emit('close')"
+          >
+            Tutup
+          </button>
         </div>
       </div>
     </template>
