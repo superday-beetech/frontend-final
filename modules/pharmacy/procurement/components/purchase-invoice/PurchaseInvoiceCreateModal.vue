@@ -117,6 +117,7 @@ const submitBlockedReason = computed<string | null>(() => {
     [props.saving, 'Sedang menyimpan invoice...'],
     [props.loadingReceipts, 'Sedang memuat Goods Receipt...'],
     [!hasSupplier.value, 'Pilih supplier terlebih dahulu.'],
+    [String(draft.value.supplier_invoice_number ?? '').trim() === '', 'Nomor invoice asli dari supplier wajib diisi.'],
     [!hasInvoiceDate.value, 'Tanggal invoice wajib diisi.'],
     [hasInvalidDueDate.value, DUE_DATE_ERROR],
     [!isValidAmount(draft.value.discount_amount), 'Periksa nominal diskon.'],
@@ -199,6 +200,7 @@ function handleSupplierChange(): void {
             autocomplete="off"
             floating
             clearable
+            required
             :disabled="saving"
           />
 
