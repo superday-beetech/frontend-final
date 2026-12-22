@@ -54,6 +54,8 @@ const pagination = reactive({
 })
 
 const showCreateForm = ref(false)
+const showExpenseCreateForm = ref(false)
+const expenseAccounts = ref<Array<{ id: number; code: string; name: string; account_type: string; is_active: number; allow_posting: number }>>([])
 const showPaymentForm = ref(false)
 
 const draft = reactive({
