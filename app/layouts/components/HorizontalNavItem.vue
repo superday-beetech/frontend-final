@@ -86,17 +86,6 @@ function containsActivePath(item: DynamicMenu, path: string): boolean {
     (item.path === path || !!item.children?.some(child => containsActivePath(child, path)))
 }
 
-function findActivePath(item: DynamicMenu, path: string, prefix: string[] = []): string[] | null {
-  if (isDivider(item as DividerCandidate)) return null
-  const next = [...prefix, String(item.id)]
-  if (item.path === path) return prefix.length ? prefix : (item.children?.length ? next : null)
-  for (const child of item.children ?? []) {
-    const match = findActivePath(child, path, next)
-    if (match) return match
-  }
-  return null
-}
-
 function activate(): void {
   cancelClose()
   if (hasChildren.value) activePath.value = [...currentPath.value]
@@ -129,17 +118,15 @@ function closeAndRestoreFocus(): void {
   trigger.value?.focus()
 }
 
-// Only the root instance restores the active ancestor chain from the route.
-// Recursive instances share the path and never compete with one another.
+// A route change means a destination was selected. Close every level instead
+// of reopening the active ancestor chain after navigation.
 watch(
-  () => route.path,
-  path => {
+  () => route.fullPath,
+  () => {
     if (!isRoot.value) return
-    const routePath = findActivePath(props.item, path)
-    if (routePath) activePath.value = routePath
-    else if (activePath.value[0] === String(props.item.id)) activePath.value = []
-  },
-  { immediate: true }
+    cancelClose()
+    activePath.value = []
+  }
 )
 
 const { style: panelStyle, flipped } = useFloatingPanel({
@@ -184,7 +171,7 @@ const chevronClass = computed(() => ({
     @mouseenter="activate"
     @mouseleave="closeWhenLeavingBranch"
   >
-    <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass">
+    <RouterLink v-if="leafPath" :to="leafPath" :role="itemRole" :class="itemClass" @click="activePath = []; cancelClose()">
       <component :is="icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
       {{ item.title }}
     </RouterLink>
