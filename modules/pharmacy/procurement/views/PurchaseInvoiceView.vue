@@ -95,28 +95,40 @@ const selectedPaymentInvoices = computed(() => {
 })
 
 const selectedPaymentOutstanding = computed(() =>
-  selectedPaymentInvoices.value.reduce((sum, invoice) => sum + Number(invoice.outstanding_amount || 0), 0)
+  selectedPaymentInvoices.value.reduce(
+    (cents, invoice) => cents + Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100)),
+    0
+  ) / 100
 )
 
 const paymentAllocationPreview = computed(() => {
-  let remaining = Math.max(0, Number(invoicePaymentDraft.amount) || 0)
+  let remainingCents = Math.max(0, Math.round((Number(invoicePaymentDraft.amount) || 0) * 100))
   return selectedPaymentInvoices.value.flatMap((invoice) => {
-    const outstanding = Number(invoice.outstanding_amount || 0)
-    const amount = Math.min(outstanding, remaining)
-    remaining = Math.max(0, remaining - amount)
-    return amount > 0
-      ? [{ purchase_invoice_id: invoice.id, amount: Number(amount.toFixed(2)), invoice_number: invoice.invoice_number }]
+    const outstandingCents = Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100))
+    const allocatedCents = Math.min(outstandingCents, remainingCents)
+    remainingCents -= allocatedCents
+    return allocatedCents > 0
+      ? [{
+          purchase_invoice_id: invoice.id,
+          amount: (allocatedCents / 100).toFixed(2),
+          invoice_number: invoice.invoice_number,
+        }]
       : []
   })
 })
 
 const paymentAllocatedTotal = computed(() =>
-  paymentAllocationPreview.value.reduce((sum, allocation) => sum + allocation.amount, 0)
+  paymentAllocationPreview.value.reduce(
+    (cents, allocation) => cents + Math.round(Number(allocation.amount) * 100),
+    0
+  ) / 100
 )
 
-const paymentAdvanceAmount = computed(() =>
-  Math.max(0, Number(((Number(invoicePaymentDraft.amount) || 0) - paymentAllocatedTotal.value).toFixed(2)))
-)
+const paymentAdvanceAmount = computed(() => {
+  const paymentCents = Math.max(0, Math.round((Number(invoicePaymentDraft.amount) || 0) * 100))
+  const allocatedCents = Math.round(paymentAllocatedTotal.value * 100)
+  return Math.max(0, paymentCents - allocatedCents) / 100
+})
 
 watch(selectedPaymentInvoiceIds, (ids) => {
   if (ids.length > 0) {
@@ -581,7 +593,8 @@ function closeInvoicePaymentForm(): void {
 
 async function submitInvoicePayment(): Promise<void> {
   const invoice = selectedInvoice.value
-  const amount = Number(invoicePaymentDraft.amount)
+  const amountRaw = invoicePaymentDraft.amount.trim()
+  const amount = Number(amountRaw)
   if (!invoice || invoicePaymentSaving.value) return
   if (!Number.isFinite(amount) || amount <= 0) {
     toast.error('Nominal pembayaran harus lebih besar dari nol.')
@@ -597,7 +610,7 @@ async function submitInvoicePayment(): Promise<void> {
     const result = await purchaseInvoiceService.createPaymentForInvoices({
       supplier_id: invoice.supplier_id,
       payment_date: invoicePaymentDraft.payment_date,
-      amount,
+      amount: amountRaw,
       payment_method: invoicePaymentDraft.payment_method,
       allocations: paymentAllocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
         purchase_invoice_id,
