@@ -45,6 +45,7 @@ type NumberMode = 'auto' | 'manual'
 
 const props = defineProps<{
   initialPurchaseOrderId?: number
+  onOpenReceipt?: (receiptId: number) => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -666,7 +667,7 @@ onMounted(async () => {
                   type="button"
                   class="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-900/30 dark:text-primary-200 dark:hover:bg-primary-900/50"
                   :disabled="isBusy"
-                  @click="emit('openReceipt', Number(receipt.id))"
+                  @click="props.onOpenReceipt?.(Number(receipt.id))"
                 >
                   <PackageCheck :size="13" />
                   Lanjutkan Posting
