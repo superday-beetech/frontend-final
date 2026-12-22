@@ -159,6 +159,108 @@ async function loadDetail(): Promise<void> {
   }
 }
 
+async function loadFinancialSummary(): Promise<void> {
+  const currentRequest = ++financialRequestSequence
+  const orderId = receipt.value?.purchase_order_id
+  financial.value = null
+  financialError.value = ''
+  if (!orderId) return
+  financialLoading.value = true
+  try {
+    const result = await purchaseOrderService.getPaymentMonitoringDetail(orderId)
+    if (currentRequest !== financialRequestSequence) return
+    financial.value = result ? {
+      id: result.id, supplier_id: result.supplier_id, supplier_name: result.supplier_name,
+      received_amount: result.received_amount, invoiced_amount: result.invoiced_amount,
+      paid_amount: result.paid_amount, outstanding_amount: result.outstanding_amount,
+      unbilled_received_amount: result.unbilled_received_amount,
+    } : null
+    if (!financial.value) financialError.value = 'Ringkasan keuangan PO tidak tersedia.'
+  } catch (error: unknown) {
+    if (currentRequest !== financialRequestSequence) return
+    financialError.value = getErrorMessage(error, 'Gagal memuat status keuangan PO.')
+  } finally {
+    if (currentRequest === financialRequestSequence) financialLoading.value = false
+  }
+}
+
+async function openSupplierPayment(): Promise<void> {
+  const summary = financial.value
+  if (!receipt.value || receipt.value.status !== 'posted' || !summary || Number(summary.outstanding_amount) <= 0 || paymentInvoicesLoading.value || paymentSaving.value) return
+  const currentRequest = ++paymentRequestSequence
+  showPaymentForm.value = true
+  paymentInvoicesLoading.value = true
+  paymentInvoices.value = []
+  selectedPaymentInvoiceIds.value = []
+  paymentDraft.value = { payment_date: localToday(), amount: '', payment_method: 'transfer', reference_number: '', notes: '' }
+  try {
+    const first = await purchaseInvoiceService.getAll({ supplier_id: summary.supplier_id, status: 'posted', page: 1, per_page: 100 })
+    if (currentRequest !== paymentRequestSequence) return
+    const rows = [...(first?.items ?? [])]
+    const lastPage = Math.max(1, Number(first?.pagination?.total_pages ?? 1))
+    for (let page = 2; page <= lastPage; page += 1) {
+      const next = await purchaseInvoiceService.getAll({ supplier_id: summary.supplier_id, status: 'posted', page, per_page: 100 })
+      if (currentRequest !== paymentRequestSequence) return
+      rows.push(...(next?.items ?? []))
+    }
+    paymentInvoices.value = rows.filter((invoice) => invoice.purchase_order_id === summary.id && invoice.status === 'posted' && Number(invoice.outstanding_amount || 0) > 0)
+    selectedPaymentInvoiceIds.value = paymentInvoices.value.map((invoice) => invoice.id)
+    const cents = paymentInvoices.value.reduce((total, invoice) => total + Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100)), 0)
+    paymentDraft.value.amount = (cents / 100).toFixed(2)
+    if (paymentInvoices.value.length === 0) {
+      showPaymentForm.value = false
+      toast.error('Belum ada invoice PO yang sudah diposting dan memiliki sisa tagihan. Buat serta posting invoice terlebih dahulu.')
+    }
+  } catch (error: unknown) {
+    if (currentRequest !== paymentRequestSequence) return
+    showPaymentForm.value = false
+    toast.error(getErrorMessage(error, 'Gagal memuat invoice untuk pembayaran supplier.'))
+  } finally {
+    if (currentRequest === paymentRequestSequence) paymentInvoicesLoading.value = false
+  }
+}
+
+function closeSupplierPayment(): void {
+  if (paymentSaving.value || paymentInvoicesLoading.value) return
+  paymentRequestSequence += 1
+  showPaymentForm.value = false
+  paymentInvoices.value = []
+  selectedPaymentInvoiceIds.value = []
+}
+
+async function submitSupplierPayment(): Promise<void> {
+  const summary = financial.value
+  const cents = Math.round((Number(paymentDraft.value.amount) || 0) * 100)
+  if (!summary || paymentSaving.value) return
+  if (!paymentDraft.value.payment_date || !Number.isSafeInteger(cents) || cents <= 0) {
+    toast.error('Tanggal dan nominal pembayaran wajib diisi dengan benar.')
+    return
+  }
+  if (selectedPaymentInvoiceIds.value.length === 0 || paymentAllocationPreview.value.length === 0 || paymentAllocatedCents.value !== cents) {
+    toast.error('Nominal pembayaran melebihi total sisa invoice yang dipilih atau belum ada invoice yang dipilih.')
+    return
+  }
+  paymentSaving.value = true
+  try {
+    const result = await purchaseInvoiceService.createPaymentForInvoices({
+      supplier_id: summary.supplier_id, payment_date: paymentDraft.value.payment_date,
+      amount: (cents / 100).toFixed(2), payment_method: paymentDraft.value.payment_method,
+      allocations: paymentAllocationPreview.value,
+      reference_number: paymentDraft.value.reference_number.trim() || null,
+      notes: paymentDraft.value.notes.trim() || null,
+    })
+    if (!result?.payment_id) throw new Error('Server tidak mengembalikan bukti pembayaran.')
+    toast.success('Pembayaran ' + result.payment_number + ' berhasil dicatat dan diproses melalui Finance serta jurnal akuntansi.')
+    showPaymentForm.value = false
+    paymentInvoices.value = []
+    selectedPaymentInvoiceIds.value = []
+    await loadFinancialSummary()
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, 'Gagal mencatat pembayaran supplier.'))
+  } finally {
+    paymentSaving.value = false
+  }
+}
 async function handleBack(): Promise<void> {
   if (posting.value || returning.value) return
 
@@ -222,6 +324,10 @@ watch(
   () => props.receiptId,
   () => {
     showBatchForm.value = false
+    showPaymentForm.value = false
+    paymentRequestSequence += 1
+    financialRequestSequence += 1
+    financial.value = null
     receipt.value = null
     void loadDetail()
   }
