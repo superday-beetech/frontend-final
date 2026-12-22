@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { AlertCircle, Package, RefreshCw, StickyNote } from '@lucide/vue'
+import { ArrowLeft, AlertCircle, Package, RefreshCw, StickyNote } from '@lucide/vue'
 
 import GoodsReceiptHeader from './detail/GoodsReceiptHeader.vue'
 import GoodsReceiptSummary from './detail/GoodsReceiptSummary.vue'
@@ -20,7 +20,7 @@ const toast = useToast()
 const props = defineProps<{
   receiptId: number
   startPosting?: boolean
-  onBackToPurchaseOrder?: () => void | Promise<void>
+  returnToPurchaseOrder?: () => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -104,12 +104,12 @@ async function loadDetail(): Promise<void> {
 }
 
 async function returnToPurchaseOrder(): Promise<void> {
-  if (!props.onBackToPurchaseOrder || posting.value || returningToPurchaseOrder.value) return
+  if (!props.returnToPurchaseOrder || posting.value || returningToPurchaseOrder.value) return
 
   returningToPurchaseOrder.value = true
 
   try {
-    await props.onBackToPurchaseOrder()
+    await props.returnToPurchaseOrder()
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal kembali ke Purchase Order asal.'))
   } finally {
@@ -292,13 +292,14 @@ onMounted(() => {
       <!-- Actions -->
       <div class="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
         <button
-          v-if="props.onBackToPurchaseOrder"
+          v-if="props.returnToPurchaseOrder"
           type="button"
           class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           :disabled="posting || returningToPurchaseOrder"
           @click="returnToPurchaseOrder"
         >
           <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
+          <ArrowLeft v-if="!returningToPurchaseOrder" :size="16" aria-hidden="true" />
           {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
