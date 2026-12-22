@@ -44,7 +44,7 @@ const accountOptions = computed(() => props.accounts.map(item => ({ label: item.
 const subtotal = computed(() => lines.value.reduce((sum, line) => sum + Math.max(0, Number(line.amount) || 0), 0))
 const tax = computed(() => lines.value.reduce((sum, line) => sum + Math.max(0, Number(line.tax_amount) || 0), 0))
 const total = computed(() => subtotal.value + tax.value)
-const valid = computed(() => !!draft.supplier_id && !!draft.invoice_date && lines.value.length > 0 &&
+const valid = computed(() => !!draft.supplier_id && !!draft.supplier_invoice_number.trim() && !!draft.invoice_date && lines.value.length > 0 &&
   lines.value.every(line => Number(line.account_id) > 0 && line.description.trim() !== '' &&
     Number.isFinite(Number(line.amount)) && Number(line.amount) > 0 &&
     Number.isFinite(Number(line.tax_amount)) && Number(line.tax_amount) >= 0) && total.value > 0)
@@ -104,7 +104,7 @@ function submit(): void {
     <form class="space-y-5" @submit.prevent="submit">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BaseSelect v-model="draft.supplier_id" label="Supplier" placeholder="Pilih supplier" :options="supplierOptions" searchable required :disabled="saving" />
-        <BaseInput v-model="draft.supplier_invoice_number" label="No. Invoice Supplier" placeholder="Nomor dari supplier" :disabled="saving" />
+        <BaseInput v-model="draft.supplier_invoice_number" label="No. Invoice Supplier" placeholder="Nomor dari supplier" required :disabled="saving" />
         <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Tanggal Invoice
           <input v-model="draft.invoice_date" type="date" required :disabled="saving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900" />
         </label>
