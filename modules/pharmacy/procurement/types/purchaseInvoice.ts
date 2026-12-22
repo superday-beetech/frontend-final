@@ -2,7 +2,7 @@ export type Numeric = number | string
 
 export type InvoiceStatus = 'draft' | 'verified' | 'posted' | 'void'
 
-export type PurchaseSourceType = 'purchase_order' | 'direct'
+export type PurchaseSourceType = 'purchase_order' | 'direct' | 'expense'
 
 export interface ReceiptInvoiceCandidateItem {
   goods_receipt_item_id: number
@@ -85,7 +85,7 @@ export interface PurchaseInvoice {
   items?: PurchaseInvoiceItem[]
 }
 
-export interface CreatePurchaseInvoiceItemPayload {
+export interface CreateInventoryPurchaseInvoiceItemPayload {
   purchase_order_item_id: number | null
   product_id: number
   unit_id: number
@@ -95,11 +95,22 @@ export interface CreatePurchaseInvoiceItemPayload {
   discount_amount: Numeric
   tax_amount: Numeric
   notes?: string | null
-  receipt_allocations: Array<{
+  receipt_allocations?: Array<{
     goods_receipt_item_id: number
     quantity_base_allocated: Numeric
   }>
 }
+
+export interface CreateExpensePurchaseInvoiceItemPayload {
+  account_id: number
+  description: string
+  amount: Numeric
+  tax_amount: Numeric
+}
+
+export type CreatePurchaseInvoiceItemPayload =
+  | CreateInventoryPurchaseInvoiceItemPayload
+  | CreateExpensePurchaseInvoiceItemPayload
 
 export interface CreatePurchaseInvoicePayload {
   source_type: PurchaseSourceType
