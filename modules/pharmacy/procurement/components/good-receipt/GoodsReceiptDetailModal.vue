@@ -414,6 +414,34 @@ onMounted(() => {
 
       <GoodsReceiptBatchList :items="receiptItems" :status="receipt.status" />
 
+      <!-- Ringkasan keuangan diambil dari invoice dan pembayaran PO terkait. -->
+      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div class="flex items-center gap-2"><Wallet :size="17" class="text-slate-500" /><h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Status Keuangan PO Terkait</h3></div>
+          <button type="button" class="text-xs font-semibold text-primary-700 hover:underline disabled:opacity-50 dark:text-primary-300" :disabled="financialLoading" @click="loadFinancialSummary">Perbarui</button>
+        </div>
+        <div v-if="financialLoading" class="flex items-center gap-2 px-4 py-5 text-sm text-slate-500"><LoaderCircle :size="16" class="animate-spin" /> Memuat status keuangan...</div>
+        <div v-else-if="financialError" class="px-4 py-4 text-sm text-amber-700 dark:text-amber-300">{{ financialError }}</div>
+        <div v-else-if="financial" class="space-y-4 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><p class="text-xs text-slate-500">Supplier · PO {{ receipt.order_number || financial.id }}</p><p class="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ financial.supplier_name }}</p></div>
+            <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="financialStatus === 'paid' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : financialStatus === 'partial' ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' : financialStatus === 'not_invoiced' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'">{{ financialStatusLabel }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70"><p class="text-[11px] text-slate-500">Nilai diterima</p><p class="mt-1 text-sm font-semibold tabular-nums">{{ formatMoney(financial.received_amount) }}</p></div>
+            <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70"><p class="text-[11px] text-slate-500">Nilai invoice</p><p class="mt-1 text-sm font-semibold tabular-nums">{{ formatMoney(financial.invoiced_amount) }}</p></div>
+            <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70"><p class="text-[11px] text-slate-500">Sudah dibayar</p><p class="mt-1 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{{ formatMoney(financial.paid_amount) }}</p></div>
+            <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70"><p class="text-[11px] text-slate-500">Sisa tagihan</p><p class="mt-1 text-sm font-semibold tabular-nums">{{ formatMoney(financial.outstanding_amount) }}</p></div>
+          </div>
+          <p v-if="Number(financial.unbilled_received_amount) > 0" class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Penerimaan senilai {{ formatMoney(financial.unbilled_received_amount) }} belum memiliki invoice posted.</p>
+          <p class="text-[11px] leading-relaxed text-slate-500">Angka ini merupakan akumulasi seluruh GR dan invoice pada PO terkait, bukan alokasi eksklusif untuk GR ini. Pembayaran yang belum dialokasikan ke invoice tidak mengurangi sisa tagihan.</p>
+          <div v-if="receipt.status === 'draft'" class="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/10 dark:text-amber-300">GR masih draft. Status keuangan PO tetap ditampilkan, tetapi pembayaran dari halaman ini baru tersedia setelah GR diposting.</div>
+          <div v-else-if="financialStatus === 'not_invoiced'" class="text-xs text-slate-500">Belum ada invoice posted untuk PO ini. Buat invoice dari Goods Receipt terlebih dahulu sebelum melakukan pembayaran.</div>
+          <div v-else-if="Number(financial.outstanding_amount) > 0" class="flex justify-end"><BaseButton size="sm" :disabled="paymentInvoicesLoading || paymentSaving" @click="openSupplierPayment">Bayar Supplier</BaseButton></div>
+        </div>
+        <div v-else class="px-4 py-4 text-sm text-slate-500">Belum ada ringkasan keuangan untuk PO ini.</div>
+      </section>
+
       <!-- Status dan instruksi -->
       <section
         v-if="isDraft && !showBatchForm"
@@ -494,4 +522,39 @@ onMounted(() => {
       </div>
     </template>
   </div>
+
+  <BaseModal
+    :open="showPaymentForm"
+    title="Bayar Supplier"
+    description="Pembayaran dialokasikan hanya ke invoice posted pada PO ini dan diproses melalui Finance serta jurnal akuntansi."
+    max-width="lg"
+    :centered="true"
+    :close-on-backdrop="false"
+    :close-on-escape="false"
+    :busy="paymentSaving"
+    @close="closeSupplierPayment"
+  >
+    <form class="space-y-4" @submit.prevent="submitSupplierPayment">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <p class="text-xs text-slate-500">Invoice outstanding pada PO ini</p>
+        <div v-if="paymentInvoicesLoading" class="py-4 text-center text-sm text-slate-500">Memuat invoice...</div>
+        <div v-else class="mt-2 max-h-48 space-y-2 overflow-y-auto">
+          <label v-for="invoice in paymentInvoices" :key="invoice.id" class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+            <input v-model="selectedPaymentInvoiceIds" type="checkbox" :value="invoice.id" :disabled="paymentSaving" class="mt-1 rounded border-slate-300 text-primary-600 focus:ring-primary-500" />
+            <span class="min-w-0 flex-1"><span class="flex justify-between gap-2 text-sm"><strong>{{ invoice.invoice_number }}</strong><strong>{{ formatMoney(invoice.outstanding_amount) }}</strong></span><span class="mt-1 block text-xs text-slate-500">Tanggal {{ invoice.invoice_date }} · Jatuh tempo {{ invoice.due_date || '-' }}</span></span>
+          </label>
+          <p v-if="paymentInvoices.length === 0" class="py-3 text-center text-sm text-slate-500">Tidak ada invoice yang dapat dibayar.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Tanggal pembayaran<input v-model="paymentDraft.payment_date" type="date" required :disabled="paymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nominal pembayaran (Rp)<input v-model="paymentDraft.amount" type="number" min="0.01" step="0.01" required :disabled="paymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Metode<select v-model="paymentDraft.payment_method" required :disabled="paymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"><option value="transfer">Transfer bank</option><option value="cash">Tunai</option><option value="debit">Debit</option><option value="credit">Kartu kredit</option></select></label>
+        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Nomor referensi<input v-model="paymentDraft.reference_number" type="text" maxlength="100" :disabled="paymentSaving" placeholder="Opsional" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 dark:text-slate-200">Catatan<textarea v-model="paymentDraft.notes" rows="2" maxlength="500" :disabled="paymentSaving" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
+      <div class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">Alokasi otomatis mengikuti jatuh tempo terdekat. Nominal harus seluruhnya teralokasi ke invoice terpilih; uang muka tanpa invoice tidak dibuat dari sini.</div>
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700"><BaseButton variant="secondary" :disabled="paymentSaving || paymentInvoicesLoading" @click="closeSupplierPayment">Batal</BaseButton><BaseButton type="submit" :loading="paymentSaving" :disabled="paymentInvoicesLoading || selectedPaymentInvoiceIds.length === 0 || !paymentDraft.payment_date || paymentAllocatedCents !== Math.round((Number(paymentDraft.amount) || 0) * 100)">Simpan Pembayaran</BaseButton></div>
+    </form>
+  </BaseModal>
 </template>
