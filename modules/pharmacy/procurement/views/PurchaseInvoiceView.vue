@@ -10,6 +10,8 @@ import supplierService from '@/modules/master/services/supplierService'
 import purchaseInvoiceService from '../services/puchaseInvoiceService'
 import PurchaseInvoiceCreateModal from '../components/purchase-invoice/PurchaseInvoiceCreateModal.vue'
 import PurchaseExpenseInvoiceCreateModal from '../components/purchase-invoice/PurchaseExpenseInvoiceCreateModal.vue'
+import PurchaseStockInvoiceCreateModal from '../components/purchase-invoice/PurchaseStockInvoiceCreateModal.vue'
+import productService, { type Product } from '@/modules/master/services/productService'
 import accountingService from '@/modules/accounting/services/accountingService'
 import type {
   InvoiceStatus,
@@ -56,6 +58,9 @@ const pagination = reactive({
 
 const showCreateForm = ref(false)
 const showExpenseCreateForm = ref(false)
+const showStockManualForm = ref(false)
+const products = ref<Product[]>([])
+const loadingProducts = ref(false)
 const expenseAccounts = ref<Array<{ id: number; code: string; name: string; account_type: string; is_active: number; allow_posting: number }>>([])
 const showPaymentForm = ref(false)
 
@@ -285,6 +290,49 @@ async function loadExpenseAccounts(): Promise<void> {
   } catch (error) {
     expenseAccounts.value = []
     toast.error(getApiErrorMessage(error, 'Gagal memuat akun beban dari Accounting.'))
+  }
+}
+
+async function loadProducts(): Promise<void> {
+  if (products.value.length > 0 || loadingProducts.value) return
+  loadingProducts.value = true
+  try {
+    const response = await productService.getAll({ page: 1, per_page: 500, is_active: 1 })
+    products.value = response.data?.data?.items ?? []
+  } catch (error) {
+    products.value = []
+    toast.error(getApiErrorMessage(error, 'Gagal memuat katalog produk untuk invoice manual.'))
+  } finally {
+    loadingProducts.value = false
+  }
+}
+
+function openStockManualForm(): void {
+  showCreateForm.value = false
+  showExpenseCreateForm.value = false
+  showStockManualForm.value = true
+  showPaymentForm.value = false
+  void loadProducts()
+}
+
+function closeStockManualForm(): void {
+  if (saving.value) return
+  showStockManualForm.value = false
+}
+
+async function submitManualStockInvoice(payload: CreatePurchaseInvoicePayload): Promise<void> {
+  if (saving.value) return
+  saving.value = true
+  try {
+    const created = await purchaseInvoiceService.create(payload)
+    if (!created?.id || !created.invoice_number) throw new Error('Draft invoice barang tidak berhasil dibuat.')
+    toast.success('Draft invoice barang ' + created.invoice_number + ' berhasil dibuat. Hubungkan ke GR sebelum verifikasi.')
+    showStockManualForm.value = false
+    await loadInvoices(1)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal membuat draft invoice barang manual.'))
+  } finally {
+    saving.value = false
   }
 }
 
@@ -802,6 +850,14 @@ onMounted(async () => {
         </button>
         <button
           type="button"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          :disabled="loading || exporting || saving || loadingProducts"
+          @click="openStockManualForm"
+        >
+          Barang Manual
+        </button>
+        <button
+          type="button"
           class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-100 disabled:opacity-50 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-300"
           :disabled="loading || exporting || saving"
           @click="openExpenseCreateForm"
@@ -982,6 +1038,16 @@ onMounted(async () => {
       </div>
     </section>
 
+    <PurchaseStockInvoiceCreateModal
+      :show="showStockManualForm"
+      :suppliers="suppliers"
+      :products="products"
+      :loading-products="loadingProducts"
+      :saving="saving"
+      :format-currency="formatCurrency"
+      @close="closeStockManualForm"
+      @submit="submitManualStockInvoice"
+    />
     <PurchaseExpenseInvoiceCreateModal
       :show="showExpenseCreateForm"
       :suppliers="suppliers"
