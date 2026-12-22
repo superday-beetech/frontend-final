@@ -31,6 +31,7 @@ const emit = defineEmits<{
 const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
+const returningToPurchaseOrder = ref(false)
 const showBatchForm = ref(false)
 const loadError = ref('')
 
@@ -99,6 +100,20 @@ async function loadDetail(): Promise<void> {
     if (currentRequest === requestSequence) {
       loading.value = false
     }
+  }
+}
+
+async function returnToPurchaseOrder(): Promise<void> {
+  if (!props.onBackToPurchaseOrder || posting.value || returningToPurchaseOrder.value) return
+
+  returningToPurchaseOrder.value = true
+
+  try {
+    await props.onBackToPurchaseOrder()
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, 'Gagal kembali ke Purchase Order asal.'))
+  } finally {
+    returningToPurchaseOrder.value = false
   }
 }
 
@@ -280,10 +295,11 @@ onMounted(() => {
           v-if="props.onBackToPurchaseOrder"
           type="button"
           class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          :disabled="posting"
-          @click="props.onBackToPurchaseOrder?.()"
+          :disabled="posting || returningToPurchaseOrder"
+          @click="returnToPurchaseOrder"
         >
-          Kembali ke PO Asal
+          <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
+          {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali ke PO Asal' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
         <button
