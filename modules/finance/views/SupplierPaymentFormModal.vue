@@ -43,6 +43,7 @@ const form = reactive({
   notes: "",
 });
 
+const idempotencyKey = crypto.randomUUID()
 const invoices = ref<PurchaseInvoiceOption[]>([]);
 const selectedInvoiceIds = ref<number[]>([]);
 const invoiceLoading = ref(false);
@@ -191,7 +192,7 @@ const submit = () => {
             amount: allocationAmount,
           })),
         }
-      : {}),
+      : { idempotency_key: idempotencyKey }),
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
