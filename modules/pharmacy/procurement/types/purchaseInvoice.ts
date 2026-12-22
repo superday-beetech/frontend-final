@@ -17,6 +17,7 @@ export interface ReceiptInvoiceCandidateItem {
   quantity_base: Numeric
   unit_cost: Numeric
   billed_quantity_base: Numeric
+  returned_quantity_base?: Numeric
   remaining_quantity_base: Numeric
 }
 
@@ -84,6 +85,7 @@ export interface PurchaseInvoice {
   receipt_verification_status: 'pending' | 'verified' | 'rejected'
   status: InvoiceStatus
   allocated_payment_amount?: Numeric
+  return_credit_amount?: Numeric
   outstanding_amount?: Numeric
   notes?: string | null
   void_reason?: string | null
