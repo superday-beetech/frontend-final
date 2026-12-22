@@ -666,14 +666,17 @@ onMounted(async () => {
               </td>
               <td class="px-4 py-3 text-right">
                 <button
-                  v-if="receipt.status === 'draft'"
+                  v-if="props.onOpenReceipt"
                   type="button"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-900/30 dark:text-primary-200 dark:hover:bg-primary-900/50"
+                  class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  :class="receipt.status === 'draft'
+                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-200 dark:hover:bg-primary-900/50'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'"
                   :disabled="isBusy"
-                  @click="props.onOpenReceipt?.(Number(receipt.id))"
+                  @click="props.onOpenReceipt(Number(receipt.id))"
                 >
                   <PackageCheck :size="13" />
-                  Lanjutkan Posting
+                  {{ receipt.status === 'draft' ? 'Lanjutkan Posting' : 'Lihat Detail' }}
                 </button>
                 <span v-else class="text-xs text-slate-400">—</span>
               </td>
