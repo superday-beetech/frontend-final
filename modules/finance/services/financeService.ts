@@ -72,6 +72,12 @@ const financeService = {
     return response;
   },
 
+  async voidSupplierPayment(id: number, reason: string) {
+    const response = await api.post<CreateFinanceResponse>(`${BASE_URL}/void-supplier-payments/${id}`, { reason });
+    notifyFinanceUpdated();
+    return response;
+  },
+
   // Customer Payments
   async getCustomerPayments(params: FinanceDateFilter = {}) {
     return api.get(`${BASE_URL}/customer-payments`, { params });
