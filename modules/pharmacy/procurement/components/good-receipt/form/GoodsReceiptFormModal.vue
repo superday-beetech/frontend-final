@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { CalendarDays, ClipboardList, PackageCheck } from '@lucide/vue'
+import { ArrowLeft, CalendarDays, ClipboardList, PackageCheck } from '@lucide/vue'
 
 import { useModal } from '@/shared/composables/useModal'
 import type { OptionItem } from '@/shared/composables/useOption'
@@ -740,29 +740,29 @@ onMounted(async () => {
         @click="returnToPurchaseOrder"
       >
         <span v-if="returningToPurchaseOrder" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
-        <span v-else aria-hidden="true">←</span>
+        <ArrowLeft v-else :size="16" aria-hidden="true" />
         {{ returningToPurchaseOrder ? 'Membuka PO...' : 'Kembali' }}
       </button>
 
       <div class="ml-auto flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        class="rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
-        :disabled="isBusy"
-        @click="emit('close')"
-      >
-        Batal
-      </button>
+        <button
+          type="button"
+          class="rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
+          :disabled="isBusy"
+          @click="emit('close')"
+        >
+          Batal
+        </button>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-        :disabled="!canSubmit"
-        @click="submit"
-      >
-        <span v-if="isBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-r-white" />
-        Simpan Draft
-      </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!canSubmit"
+          @click="submit"
+        >
+          <span v-if="isBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-r-white" />
+          Simpan Draft
+        </button>
       </div>
     </div>
   </div>
