@@ -166,7 +166,10 @@ async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
     await modalStore.open({
       title: `Detail Goods Receipt - ${createdReceipt.receipt_number}`,
       component: GoodsReceiptDetailModal,
-      props: { receiptId },
+      props: {
+        receiptId,
+        onBack: () => modalStore.close(),
+      },
       size: 'xl',
       centered: true,
       onSelect: async () => {
@@ -194,6 +197,7 @@ function openDetailModal(receipt: GoodsReceipt): void {
     component: GoodsReceiptDetailModal,
     props: {
       receiptId,
+      onBack: () => modalStore.close(),
     },
     size: 'xl',
     centered: true,
