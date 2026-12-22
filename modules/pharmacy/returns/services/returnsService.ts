@@ -3,27 +3,27 @@ import type { CreatePurchaseReturnPayload, CreateSalesReturnPayload } from "../t
 
 export const returnsService = {
   async listPurchase() {
-    return api.get("/pharmacy/returns-api/list-purchase");
+    return api.get("/return/returns-api/list-purchase");
   },
 
   async showPurchase(id: number) {
-    return api.get(`/pharmacy/returns-api/show-purchase/${id}`);
+    return api.get(`/return/returns-api/show-purchase/${id}`);
   },
 
   async createPurchase(payload: CreatePurchaseReturnPayload) {
-    return api.post("/pharmacy/returns-api/create-purchase", payload);
+    return api.post("/return/returns-api/create-purchase", payload);
   },
 
   async postPurchase(id: number) {
-    return api.post(`/pharmacy/returns-api/post-purchase/${id}`);
+    return api.post(`/return/returns-api/post-purchase/${id}`);
   },
 
   async createSales(payload: CreateSalesReturnPayload) {
-    return api.post("/pharmacy/returns-api/create-sales", payload);
+    return api.post("/return/returns-api/create-sales", payload);
   },
 
   async postSales(id: number) {
-    return api.post(`/pharmacy/returns-api/post-sales/${id}`);
+    return api.post(`/return/returns-api/post-sales/${id}`);
   },
 };
 
