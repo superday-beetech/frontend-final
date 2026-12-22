@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
@@ -30,6 +30,27 @@ const exporting = ref(false)
 const receipts = ref<GoodsReceipt[]>([])
 const search = ref('')
 const status = ref<GoodsReceiptStatus | ''>('')
+
+function closeActionMenus(except?: HTMLDetailsElement): void {
+  document.querySelectorAll<HTMLDetailsElement>('details[data-row-actions][open]').forEach((menu) => {
+    if (menu !== except) menu.open = false
+  })
+}
+
+function handleActionMenuToggle(event: Event): void {
+  const menu = event.currentTarget as HTMLDetailsElement | null
+  if (menu?.open) closeActionMenus(menu)
+}
+
+function handleActionMenuPointerDown(event: PointerEvent): void {
+  const target = event.target
+  if (target instanceof Element && target.closest('details[data-row-actions]')) return
+  closeActionMenus()
+}
+
+function handleActionMenuKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeActionMenus()
+}
 
 const pagination = ref<GoodsReceiptPagination>({
   page: 1,
@@ -282,9 +303,16 @@ async function printReport(): Promise<void> {
 }
 
 onMounted(() => {
+  document.addEventListener('pointerdown', handleActionMenuPointerDown)
+  document.addEventListener('keydown', handleActionMenuKeydown)
   void loadReceipts(1)
 })
 </script>
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleActionMenuPointerDown)
+  document.removeEventListener('keydown', handleActionMenuKeydown)
+})
 
 <template>
   <div class="min-w-0 space-y-5">
@@ -419,7 +447,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="text-left font-semibold text-primary-700 transition hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200"
-                  @click="openDetailModal(receipt)"
+                  @click="closeActionMenus(); openDetailModal(receipt)"
                 >
                   {{ receipt.receipt_number }}
                 </button>
@@ -439,7 +467,7 @@ onMounted(() => {
                 </span>
               </td>
               <td class="px-4 py-3.5 text-center">
-                <details class="group relative inline-block text-left">
+                <details data-row-actions class="group relative inline-block text-left" @toggle="handleActionMenuToggle">
                   <summary
                     class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
                     :aria-label="'Aksi untuk ' + receipt.receipt_number"
