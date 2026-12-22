@@ -89,7 +89,7 @@ function containsActivePath(item: DynamicMenu, path: string): boolean {
 function findActivePath(item: DynamicMenu, path: string, prefix: string[] = []): string[] | null {
   if (isDivider(item as DividerCandidate)) return null
   const next = [...prefix, String(item.id)]
-  if (item.path === path && item.children?.length) return next
+  if (item.path === path) return prefix.length ? prefix : (item.children?.length ? next : null)
   for (const child of item.children ?? []) {
     const match = findActivePath(child, path, next)
     if (match) return match
