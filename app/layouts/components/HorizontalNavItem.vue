@@ -59,6 +59,34 @@ const cancelClose = navState.cancelClose
 const scheduleClose = navState.scheduleClose
 
 const route = useRoute()
+
+// On initial render, expand the full ancestor chain for the current route.
+// This makes an active grandchild/great-grandchild visible without requiring
+// the user to hover through each parent first.
+function findActiveMenuPath(item: DynamicMenu, targetPath: string, ancestors: string[] = []): string[] | null {
+  if (isDivider(item as DividerCandidate)) return null
+
+  const path = [...ancestors, String(item.id)]
+  if (item.path && item.path.replace(/\\/+$/, '') === targetPath.replace(/\\/+$/, '')) {
+    return path
+  }
+
+  for (const child of item.children ?? []) {
+    const match = findActiveMenuPath(child, targetPath, path)
+    if (match) return match
+  }
+
+  return null
+}
+
+const initialActivePath = isRoot.value
+  ? findActiveMenuPath(props.item, route.path)
+  : null
+
+if (!inheritedState && initialActivePath) {
+  activePath.value = initialActivePath
+}
+
 const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const isRoot = computed(() => props.depth === 0)
