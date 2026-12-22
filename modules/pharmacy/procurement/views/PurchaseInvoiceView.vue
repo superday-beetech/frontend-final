@@ -1224,7 +1224,7 @@ onMounted(async () => {
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="(line, index) in detailInvoice.items || []" :key="line.id ?? index">
-              <td class="px-3 py-2"><div class="font-medium">{{ line.line_type === 'expense' ? (line.account_code ? line.account_code + ' · ' : '') + (line.account_name || 'Akun beban') : (line.product_name || ('Produk #' + line.product_id)) }}</div><div class="text-xs text-slate-500">{{ line.line_type === 'expense' ? (line.description || line.notes || '-') : (line.unit_name || '-') }}</div></td>
+              <td class="px-3 py-2"><div class="font-medium">{{ line.line_type === 'expense' ? (line.account_code ? line.account_code + ' · ' : '') + (line.account_name || 'Akun beban') : (line.product_name || ('Produk #' + line.product_id)) }}</div><div class="text-xs text-slate-500">{{ line.line_type === 'expense' ? (line.description || line.notes || '-') : (line.unit_name || '-') }}</div><div v-if="line.receipt_allocations?.length" class="mt-1 flex flex-wrap gap-1"><span v-for="allocation in line.receipt_allocations" :key="allocation.id ?? allocation.goods_receipt_item_id" class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ allocation.receipt_number || ('GR #' + allocation.goods_receipt_id) }} · {{ formatNumber(allocation.quantity_base_allocated) }}</span></div></td>
               <td class="px-3 py-2 text-right">{{ line.line_type === 'expense' ? '-' : formatNumber(line.quantity) }}</td>
               <td class="px-3 py-2 text-right">{{ formatCurrency(line.unit_price) }}</td>
               <td class="px-3 py-2 text-right">{{ formatCurrency(line.total_amount ?? 0) }}</td>
