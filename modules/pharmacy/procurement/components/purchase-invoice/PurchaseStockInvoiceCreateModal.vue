@@ -80,7 +80,7 @@ function submit(): void {
     tax_amount: Number(draft.tax_amount).toFixed(2), other_charges: '0', notes: draft.notes.trim() || null,
     items: lines.value.map(line => ({
       purchase_order_item_id: null, product_id: Number(line.product_id), unit_id: Number(line.unit_id),
-      quantity: Number(line.quantity).toFixed(3), conversion_factor: line.conversion_factor,
+      quantity: Number(line.quantity).toFixed(6), conversion_factor: line.conversion_factor,
       unit_price: Number(line.unit_price).toFixed(2), discount_amount: Number(line.discount_amount).toFixed(2),
       tax_amount: Number(line.tax_amount).toFixed(2),
     })),
@@ -107,7 +107,7 @@ function submit(): void {
           <div v-for="(line, index) in lines" :key="index" class="grid grid-cols-1 items-end gap-3 rounded-lg border border-slate-100 p-3 sm:grid-cols-12 dark:border-slate-800">
             <div class="sm:col-span-4"><BaseSelect v-model="line.product_id" label="Produk" placeholder="Pilih produk" :options="productOptions" searchable required :disabled="saving" @change="onProductChange(line)" /></div>
             <div class="sm:col-span-3"><BaseSelect v-model="line.unit_id" label="Satuan" placeholder="Satuan pembelian" :options="unitOptions(line)" required :disabled="saving || !line.product_id" @change="onUnitChange(line)" /></div>
-            <div class="sm:col-span-1"><BaseInput v-model="line.quantity" label="Qty" type="number" min="0.001" step="0.001" required :disabled="saving" /></div>
+            <div class="sm:col-span-1"><BaseInput v-model="line.quantity" label="Qty" type="number" min="0.000001" step="0.000001" required :disabled="saving" /></div>
             <div class="sm:col-span-2"><label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Harga Satuan</label><CurrencyInput v-model="line.unit_price" allow-decimal size="md" :disabled="saving" /></div>
             <div class="sm:col-span-1"><label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Pajak</label><CurrencyInput v-model="line.tax_amount" allow-decimal size="md" :disabled="saving" /></div>
             <div class="flex justify-end sm:col-span-1"><button type="button" class="inline-flex size-9 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-30" :disabled="saving || lines.length === 1" aria-label="Hapus baris" @click="removeLine(index)"><Trash2 class="size-4" /></button></div>
