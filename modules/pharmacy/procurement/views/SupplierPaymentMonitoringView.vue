@@ -88,7 +88,7 @@ const statusClasses: Record<PaymentStatus, string> = {
 }
 function statusLabel(status: PaymentStatus): string { return statusLabels[status] ?? status }
 function statusClass(status: PaymentStatus): string { return statusClasses[status] ?? statusClasses.not_received }
-function money(value: unknown): string { return formatCurrency(value ?? 0) }
+function money(value: unknown): string { return formatCurrency(typeof value === 'string' || typeof value === 'number' ? value : 0) }
 function date(value?: string | null): string {
   if (!value) return '-'
   const parsed = new Date(`${value}T00:00:00`)
