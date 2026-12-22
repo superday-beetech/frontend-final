@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onUnmounted, provide, ref, watch } from 'vue'
+import { computed, inject, onUnmounted, provide, ref, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
 // Recursive script-setup instances have isolated state. The root owns one
 // navigation state and provides it to every descendant instance.
 interface HorizontalNavState {
-  activePath: ReturnType<typeof ref<string[]>>
+  activePath: Ref<string[]>
   cancelClose: () => void
   scheduleClose: () => void
 }
