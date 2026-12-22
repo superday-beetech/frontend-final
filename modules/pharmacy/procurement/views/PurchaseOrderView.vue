@@ -379,6 +379,10 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
     centered: true,
     props: {
       initialPurchaseOrderId: Number(order.id),
+      onBackToPurchaseOrder: async () => {
+        await loadOrders(pagination.value.page)
+        await openDetailById(Number(order.id))
+      },
       onOpenReceipt: async (receiptId: number) => {
         try {
           await openGoodsReceiptDetail(receiptId, Number(order.id), true)
