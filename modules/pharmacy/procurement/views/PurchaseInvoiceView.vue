@@ -67,10 +67,16 @@ const loadingProducts = ref(false)
 const expenseAccounts = ref<Array<{ id: number; code: string; name: string; account_type: string; is_active: number; allow_posting: number }>>([])
 const showPaymentForm = ref(false)
 
+const localToday = (): string => {
+  const date = new Date()
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 10)
+}
+
 const draft = reactive({
   supplier_id: '',
   supplier_invoice_number: '',
-  invoice_date: new Date().toISOString().slice(0, 10),
+  invoice_date: localToday(),
   due_date: '',
   discount_amount: '0',
   tax_amount: '0',
@@ -78,11 +84,6 @@ const draft = reactive({
   notes: '',
 })
 
-const localToday = (): string => {
-  const date = new Date()
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
-  return date.toISOString().slice(0, 10)
-}
 
 const invoicePaymentSaving = ref(false)
 const paymentInvoicesLoading = ref(false)
