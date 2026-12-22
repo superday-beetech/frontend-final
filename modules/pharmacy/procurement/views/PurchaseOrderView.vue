@@ -358,7 +358,7 @@ async function openGoodsReceiptDetail(receiptId: number, purchaseOrderId: number
     props: {
       receiptId,
       startPosting,
-      onBackToPurchaseOrder: async () => {
+      returnToPurchaseOrder: async () => {
         await loadOrders(pagination.value.page)
         await openDetailById(purchaseOrderId)
       },
@@ -379,7 +379,7 @@ async function openGoodsReceipt(order: PurchaseOrderDetail): Promise<void> {
     centered: true,
     props: {
       initialPurchaseOrderId: Number(order.id),
-      onBackToPurchaseOrder: async () => {
+      returnToPurchaseOrder: async () => {
         await loadOrders(pagination.value.page)
         await openDetailById(Number(order.id))
       },
