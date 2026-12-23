@@ -89,13 +89,25 @@ const financialStatus = computed(() => {
   if (!financial.value) return 'unknown'
   const invoiced = Number(financial.value.invoiced_amount || 0)
   const received = Number(financial.value.received_amount || 0)
+  const unbilledReceived = Number(financial.value.unbilled_received_amount || 0)
   const paid = Number(financial.value.paid_amount || 0)
   const outstanding = Number(financial.value.outstanding_amount || 0)
+
+  // Invoice yang sudah lunas tidak menutup penerimaan PO yang belum ditagihkan.
+  if (unbilledReceived > 0 && invoiced > 0) return 'partially_invoiced'
   if (invoiced <= 0) return received > 0 ? 'not_invoiced' : 'not_received'
   if (outstanding <= 0) return 'paid'
   return paid > 0 ? 'partial' : 'unpaid'
 })
-const financialStatusLabel = computed(() => ({ unknown: 'Tidak tersedia', not_received: 'Belum ada tagihan', not_invoiced: 'Menunggu invoice', unpaid: 'Belum dibayar', partial: 'DP / Dibayar sebagian', paid: 'Lunas' }[financialStatus.value] ?? 'Tidak tersedia'))
+const financialStatusLabel = computed(() => ({
+  unknown: 'Tidak tersedia',
+  not_received: 'Belum ada penerimaan',
+  not_invoiced: 'Menunggu invoice',
+  partially_invoiced: 'Sebagian belum ditagihkan',
+  unpaid: 'Belum dibayar',
+  partial: 'DP / Dibayar sebagian',
+  paid: 'Lunas',
+}[financialStatus.value] ?? 'Tidak tersedia'))
 const formatMoney = (value: string | number | null | undefined): string => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(value || 0))
 const localToday = (): string => { const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); return date.toISOString().slice(0, 10) }
 
@@ -522,7 +534,7 @@ onMounted(() => {
         <div v-else-if="financial" class="space-y-4 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div><p class="text-xs text-slate-500">Supplier · PO {{ receipt.order_number || financial.id }}</p><p class="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ financial.supplier_name }}</p></div>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="financialStatus === 'paid' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : financialStatus === 'partial' ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' : financialStatus === 'not_invoiced' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'">{{ financialStatusLabel }}</span>
+            <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="financialStatus === 'paid' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : financialStatus === 'partial' ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' : ['not_invoiced', 'partially_invoiced'].includes(financialStatus) ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'">{{ financialStatusLabel }}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70"><p class="text-[11px] text-slate-500">Nilai diterima</p><p class="mt-1 text-sm font-semibold tabular-nums">{{ formatMoney(financial.received_amount) }}</p></div>
