@@ -327,11 +327,8 @@ async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[numbe
 
     await purchaseInvoiceService.post(invoice.id)
     await refreshInvoiceContext(invoice.id)
+    // Biarkan hasil akhir tetap tampil sampai pengguna mengonfirmasi untuk kembali ke GR.
     invoiceProcessState.value = 'success'
-    // Beri waktu singkat agar status akhir terbaca, lalu kembali ke modal GR.
-    window.setTimeout(() => {
-      if (invoiceProcessState.value === 'success') closeInvoiceProcess()
-    }, 900)
   } catch (error: unknown) {
     invoiceProcessError.value = getErrorMessage(error, 'Proses invoice gagal.')
     invoiceProcessState.value = 'error'
@@ -952,7 +949,9 @@ onMounted(() => {
       <p v-else-if="invoiceProcessState === 'success'" class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">Invoice berhasil diposting. Status pada detail GR sudah diperbarui.</p>
       <p v-else-if="invoiceProcessState === 'error'" class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-900/20 dark:text-rose-200">{{ invoiceProcessError }} Status terakhir sudah dimuat ulang; periksa status invoice pada modal GR sebelum mencoba kembali.</p>
       <div v-if="invoiceProcessState !== 'running'" class="flex justify-end border-t border-slate-200 pt-3 dark:border-slate-700">
-        <BaseButton @click="closeInvoiceProcess">Kembali ke Goods Receipt</BaseButton>
+        <BaseButton @click="closeInvoiceProcess">
+          {{ invoiceProcessState === 'success' ? 'Gunakan' : 'Kembali ke Goods Receipt' }}
+        </BaseButton>
       </div>
     </div>
   </BaseModal>
