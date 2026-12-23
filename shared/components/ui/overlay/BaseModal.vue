@@ -36,6 +36,7 @@ interface ModalRegistry {
   stack: symbol[]
   lockCount: number
   previousOverflow: string
+  revision: ReturnType<typeof ref<number>>
 }
 
 const REGISTRY_KEY = '__baseModalRegistry__'
@@ -43,7 +44,7 @@ const REGISTRY_KEY = '__baseModalRegistry__'
 function getRegistry(): ModalRegistry {
   const g = globalThis as Record<string, unknown>
   if (!g[REGISTRY_KEY]) {
-    g[REGISTRY_KEY] = { stack: [], lockCount: 0, previousOverflow: '' }
+    g[REGISTRY_KEY] = { stack: [], lockCount: 0, previousOverflow: '', revision: ref(0) }
   }
   return g[REGISTRY_KEY] as ModalRegistry
 }
@@ -58,6 +59,7 @@ function registerModal(token: symbol): void {
   if (reg.stack.includes(token)) return
 
   reg.stack.push(token)
+  reg.revision.value++
 
   if (reg.lockCount === 0) {
     reg.previousOverflow = document.body.style.overflow
@@ -73,6 +75,7 @@ function unregisterModal(token: symbol): void {
   if (index === -1) return
 
   reg.stack.splice(index, 1)
+  reg.revision.value++
   reg.lockCount = Math.max(0, reg.lockCount - 1)
 
   if (reg.lockCount === 0) {
@@ -90,6 +93,12 @@ const bodyRef = ref<HTMLElement | null>(null)
 const titleId = useId()
 const descriptionId = useId()
 const modalToken = Symbol('base-modal')
+const modalZIndex = computed(() => {
+  const registry = getRegistry()
+  registry.revision.value
+  const layer = registry.stack.indexOf(modalToken)
+  return 120 + Math.max(0, layer) * 20
+})
 
 let previousFocus: HTMLElement | null = null
 let isRegistered = false
@@ -282,7 +291,8 @@ const bodyScrollClass = computed(() => (props.scrollable ? 'min-h-0 overflow-y-a
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-[120] flex bg-slate-900/50 p-4 backdrop-blur-[1px]"
+        class="fixed inset-0 flex bg-slate-900/50 p-4 backdrop-blur-[1px]"
+        :style="{ zIndex: modalZIndex }"
         :class="containerAlignment"
         @click.self="closeOnBackdrop && !busy && emit('close')"
       >
