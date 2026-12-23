@@ -66,6 +66,10 @@ export const deviceManagementApi = {
     const response = await http.get(`/core/device-management/${id}/events`)
     return response.data?.data?.items ?? []
   },
+  async renameDevice(id: number, deviceName: string) {
+    const response = await http.put(`/core/device-management/${id}/identity`, { device_name: deviceName })
+    return response.data?.data
+  },
   async assignIp(id: number, assignedIp: string | null) {
     const response = await http.put(`/core/device-management/${id}/network`, { assigned_ip: assignedIp })
     return response.data?.data
