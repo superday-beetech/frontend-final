@@ -1,0 +1,152 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Activity, Camera, CheckCircle2, CircleAlert, Laptop, RefreshCw, ShieldCheck, Smartphone, Wifi, XCircle } from '@lucide/vue'
+import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import { useToast } from '@/shared/composables/useToast'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import { deviceManagementApi, type ManagedDevice, type ManagedDeviceStatus } from '../api/device-management.api'
+
+const toast = useToast()
+const loading = ref(false)
+const changingId = ref(0)
+const devices = ref<ManagedDevice[]>([])
+const identity = ref<{deviceKey:string;deviceName:string;deviceType:string}|null>(null)
+const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: false, online: false })
+const registered = ref(false)
+const serverStatus = ref<ManagedDeviceStatus | 'unknown'>('unknown')
+const reason = ref('')
+let heartbeatTimer: ReturnType<typeof setInterval> | null = null
+
+const checks = computed(() => [
+  { label: 'Koneksi jaringan', ok: readiness.value.online, detail: readiness.value.online ? 'Perangkat sedang online' : 'Browser sedang offline', icon: Wifi },
+  { label: 'HTTPS / secure context', ok: readiness.value.secureContext, detail: readiness.value.secureContext ? 'Secure context aktif' : 'Kamera membutuhkan HTTPS atau localhost', icon: ShieldCheck },
+  { label: 'API kamera tersedia', ok: readiness.value.cameraApi && readiness.value.mediaDevices, detail: readiness.value.cameraApi && readiness.value.mediaDevices ? 'Browser menyediakan akses kamera' : 'API kamera tidak tersedia pada browser/konteks ini', icon: Camera },
+  { label: 'Terdaftar di server', ok: registered.value, detail: registered.value ? 'Permintaan pendaftaran diterima' : 'Perangkat belum berhasil didaftarkan', icon: Activity },
+  { label: 'Otorisasi perangkat', ok: serverStatus.value === 'active', detail: serverStatus.value === 'active' ? 'Disetujui admin' : serverStatus.value === 'pending' ? 'Menunggu persetujuan admin' : serverStatus.value === 'blocked' ? 'Diblokir admin' : serverStatus.value === 'revoked' ? 'Akses dicabut' : 'Belum terverifikasi', icon: ShieldCheck },
+])
+const readyCount = computed(() => checks.value.filter(item => item.ok).length)
+const onlineCount = computed(() => devices.value.filter(item => item.last_seen_at && Date.now() - new Date(item.last_seen_at).getTime() < 90000).length)
+
+function detectCapabilities() {
+  readiness.value = {
+    secureContext: window.isSecureContext,
+    cameraApi: 'mediaDevices' in navigator && typeof navigator.mediaDevices?.getUserMedia === 'function',
+    mediaDevices: typeof navigator.mediaDevices?.enumerateDevices === 'function',
+    online: navigator.onLine,
+  }
+  return {
+    secure_context: readiness.value.secureContext,
+    camera_api: readiness.value.cameraApi,
+    media_devices: readiness.value.mediaDevices,
+    online: readiness.value.online,
+    barcode_detector: 'BarcodeDetector' in window,
+    user_agent: navigator.userAgent.slice(0, 240),
+  }
+}
+function networkSnapshot() {
+  const connection = (navigator as Navigator & { connection?: { effectiveType?: string; type?: string } }).connection
+  return { online: navigator.onLine, effective_type: connection?.effectiveType ?? null, connection_type: connection?.type ?? null, origin: location.origin }
+}
+async function refreshList() {
+  try { devices.value = await deviceManagementApi.list() }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat perangkat.') }
+}
+async function registerDevice() {
+  if (!identity.value) return
+  loading.value = true
+  try {
+    const result = await deviceManagementApi.register({
+      device_key: identity.value.deviceKey,
+      device_name: identity.value.deviceName,
+      device_type: identity.value.deviceType === 'cashier' ? 'cashier' : identity.value.deviceType,
+      platform: navigator.platform,
+      browser: navigator.userAgent.slice(0, 120),
+      capabilities: detectCapabilities(),
+      network: networkSnapshot(),
+    })
+    registered.value = true
+    serverStatus.value = result?.status ?? 'pending'
+    await refreshList()
+    toast.success('Perangkat didaftarkan. Persetujuan admin diperlukan sebelum digunakan.')
+  } catch (error) { toast.error(error instanceof Error ? error.message : 'Pendaftaran perangkat gagal.') }
+  finally { loading.value = false }
+}
+async function heartbeat() {
+  if (!identity.value || !registered.value) return
+  try {
+    const result = await deviceManagementApi.heartbeat({ device_key: identity.value.deviceKey, capabilities: detectCapabilities(), network: networkSnapshot() })
+    serverStatus.value = result?.status ?? serverStatus.value
+  } catch { /* transient connectivity errors are reflected by the online/readiness checks */ }
+}
+async function refreshAll() {
+  loading.value = true
+  try {
+    detectCapabilities()
+    await refreshList()
+    if (registered.value) await heartbeat()
+  } finally { loading.value = false }
+}
+async function setStatus(device: ManagedDevice, status: ManagedDeviceStatus) {
+  changingId.value = device.id
+  try {
+    await deviceManagementApi.changeStatus(device.id, status, reason.value.trim())
+    reason.value = ''
+    await refreshList()
+    toast.success('Status perangkat diperbarui.')
+  } catch (error) { toast.error(error instanceof Error ? error.message : 'Status perangkat gagal diperbarui.') }
+  finally { changingId.value = 0 }
+}
+function statusLabel(status: ManagedDeviceStatus) {
+  return ({ pending: 'Menunggu persetujuan', active: 'Aktif', restricted: 'Dibatasi', blocked: 'Diblokir', revoked: 'Dicabut' })[status]
+}
+function isOnline(device: ManagedDevice) { return !!device.last_seen_at && Date.now() - new Date(device.last_seen_at).getTime() < 90000 }
+onMounted(async () => {
+  identity.value = await printerConfigurationService.getDeviceIdentity()
+  detectCapabilities()
+  try {
+    const current = await deviceManagementApi.list()
+    devices.value = current
+    const own = current.find(item => item.device_name === identity.value?.deviceName)
+    if (own) { registered.value = true; serverStatus.value = own.status }
+  } catch { /* Enrollment remains available when list permission is not granted. */ }
+  heartbeatTimer = setInterval(() => { detectCapabilities(); void heartbeat(); void refreshList() }, 30000)
+})
+onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer) })
+</script>
+
+<template>
+  <div class="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
+    <PageHeader title="Perangkat & Jaringan" subtitle="Pendaftaran terminal, kesiapan browser, pemantauan koneksi, dan otorisasi perangkat." :breadcrumbs="[{ label: 'Core' }, { label: 'Perangkat & Jaringan' }]">
+      <template #actions><BaseButton variant="secondary" :disabled="loading" @click="refreshAll"><RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" /> Refresh</BaseButton></template>
+    </PageHeader>
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><p class="text-xs text-slate-500">Perangkat terdaftar</p><p class="mt-1 text-2xl font-semibold">{{ devices.length }}</p></div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><p class="text-xs text-slate-500">Heartbeat aktif (&lt; 90 detik)</p><p class="mt-1 text-2xl font-semibold">{{ onlineCount }}</p></div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><p class="text-xs text-slate-500">Kesiapan browser ini</p><p class="mt-1 text-2xl font-semibold">{{ readyCount }}/{{ checks.length }}</p></div>
+    </div>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-semibold">Terminal ini</h2><p class="mt-1 text-sm text-slate-500">Identitas perangkat mengikuti penyimpanan terminal printer agar konfigurasi tidak terpecah.</p></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="serverStatus === 'active' ? 'bg-emerald-100 text-emerald-800' : serverStatus === 'blocked' || serverStatus === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ serverStatus === 'unknown' ? 'Belum terdaftar' : statusLabel(serverStatus) }}</span></div>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <label class="text-xs text-slate-500">Nama perangkat<input v-model="identity!.deviceName" maxlength="120" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm text-slate-900 dark:border-slate-600 dark:text-white" /></label>
+        <div class="text-xs text-slate-500">Identitas lokal<div class="mt-1 truncate rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800">{{ identity?.deviceKey }}</div></div>
+      </div>
+      <div class="mt-4 grid gap-2 md:grid-cols-2">
+        <div v-for="item in checks" :key="item.label" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"><component :is="item.icon" class="h-5 w-5 shrink-0" :class="item.ok ? 'text-emerald-600' : 'text-amber-600'" /><div class="min-w-0"><p class="text-sm font-medium">{{ item.label }}</p><p class="text-xs text-slate-500">{{ item.detail }}</p></div><CheckCircle2 v-if="item.ok" class="ml-auto h-4 w-4 text-emerald-600" /><CircleAlert v-else class="ml-auto h-4 w-4 text-amber-600" /></div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2"><BaseButton :disabled="loading || serverStatus === 'blocked' || serverStatus === 'revoked'" @click="registerDevice">{{ registered ? 'Perbarui pendaftaran' : 'Daftarkan perangkat' }}</BaseButton><p class="self-center text-xs text-slate-500">Pendaftaran baru berstatus menunggu persetujuan admin.</p></div>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Perangkat dalam organisasi & unit aktif</h2><p class="text-sm text-slate-500">Daftar hanya memuat perangkat yang pernah mendaftarkan diri ke server.</p></div><BaseButton variant="secondary" :disabled="loading" @click="refreshList"><RefreshCw class="mr-2 h-4 w-4" /> Muat ulang</BaseButton></div>
+      <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
+      <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
+        <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><p class="font-semibold">{{ device.device_name }}</p><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
+        <div class="mt-3 flex flex-wrap items-center gap-2"><input v-model="reason" placeholder="Alasan perubahan status (opsional)" class="h-9 min-w-48 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 text-xs dark:border-slate-600" /><BaseButton size="sm" :disabled="changingId === device.id || device.status === 'active'" @click="setStatus(device, 'active')">Setujui / Aktifkan</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'restricted'" @click="setStatus(device, 'restricted')">Batasi</BaseButton><BaseButton size="sm" variant="danger" :disabled="changingId === device.id || device.status === 'blocked'" @click="setStatus(device, 'blocked')"><XCircle class="mr-1 h-3.5 w-3.5" /> Blokir</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'revoked'" @click="setStatus(device, 'revoked')">Cabut akses</BaseButton></div>
+      </div>
+    </section>
+    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera di sini memeriksa dukungan API dan secure context; izin kamera serta pembacaan barcode akan diuji saat modul pemindai dibuka.</p>
+  </div>
+</template>
