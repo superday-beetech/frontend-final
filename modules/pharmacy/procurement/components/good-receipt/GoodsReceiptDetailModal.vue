@@ -19,8 +19,10 @@ import type { GoodsReceipt } from '../../types/goodsReceipt'
 import type { PurchaseInvoice } from '../../types/purchaseInvoice'
 
 import { useToast } from '@/shared/composables/useToast'
+import { useConfirm } from '@/shared/composables/useConfirm'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 
 const props = defineProps<{
   receiptId: number
@@ -273,6 +275,49 @@ async function openExistingInvoice(invoice: (typeof linkedInvoices.value)[number
     await props.onInvoiceCreated(invoice.id)
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal membuka detail invoice.'))
+  }
+}
+
+const invoiceActionId = ref<number | null>(null)
+
+async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
+  if (invoiceActionId.value !== null) return
+  if (invoice.status !== 'draft' && invoice.status !== 'verified') return
+
+  const action = invoice.status === 'draft' ? 'verify' : 'post'
+  const confirmed = await confirm({
+    title: action === 'verify' ? 'Verifikasi Invoice Supplier' : 'Posting Invoice Supplier',
+    message: action === 'verify'
+      ? `Verifikasi invoice ${invoice.invoice_number}? Pastikan nomor dokumen, nilai, dan alokasi GR sudah sesuai.`
+      : `Posting invoice ${invoice.invoice_number}? Setelah diposting, invoice masuk ke hutang supplier dan pencatatan akuntansi sesuai konfigurasi.`,
+    confirmText: action === 'verify' ? 'Verifikasi Invoice' : 'Posting Invoice',
+    cancelText: 'Periksa Kembali',
+    variant: 'primary',
+    closeOnBackdrop: false,
+  })
+  if (!confirmed) return
+
+  invoiceActionId.value = invoice.id
+  try {
+    if (action === 'verify') await purchaseInvoiceService.verify(invoice.id)
+    else await purchaseInvoiceService.post(invoice.id)
+
+    // Refresh the authoritative invoice status and every GR/PO projection affected
+    // by the transition; never infer success from the button click itself.
+    await Promise.all([
+      loadLinkedInvoices(invoiceSearch.value),
+      loadDetail(),
+      loadFinancialSummary(),
+      loadInvoiceAvailability(),
+    ])
+    toast.success(action === 'verify'
+      ? 'Invoice berhasil diverifikasi. Lanjutkan dengan Posting Invoice.'
+      : 'Invoice berhasil diposting. Status tagihan dan sisa alokasi GR telah diperbarui.')
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, action === 'verify' ? 'Gagal memverifikasi invoice.' : 'Gagal memposting invoice.'))
+    await loadLinkedInvoices(invoiceSearch.value)
+  } finally {
+    invoiceActionId.value = null
   }
 }
 
@@ -811,11 +856,25 @@ onMounted(() => {
             <div class="flex shrink-0 flex-col items-end gap-2">
               <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
               <div class="flex flex-wrap justify-end gap-2">
-                <BaseButton size="sm" variant="secondary" @click="useExistingInvoice(invoice)">
-                  Pakai nomor invoice
-                </BaseButton>
-                <BaseButton v-if="props.onInvoiceCreated" size="sm" variant="ghost" @click="openExistingInvoice(invoice)">
-                  Buka detail
+                <BaseButton
+                  v-if="invoice.status === 'draft'"
+                  size="sm"
+                  variant="secondary"
+                  :loading="invoiceActionId === invoice.id"
+                  :disabled="invoiceActionId !== null"
+                  @click="advanceLinkedInvoice(invoice)"
+                >Verifikasi</BaseButton>
+                <BaseButton
+                  v-else-if="invoice.status === 'verified'"
+                  size="sm"
+                  :loading="invoiceActionId === invoice.id"
+                  :disabled="invoiceActionId !== null"
+                  @click="advanceLinkedInvoice(invoice)"
+                >Posting Invoice</BaseButton>
+                <span v-else-if="invoice.status === 'posted'" class="self-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Sudah diposting</span>
+                <span v-else-if="invoice.status === 'void'" class="self-center rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Void</span>
+                <BaseButton size="sm" variant="ghost" @click="useExistingInvoice(invoice)">
+                  Gunakan nomor
                 </BaseButton>
               </div>
             </div>
