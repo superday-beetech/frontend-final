@@ -210,7 +210,6 @@ function openDetailModal(receipt: GoodsReceipt): void {
     props: {
       receiptId,
       onBack: () => modalStore.close(),
-      onInvoiceCreated: openCreatedInvoice,
     },
     size: 'xl',
     centered: true,
