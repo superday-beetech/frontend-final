@@ -129,6 +129,9 @@ async function registerDevice() {
       capabilities: detectCapabilities(),
       network: networkSnapshot(),
     })
+    if (typeof result?.device_token === 'string' && /^[a-f0-9]{64}$/i.test(result.device_token)) {
+      localStorage.setItem('acn.device.token.v1', result.device_token)
+    }
     registered.value = true
     serverStatus.value = result?.status ?? 'pending'
     await refreshList()
@@ -139,7 +142,7 @@ async function registerDevice() {
 async function heartbeat() {
   if (!identity.value || !registered.value) return
   try {
-    const result = await deviceManagementApi.heartbeat({ device_key: identity.value.deviceKey, capabilities: detectCapabilities(), network: networkSnapshot() })
+    const result = await deviceManagementApi.heartbeat({ device_key: identity.value.deviceKey, device_token: localStorage.getItem('acn.device.token.v1'), capabilities: detectCapabilities(), network: networkSnapshot() })
     serverStatus.value = result?.status ?? serverStatus.value
   } catch { /* transient connectivity errors are reflected by the online/readiness checks */ }
 }
