@@ -89,6 +89,22 @@ function formatQuantity(value: unknown): string {
   })
 }
 
+/**
+ * quantity_summary dari API memakai skala DECIMAL database (mis. "3.000 tab").
+ * Parse bagian angka sebagai angka desimal, lalu format dengan locale Indonesia
+ * agar tiga unit tampil "3 tab", sementara 3000 unit tetap "3.000 tab".
+ */
+function formatQuantitySummary(value: string | null | undefined): string {
+  if (!value) return '—'
+
+  return value.split(' · ').map((part) => {
+    const match = part.trim().match(/^(-?\\d+(?:\\.\\d+)?)\\s+(.+)$/)
+    if (!match) return part.trim()
+
+    return `${formatQuantity(match[1])} ${match[2].trim()}`
+  }).join(' · ')
+}
+
 function progress(item: PurchaseOrderDetail['items'][number]): number {
   const ordered = number(item.quantity)
   if (ordered <= 0) return 0
@@ -282,7 +298,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
                 </span>
               </td>
               <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-800">
-                {{ receipt.quantity_summary || '—' }}
+                {{ formatQuantitySummary(receipt.quantity_summary) }}
               </td>
               <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatQuantity(receipt.item_count ?? receipt.items?.length ?? 0) }}</td>
               <td class="px-4 py-3 text-right">
