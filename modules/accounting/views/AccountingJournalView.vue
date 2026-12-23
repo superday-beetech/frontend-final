@@ -20,8 +20,15 @@ const trialBalance = ref<TrialBalanceRow[]>([])
 const generalLedger = ref<GeneralLedgerResult | null>(null)
 const selectedLedgerAccountId = ref<number | null>(null)
 const journalPagination = ref({ page: 1, per_page: 25, total: 0, total_pages: 0 })
-const dateFrom = ref(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01')
-const dateTo = ref(new Date().toISOString().slice(0, 10))
+function localDateString(date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+const today = localDateString()
+const dateFrom = ref(`${today.slice(0, 7)}-01`)
+const dateTo = ref(today)
 const search = ref('')
 const mappingSelections = reactive<Record<string, number>>({})
 const selectedJournal = ref<JournalDetail | null>(null)
