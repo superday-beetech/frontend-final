@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RefreshCw } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import financeService from '../services/financeService'
@@ -35,6 +36,18 @@ const totalCashOut = computed(() => transactions.value
   .reduce((sum, row) => sum + Number(row.amount || 0), 0))
 
 const netCash = computed(() => totalCashIn.value - totalCashOut.value)
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(transactions.value.length / perPage.value))
+const paginatedTransactions = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return transactions.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([() => filters.date_from, () => filters.date_to], () => { currentPage.value = 1 })
 
 async function loadReport(): Promise<void> {
   if (loading.value) return
@@ -151,7 +164,7 @@ onBeforeUnmount(() => {
           <tbody>
             <tr v-if="loading"><td colspan="5" class="px-4 py-6 text-center text-slate-500">Memuat laporan...</td></tr>
             <tr v-else-if="transactions.length === 0"><td colspan="5" class="px-4 py-6 text-center text-slate-500">Tidak ada transaksi pada periode ini.</td></tr>
-            <tr v-for="row in transactions" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
+            <tr v-for="row in paginatedTransactions" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
               <td class="whitespace-nowrap px-4 py-3">{{ formatDate(row.transaction_date) }}</td>
               <td class="px-4 py-3 font-medium">{{ row.transaction_number }}</td>
               <td class="px-4 py-3">{{ row.description || row.reference_type || '-' }}</td>
@@ -164,6 +177,18 @@ onBeforeUnmount(() => {
             </tr>
           </tbody>
         </table>
+      </div>
+      <div class="px-5 pb-4">
+        <TablePaginationBar
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="transactions.length"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="transaksi"
+          @update:page="currentPage = $event"
+          @update:per-page="setPerPage"
+        />
       </div>
     </section>
   </div>
