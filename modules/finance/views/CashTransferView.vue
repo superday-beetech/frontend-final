@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import { computed, onMounted, reactive, ref , watch } from 'vue'
 import { ArrowLeftRight, RefreshCw } from '@lucide/vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -69,6 +70,19 @@ const filteredTransfers = computed(() => {
       .some((value) => String(value ?? '').toLowerCase().includes(keyword))
   )
 })
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(filteredTransfers.value.length / perPage.value))
+const paginatedTransfers = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredTransfers.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([search, () => filters.date_from, () => filters.date_to], () => { currentPage.value = 1 })
+
 const totalAmount = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.amount || 0), 0))
 const totalFees = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.fee_amount || 0), 0))
 const isValid = computed(() =>
@@ -231,7 +245,7 @@ onMounted(() => {
           <tbody>
             <tr v-if="loading"><td colspan="8" class="px-4 py-6 text-center text-slate-500">Memuat transfer...</td></tr>
             <tr v-else-if="filteredTransfers.length === 0"><td colspan="8" class="px-4 py-6 text-center text-slate-500">Belum ada transfer kas/bank.</td></tr>
-            <tr v-for="row in filteredTransfers" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
+            <tr v-for="row in paginatedTransfers" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
               <td class="whitespace-nowrap px-4 py-3">{{ formatDate(row.transfer_date) }}</td>
               <td class="px-4 py-3 font-semibold">{{ row.transfer_number }}</td>
               <td class="px-4 py-3">{{ methodLabel(row.from_payment_method) }}</td>
