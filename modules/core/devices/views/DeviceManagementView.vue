@@ -77,7 +77,7 @@ async function testCamera() {
     cameraScanner = scanner
     await scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 280, height: 140 }, aspectRatio: 16 / 9 },
+      { fps: 10, aspectRatio: 16 / 9 },
       (decodedText, decodedResult) => {
         const now = Date.now()
         if (decodedText === lastCameraScanText && now - lastCameraScanAt < 1500) return
@@ -106,7 +106,7 @@ async function testCamera() {
     cameraScanTimer = setTimeout(() => {
       if (attempt !== cameraAttempt || cameraScanStatus.value !== 'scanning') return
       cameraScanStatus.value = 'not_found'
-      cameraScanHint.value = 'Belum ada barcode atau QR yang berhasil didekode. Pastikan kode terlihat utuh, fokus, tidak silau, pencahayaan cukup, dan coba sesuaikan jarak kamera.
+      cameraScanHint.value = 'Belum ada barcode atau QR yang berhasil didekode. Pastikan kode terlihat utuh, fokus, tidak silau, pencahayaan cukup, dan coba sesuaikan jarak kamera.'
     }, 10000)
   } catch (error) {
     const cameraFailure = error as { name?: string; message?: string }
@@ -331,7 +331,7 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
             <span v-else class="text-xs text-slate-500">Kamera belum aktif</span>
             <BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton>
           </div>
-          <div v-if="cameraTesting && cameraReady" class="mt-3 rounded-lg border p-3" :class="cameraScanStatus === 'success' ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : cameraScanStatus === 'not_found' ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'">
+          <div v-if="cameraTesting && cameraReady" class="mt-3 rounded-lg border p-3" :class="cameraScanStatus === 'matched' ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : cameraScanStatus === 'mismatch' || cameraScanStatus === 'not_found' ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'">
             <div class="flex items-center gap-2">
               <CheckCircle2 v-if="cameraScanStatus === 'success'" class="h-4 w-4 text-emerald-600" />
               <CircleAlert v-else class="h-4 w-4 text-amber-600" />
