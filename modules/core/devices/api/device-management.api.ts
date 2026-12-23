@@ -1,6 +1,12 @@
 import { http } from '@/core/api/client'
 
 export type ManagedDeviceStatus = 'pending' | 'active' | 'restricted' | 'blocked' | 'revoked'
+export interface ManagedPrinterRoute {
+  profile_id: string
+  profile_name: string
+  printer_name: string
+  connection: string
+}
 export interface ManagedDevice {
   id: number
   device_name: string
@@ -10,6 +16,16 @@ export interface ManagedDevice {
   status: ManagedDeviceStatus
   capabilities: Record<string, unknown>
   network: Record<string, unknown>
+  current_ip: string | null
+  assigned_ip: string | null
+  ip_last_seen_at: string | null
+  printer_configuration: {
+    registered: boolean
+    device_name?: string
+    profiles_count?: number
+    routes: Record<string, ManagedPrinterRoute | null>
+    updated_at?: string
+  }
   last_seen_at: string | null
   status_reason: string | null
   created_at: string
@@ -49,6 +65,10 @@ export const deviceManagementApi = {
   async events(id: number): Promise<ManagedDeviceEvent[]> {
     const response = await http.get(`/core/device-management/${id}/events`)
     return response.data?.data?.items ?? []
+  },
+  async assignIp(id: number, assignedIp: string | null) {
+    const response = await http.put(`/core/device-management/${id}/network`, { assigned_ip: assignedIp })
+    return response.data?.data
   },
   async changeStatus(id: number, status: ManagedDeviceStatus, reason = '') {
     const response = await http.put(`/core/device-management/${id}/status`, { status, reason })
