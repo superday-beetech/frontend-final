@@ -125,6 +125,7 @@ const purchaseInvoiceService = {
     payment_date: string
     amount: string | number
     payment_method: string
+    idempotency_key: string
     allocations: Array<{ purchase_invoice_id: number; amount: string | number }>
     reference_number?: string | null
     notes?: string | null
