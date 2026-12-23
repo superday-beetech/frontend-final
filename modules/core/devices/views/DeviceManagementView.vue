@@ -13,6 +13,8 @@ const loading = ref(false)
 const changingId = ref(0)
 const savingIpId = ref(0)
 const assignedIpDrafts = ref<Record<number, string>>({})
+const deviceNameDrafts = ref<Record<number, string>>({})
+const savingNameId = ref(0)
 const devices = ref<ManagedDevice[]>([])
 const listPermissionDenied = ref(false)
 const expandedEventsId = ref(0)
@@ -198,6 +200,7 @@ async function refreshList() {
     devices.value = await deviceManagementApi.list()
     for (const device of devices.value) {
       if (assignedIpDrafts.value[device.id] === undefined) assignedIpDrafts.value[device.id] = device.assigned_ip ?? ''
+      if (deviceNameDrafts.value[device.id] === undefined) deviceNameDrafts.value[device.id] = device.device_name
     }
   }
   catch (error) {
@@ -254,6 +257,20 @@ async function toggleEvents(device: ManagedDevice) {
   try { eventRows.value[device.id] = await deviceManagementApi.events(device.id) }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat aktivitas perangkat.') }
   finally { loadingEventsId.value = 0 }
+}
+async function saveDeviceName(device: ManagedDevice) {
+  const name = (deviceNameDrafts.value[device.id] ?? '').trim()
+  if (!name) { toast.error('Nama perangkat wajib diisi.'); return }
+  savingNameId.value = device.id
+  try {
+    await deviceManagementApi.renameDevice(device.id, name)
+    await refreshList()
+    toast.success('Nama perangkat berhasil diperbarui.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Nama perangkat gagal diperbarui.')
+  } finally {
+    savingNameId.value = 0
+  }
 }
 async function saveAssignedIp(device: ManagedDevice) {
   savingIpId.value = device.id
@@ -380,7 +397,7 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Perangkat dalam organisasi & unit aktif</h2><p class="text-sm text-slate-500">Daftar perangkat yang pernah mendaftarkan diri ke server. IP aktual dibaca dari koneksi ke server; IP admin adalah target tetap untuk pemetaan jaringan.</p></div><BaseButton variant="secondary" :disabled="loading" @click="refreshList"><RefreshCw class="mr-2 h-4 w-4" /> Muat ulang</BaseButton></div>
       <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
       <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
-        <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><p class="font-semibold">{{ device.device_name }}</p><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
+        <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><div class="flex flex-wrap items-center gap-2"><input v-model="deviceNameDrafts[device.id]" maxlength="120" :aria-label="`Nama perangkat ${device.id}`" class="h-8 max-w-56 rounded-md border border-slate-300 bg-transparent px-2 text-sm font-semibold dark:border-slate-600" /><BaseButton size="sm" variant="secondary" :disabled="savingNameId === device.id || !deviceNameDrafts[device.id]?.trim()" @click="saveDeviceName(device)">Simpan nama</BaseButton></div><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
         <div class="mt-3 grid gap-3 lg:grid-cols-2">
           <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <p class="text-xs font-semibold">Alamat jaringan</p>
