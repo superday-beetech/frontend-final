@@ -28,7 +28,6 @@ const props = defineProps<{
   receiptId: number
   startPosting?: boolean
   onBack?: () => void | Promise<void>
-  onInvoiceCreated?: (invoiceId: number) => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -261,21 +260,6 @@ async function loadLinkedInvoices(search = ''): Promise<void> {
 
 function closeInvoiceLookup(): void {
   invoiceLookupOpen.value = false
-}
-
-function useExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): void {
-  supplierInvoiceNumber.value = (invoice.supplier_invoice_number || invoice.invoice_number || '').trim()
-  closeInvoiceLookup()
-  toast.success('Nomor invoice ' + (invoice.supplier_invoice_number || invoice.invoice_number) + ' dimasukkan ke kolom invoice supplier.')
-}
-
-async function openExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
-  if (!props.onInvoiceCreated) return
-  try {
-    await props.onInvoiceCreated(invoice.id)
-  } catch (error: unknown) {
-    toast.error(getErrorMessage(error, 'Gagal membuka detail invoice.'))
-  }
 }
 
 const invoiceActionId = ref<number | null>(null)
@@ -873,9 +857,6 @@ onMounted(() => {
                 >Posting Invoice</BaseButton>
                 <span v-else-if="invoice.status === 'posted'" class="self-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Sudah diposting</span>
                 <span v-else-if="invoice.status === 'void'" class="self-center rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Void</span>
-                <BaseButton size="sm" variant="ghost" @click="useExistingInvoice(invoice)">
-                  Gunakan nomor
-                </BaseButton>
               </div>
             </div>
           </div>
