@@ -105,7 +105,7 @@ const allocationPreview = computed(() => {
     return allocatedCents > 0
       ? [{
           purchase_invoice_id: invoice.id,
-          amount: (allocatedCents / 100).toFixed(2),
+          amount: allocatedCents / 100,
           invoice_number: invoice.invoice_number,
         }]
       : [];
