@@ -78,6 +78,24 @@ const purchaseInvoiceService = {
     return response.data.data
   },
 
+  async getInvoicesForReceipt(receiptId: number, search?: string) {
+    const response = await api.get<ApiResponse<Array<{
+      id: number
+      invoice_number: string
+      supplier_invoice_number?: string | null
+      supplier_id: number
+      supplier_name: string
+      invoice_date: string
+      due_date?: string | null
+      status: 'draft' | 'verified' | 'posted' | 'void'
+      total_amount: string | number
+      allocated_quantity_base: string | number
+    }>>>(`${BASE_URL}/receipt-invoices/${receiptId}`, {
+      params: search?.trim() ? { search: search.trim() } : {},
+    })
+    return response.data.data
+  },
+
   async getAvailableReceipts(supplierId?: number) {
     const response = await api.get<ApiResponse<ReceiptInvoiceCandidate[]>>(`${BASE_URL}/available-receipts`, {
       params: supplierId ? { supplier_id: supplierId } : {},
