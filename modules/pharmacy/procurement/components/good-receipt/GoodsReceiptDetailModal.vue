@@ -38,6 +38,7 @@ const receipt = ref<GoodsReceipt | null>(null)
 const loading = ref(false)
 const posting = ref(false)
 const creatingInvoice = ref(false)
+const supplierInvoiceNumber = ref('')
 const invoiceAvailability = ref<'loading' | 'available' | 'pending' | 'exhausted' | 'error'>('loading')
 let invoiceAvailabilityRequestSequence = 0
 const returning = ref(false)
@@ -288,6 +289,11 @@ async function createInvoiceFromReceipt(): Promise<void> {
     toast.error('Supplier pada Goods Receipt tidak tersedia. Muat ulang detail GR terlebih dahulu.')
     return
   }
+  const externalInvoiceNumber = supplierInvoiceNumber.value.trim()
+  if (!externalInvoiceNumber) {
+    toast.error('Nomor invoice asli dari supplier wajib diisi sebelum membuat draft invoice.')
+    return
+  }
   creatingInvoice.value = true
   try {
     const candidates = await purchaseInvoiceService.getAvailableReceipts(supplierId)
@@ -302,6 +308,7 @@ async function createInvoiceFromReceipt(): Promise<void> {
       source_type: candidate.purchase_order_id ? 'purchase_order' : 'direct',
       purchase_order_id: candidate.purchase_order_id,
       supplier_id: supplierId,
+      supplier_invoice_number: externalInvoiceNumber,
       invoice_date: invoiceDate,
       discount_amount: '0',
       tax_amount: '0',
@@ -327,6 +334,7 @@ async function createInvoiceFromReceipt(): Promise<void> {
       }),
     })
     if (!created?.id || !created.invoice_number) throw new Error('Server tidak mengembalikan draft invoice yang valid.')
+    supplierInvoiceNumber.value = ''
     toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR. Membuka detail invoice...')
     emit('select', props.receiptId)
     if (props.onInvoiceCreated) await props.onInvoiceCreated(created.id)
@@ -612,12 +620,23 @@ onMounted(() => {
           {{ returning ? 'Memuat...' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
+          <label v-if="receipt.status === 'posted' && invoiceAvailability === 'available'" class="flex min-w-56 flex-col gap-1 text-left">
+            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Nomor invoice supplier <span class="text-rose-600">*</span></span>
+            <input
+              v-model.trim="supplierInvoiceNumber"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="Contoh: INV-SUP/12/2026"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </label>
           <BaseButton
             v-if="receipt.status === 'posted'"
             size="sm"
             variant="secondary"
             :loading="creatingInvoice || invoiceAvailability === 'loading'"
-            :disabled="creatingInvoice || posting || invoiceAvailability !== 'available'"
+            :disabled="creatingInvoice || posting || invoiceAvailability !== 'available' || !supplierInvoiceNumber.trim()"
             @click="createInvoiceFromReceipt"
           >
             {{ invoiceAvailability === 'exhausted' ? 'GR Sudah Ditagihkan' : invoiceAvailability === 'pending' ? 'Menunggu Posting Invoice' : 'Buat Draft Invoice' }}
