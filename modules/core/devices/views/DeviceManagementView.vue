@@ -68,6 +68,7 @@ const checks = computed(() => [
 ])
 const readyCount = computed(() => checks.value.filter(item => item.ok).length)
 const onlineCount = computed(() => devices.value.filter(item => item.last_seen_at && Date.now() - new Date(item.last_seen_at).getTime() < 90000).length)
+const networkInfo = computed(() => networkSnapshot())
 
 function detectCapabilities() {
   readiness.value = {
@@ -169,6 +170,16 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
       <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><p class="text-xs text-slate-500">Heartbeat aktif (&lt; 90 detik)</p><p class="mt-1 text-2xl font-semibold">{{ onlineCount }}</p></div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><p class="text-xs text-slate-500">Kesiapan browser ini</p><p class="mt-1 text-2xl font-semibold">{{ readyCount }}/{{ checks.length }}</p></div>
     </div>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-semibold">Jaringan terminal saat ini</h2><p class="mt-1 text-sm text-slate-500">Informasi aktual dari browser; aplikasi tidak mengubah koneksi Wi-Fi, hotspot, Ethernet, atau VPN sistem operasi.</p></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="networkInfo.online ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">{{ networkInfo.online ? 'Online' : 'Offline' }}</span></div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Origin</p><p class="mt-1 break-all text-sm font-medium">{{ networkInfo.origin }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Jenis koneksi</p><p class="mt-1 text-sm font-medium">{{ networkInfo.connection_type || 'Tidak dilaporkan browser' }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Kualitas jaringan</p><p class="mt-1 text-sm font-medium">{{ networkInfo.effective_type || 'Tidak dilaporkan browser' }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Keamanan konteks</p><p class="mt-1 text-sm font-medium">{{ readiness.secureContext ? 'HTTPS / localhost' : 'HTTP tidak aman' }}</p></div>
+      </div>
+    </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-semibold">Terminal ini</h2><p class="mt-1 text-sm text-slate-500">Identitas perangkat mengikuti penyimpanan terminal printer agar konfigurasi tidak terpecah.</p></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="serverStatus === 'active' ? 'bg-emerald-100 text-emerald-800' : serverStatus === 'blocked' || serverStatus === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ serverStatus === 'unknown' ? 'Belum terdaftar' : statusLabel(serverStatus) }}</span></div>
