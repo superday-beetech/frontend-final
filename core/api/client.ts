@@ -79,6 +79,13 @@ export const http = axios.create({
 })
 
 http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  try {
+    const raw = localStorage.getItem('acn.printer.device.identity.v1')
+    const identity = raw ? JSON.parse(raw) as { deviceKey?: unknown } : null
+    if (typeof identity?.deviceKey === 'string' && /^[a-f0-9-]{32,64}$/i.test(identity.deviceKey)) {
+      config.headers.set('X-ACN-Device-Key', identity.deviceKey)
+    }
+  } catch { /* Device identity is optional outside managed POS terminals. */ }
   if (!isSafeMethod(config.method)) {
     const token = await getCsrfToken()
     config.headers.set('X-CSRF-TOKEN', token)
