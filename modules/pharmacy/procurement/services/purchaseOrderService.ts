@@ -99,6 +99,16 @@ export const purchaseOrderService = {
     return response.data
   },
 
+  async submit(id: number): Promise<ApiResponse<PurchaseOrder>> {
+    const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}/submit/${id}`)
+    return response.data
+  },
+
+  async reject(id: number, reason: string): Promise<ApiResponse<PurchaseOrder>> {
+    const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}/reject/${id}`, { reason })
+    return response.data
+  },
+
   async approve(id: number): Promise<ApiResponse<PurchaseOrder>> {
     const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}/approve/${id}`)
     return response.data
