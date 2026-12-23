@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { RefreshCw } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref , watch } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
 import { formatCurrency } from '@/modules/finance/utils/format'
@@ -55,6 +56,19 @@ const filteredTransactions = computed(() => {
     return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id))
   })
 })
+
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(filteredTransactions.value.length / perPage.value))
+const paginatedTransactions = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredTransactions.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([search, selectedIds], () => { currentPage.value = 1 })
 
 function isCashIn(type: string): boolean {
   return ['in', 'income', 'cash_in', 'masuk'].includes(String(type).toLowerCase())
@@ -274,7 +288,7 @@ onMounted(() => {
                 <td colspan="6" class="text-center text-slate-500 py-4">Tidak ada transaksi kas.</td>
               </tr>
 
-              <tr v-for="item in filteredTransactions" :key="item.id">
+              <tr v-for="item in paginatedTransactions" :key="item.id">
                 <td>{{ formatDate(item.transaction_date) }}</td>
 
                 <td class="font-semibold">
@@ -307,6 +321,16 @@ onMounted(() => {
             </tbody>
           </table>
         </div>
+        <TablePaginationBar
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="filteredTransactions.length"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="transaksi"
+          @update:page="currentPage = $event"
+          @update:per-page="setPerPage"
+        />
       </div>
     </div>
   </div>
