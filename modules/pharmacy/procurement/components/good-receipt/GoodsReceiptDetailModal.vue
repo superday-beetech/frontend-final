@@ -335,7 +335,7 @@ async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[numbe
   } catch (error: unknown) {
     invoiceProcessError.value = getErrorMessage(error, 'Proses invoice gagal.')
     invoiceProcessState.value = 'error'
-    await refreshInvoiceContext()
+    await Promise.all([loadLinkedInvoices(invoiceSearch.value), loadDetail(), loadFinancialSummary(), loadInvoiceAvailability()])
   } finally {
     invoiceActionId.value = null
   }
