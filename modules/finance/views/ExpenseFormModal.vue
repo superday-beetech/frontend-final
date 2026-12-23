@@ -2,9 +2,7 @@
 import { computed, reactive } from "vue";
 import type { ExpensePayload } from "../types/finance";
 
-const props = defineProps<{
-  expenseNumber: string;
-}>();
+defineProps<{}>();
 
 const emit = defineEmits<{
   select: [value: ExpensePayload];
@@ -52,7 +50,6 @@ function submit(): void {
   if (!isValid.value) return;
 
   emit("select", {
-    expense_number: props.expenseNumber,
     expense_date: form.expense_date,
     category: selectedCategory.value,
     description: form.description.trim(),
@@ -68,8 +65,9 @@ function submit(): void {
   <form @submit.prevent="submit">
     <div class="grid grid-cols-12 gap-3">
       <div class="col-span-12">
-        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Pengeluaran</label>
-        <input type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" :value="expenseNumber" readonly />
+        <div class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
+          Nomor pengeluaran dibuat otomatis oleh server saat transaksi disimpan agar tetap unik antar kasir dan perangkat.
+        </div>
       </div>
 
       <div class="col-span-12 md:col-span-6">
