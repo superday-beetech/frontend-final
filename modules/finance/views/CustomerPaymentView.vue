@@ -127,10 +127,7 @@ async function loadPayments(): Promise<void> {
   loading.value = true
 
   try {
-    const response = await financeService.getCustomerPayments()
-    const body = unwrapResponse(response)
-    const rows = Array.isArray(body) ? body : (body?.items ?? body?.payments ?? [])
-
+    const rows = await financeService.getAllCustomerPayments()
     payments.value = rows
   } catch (error) {
     console.error('Gagal memuat pembayaran pelanggan:', error)
