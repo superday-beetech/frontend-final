@@ -2,10 +2,15 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const isDev = mode === 'development'
+  const list = (value: string | undefined, fallback: string[]) => value ? value.split(',').map(item => item.trim()).filter(Boolean) : fallback
+  const httpsKey = env.VITE_DEV_HTTPS_KEY
+  const httpsCert = env.VITE_DEV_HTTPS_CERT
+  const devHttps = isDev && httpsKey && httpsCert ? { key: readFileSync(httpsKey), cert: readFileSync(httpsCert) } : undefined
 
   return {
     base: isDev ? '/' : '/acn/',
@@ -41,10 +46,11 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 5173,
-      allowedHosts: ['cakra.test'],
+      allowedHosts: list(env.VITE_DEV_ALLOWED_HOSTS, ['cakra.test']),
+      ...(devHttps ? { https: devHttps } : {}),
 
       cors: {
-        origin: 'https://cakra.test',
+        origin: list(env.VITE_DEV_CORS_ORIGINS, ['https://cakra.test']),
       },
 
       proxy: {
