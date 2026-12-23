@@ -114,7 +114,7 @@ export const purchaseOrderService = {
     return response.data
   },
 
-  async cancel(id: number, reason: string): Promise<ApiResponse<null>> {
+  async cancel(id: number, reason: string): Promise<ApiResponse<PurchaseOrder>> {
     const response = await api.post<ApiResponse<null>>(`${BASE_URL}/cancel/${id}`, { reason })
     return response.data
   },
