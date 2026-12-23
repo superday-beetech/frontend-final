@@ -39,6 +39,12 @@ const loading = ref(false)
 const posting = ref(false)
 const creatingInvoice = ref(false)
 const supplierInvoiceNumber = ref('')
+const createdInvoice = ref<{
+  id: number
+  invoice_number: string
+  supplier_invoice_number: string
+  status: 'draft'
+} | null>(null)
 const linkedInvoices = ref<Array<{
   id: number
   invoice_number: string
@@ -413,9 +419,25 @@ async function createInvoiceFromReceipt(): Promise<void> {
     })
     if (!created?.id || !created.invoice_number) throw new Error('Server tidak mengembalikan draft invoice yang valid.')
     supplierInvoiceNumber.value = ''
-    toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dari GR. Membuka detail invoice...')
-    emit('select', props.receiptId)
-    if (props.onInvoiceCreated) await props.onInvoiceCreated(created.id)
+    createdInvoice.value = {
+      id: Number(created.id),
+      invoice_number: created.invoice_number,
+      supplier_invoice_number: externalInvoiceNumber,
+      status: 'draft',
+    }
+
+    // Keep the operator in this GR context. Refresh every dependent projection
+    // so the newly-created allocation is immediately visible and cannot be
+    // mistaken for a failed or unfinished submission.
+    invoiceSearch.value = externalInvoiceNumber
+    invoiceLookupOpen.value = true
+    await loadDetail()
+    await Promise.all([
+      loadLinkedInvoices(externalInvoiceNumber),
+      loadFinancialSummary(),
+      loadInvoiceAvailability(),
+    ])
+    toast.success('Draft invoice ' + created.invoice_number + ' berhasil dibuat dan sudah ditautkan ke GR ini. Lanjutkan verifikasi di menu Invoice Pembelian.')
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal membuat draft invoice dari Goods Receipt.'))
   } finally {
@@ -529,6 +551,7 @@ watch(
     linkedInvoices.value = []
     invoiceSearch.value = ''
     invoiceLookupOpen.value = false
+    createdInvoice.value = null
     invoiceAvailability.value = 'loading'
     receipt.value = null
     void loadDetail()
@@ -642,6 +665,18 @@ onMounted(() => {
           <div v-else-if="Number(financial.outstanding_amount) > 0" class="flex justify-end"><BaseButton size="sm" :disabled="paymentInvoicesLoading || paymentSaving" @click="openSupplierPayment">Bayar Supplier</BaseButton></div>
         </div>
         <div v-else class="px-4 py-4 text-sm text-slate-500">Belum ada ringkasan keuangan untuk PO ini.</div>
+      </section>
+
+      <section v-if="createdInvoice" class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-900/10">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Invoice berhasil dibuat</p>
+            <p class="mt-1 break-all text-sm font-semibold text-emerald-950 dark:text-emerald-100">{{ createdInvoice.invoice_number }}</p>
+            <p class="mt-1 text-xs text-emerald-800 dark:text-emerald-200">Nomor supplier: {{ createdInvoice.supplier_invoice_number }} · Status: Draft</p>
+            <p class="mt-2 text-xs leading-relaxed text-emerald-800 dark:text-emerald-200">Invoice sudah ditautkan ke penerimaan ini. Langkah berikutnya adalah memeriksa dan memverifikasi invoice pada menu Invoice Pembelian sebelum diposting.</p>
+          </div>
+          <BaseButton size="sm" variant="secondary" @click="invoiceLookupOpen = true; void loadLinkedInvoices(createdInvoice?.supplier_invoice_number || '')">Lihat invoice pada GR</BaseButton>
+        </div>
       </section>
 
       <!-- Status dan instruksi -->
