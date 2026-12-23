@@ -278,7 +278,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
                 </span>
               </td>
               <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-800">
-                {{ formatQuantity(receipt.total_quantity ?? (receipt.items ?? []).reduce((sum, item) => sum + number(item.quantity_received), 0)) }}
+                {{ receipt.quantity_summary || formatQuantity(receipt.total_quantity ?? (receipt.items ?? []).reduce((sum, item) => sum + number(item.quantity_received), 0)) }}
               </td>
               <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatQuantity(receipt.item_count ?? receipt.items?.length ?? 0) }}</td>
               <td class="px-4 py-3 text-right">
