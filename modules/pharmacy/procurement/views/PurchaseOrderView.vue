@@ -532,12 +532,19 @@ async function approveOrder(order: PurchaseOrder) {
 
 async function cancelOrder(order: PurchaseOrderDetail): Promise<void> {
   const orderId = Number(order.id)
-  if (!Number.isInteger(orderId) || orderId <= 0 || !['approved', 'ordered', 'partial'].includes(order.status)) return
+  const cancellableStatuses = ['draft', 'pending', 'rejected', 'approved', 'ordered', 'partial']
+  if (!Number.isInteger(orderId) || orderId <= 0 || !cancellableStatuses.includes(order.status)) return
+
+  const hasReceivedGoods = ['approved', 'ordered', 'partial'].includes(order.status)
+  const actionLabel = hasReceivedGoods ? 'Batalkan Sisa PO' : 'Batalkan PO'
+
   modalStore.close()
   const confirmed = await confirm({
-    title: 'Batalkan sisa Purchase Order',
-    message: `Batalkan sisa kuantitas PO ${order.order_number}? Riwayat GR yang sudah posted tetap dipertahankan.`,
-    confirmText: 'Ya, Batalkan Sisa',
+    title: actionLabel,
+    message: hasReceivedGoods
+      ? `Batalkan sisa kuantitas PO ${order.order_number}? Riwayat GR yang sudah posted tetap dipertahankan.`
+      : `Batalkan PO ${order.order_number}? Tidak ada penerimaan barang yang akan dihapus dan riwayat persetujuan tetap tercatat.`,
+    confirmText: hasReceivedGoods ? 'Ya, Batalkan Sisa' : 'Ya, Batalkan PO',
     variant: 'danger',
     closeOnBackdrop: false,
   })
@@ -554,7 +561,7 @@ async function cancelOrder(order: PurchaseOrderDetail): Promise<void> {
   try {
     const response = await purchaseOrderService.cancel(orderId, reason.trim())
     if (response.error) throw createEnvelopeError(response.message)
-    toast.success('Sisa Purchase Order berhasil dibatalkan.')
+    toast.success(hasReceivedGoods ? 'Sisa Purchase Order berhasil dibatalkan.' : 'Purchase Order berhasil dibatalkan.')
     await loadOrders(pagination.value.page)
     await openDetailById(orderId)
   } catch (error) {
