@@ -909,7 +909,7 @@ onBeforeUnmount(() => {
                     <MoreHorizontal class="h-5 w-5" />
                   </summary>
                   <div class="absolute right-0 z-20 mt-1 min-w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900">
-                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetail(order)">
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleOpenDetail(order)">
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
