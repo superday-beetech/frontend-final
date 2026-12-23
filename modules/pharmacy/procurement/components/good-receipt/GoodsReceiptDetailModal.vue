@@ -61,6 +61,7 @@ const financialError = ref('')
 const showPaymentForm = ref(false)
 const paymentInvoicesLoading = ref(false)
 const paymentSaving = ref(false)
+const paymentIdempotencyKey = ref(crypto.randomUUID())
 const paymentInvoices = ref<PurchaseInvoice[]>([])
 const selectedPaymentInvoiceIds = ref<number[]>([])
 const paymentDraft = ref({ payment_date: '', amount: '', payment_method: 'transfer', reference_number: '', notes: '' })
@@ -238,6 +239,7 @@ async function openSupplierPayment(): Promise<void> {
   const summary = financial.value
   if (!receipt.value || receipt.value.status !== 'posted' || !summary || Number(summary.outstanding_amount) <= 0 || paymentInvoicesLoading.value || paymentSaving.value) return
   const currentRequest = ++paymentRequestSequence
+  paymentIdempotencyKey.value = crypto.randomUUID()
   showPaymentForm.value = true
   paymentInvoicesLoading.value = true
   paymentInvoices.value = []
@@ -352,6 +354,7 @@ async function submitSupplierPayment(): Promise<void> {
     const result = await purchaseInvoiceService.createPaymentForInvoices({
       supplier_id: summary.supplier_id, payment_date: paymentDraft.value.payment_date,
       amount: (cents / 100).toFixed(2), payment_method: paymentDraft.value.payment_method,
+      idempotency_key: paymentIdempotencyKey.value,
       allocations: paymentAllocationPreview.value,
       reference_number: paymentDraft.value.reference_number.trim() || null,
       notes: paymentDraft.value.notes.trim() || null,
