@@ -1,0 +1,40 @@
+import { http } from '@/core/api/client'
+
+export type ManagedDeviceStatus = 'pending' | 'active' | 'restricted' | 'blocked' | 'revoked'
+export interface ManagedDevice {
+  id: number
+  device_name: string
+  device_type: string
+  platform: string | null
+  browser: string | null
+  status: ManagedDeviceStatus
+  capabilities: Record<string, unknown>
+  network: Record<string, unknown>
+  last_seen_at: string | null
+  status_reason: string | null
+  created_at: string
+}
+export interface DeviceReadiness {
+  secureContext: boolean
+  cameraApi: boolean
+  online: boolean
+  mediaDevices: boolean
+}
+export const deviceManagementApi = {
+  async register(payload: Record<string, unknown>) {
+    const response = await http.post('/core/device-management/register', payload)
+    return response.data?.data
+  },
+  async heartbeat(payload: Record<string, unknown>) {
+    const response = await http.post('/core/device-management/heartbeat', payload)
+    return response.data?.data
+  },
+  async list(): Promise<ManagedDevice[]> {
+    const response = await http.get('/core/device-management')
+    return response.data?.data?.items ?? []
+  },
+  async changeStatus(id: number, status: ManagedDeviceStatus, reason = '') {
+    const response = await http.put(`/core/device-management/${id}/status`, { status, reason })
+    return response.data?.data
+  },
+}
