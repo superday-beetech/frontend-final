@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { GoodsReceipt } from '../types/goodsReceipt'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
@@ -16,15 +16,19 @@ const emit = defineEmits<{
   close: []
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
 }>()
+const openingReceiptId = ref<number | null>(null)
 
 async function handleOpenReceipt(receiptId: number): Promise<void> {
   const handler = props.openReceiptHandler
-  if (!handler || !Number.isInteger(receiptId) || receiptId <= 0) return
+  if (!handler || !Number.isInteger(receiptId) || receiptId <= 0 || openingReceiptId.value !== null) return
 
+  openingReceiptId.value = receiptId
   try {
     await handler(receiptId)
   } catch (error) {
     console.error('Gagal membuka detail Goods Receipt:', error)
+  } finally {
+    openingReceiptId.value = null
   }
 }
 
@@ -283,8 +287,8 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
               <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatQuantity(receipt.item_count ?? receipt.items?.length ?? 0) }}</td>
               <td class="px-4 py-3 text-right">
                 <button type="button" class="font-semibold text-primary-700 hover:text-primary-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-                  :disabled="!props.openReceiptHandler"
-                  @click="handleOpenReceipt(Number(receipt.id))">Lihat Detail</button>
+                  :disabled="!props.openReceiptHandler || openingReceiptId !== null"
+                  @click="handleOpenReceipt(Number(receipt.id))">{{ openingReceiptId === Number(receipt.id) ? 'Membuka...' : 'Lihat Detail' }}</button>
               </td>
             </tr>
           </tbody>
