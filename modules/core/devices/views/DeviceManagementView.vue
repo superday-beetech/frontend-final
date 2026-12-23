@@ -19,9 +19,12 @@ const reason = ref('')
 const videoElement = ref<HTMLVideoElement | null>(null)
 const cameraStream = ref<MediaStream | null>(null)
 const cameraTesting = ref(false)
+const cameraReady = ref(false)
+const printerReady = ref(false)
 const cameraError = ref('')
 const scannerInput = ref('')
 const lastScan = ref('')
+const scannerReady = computed(() => lastScan.value.length > 0)
 function stopCamera() {
   cameraStream.value?.getTracks().forEach(track => track.stop())
   cameraStream.value = null
@@ -36,11 +39,13 @@ async function testCamera() {
   stopCamera()
   try {
     cameraStream.value = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    cameraReady.value = true
     cameraTesting.value = true
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     if (videoElement.value) { videoElement.value.srcObject = cameraStream.value; await videoElement.value.play() }
   } catch (error) {
     cameraError.value = error instanceof Error ? error.message : 'Izin atau perangkat kamera tidak tersedia.'
+    cameraReady.value = false
     stopCamera()
   }
 }
@@ -55,7 +60,9 @@ let heartbeatTimer: ReturnType<typeof setInterval> | null = null
 const checks = computed(() => [
   { label: 'Koneksi jaringan', ok: readiness.value.online, detail: readiness.value.online ? 'Perangkat sedang online' : 'Browser sedang offline', icon: Wifi },
   { label: 'HTTPS / secure context', ok: readiness.value.secureContext, detail: readiness.value.secureContext ? 'Secure context aktif' : 'Kamera membutuhkan HTTPS atau localhost', icon: ShieldCheck },
-  { label: 'API kamera tersedia', ok: readiness.value.cameraApi && readiness.value.mediaDevices, detail: readiness.value.cameraApi && readiness.value.mediaDevices ? 'Browser menyediakan akses kamera' : 'API kamera tidak tersedia pada browser/konteks ini', icon: Camera },
+  { label: 'Kamera diuji', ok: cameraReady.value, detail: cameraReady.value ? 'Izin kamera berhasil dan stream dapat dibuka' : 'Jalankan uji kamera untuk memeriksa izin dan perangkat', icon: Camera },
+  { label: 'Scanner barcode', ok: scannerReady.value, detail: scannerReady.value ? 'Data scan berhasil diterima dari input scanner' : 'Scan barcode fisik ke kolom uji untuk verifikasi', icon: Activity },
+  { label: 'Printer terminal', ok: printerReady.value, detail: printerReady.value ? 'Profil printer tersimpan untuk terminal ini' : 'Belum ada profil printer untuk terminal ini', icon: Laptop },
   { label: 'Terdaftar di server', ok: registered.value, detail: registered.value ? 'Permintaan pendaftaran diterima' : 'Perangkat belum berhasil didaftarkan', icon: Activity },
   { label: 'Otorisasi perangkat', ok: serverStatus.value === 'active', detail: serverStatus.value === 'active' ? 'Disetujui admin' : serverStatus.value === 'pending' ? 'Menunggu persetujuan admin' : serverStatus.value === 'blocked' ? 'Diblokir admin' : serverStatus.value === 'revoked' ? 'Akses dicabut' : 'Belum terverifikasi', icon: ShieldCheck },
 ])
@@ -88,6 +95,7 @@ async function refreshList() {
 }
 async function registerDevice() {
   if (!identity.value) return
+  await printerConfigurationService.saveDeviceIdentity({ ...identity.value })
   loading.value = true
   try {
     const result = await deviceManagementApi.register({
@@ -136,7 +144,9 @@ function statusLabel(status: ManagedDeviceStatus) {
 }
 function isOnline(device: ManagedDevice) { return !!device.last_seen_at && Date.now() - new Date(device.last_seen_at).getTime() < 90000 }
 onMounted(async () => {
-  identity.value = await printerConfigurationService.getDeviceIdentity()
+  const printerDevice = await printerConfigurationService.loadDevice()
+  identity.value = printerDevice.identity
+  printerReady.value = printerDevice.configuration.profiles.length > 0
   detectCapabilities()
   try {
     const own = await deviceManagementApi.current(identity.value.deviceKey)
