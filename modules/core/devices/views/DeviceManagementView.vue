@@ -119,6 +119,9 @@ function detectCapabilities() {
     media_devices: readiness.value.mediaDevices,
     online: readiness.value.online,
     barcode_detector: 'BarcodeDetector' in window,
+    camera_permission_tested: cameraReady.value,
+    scanner_tested: scannerReady.value,
+    printer_ready: printerReady.value,
     user_agent: navigator.userAgent.slice(0, 240),
   }
 }
@@ -290,6 +293,16 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
       <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
       <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
         <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><p class="font-semibold">{{ device.device_name }}</p><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="check in [
+            { label: 'Jaringan', ok: device.network.online === true },
+            { label: 'HTTPS', ok: device.capabilities.secure_context === true },
+            { label: 'Kamera', ok: device.capabilities.camera_permission_tested === true },
+            { label: 'Barcode API', ok: device.capabilities.barcode_detector === true },
+            { label: 'Scanner fisik', ok: device.capabilities.scanner_tested === true },
+            { label: 'Printer', ok: device.capabilities.printer_ready === true },
+          ]" :key="check.label" class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800"><CheckCircle2 v-if="check.ok" class="h-3.5 w-3.5 text-emerald-600" /><CircleAlert v-else class="h-3.5 w-3.5 text-amber-600" /><span>{{ check.label }} · {{ check.ok ? 'Siap' : 'Belum siap / belum diuji' }}</span></div>
+        </div>
         <div class="mt-3 flex flex-wrap items-center gap-2"><input v-model="reason" placeholder="Alasan perubahan status (opsional)" class="h-9 min-w-48 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 text-xs dark:border-slate-600" /><BaseButton size="sm" :disabled="changingId === device.id || device.status === 'active'" @click="setStatus(device, 'active')">Setujui / Aktifkan</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'restricted'" @click="setStatus(device, 'restricted')">Batasi</BaseButton><BaseButton size="sm" variant="danger" :disabled="changingId === device.id || device.status === 'blocked'" @click="setStatus(device, 'blocked')"><XCircle class="mr-1 h-3.5 w-3.5" /> Blokir</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'revoked'" @click="setStatus(device, 'revoked')">Cabut akses</BaseButton><BaseButton size="sm" variant="secondary" @click="toggleEvents(device)">Aktivitas</BaseButton></div>
         <div v-if="expandedEventsId === device.id" class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
           <p class="mb-2 text-xs font-semibold">Riwayat aktivitas perangkat</p>
