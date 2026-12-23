@@ -105,11 +105,10 @@ onMounted(async () => {
   identity.value = await printerConfigurationService.getDeviceIdentity()
   detectCapabilities()
   try {
-    const current = await deviceManagementApi.list()
-    devices.value = current
-    const own = current.find(item => item.device_name === identity.value?.deviceName)
+    const own = await deviceManagementApi.current(identity.value.deviceKey)
     if (own) { registered.value = true; serverStatus.value = own.status }
-  } catch { /* Enrollment remains available when list permission is not granted. */ }
+  } catch { /* Enrollment remains available when device status cannot be loaded. */ }
+  await refreshList()
   heartbeatTimer = setInterval(() => { detectCapabilities(); void heartbeat(); void refreshList() }, 30000)
 })
 onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer) })
