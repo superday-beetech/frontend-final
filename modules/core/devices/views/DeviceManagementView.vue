@@ -16,6 +16,40 @@ const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: fa
 const registered = ref(false)
 const serverStatus = ref<ManagedDeviceStatus | 'unknown'>('unknown')
 const reason = ref('')
+const videoElement = ref<HTMLVideoElement | null>(null)
+const cameraStream = ref<MediaStream | null>(null)
+const cameraTesting = ref(false)
+const cameraError = ref('')
+const scannerInput = ref('')
+const lastScan = ref('')
+function stopCamera() {
+  cameraStream.value?.getTracks().forEach(track => track.stop())
+  cameraStream.value = null
+  cameraTesting.value = false
+}
+async function testCamera() {
+  cameraError.value = ''
+  if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
+    cameraError.value = 'Kamera membutuhkan browser dengan secure context (HTTPS atau localhost).'
+    return
+  }
+  stopCamera()
+  try {
+    cameraStream.value = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    cameraTesting.value = true
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    if (videoElement.value) { videoElement.value.srcObject = cameraStream.value; await videoElement.value.play() }
+  } catch (error) {
+    cameraError.value = error instanceof Error ? error.message : 'Izin atau perangkat kamera tidak tersedia.'
+    stopCamera()
+  }
+}
+function acceptScannerInput() {
+  const value = scannerInput.value.trim()
+  if (!value) return
+  lastScan.value = value
+  scannerInput.value = ''
+}
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
 
 const checks = computed(() => [
@@ -111,7 +145,7 @@ onMounted(async () => {
   await refreshList()
   heartbeatTimer = setInterval(() => { detectCapabilities(); void heartbeat(); void refreshList() }, 30000)
 })
-onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer) })
+onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopCamera() })
 </script>
 
 <template>
@@ -136,6 +170,26 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer) })
         <div v-for="item in checks" :key="item.label" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"><component :is="item.icon" class="h-5 w-5 shrink-0" :class="item.ok ? 'text-emerald-600' : 'text-amber-600'" /><div class="min-w-0"><p class="text-sm font-medium">{{ item.label }}</p><p class="text-xs text-slate-500">{{ item.detail }}</p></div><CheckCircle2 v-if="item.ok" class="ml-auto h-4 w-4 text-emerald-600" /><CircleAlert v-else class="ml-auto h-4 w-4 text-amber-600" /></div>
       </div>
       <div class="mt-4 flex flex-wrap gap-2"><BaseButton :disabled="loading || serverStatus === 'blocked' || serverStatus === 'revoked'" @click="registerDevice">{{ registered ? 'Perbarui pendaftaran' : 'Daftarkan perangkat' }}</BaseButton><p class="self-center text-xs text-slate-500">Pendaftaran baru berstatus menunggu persetujuan admin.</p></div>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <h2 class="font-semibold">Uji perangkat pemindai</h2>
+      <p class="mt-1 text-sm text-slate-500">Uji akses kamera secara langsung dan pastikan scanner USB/Bluetooth mode keyboard-wedge mengirimkan hasil ke kolom uji.</p>
+      <div class="mt-4 grid gap-4 lg:grid-cols-2">
+        <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+          <div class="flex items-center justify-between gap-2"><p class="text-sm font-semibold">Kamera perangkat</p><BaseButton size="sm" :disabled="cameraTesting" @click="testCamera"><Camera class="mr-1 h-4 w-4" /> Uji kamera</BaseButton></div>
+          <video v-if="cameraTesting" ref="videoElement" autoplay muted playsinline class="mt-3 max-h-64 w-full rounded-lg bg-black object-contain"></video>
+          <p v-else class="mt-3 rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">Preview kamera akan tampil setelah izin diberikan.</p>
+          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? 'Kamera berhasil dibuka.' : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
+          <p v-if="cameraError" class="mt-2 text-xs text-rose-600">{{ cameraError }}</p>
+        </div>
+        <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+          <p class="text-sm font-semibold">USB / Bluetooth scanner</p>
+          <p class="mt-1 text-xs text-slate-500">Klik kolom lalu scan barcode fisik. Scanner keyboard-wedge biasanya mengirim karakter seperti keyboard dan Enter.</p>
+          <input v-model="scannerInput" @keydown.enter.prevent="acceptScannerInput" placeholder="Fokuskan lalu scan barcode..." class="mt-3 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-600" />
+          <div class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Hasil scan terakhir</p><p class="mt-1 break-all font-mono text-sm">{{ lastScan || 'Belum ada hasil scan' }}</p></div>
+        </div>
+      </div>
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
