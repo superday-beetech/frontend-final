@@ -20,24 +20,25 @@ function formatCurrency(value: number): string {
 }
 
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)
 }
 
 const pageSummary = computed(() => props.items.reduce(
   (result, item) => {
-    result.expired += toNumber(item.expired_stock)
+    if (toNumber(item.available_stock) > 0) result.availableProducts += 1
+    if (toNumber(item.expired_stock) > 0) result.expiredProducts += 1
     result.batches += toNumber(item.batch_count)
     return result
   },
-  { expired: 0, batches: 0 }
+  { availableProducts: 0, expiredProducts: 0, batches: 0 }
 ))
 
 const cards = computed(() => [
   { label: 'Produk dalam cakupan', value: formatNumber(toNumber(props.summary?.product_count ?? props.totalProducts)), description: 'Produk sesuai pencarian dan lokasi', icon: Package, iconClass: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' },
-  { label: 'Stok dapat digunakan', value: formatNumber(toNumber(props.summary?.quantity_available)), description: 'Akumulasi seluruh produk dalam cakupan', icon: Boxes, iconClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  { label: 'Nilai persediaan', value: formatCurrency(toNumber(props.summary?.stock_value)), description: 'Mengikuti metode biaya setiap produk', icon: Wallet, iconClass: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300' },
-  { label: 'Stok kedaluwarsa', value: formatNumber(pageSummary.value.expired), description: 'Produk pada halaman yang sedang dibuka', icon: AlertTriangle, iconClass: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' },
-  { label: 'Batch terdata', value: formatNumber(pageSummary.value.batches), description: 'Produk pada halaman yang sedang dibuka', icon: Layers3, iconClass: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
+  { label: 'Produk dengan stok', value: formatNumber(pageSummary.value.availableProducts), description: 'Produk pada halaman yang sedang dibuka', icon: Boxes, iconClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
+  { label: 'Nilai persediaan', value: formatCurrency(toNumber(props.summary?.stock_value)), description: 'Total sesuai metode biaya tiap produk dalam cakupan', icon: Wallet, iconClass: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300' },
+  { label: 'Produk kedaluwarsa', value: formatNumber(pageSummary.value.expiredProducts), description: 'Produk dengan saldo kedaluwarsa pada halaman ini', icon: AlertTriangle, iconClass: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' },
+  { label: 'Batch terdata', value: formatNumber(pageSummary.value.batches), description: 'Jumlah batch pada halaman yang sedang dibuka', icon: Layers3, iconClass: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
 ])
 </script>
 
