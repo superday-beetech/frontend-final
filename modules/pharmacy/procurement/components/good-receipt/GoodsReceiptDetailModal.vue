@@ -251,6 +251,13 @@ async function loadLinkedInvoices(search = ''): Promise<void> {
   }
 }
 
+function toggleInvoiceLookup(): void {
+  invoiceLookupOpen.value = !invoiceLookupOpen.value
+  if (invoiceLookupOpen.value) {
+    void loadLinkedInvoices(invoiceSearch.value)
+  }
+}
+
 function searchLinkedInvoices(): void {
   if (!invoiceLookupLoading.value) void loadLinkedInvoices(invoiceSearch.value)
 }
@@ -681,7 +688,7 @@ onMounted(() => {
             size="sm"
             variant="ghost"
             :disabled="invoiceLookupLoading || loading"
-            @click="invoiceLookupOpen = !invoiceLookupOpen; invoiceLookupOpen && loadLinkedInvoices(invoiceSearch)"
+            @click="toggleInvoiceLookup"
           >Cari Invoice</BaseButton>
           <label v-if="receipt.status === 'posted' && invoiceAvailability === 'available'" class="flex min-w-56 flex-col gap-1 text-left">
             <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Nomor invoice supplier <span class="text-rose-600">*</span></span>
