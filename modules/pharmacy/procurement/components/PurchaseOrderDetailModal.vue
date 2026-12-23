@@ -33,6 +33,8 @@ const statusClasses = computed(() => {
     case 'received':
       return 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
     case 'partial':
+      return 'bg-orange-50 text-orange-700 ring-orange-600/20'
+    case 'pending':
       return 'bg-amber-50 text-amber-700 ring-amber-600/20'
     case 'cancelled':
     case 'rejected':
