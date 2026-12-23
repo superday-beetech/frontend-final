@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { Plus } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref , watch } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -66,6 +67,19 @@ const filteredPayments = computed(() => {
     )
   })
 })
+
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(filteredPayments.value.length / perPage.value))
+const paginatedPayments = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredPayments.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([search, selectedIds], () => { currentPage.value = 1 })
 
 const totalPayment = computed(() => filteredPayments.value.reduce((total, payment) => total + Number(payment.amount || 0), 0))
 
@@ -276,7 +290,7 @@ onMounted(async () => {
                 <td colspan="6" class="text-center text-slate-500 py-4">Belum ada data pembayaran pelanggan.</td>
               </tr>
 
-              <tr v-for="payment in filteredPayments" :key="payment.id">
+              <tr v-for="payment in paginatedPayments" :key="payment.id">
                 <td class="font-semibold">
                   {{ payment.payment_number }}
                 </td>
@@ -295,6 +309,16 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
+        <TablePaginationBar
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="filteredPayments.length"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pembayaran"
+          @update:page="currentPage = $event"
+          @update:per-page="setPerPage"
+        />
       </div>
     </div>
   </div>
