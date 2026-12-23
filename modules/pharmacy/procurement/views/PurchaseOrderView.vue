@@ -292,7 +292,7 @@ async function openDetailById(id: number): Promise<void> {
     props: {
       order: detail,
       receiptHistory,
-      onOpenReceipt: async (receiptId: number) => {
+      openReceiptHandler: async (receiptId: number) => {
         try {
           await openGoodsReceiptDetail(receiptId, Number(detail.id))
         } catch (error) {
