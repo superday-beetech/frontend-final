@@ -11,6 +11,8 @@ import { deviceManagementApi, type ManagedDevice, type ManagedDeviceEvent, type 
 const toast = useToast()
 const loading = ref(false)
 const changingId = ref(0)
+const savingIpId = ref(0)
+const assignedIpDrafts = ref<Record<number, string>>({})
 const devices = ref<ManagedDevice[]>([])
 const listPermissionDenied = ref(false)
 const expandedEventsId = ref(0)
@@ -192,7 +194,12 @@ async function checkPrinterReady() {
 }
 async function refreshList() {
   if (listPermissionDenied.value) return
-  try { devices.value = await deviceManagementApi.list() }
+  try {
+    devices.value = await deviceManagementApi.list()
+    for (const device of devices.value) {
+      if (assignedIpDrafts.value[device.id] === undefined) assignedIpDrafts.value[device.id] = device.assigned_ip ?? ''
+    }
+  }
   catch (error) {
     const status = (error as { response?: { status?: number } })?.response?.status
     if (status === 403) { listPermissionDenied.value = true; devices.value = []; return }
@@ -247,6 +254,19 @@ async function toggleEvents(device: ManagedDevice) {
   try { eventRows.value[device.id] = await deviceManagementApi.events(device.id) }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat aktivitas perangkat.') }
   finally { loadingEventsId.value = 0 }
+}
+async function saveAssignedIp(device: ManagedDevice) {
+  savingIpId.value = device.id
+  try {
+    const value = (assignedIpDrafts.value[device.id] ?? '').trim()
+    await deviceManagementApi.assignIp(device.id, value || null)
+    await refreshList()
+    toast.success('IP yang ditetapkan admin berhasil disimpan.')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Pemetaan IP gagal disimpan.')
+  } finally {
+    savingIpId.value = 0
+  }
 }
 async function setStatus(device: ManagedDevice, status: ManagedDeviceStatus) {
   changingId.value = device.id
@@ -357,10 +377,41 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
 
     <section v-if="listPermissionDenied" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Pendaftaran terminal tersedia untuk akun ini. Untuk melihat dan mengelola daftar perangkat, minta admin memberikan izin <code>core.api.device-management.read</code>.</section>
     <section v-else class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Perangkat dalam organisasi & unit aktif</h2><p class="text-sm text-slate-500">Daftar hanya memuat perangkat yang pernah mendaftarkan diri ke server.</p></div><BaseButton variant="secondary" :disabled="loading" @click="refreshList"><RefreshCw class="mr-2 h-4 w-4" /> Muat ulang</BaseButton></div>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Perangkat dalam organisasi & unit aktif</h2><p class="text-sm text-slate-500">Daftar perangkat yang pernah mendaftarkan diri ke server. IP aktual dibaca dari koneksi ke server; IP admin adalah target tetap untuk pemetaan jaringan.</p></div><BaseButton variant="secondary" :disabled="loading" @click="refreshList"><RefreshCw class="mr-2 h-4 w-4" /> Muat ulang</BaseButton></div>
       <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
       <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
         <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><p class="font-semibold">{{ device.device_name }}</p><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
+        <div class="mt-3 grid gap-3 lg:grid-cols-2">
+          <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <p class="text-xs font-semibold">Alamat jaringan</p>
+            <div class="mt-2 grid gap-2 sm:grid-cols-2">
+              <div class="rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                <p class="text-[11px] text-slate-500">IP aktual terdeteksi server</p>
+                <p class="mt-1 break-all font-mono text-sm font-semibold">{{ device.current_ip || 'Belum terdeteksi' }}</p>
+                <p class="mt-1 text-[10px] text-slate-500">Terakhir diperbarui: {{ device.ip_last_seen_at || '—' }}</p>
+              </div>
+              <div class="rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                <label class="text-[11px] text-slate-500">IP yang ditetapkan admin</label>
+                <div class="mt-1 flex gap-2">
+                  <input v-model="assignedIpDrafts[device.id]" inputmode="decimal" placeholder="Contoh: 192.168.1.101" class="h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-transparent px-2 font-mono text-xs dark:border-slate-600" />
+                  <BaseButton size="sm" :disabled="savingIpId === device.id" @click="saveAssignedIp(device)">Simpan</BaseButton>
+                </div>
+                <p v-if="device.assigned_ip && device.current_ip && device.assigned_ip !== device.current_ip" class="mt-1 text-[10px] font-medium text-amber-600">IP aktual berbeda dari IP yang ditetapkan.</p>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <p class="text-xs font-semibold">Pemetaan printer terminal</p>
+            <p v-if="!device.printer_configuration?.registered" class="mt-2 text-xs text-slate-500">Belum ada konfigurasi printer yang tersimpan untuk perangkat ini.</p>
+            <div v-else class="mt-2 grid gap-2 sm:grid-cols-2">
+              <div v-for="purpose in ['receipt', 'label', 'invoice', 'report', 'document']" :key="purpose" class="rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                <p class="text-[10px] uppercase tracking-wide text-slate-500">{{ ({ receipt: 'Struk', label: 'Label', invoice: 'Invoice', report: 'Laporan', document: 'Dokumen' } as Record<string, string>)[purpose] }}</p>
+                <p class="mt-1 text-xs font-medium">{{ device.printer_configuration.routes?.[purpose]?.printer_name || 'Belum dipetakan' }}</p>
+                <p v-if="device.printer_configuration.routes?.[purpose]" class="text-[10px] text-slate-500">{{ device.printer_configuration.routes[purpose]?.profile_name }} · {{ device.printer_configuration.routes[purpose]?.connection }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div v-for="check in [
             { label: 'Jaringan', ok: device.network.online === true },
@@ -383,6 +434,6 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
         </div>
       </div>
     </section>
-    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Kamera menggunakan html5-qrcode untuk format barcode 1D/2D yang didukung library, termasuk QR Code. Hasil decode tanpa kode pembanding berstatus belum diverifikasi; USB/Bluetooth tetap diuji melalui keyboard-wedge.</p>
+    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. IP aktual yang tercatat adalah alamat sumber koneksi yang dilihat server (hasilnya mengikuti konfigurasi trusted proxy). IP yang ditetapkan admin hanya menjadi acuan; pengaturan DHCP reservation atau IP statis tetap dilakukan di router/perangkat. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Kamera menggunakan html5-qrcode untuk format barcode 1D/2D yang didukung library, termasuk QR Code. Hasil decode tanpa kode pembanding berstatus belum diverifikasi; USB/Bluetooth tetap diuji melalui keyboard-wedge.</p>
   </div>
 </template>
