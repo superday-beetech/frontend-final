@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-100 flex justify-center bg-slate-900/60 p-4 backdrop-blur-sm sm:p-6"
+        class="fixed inset-0 z-[140] flex justify-center bg-slate-900/60 p-4 backdrop-blur-sm sm:p-6"
         :class="positionClass"
         role="presentation"
         @click.self="handleBackdropClick"
