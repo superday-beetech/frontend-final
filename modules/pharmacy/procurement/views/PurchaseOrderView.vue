@@ -262,11 +262,21 @@ async function openDetailById(id: number): Promise<void> {
   if (response.error || !response.data) throw createEnvelopeError(response.message || 'Detail Purchase Order tidak tersedia.')
 
   const detail = response.data
-  const receiptHistory = await goodsReceiptService.getAll({
+  const firstReceiptPage = await goodsReceiptService.getAll({
     purchase_order_id: Number(detail.id),
     page: 1,
     per_page: 100,
   })
+  const receiptHistory = [...firstReceiptPage.items]
+  // Ambil seluruh halaman agar riwayat PO tidak terpotong pada 100 GR.
+  for (let page = 2; page <= firstReceiptPage.pagination.total_pages; page += 1) {
+    const nextPage = await goodsReceiptService.getAll({
+      purchase_order_id: Number(detail.id),
+      page,
+      per_page: 100,
+    })
+    receiptHistory.push(...nextPage.items)
+  }
   await modalStore.open({
     title: `Purchase Order - ${detail.order_number}`,
     component: PurchaseOrderDetailModal,
