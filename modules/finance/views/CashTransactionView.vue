@@ -249,7 +249,7 @@ onMounted(() => {
         <div class="grid grid-cols-12 items-center mb-3">
           <div class="col-span-12 md:col-span-6">
             <h5 class="mb-0">Riwayat Transaksi Kas</h5>
-            <text-sm class="text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</text-sm>
+            <p class="mt-1 text-sm text-slate-500">{{ filteredTransactions.length }} transaksi ditampilkan</p>
           </div>
 
           <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
