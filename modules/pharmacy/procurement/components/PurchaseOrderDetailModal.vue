@@ -356,13 +356,13 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-semibold text-slate-900">Alur Persetujuan · Putaran {{ order.workflow_round }}</h3>
-          <p class="mt-1 text-xs text-slate-500">Setiap tahap harus diselesaikan berurutan. Penerimaan barang terbuka setelah persetujuan akhir.</p>
+          <p class="mt-1 text-xs text-slate-500">Tahapan mengikuti kebijakan unit. Satu tahap dapat diselesaikan oleh satu operator; workflow multi-tahap tetap memisahkan petugas. Penerimaan barang terbuka setelah persetujuan akhir.</p>
         </div>
         <span class="text-xs font-semibold text-primary-700">
           {{ order.workflow_complete ? 'Selesai' : currentWorkflowStep ? 'Menunggu: ' + currentWorkflowStep.step_label : 'Belum diajukan' }}
         </span>
       </div>
-      <ol class="grid gap-2 sm:grid-cols-3">
+      <ol class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="step in order.workflow_steps" :key="step.id" class="rounded-lg border bg-white p-3"
           :class="step.status === 'waiting' ? 'border-primary-300 ring-1 ring-primary-200' : 'border-slate-200'">
           <div class="flex items-center gap-2">
