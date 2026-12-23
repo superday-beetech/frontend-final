@@ -62,6 +62,8 @@ export interface GoodsReceipt {
   items: GoodsReceiptItem[]
   /** Summary values returned by the Goods Receipt list endpoint. */
   total_quantity?: number | string
+  /** Human-readable totals grouped by the original receipt unit (e.g. "12 pcs · 2 box"). */
+  quantity_summary?: string | null
   item_count?: number | string
   created_by?: number
   updated_by?: number
