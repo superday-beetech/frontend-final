@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
 import { Activity, Camera, CheckCircle2, CircleAlert, Laptop, RefreshCw, ShieldCheck, Smartphone, Wifi, XCircle } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -20,68 +21,81 @@ const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: fa
 const registered = ref(false)
 const serverStatus = ref<ManagedDeviceStatus | 'unknown'>('unknown')
 const reason = ref('')
-const videoElement = ref<HTMLVideoElement | null>(null)
-const cameraStream = ref<MediaStream | null>(null)
+const cameraReaderElementId = 'acn-camera-barcode-reader'
+let cameraScanner: Html5Qrcode | null = null
+let lastCameraScanText = ''
+let lastCameraScanAt = 0
 const cameraTesting = ref(false)
 const cameraReady = ref(false)
 const printerReady = ref(false)
 const cameraError = ref('')
 const barcodeDecoderAvailable = ref(false)
 const lastScanSource = ref('')
-let barcodeDetector: { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string; format?: string }>> } | null = null
-let cameraFrameId: number | null = null
-let scanInFlight = false
 const scannerInput = ref('')
 const lastScan = ref('')
 const scannerReady = computed(() => lastScan.value.length > 0)
-function stopCamera() {
-  if (cameraFrameId !== null) cancelAnimationFrame(cameraFrameId)
-  cameraFrameId = null
-  barcodeDetector = null
-  scanInFlight = false
-  cameraStream.value?.getTracks().forEach(track => track.stop())
-  cameraStream.value = null
+async function stopCamera() {
   cameraTesting.value = false
-}
-function scanCameraFrame() {
-  if (!cameraTesting.value || !videoElement.value || !barcodeDetector) return
-  if (!scanInFlight && videoElement.value.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-    scanInFlight = true
-    void barcodeDetector.detect(videoElement.value).then(results => {
-      const hit = results.find(item => typeof item.rawValue === 'string' && item.rawValue.length > 0)
-      if (hit?.rawValue) { lastScan.value = hit.rawValue; lastScanSource.value = 'Kamera · ' + (hit.format || 'barcode') }
-    }).catch(() => { /* Ignore transient frame decode failures. */ }).finally(() => { scanInFlight = false })
-  }
-  cameraFrameId = requestAnimationFrame(scanCameraFrame)
+  const scanner = cameraScanner
+  cameraScanner = null
+  if (!scanner) return
+  try { await scanner.stop() } catch { /* The camera may already have stopped after a permission/device error. */ }
+  try { scanner.clear() } catch { /* The host element may already have been cleared. */ }
 }
 async function testCamera() {
   cameraError.value = ''
+  cameraReady.value = false
+  barcodeDecoderAvailable.value = false
   if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
     cameraError.value = 'Kamera membutuhkan browser dengan secure context (HTTPS atau localhost).'
     return
   }
-  stopCamera()
+  await stopCamera()
+  cameraTesting.value = true
   try {
-    cameraStream.value = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    await nextTick()
+    const scanner = new Html5Qrcode(cameraReaderElementId, {
+      verbose: false,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODABAR,
+        Html5QrcodeSupportedFormats.RSS_14,
+        Html5QrcodeSupportedFormats.RSS_EXPANDED,
+        Html5QrcodeSupportedFormats.UPC_EAN_EXTENSION,
+      ],
+      useBarCodeDetectorIfSupported: false,
+    })
+    cameraScanner = scanner
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 280, height: 140 }, aspectRatio: 16 / 9 },
+      decodedText => {
+        const now = Date.now()
+        if (decodedText === lastCameraScanText && now - lastCameraScanAt < 1500) return
+        lastCameraScanText = decodedText
+        lastCameraScanAt = now
+        lastScan.value = decodedText
+        lastScanSource.value = 'Kamera · html5-qrcode (barcode 1D)'
+      },
+      () => { /* No barcode in this frame is expected; keep scanning. */ },
+    )
     cameraReady.value = true
-    cameraTesting.value = true
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-    if (videoElement.value) { videoElement.value.srcObject = cameraStream.value; await videoElement.value.play() }
-    const Detector = (window as Window & { BarcodeDetector?: new (options?: { formats?: string[] }) => { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string; format?: string }>> } }).BarcodeDetector
-    if (Detector) {
-      try {
-        barcodeDetector = new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code', 'data_matrix', 'itf'] })
-        barcodeDecoderAvailable.value = true
-        scanCameraFrame()
-      } catch { barcodeDecoderAvailable.value = false }
-    } else {
-      barcodeDecoderAvailable.value = false
-      cameraError.value = 'Kamera aktif, tetapi browser ini belum menyediakan BarcodeDetector. Scanner USB/Bluetooth tetap dapat diuji; decoding lintas-browser memerlukan ZXing.'
-    }
+    barcodeDecoderAvailable.value = true
   } catch (error) {
-    cameraError.value = error instanceof Error ? error.message : 'Izin atau perangkat kamera tidak tersedia.'
+    cameraError.value = error instanceof Error ? error.message : String(error) || 'Izin atau perangkat kamera tidak tersedia.'
     cameraReady.value = false
-    stopCamera()
+    cameraTesting.value = false
+    if (cameraScanner) {
+      try { cameraScanner.clear() } catch { /* Ignore cleanup errors. */ }
+      cameraScanner = null
+    }
   }
 }
 function acceptScannerInput() {
@@ -230,7 +244,7 @@ onMounted(async () => {
   await refreshList()
   heartbeatTimer = setInterval(() => { detectCapabilities(); void heartbeat(); void refreshList() }, 30000)
 })
-onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopCamera() })
+onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void stopCamera() })
 </script>
 
 <template>
@@ -273,9 +287,9 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
       <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <div class="flex items-center justify-between gap-2"><p class="text-sm font-semibold">Kamera perangkat</p><BaseButton size="sm" :disabled="cameraTesting" @click="testCamera"><Camera class="mr-1 h-4 w-4" /> Uji kamera</BaseButton></div>
-          <video v-if="cameraTesting" ref="videoElement" autoplay muted playsinline class="mt-3 max-h-64 w-full rounded-lg bg-black object-contain"></video>
+          <div v-if="cameraTesting" :id="cameraReaderElementId" class="mt-3 min-h-56 w-full overflow-hidden rounded-lg bg-black"></div>
           <p v-else class="mt-3 rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">Preview kamera akan tampil setelah izin diberikan.</p>
-          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? (barcodeDecoderAvailable ? 'Kamera aktif · pemindaian barcode siap' : 'Kamera aktif · decoder barcode tidak tersedia') : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
+          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? (barcodeDecoderAvailable ? 'Kamera aktif · barcode 1D siap dibaca' : 'Kamera aktif · menyiapkan decoder barcode') : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
           <p v-if="cameraError" class="mt-2 text-xs text-rose-600">{{ cameraError }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
@@ -315,6 +329,6 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
         </div>
       </div>
     </section>
-    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Pembacaan barcode kamera memakai BarcodeDetector bawaan jika didukung browser; scanner USB/Bluetooth diuji melalui keyboard-wedge.</p>
+    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Kamera menggunakan html5-qrcode dengan decoder barcode 1D (EAN-13/EAN-8, UPC-A/UPC-E, Code 128/39/93, ITF, Codabar, RSS); USB/Bluetooth tetap diuji melalui keyboard-wedge.</p>
   </div>
 </template>
