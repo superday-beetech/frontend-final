@@ -3,7 +3,7 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 import { Plus } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
-import { computed, onMounted, ref , watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
@@ -41,6 +41,7 @@ const distributionOrders = ref<DistributionOrderOption[]>([])
 const loading = ref(false)
 const search = ref('')
 const selectedIds = ref<Array<string | number>>([])
+const filters = reactive({ date_from: '', date_to: '' })
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })))
 
 const distributionOrderNumbers = computed(() => new Map(distributionOrders.value.map(order => [order.id, order.order_number])))
@@ -79,7 +80,7 @@ function setPerPage(value: number): void {
   perPage.value = value
   currentPage.value = 1
 }
-watch([search, selectedIds], () => { currentPage.value = 1 })
+watch([search, selectedIds, () => filters.date_from, () => filters.date_to], () => { currentPage.value = 1 })
 
 const totalPayment = computed(() => filteredPayments.value.reduce((total, payment) => total + Number(payment.amount || 0), 0))
 
@@ -141,7 +142,10 @@ async function loadPayments(): Promise<void> {
   loading.value = true
 
   try {
-    const rows = await financeService.getAllCustomerPayments()
+    const params: Record<string, string> = {}
+    if (filters.date_from) params.date_from = filters.date_from
+    if (filters.date_to) params.date_to = filters.date_to
+    const rows = await financeService.getAllCustomerPayments(params)
     payments.value = rows
   } catch (error) {
     console.error('Gagal memuat pembayaran pelanggan:', error)
@@ -209,7 +213,7 @@ onMounted(async () => {
 
 <template>
   <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, selected_ids: selectedIds.map(Number) }" /></div>
+    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pembayaran Pelanggan</h4>
@@ -264,6 +268,10 @@ onMounted(async () => {
           </div>
         </div>
 
+        <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="text-sm text-slate-600 dark:text-slate-300">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+          <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal<input v-model="filters.date_to" type="date" :min="filters.date_from || undefined" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+        </div>
         <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
         <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>
         <div class="w-full overflow-x-auto">
