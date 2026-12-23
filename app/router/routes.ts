@@ -83,6 +83,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { title: 'Templates' },
       },
       {
+        path: '/settings/devices',
+        name: 'DeviceManagement',
+        component: resolveView('core/devices/views/DeviceManagementView'),
+        meta: { requiresAuth: true, title: 'Perangkat & Jaringan' },
+      },
+      {
         path: '/settings/printers',
         name: 'PrinterSettings',
         component: resolveView('templates/PrinterSettingsView'),
