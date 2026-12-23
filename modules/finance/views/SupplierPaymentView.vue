@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { Plus, RefreshCw } from '@lucide/vue';
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref , watch } from "vue";
 import { http as api } from "@/core/api/client";
 import { useModal } from "@/shared/composables/useModal";
 import { useToast } from "@/shared/composables/useToast";
@@ -54,6 +55,19 @@ const filteredPayments = computed(() => payments.value.filter(item => {
   const matchesSearch = !keyword || [item.payment_number, supplierName(item.supplier_id), item.payment_method, item.reference_number, item.notes, item.purchase_order_id, item.invoice_numbers].some(value => String(value ?? '').toLowerCase().includes(keyword));
   return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === item.id));
 }));
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(filteredPayments.value.length / perPage.value))
+const paginatedPayments = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredPayments.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([search, selectedIds], () => { currentPage.value = 1 })
+
 const paymentOptions = computed(() => payments.value.map(item => ({ id: item.id, label: item.payment_number + ' · ' + formatDate(item.payment_date) })));
 const totalPayment = computed(() => filteredPayments.value.reduce((total, item) => total + (item.status === 'void' ? 0 : Number(item.amount || 0)), 0));
 
@@ -269,7 +283,7 @@ onMounted(async () => {
                 <td colspan="9" class="text-center text-slate-500 py-4">Belum ada pembayaran supplier.</td>
               </tr>
 
-              <tr v-for="item in filteredPayments" :key="item.id">
+              <tr v-for="item in paginatedPayments" :key="item.id">
                 <td>
                   <strong>{{ item.payment_number }}</strong>
                 </td>
@@ -316,6 +330,16 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
+        <TablePaginationBar
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="filteredPayments.length"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pembayaran"
+          @update:page="currentPage = $event"
+          @update:per-page="setPerPage"
+        />
       </div>
     </div>
   </div>
