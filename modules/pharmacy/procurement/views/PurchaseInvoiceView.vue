@@ -150,6 +150,19 @@ watch(selectedPaymentInvoiceIds, (ids) => {
     invoicePaymentDraft.amount = selectedPaymentOutstanding.value.toFixed(2)
   }
 })
+watch(
+  () => [
+    invoicePaymentDraft.payment_date,
+    invoicePaymentDraft.amount,
+    invoicePaymentDraft.payment_method,
+    invoicePaymentDraft.reference_number,
+    invoicePaymentDraft.notes,
+    selectedPaymentInvoiceIds.value.join(','),
+  ],
+  () => {
+    if (!invoicePaymentSaving.value) invoicePaymentIdempotencyKey.value = crypto.randomUUID()
+  }
+)
 
 function toggleAllPaymentInvoices(checked: boolean): void {
   selectedPaymentInvoiceIds.value = checked ? paymentInvoices.value.map((invoice) => invoice.id) : []
