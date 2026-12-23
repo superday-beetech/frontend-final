@@ -36,7 +36,7 @@ interface ModalRegistry {
   stack: symbol[]
   lockCount: number
   previousOverflow: string
-  revision: ReturnType<typeof ref<number>>
+  revision: { value: number }
 }
 
 const REGISTRY_KEY = '__baseModalRegistry__'
