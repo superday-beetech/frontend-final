@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { BookOpen, RefreshCw, Settings2, Scale, Plus, Eye, Save } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import { useAuthStore } from '@/modules/auth'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
 import type { AccountMapping, ChartAccount, GeneralLedgerResult, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
@@ -10,6 +12,7 @@ import type { AccountMapping, ChartAccount, GeneralLedgerResult, JournalDetail, 
 type Tab = 'journals' | 'trial-balance' | 'general-ledger' | 'settings'
 
 const toast = useToast()
+const authStore = useAuthStore()
 const activeTab = ref<Tab>('journals')
 const loading = ref(false)
 const saving = ref(false)
@@ -288,6 +291,13 @@ function changeJournalPage(nextPage: number): void {
   void loadJournals()
 }
 
+function changeJournalPerPage(value: number): void {
+  if (!Number.isInteger(value) || value < 10 || value > 100) return
+  journalPagination.value.per_page = value
+  journalPagination.value.page = 1
+  void loadJournals()
+}
+
 onMounted(() => { void loadData() })
 </script>
 
@@ -362,14 +372,17 @@ onMounted(() => { void loadData() })
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
-          <span class="text-slate-500">{{ journalPagination.total }} jurnal</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40 dark:border-slate-700" :disabled="journalPagination.page <= 1 || loading" @click="changeJournalPage(journalPagination.page - 1)">Sebelumnya</button>
-            <span class="tabular-nums text-slate-500">{{ journalPagination.page }} / {{ Math.max(1, journalPagination.total_pages) }}</span>
-            <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40 dark:border-slate-700" :disabled="journalPagination.page >= journalPagination.total_pages || loading" @click="changeJournalPage(journalPagination.page + 1)">Selanjutnya</button>
-          </div>
-        </div>
+        <TablePaginationBar
+          :current-page="journalPagination.page"
+          :total-pages="journalPagination.total_pages"
+          :total-items="journalPagination.total"
+          :per-page="journalPagination.per_page"
+          :loading="loading"
+          item-label="jurnal"
+          :per-page-options="[{ label: '10', value: 10 }, { label: '25', value: 25 }, { label: '50', value: 50 }, { label: '100', value: 100 }]"
+          @update:page="changeJournalPage"
+          @update:per-page="changeJournalPerPage"
+        />
       </section>
     </template>
 
@@ -440,9 +453,9 @@ onMounted(() => { void loadData() })
         <div class="flex items-center justify-between border-b border-slate-200 p-4 dark:border-slate-800">
           <div><h2 class="font-semibold text-slate-900 dark:text-white">Chart of Accounts</h2><p class="mt-1 text-xs text-slate-500">Akun sistem dibuat otomatis dan dapat ditambah sesuai struktur pembukuan organisasi.</p></div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runProcurementBackfill"><RefreshCw class="size-4" /> Sinkronkan transaksi lama</button>
-            <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runSalesBackfill"><RefreshCw class="size-4" /> Sinkronkan penjualan lama</button>
-            <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white" @click="openAccountForm"><Plus class="size-4" /> Tambah akun</button>
+            <button v-if="authStore.hasPermission('accounting.manage')" type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runProcurementBackfill"><RefreshCw class="size-4" /> Sinkronkan transaksi lama</button>
+            <button v-if="authStore.hasPermission('accounting.manage')" type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="runSalesBackfill"><RefreshCw class="size-4" /> Sinkronkan penjualan lama</button>
+            <button v-if="authStore.hasPermission('accounting.manage')" type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white" @click="openAccountForm"><Plus class="size-4" /> Tambah akun</button>
           </div>
         </div>
         <div class="overflow-x-auto">
