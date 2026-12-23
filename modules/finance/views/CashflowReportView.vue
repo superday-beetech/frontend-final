@@ -156,8 +156,8 @@ onBeforeUnmount(() => {
               <td class="px-4 py-3 font-medium">{{ row.transaction_number }}</td>
               <td class="px-4 py-3">{{ row.description || row.reference_type || '-' }}</td>
               <td class="px-4 py-3">
-                <span :class="['in', 'income', 'cash_in', 'masuk'].includes(String(row.transaction_type).toLowerCase()) ? 'text-emerald-600' : 'text-rose-600'">
-                  {{ ['in', 'income', 'cash_in', 'masuk'].includes(String(row.transaction_type).toLowerCase()) ? 'Masuk' : 'Keluar' }}
+                <span :class="['in', 'income', 'cash_in', 'masuk'].includes(String(row.transaction_type).toLowerCase()) ? 'text-emerald-600' : ['out', 'expense', 'cash_out', 'keluar'].includes(String(row.transaction_type).toLowerCase()) ? 'text-rose-600' : 'text-slate-500'">
+                  {{ ['in', 'income', 'cash_in', 'masuk'].includes(String(row.transaction_type).toLowerCase()) ? 'Masuk' : ['out', 'expense', 'cash_out', 'keluar'].includes(String(row.transaction_type).toLowerCase()) ? 'Keluar' : 'Tidak dikenali' }}
                 </span>
               </td>
               <td class="whitespace-nowrap px-4 py-3 text-right font-semibold">{{ formatCurrency(row.amount) }}</td>
