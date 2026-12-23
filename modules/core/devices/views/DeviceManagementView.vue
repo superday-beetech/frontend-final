@@ -122,6 +122,20 @@ function networkSnapshot() {
   const connection = (navigator as Navigator & { connection?: { effectiveType?: string; type?: string } }).connection
   return { online: navigator.onLine, effective_type: connection?.effectiveType ?? null, connection_type: connection?.type ?? null, origin: location.origin }
 }
+async function checkPrinterReady() {
+  try {
+    const loaded = await printerConfigurationService.loadDevice()
+    const profiles = loaded.configuration.profiles
+    if (!profiles.length) { printerReady.value = false; return }
+    const results = await Promise.all(profiles.map(async profile => {
+      try {
+        const detected = await printerConfigurationService.detect(profile.adapter)
+        return detected.some(name => name === profile.deviceName || name === profile.name)
+      } catch { return false }
+    }))
+    printerReady.value = results.some(Boolean)
+  } catch { printerReady.value = false }
+}
 async function refreshList() {
   try { devices.value = await deviceManagementApi.list() }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat perangkat.') }
@@ -161,6 +175,7 @@ async function refreshAll() {
   loading.value = true
   try {
     detectCapabilities()
+    await checkPrinterReady()
     await refreshList()
     if (registered.value) await heartbeat()
   } finally { loading.value = false }
@@ -184,7 +199,7 @@ onMounted(async () => {
   try {
     const printerDevice = await printerConfigurationService.loadDevice()
     identity.value = printerDevice.identity
-    printerReady.value = printerDevice.configuration.profiles.length > 0
+    await checkPrinterReady()
   } catch { printerReady.value = false }
   detectCapabilities()
   try {
