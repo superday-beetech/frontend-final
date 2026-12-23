@@ -317,6 +317,11 @@ async function openDetail(order: PurchaseOrder): Promise<void> {
   }
 }
 
+function handleOpenDetail(order: PurchaseOrder): void {
+  closeActionMenus()
+  void openDetail(order)
+}
+
 function statusClass(status: string): string {
   const classes: Record<string, string> = {
     draft: 'bg-slate-100 text-slate-700 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20',
@@ -840,7 +845,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="text-left font-semibold text-primary-700 transition hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200"
-                  @click="closeActionMenus(); openDetail(order)"
+                  @click="handleOpenDetail(order)"
                 >
                   {{ order.order_number }}
                 </button>
