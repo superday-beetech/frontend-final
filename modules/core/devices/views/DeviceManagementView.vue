@@ -4,14 +4,14 @@ import { Activity, Camera, CheckCircle2, CircleAlert, Laptop, RefreshCw, ShieldC
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useToast } from '@/shared/composables/useToast'
-import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import { printerConfigurationService, type PrinterDeviceIdentity } from '@/modules/templates/services/printerConfigurationService'
 import { deviceManagementApi, type ManagedDevice, type ManagedDeviceStatus } from '../api/device-management.api'
 
 const toast = useToast()
 const loading = ref(false)
 const changingId = ref(0)
 const devices = ref<ManagedDevice[]>([])
-const identity = ref<{deviceKey:string;deviceName:string;deviceType:string}|null>(null)
+const identity = ref<PrinterDeviceIdentity | null>(null)
 const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: false, online: false })
 const registered = ref(false)
 const serverStatus = ref<ManagedDeviceStatus | 'unknown'>('unknown')
