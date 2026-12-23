@@ -333,7 +333,7 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
           </div>
           <div v-if="cameraTesting && cameraReady" class="mt-3 rounded-lg border p-3" :class="cameraScanStatus === 'matched' ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : cameraScanStatus === 'mismatch' || cameraScanStatus === 'not_found' ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'">
             <div class="flex items-center gap-2">
-              <CheckCircle2 v-if="cameraScanStatus === 'success'" class="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 v-if="cameraScanStatus === 'matched'" class="h-4 w-4 text-emerald-600" />
               <CircleAlert v-else class="h-4 w-4 text-amber-600" />
               <p class="text-xs font-semibold" :class="cameraScanStatus === 'matched' ? 'text-emerald-700 dark:text-emerald-300' : cameraScanStatus === 'mismatch' || cameraScanStatus === 'not_found' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-700 dark:text-slate-200'">{{ cameraScanStatus === 'matched' ? 'BERHASIL · Kode cocok' : cameraScanStatus === 'mismatch' ? 'TIDAK COCOK · Hasil berbeda' : cameraScanStatus === 'decoded' ? 'TERBACA · Belum diverifikasi' : cameraScanStatus === 'not_found' ? 'BELUM TERBACA · Periksa posisi kode' : 'MENUNGGU · Arahkan barcode atau QR ke kamera' }}</p>
             </div>
