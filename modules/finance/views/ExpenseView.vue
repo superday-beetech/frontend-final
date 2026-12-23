@@ -83,12 +83,7 @@ async function loadExpenses(): Promise<void> {
   loading.value = true
 
   try {
-    const response = await financeService.getExpenses()
-    const body = unwrapResponse(response)
-
-    const rows = Array.isArray(body) ? body : (body?.items ?? body?.expenses ?? [])
-
-    expenses.value = rows
+    expenses.value = await financeService.getAllExpenses()
   } catch (error) {
     console.error('Gagal memuat pengeluaran:', error)
     toast.error('Gagal memuat daftar pengeluaran.')
