@@ -86,6 +86,7 @@ const draft = reactive({
 
 
 const invoicePaymentSaving = ref(false)
+const invoicePaymentIdempotencyKey = ref(crypto.randomUUID())
 const paymentInvoicesLoading = ref(false)
 const paymentInvoices = ref<PurchaseInvoice[]>([])
 const selectedPaymentInvoiceIds = ref<number[]>([])
@@ -688,6 +689,7 @@ async function payFromInvoiceDetail(): Promise<void> {
 async function openPaymentForm(invoice: PurchaseInvoice): Promise<void> {
   if (invoice.status !== 'posted' || Number(invoice.outstanding_amount) <= 0 || paymentInvoicesLoading.value) return
   selectedInvoice.value = invoice
+  invoicePaymentIdempotencyKey.value = crypto.randomUUID()
   showPaymentForm.value = true
   showCreateForm.value = false
   paymentInvoicesLoading.value = true
@@ -769,6 +771,7 @@ async function submitInvoicePayment(): Promise<void> {
       payment_date: invoicePaymentDraft.payment_date,
       amount: amountRaw,
       payment_method: invoicePaymentDraft.payment_method,
+      idempotency_key: invoicePaymentIdempotencyKey.value,
       allocations: paymentAllocationPreview.value.map(({ purchase_invoice_id, amount: allocationAmount }) => ({
         purchase_invoice_id,
         amount: allocationAmount,
