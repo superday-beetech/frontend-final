@@ -255,18 +255,18 @@ function closeInvoiceLookup(): void {
   invoiceLookupOpen.value = false
 }
 
-async function useExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
+function useExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): void {
   supplierInvoiceNumber.value = (invoice.supplier_invoice_number || invoice.invoice_number || '').trim()
   closeInvoiceLookup()
   toast.success('Nomor invoice ' + (invoice.supplier_invoice_number || invoice.invoice_number) + ' dimasukkan ke kolom invoice supplier.')
+}
 
-  // Reuse the existing invoice navigation callback when the parent provides it.
-  if (props.onInvoiceCreated) {
-    try {
-      await props.onInvoiceCreated(invoice.id)
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Nomor invoice sudah dipilih, tetapi detail invoice gagal dibuka.'))
-    }
+async function openExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
+  if (!props.onInvoiceCreated) return
+  try {
+    await props.onInvoiceCreated(invoice.id)
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, 'Gagal membuka detail invoice.'))
   }
 }
 
@@ -775,9 +775,14 @@ onMounted(() => {
             </div>
             <div class="flex shrink-0 flex-col items-end gap-2">
               <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
-              <BaseButton size="sm" variant="secondary" @click="useExistingInvoice(invoice)">
-                Gunakan invoice ini
-              </BaseButton>
+              <div class="flex flex-wrap justify-end gap-2">
+                <BaseButton size="sm" variant="secondary" @click="useExistingInvoice(invoice)">
+                  Pakai nomor invoice
+                </BaseButton>
+                <BaseButton v-if="props.onInvoiceCreated" size="sm" variant="ghost" @click="openExistingInvoice(invoice)">
+                  Buka detail
+                </BaseButton>
+              </div>
             </div>
           </div>
         </div>
