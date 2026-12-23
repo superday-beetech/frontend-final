@@ -91,9 +91,9 @@ const isValid = computed(() =>
   && form.to_payment_method !== ''
   && form.from_payment_method !== form.to_payment_method
   && Number.isFinite(Number(form.amount))
-  && /^\\d+(?:\\.\\d{1,2})?$/.test(String(form.amount))
+  && /^\d+(?:\\.\d{1,2})?$/.test(String(form.amount))
   && Number(form.amount) > 0
-  && /^\\d+(?:\\.\\d{1,2})?$/.test(String(form.fee_amount ?? 0))
+  && /^\d+(?:\\.\d{1,2})?$/.test(String(form.fee_amount ?? 0))
   && Number.isFinite(Number(form.fee_amount ?? 0))
   && Number(form.fee_amount ?? 0) >= 0
 )
