@@ -82,9 +82,7 @@ const loadPayments = async () => {
   loading.value = true;
 
   try {
-    const response = await financeService.getSupplierPayments();
-    const result = response.data?.data ?? response.data;
-    payments.value = Array.isArray(result) ? result : Array.isArray(result?.items) ? result.items : [];
+    payments.value = await financeService.getAllSupplierPayments();
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error");
   } finally {
