@@ -167,7 +167,7 @@ onMounted(() => {
     <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
       <div>
         <h4 class="mb-1">Pengeluaran Operasional</h4>
-        <p class="text-slate-500 mb-0">Kelola pencatatan biaya dan pengeluaran operasional apotek.</p>
+        <p class="text-slate-500 mb-0">Kelola pencatatan biaya dan pengeluaran operasional pada unit aktif.</p>
       </div>
 
       <button
