@@ -72,10 +72,25 @@ export interface PurchaseOrderApprovalEvent {
   created_at: string
 }
 
+export interface PurchaseOrderWorkflowStep {
+  id: number
+  workflow_round: number
+  step_order: number
+  step_key: 'approve' | 'review' | 'final_approve'
+  step_label: string
+  status: 'queued' | 'waiting' | 'approved' | 'rejected' | 'skipped'
+  actor_id?: number | null
+  acted_at?: string | null
+  reason?: string | null
+}
+
 export interface PurchaseOrderDetail extends PurchaseOrder {
   can_receive: boolean
   items: PurchaseOrderDetailItem[]
   approval_events?: PurchaseOrderApprovalEvent[]
+  workflow_round?: number
+  workflow_steps?: PurchaseOrderWorkflowStep[]
+  workflow_complete?: boolean
 }
 
 export interface PurchaseOrderPagination {
