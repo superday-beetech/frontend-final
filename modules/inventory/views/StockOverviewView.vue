@@ -222,7 +222,7 @@ onMounted(() => {
     <section class="rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/60" aria-label="Panduan membaca ringkasan stok">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary-600 shadow-sm dark:bg-slate-800 dark:text-primary-300">
-          <Boxes class="h-4.5 w-4.5" />
+          <Boxes class="h-5 w-5" />
         </div>
         <div class="min-w-0">
           <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Cara membaca posisi stok</p>
