@@ -94,11 +94,13 @@ const supplierFilterOptions = computed<OptionItem[]>(() => [
 const statusFilterOptions: OptionItem[] = [
   { value: '', label: 'Semua Status' },
   { value: 'draft', label: 'Draft' },
-  { value: 'approved', label: 'Approved' },
+  { value: 'pending', label: 'Menunggu Persetujuan' },
+  { value: 'approved', label: 'Disetujui' },
   { value: 'ordered', label: 'Ordered' },
   { value: 'partial', label: 'Partially Received' },
   { value: 'received', label: 'Received' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'cancelled', label: 'Dibatalkan' },
 ]
 
 async function loadMasterOptions() {
@@ -269,8 +271,12 @@ async function openDetailById(id: number): Promise<void> {
     onSelect: async (action: unknown) => {
       if (action === 'edit') {
         await openEditModal(detail)
+      } else if (action === 'submit') {
+        await submitOrder(detail)
       } else if (action === 'approve') {
         await approveOrder(detail)
+      } else if (action === 'reject') {
+        await rejectOrder(detail)
       } else if (action === 'receive') {
         await openGoodsReceipt(detail)
       } else if (action === 'cancel') {
@@ -292,23 +298,27 @@ async function openDetail(order: PurchaseOrder): Promise<void> {
 function statusClass(status: string): string {
   const classes: Record<string, string> = {
     draft: 'bg-slate-100 text-slate-700 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20',
+    pending: 'bg-amber-50 text-amber-700 ring-amber-500/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
     approved: 'bg-sky-50 text-sky-700 ring-sky-500/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20',
     ordered: 'bg-indigo-50 text-indigo-700 ring-indigo-500/15 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-400/20',
     partial: 'bg-amber-50 text-amber-700 ring-amber-500/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
     received: 'bg-emerald-50 text-emerald-700 ring-emerald-500/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+    rejected: 'bg-rose-50 text-rose-700 ring-rose-500/15 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20',
     cancelled: 'bg-rose-50 text-rose-700 ring-rose-500/15 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20',
   }
 
-  return classes[status] ?? classes.draft
+  return classes[status] ?? 'bg-slate-100 text-slate-700 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20'
 }
 
 function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     draft: 'Draft',
+    pending: 'Menunggu Persetujuan',
     approved: 'Disetujui',
     ordered: 'Dipesan',
     partial: 'Diterima Sebagian',
     received: 'Diterima',
+    rejected: 'Ditolak',
     cancelled: 'Dibatalkan',
   }
 
@@ -354,9 +364,67 @@ async function openEditModal(order: PurchaseOrder) {
 
 const approvingOrderIds = ref(new Set<number>())
 
+async function submitOrder(order: PurchaseOrder) {
+  const orderId = Number(order.id)
+  if (!['draft', 'rejected'].includes(order.status) || approvingOrderIds.value.has(orderId)) return
+  const confirmed = await confirm({
+    title: order.status === 'rejected' ? 'Ajukan Ulang Purchase Order' : 'Ajukan Purchase Order',
+    message: order.status === 'rejected'
+      ? `Ajukan ulang PO ${order.order_number} untuk diperiksa?`
+      : `Ajukan PO ${order.order_number} kepada approver? Setelah diajukan, PO tidak dapat diedit.`,
+    confirmText: order.status === 'rejected' ? 'Ajukan Ulang' : 'Ajukan PO',
+    variant: 'primary',
+    closeOnBackdrop: false,
+  })
+  if (!confirmed) return
+  approvingOrderIds.value = new Set(approvingOrderIds.value).add(orderId)
+  modalStore.close()
+  try {
+    const response = await purchaseOrderService.submit(orderId)
+    if (response.error) throw createEnvelopeError(response.message)
+    toast.success('Purchase Order berhasil diajukan untuk persetujuan.')
+    await loadOrders(pagination.value.page)
+    await openDetailById(orderId)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal mengajukan Purchase Order.'))
+    try { await openDetailById(orderId) } catch (detailError) { console.error(detailError) }
+  } finally {
+    const next = new Set(approvingOrderIds.value)
+    next.delete(orderId)
+    approvingOrderIds.value = next
+  }
+}
+
+async function rejectOrder(order: PurchaseOrder) {
+  const orderId = Number(order.id)
+  if (order.status !== 'pending' || approvingOrderIds.value.has(orderId)) return
+  modalStore.close()
+  const reason = window.prompt(`Alasan penolakan PO ${order.order_number} (wajib):`)
+  if (!reason?.trim()) {
+    toast.warning('Penolakan dibatalkan karena alasan belum diisi.')
+    await openDetailById(orderId)
+    return
+  }
+  approvingOrderIds.value = new Set(approvingOrderIds.value).add(orderId)
+  try {
+    const response = await purchaseOrderService.reject(orderId, reason.trim())
+    if (response.error) throw createEnvelopeError(response.message)
+    toast.success('Purchase Order ditolak dan alasannya tersimpan.')
+    await loadOrders(pagination.value.page)
+    await openDetailById(orderId)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal menolak Purchase Order.'))
+    try { await openDetailById(orderId) } catch (detailError) { console.error(detailError) }
+  } finally {
+    const next = new Set(approvingOrderIds.value)
+    next.delete(orderId)
+    approvingOrderIds.value = next
+  }
+}
+
 async function approveOrder(order: PurchaseOrder) {
   const orderId = Number(order.id)
-  if (order.status !== 'draft' || approvingOrderIds.value.has(orderId)) return
+  if (order.status !== 'pending' || approvingOrderIds.value.has(orderId)) return
 
   // ConfirmDialog adalah dialog global terpisah dari ModalHost. Tutup detail PO
   // terlebih dahulu agar backdrop/z-index modal detail tidak menutupi konfirmasi.
@@ -367,7 +435,7 @@ async function approveOrder(order: PurchaseOrder) {
   try {
     confirmed = await confirm({
       title: 'Setujui Purchase Order',
-      message: `Setujui Purchase Order ${order.order_number}? Setelah disetujui, PO tidak dapat diedit atau dihapus.`,
+      message: `Setujui Purchase Order ${order.order_number}? PO akan dapat diproses ke pemesanan dan penerimaan.`,
       confirmText: 'Ya, Setujui',
       variant: 'primary',
       closeOnBackdrop: false,
@@ -783,9 +851,17 @@ onBeforeUnmount(() => {
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); approveOrder(order)">
-                      <CheckCircle2 class="h-4 w-4 text-emerald-600" />
+                    <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); submitOrder(order)">
+                      <CheckCircle2 class="h-4 w-4 text-sky-600" />
+                      {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
+                    </button>
+                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="closeActionMenus(); approveOrder(order)">
+                      <CheckCircle2 class="h-4 w-4" />
                       Setujui PO
+                    </button>
+                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="closeActionMenus(); rejectOrder(order)">
+                      <Trash2 class="h-4 w-4" />
+                      Tolak PO
                     </button>
                     <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); openEditModal(order)">
                       <Pencil class="h-4 w-4 text-amber-600" />
