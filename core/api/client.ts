@@ -80,19 +80,9 @@ export const http = axios.create({
 
 http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   try {
-    const storageKey = 'acn.printer.device.identity.v1'
-    let identity = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as { deviceKey?: unknown; deviceName?: string; deviceType?: string } | null
-    if (typeof identity?.deviceKey !== 'string' || !/^[a-f0-9-]{32,64}$/i.test(identity.deviceKey)) {
-      const deviceKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
-            const random = Math.random() * 16 | 0
-            return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
-          })
-      identity = { deviceKey, deviceName: 'Terminal Kasir', deviceType: 'cashier' }
-      localStorage.setItem(storageKey, JSON.stringify(identity))
-    }
-    config.headers.set('X-ACN-Device-Key', identity.deviceKey as string)
+    const { printerConfigurationService } = await import('@/modules/templates/services/printerConfigurationService')
+    const identity = await printerConfigurationService.getDeviceIdentity()
+    config.headers.set('X-ACN-Device-Key', identity.deviceKey)
     const deviceToken = localStorage.getItem('acn.device.token.v1')
     if (deviceToken && /^[a-f0-9]{64}$/i.test(deviceToken)) config.headers.set('X-ACN-Device-Token', deviceToken)
   } catch { /* Storage restrictions cause POS authorization to fail closed on the server. */ }
