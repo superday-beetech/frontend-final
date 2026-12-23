@@ -22,13 +22,33 @@ const cameraTesting = ref(false)
 const cameraReady = ref(false)
 const printerReady = ref(false)
 const cameraError = ref('')
+const barcodeDecoderAvailable = ref(false)
+const lastScanSource = ref('')
+let barcodeDetector: { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string; format?: string }>> } | null = null
+let cameraFrameId: number | null = null
+let scanInFlight = false
 const scannerInput = ref('')
 const lastScan = ref('')
 const scannerReady = computed(() => lastScan.value.length > 0)
 function stopCamera() {
+  if (cameraFrameId !== null) cancelAnimationFrame(cameraFrameId)
+  cameraFrameId = null
+  barcodeDetector = null
+  scanInFlight = false
   cameraStream.value?.getTracks().forEach(track => track.stop())
   cameraStream.value = null
   cameraTesting.value = false
+}
+function scanCameraFrame() {
+  if (!cameraTesting.value || !videoElement.value || !barcodeDetector) return
+  if (!scanInFlight && videoElement.value.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    scanInFlight = true
+    void barcodeDetector.detect(videoElement.value).then(results => {
+      const hit = results.find(item => typeof item.rawValue === 'string' && item.rawValue.length > 0)
+      if (hit?.rawValue) { lastScan.value = hit.rawValue; lastScanSource.value = 'Kamera · ' + (hit.format || 'barcode') }
+    }).catch(() => { /* Ignore transient frame decode failures. */ }).finally(() => { scanInFlight = false })
+  }
+  cameraFrameId = requestAnimationFrame(scanCameraFrame)
 }
 async function testCamera() {
   cameraError.value = ''
@@ -53,6 +73,7 @@ function acceptScannerInput() {
   const value = scannerInput.value.trim()
   if (!value) return
   lastScan.value = value
+  lastScanSource.value = 'USB / Bluetooth keyboard-wedge'
   scannerInput.value = ''
 }
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
@@ -204,14 +225,14 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
           <div class="flex items-center justify-between gap-2"><p class="text-sm font-semibold">Kamera perangkat</p><BaseButton size="sm" :disabled="cameraTesting" @click="testCamera"><Camera class="mr-1 h-4 w-4" /> Uji kamera</BaseButton></div>
           <video v-if="cameraTesting" ref="videoElement" autoplay muted playsinline class="mt-3 max-h-64 w-full rounded-lg bg-black object-contain"></video>
           <p v-else class="mt-3 rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">Preview kamera akan tampil setelah izin diberikan.</p>
-          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? 'Kamera berhasil dibuka.' : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
+          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? (barcodeDecoderAvailable ? 'Kamera aktif · pemindaian barcode siap' : 'Kamera aktif · decoder barcode tidak tersedia') : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
           <p v-if="cameraError" class="mt-2 text-xs text-rose-600">{{ cameraError }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <p class="text-sm font-semibold">USB / Bluetooth scanner</p>
           <p class="mt-1 text-xs text-slate-500">Klik kolom lalu scan barcode fisik. Scanner keyboard-wedge biasanya mengirim karakter seperti keyboard dan Enter.</p>
           <input v-model="scannerInput" @keydown.enter.prevent="acceptScannerInput" placeholder="Fokuskan lalu scan barcode..." class="mt-3 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-600" />
-          <div class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Hasil scan terakhir</p><p class="mt-1 break-all font-mono text-sm">{{ lastScan || 'Belum ada hasil scan' }}</p></div>
+          <div class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-[11px] text-slate-500">Hasil scan terakhir</p><p class="mt-1 break-all font-mono text-sm">{{ lastScan || 'Belum ada hasil scan' }}</p><p v-if="lastScanSource" class="mt-1 text-[11px] text-emerald-700">{{ lastScanSource }}</p></div>
         </div>
       </div>
     </section>
