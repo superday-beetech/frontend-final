@@ -306,7 +306,7 @@ onMounted(() => {
 
                 <td>
                   <div>{{ formatReference(item.reference_type) }}</div>
-                  <text-sm v-if="item.reference_id" class="text-slate-500">ID: {{ item.reference_id }}</text-sm>
+                  <div v-if="item.reference_id" class="text-sm text-slate-500">ID: {{ item.reference_id }}</div>
                 </td>
 
                 <td>
