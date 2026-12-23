@@ -60,6 +60,9 @@ export interface GoodsReceipt {
   status: GoodsReceiptStatus
   notes?: string | null
   items: GoodsReceiptItem[]
+  /** Summary values returned by the Goods Receipt list endpoint. */
+  total_quantity?: number | string
+  item_count?: number | string
   created_by?: number
   updated_by?: number
   created_at?: string
