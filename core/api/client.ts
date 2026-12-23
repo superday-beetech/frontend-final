@@ -80,12 +80,20 @@ export const http = axios.create({
 
 http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   try {
-    const raw = localStorage.getItem('acn.printer.device.identity.v1')
-    const identity = raw ? JSON.parse(raw) as { deviceKey?: unknown } : null
-    if (typeof identity?.deviceKey === 'string' && /^[a-f0-9-]{32,64}$/i.test(identity.deviceKey)) {
-      config.headers.set('X-ACN-Device-Key', identity.deviceKey)
+    const storageKey = 'acn.printer.device.identity.v1'
+    let identity = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as { deviceKey?: unknown; deviceName?: string; deviceType?: string } | null
+    if (typeof identity?.deviceKey !== 'string' || !/^[a-f0-9-]{32,64}$/i.test(identity.deviceKey)) {
+      const deviceKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+            const random = Math.random() * 16 | 0
+            return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
+          })
+      identity = { deviceKey, deviceName: 'Terminal Kasir', deviceType: 'cashier' }
+      localStorage.setItem(storageKey, JSON.stringify(identity))
     }
-  } catch { /* Device identity is optional outside managed POS terminals. */ }
+    config.headers.set('X-ACN-Device-Key', identity.deviceKey as string)
+  } catch { /* Storage restrictions cause POS authorization to fail closed on the server. */ }
   if (!isSafeMethod(config.method)) {
     const token = await getCsrfToken()
     config.headers.set('X-CSRF-TOKEN', token)
