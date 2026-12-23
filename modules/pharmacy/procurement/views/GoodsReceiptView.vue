@@ -183,7 +183,6 @@ async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
       props: {
         receiptId,
         onBack: () => modalStore.close(),
-        onInvoiceCreated: openCreatedInvoice,
       },
       size: 'xl',
       centered: true,
@@ -197,26 +196,6 @@ async function createReceipt(payload: GoodsReceiptPayload): Promise<void> {
     saving.value = false
     modalStore.setBusy(false)
   }
-}
-
-async function openCreatedInvoice(invoiceId: number): Promise<void> {
-  if (!Number.isInteger(invoiceId) || invoiceId <= 0) {
-    toast.error('ID invoice hasil pembuatan tidak valid.')
-    return
-  }
-
-  const invoiceRoute = router.getRoutes().find((route) => {
-    const title = String(route.meta.title ?? '').toLowerCase()
-    return title.includes('invoice pembelian') || /purchase[-_/]?invoice/i.test(route.path)
-  })
-
-  if (!invoiceRoute) {
-    toast.error('Draft berhasil dibuat, tetapi rute Invoice Pembelian tidak ditemukan. Draft tetap tersimpan.')
-    return
-  }
-
-  modalStore.close()
-  await router.push({ path: invoiceRoute.path, query: { open_invoice: String(invoiceId) } })
 }
 
 function openDetailModal(receipt: GoodsReceipt): void {
