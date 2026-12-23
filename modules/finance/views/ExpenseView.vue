@@ -64,20 +64,6 @@ function unwrapResponse(response: any): any {
   return response?.data?.data ?? response?.data ?? response
 }
 
-function generateExpenseNumber(): string {
-  const now = new Date()
-
-  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
-
-  const time = [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
-  ].join('')
-
-  return `EXP-${date}-${time}`
-}
-
 function formatCategory(value: string): string {
   return categoryLabels[value] ?? value ?? '-'
 }
@@ -138,11 +124,8 @@ function openCreateModal(): void {
     component: ExpenseFormModal,
     size: 'lg',
     centered: true,
-    props: {
-      expenseNumber: generateExpenseNumber(),
-    },
     onSelect: async (value: unknown) => {
-      if (typeof value !== 'object' || value === null || !('expense_number' in value) || !('expense_date' in value)) {
+      if (typeof value !== 'object' || value === null || !('expense_date' in value)) {
         return
       }
 
