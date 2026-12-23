@@ -132,7 +132,8 @@ function detectCapabilities() {
     camera_api: readiness.value.cameraApi,
     media_devices: readiness.value.mediaDevices,
     online: readiness.value.online,
-    barcode_detector: 'BarcodeDetector' in window,
+    barcode_decoder: 'html5-qrcode',
+    barcode_decoder_ready: barcodeDecoderAvailable.value,
     camera_permission_tested: cameraReady.value,
     scanner_tested: scannerReady.value,
     printer_ready: printerReady.value,
@@ -312,7 +313,7 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
             { label: 'Jaringan', ok: device.network.online === true },
             { label: 'HTTPS', ok: device.capabilities.secure_context === true },
             { label: 'Kamera', ok: device.capabilities.camera_permission_tested === true },
-            { label: 'Barcode API', ok: device.capabilities.barcode_detector === true },
+            { label: 'Decoder barcode 1D', ok: device.capabilities.barcode_decoder_ready === true },
             { label: 'Scanner fisik', ok: device.capabilities.scanner_tested === true },
             { label: 'Printer', ok: device.capabilities.printer_ready === true },
           ]" :key="check.label" class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800"><CheckCircle2 v-if="check.ok" class="h-3.5 w-3.5 text-emerald-600" /><CircleAlert v-else class="h-3.5 w-3.5 text-amber-600" /><span>{{ check.label }} · {{ check.ok ? 'Siap' : 'Belum siap / belum diuji' }}</span></div>
