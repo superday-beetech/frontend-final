@@ -30,12 +30,21 @@ const cameraReady = ref(false)
 const printerReady = ref(false)
 const cameraError = ref('')
 const barcodeDecoderAvailable = ref(false)
+const cameraScanStatus = ref<'idle' | 'scanning' | 'success' | 'not_found'>('idle')
+const cameraScanHint = ref('')
+let cameraScanTimer: ReturnType<typeof setTimeout> | null = null
+let cameraAttempt = 0
 const lastScanSource = ref('')
 const scannerInput = ref('')
 const lastScan = ref('')
 const scannerReady = computed(() => lastScan.value.length > 0)
 async function stopCamera() {
+  cameraAttempt += 1
+  if (cameraScanTimer) clearTimeout(cameraScanTimer)
+  cameraScanTimer = null
   cameraTesting.value = false
+  cameraScanStatus.value = 'idle'
+  cameraScanHint.value = ''
   const scanner = cameraScanner
   cameraScanner = null
   if (!scanner) return
@@ -44,6 +53,8 @@ async function stopCamera() {
 }
 async function testCamera() {
   cameraError.value = ''
+  cameraScanStatus.value = 'idle'
+  cameraScanHint.value = ''
   cameraReady.value = false
   barcodeDecoderAvailable.value = false
   if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
@@ -52,6 +63,8 @@ async function testCamera() {
   }
   await stopCamera()
   cameraTesting.value = true
+  cameraScanStatus.value = 'scanning'
+  const attempt = ++cameraAttempt
   try {
     await nextTick()
     const scanner = new Html5Qrcode(cameraReaderElementId, {
@@ -83,14 +96,33 @@ async function testCamera() {
         lastCameraScanAt = now
         lastScan.value = decodedText
         lastScanSource.value = 'Kamera · html5-qrcode (barcode 1D)'
+        cameraScanStatus.value = 'success'
+        cameraScanHint.value = 'Barcode berhasil dibaca. Hasil decode tampil di bagian hasil scan.'
+        if (cameraScanTimer) clearTimeout(cameraScanTimer)
       },
-      () => { /* No barcode in this frame is expected; keep scanning. */ },
+      () => { /* A frame without a barcode is normal; keep scanning. */ },
     )
     cameraReady.value = true
     barcodeDecoderAvailable.value = true
+    cameraScanTimer = setTimeout(() => {
+      if (attempt !== cameraAttempt || cameraScanStatus.value === 'success') return
+      cameraScanStatus.value = 'not_found'
+      cameraScanHint.value = 'Kamera aktif, tetapi barcode belum terbaca. Pastikan barcode masuk seluruhnya ke area kamera, cukup besar dan fokus, permukaannya tidak silau, serta pencahayaan cukup. Coba dekatkan atau jauhkan perangkat sedikit demi sedikit.'
+    }, 10000)
   } catch (error) {
-    cameraError.value = error instanceof Error ? error.message : String(error) || 'Izin atau perangkat kamera tidak tersedia.'
+    const cameraFailure = error as { name?: string; message?: string }
+    cameraError.value = cameraFailure?.name === 'NotAllowedError'
+      ? 'Izin kamera ditolak. Izinkan akses kamera pada pengaturan situs/browser, lalu coba lagi.'
+      : cameraFailure?.name === 'NotFoundError'
+        ? 'Kamera tidak ditemukan. Periksa kamera laptop atau kamera eksternal.'
+        : cameraFailure?.name === 'NotReadableError'
+          ? 'Kamera tidak dapat digunakan. Mungkin sedang dipakai aplikasi lain.'
+          : cameraFailure?.name === 'OverconstrainedError'
+            ? 'Kamera tidak mendukung konfigurasi yang diminta. Coba kamera lain atau ubah pilihan kamera.'
+            : cameraFailure?.message || 'Kamera gagal dibuka. Periksa izin dan perangkat kamera.'
     cameraReady.value = false
+    cameraScanStatus.value = 'idle'
+    cameraScanHint.value = ''
     cameraTesting.value = false
     if (cameraScanner) {
       try { cameraScanner.clear() } catch { /* Ignore cleanup errors. */ }
@@ -290,8 +322,22 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
           <div class="flex items-center justify-between gap-2"><p class="text-sm font-semibold">Kamera perangkat</p><BaseButton size="sm" :disabled="cameraTesting" @click="testCamera"><Camera class="mr-1 h-4 w-4" /> Uji kamera</BaseButton></div>
           <div v-if="cameraTesting" :id="cameraReaderElementId" class="mt-3 min-h-56 w-full overflow-hidden rounded-lg bg-black"></div>
           <p v-else class="mt-3 rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">Preview kamera akan tampil setelah izin diberikan.</p>
-          <div class="mt-2 flex items-center justify-between"><p class="text-xs text-slate-500">{{ cameraTesting ? (barcodeDecoderAvailable ? 'Kamera aktif · barcode 1D siap dibaca' : 'Kamera aktif · menyiapkan decoder barcode') : 'Belum diuji / tidak aktif.' }}</p><BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton></div>
-          <p v-if="cameraError" class="mt-2 text-xs text-rose-600">{{ cameraError }}</p>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span v-if="cameraTesting && cameraReady" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><CheckCircle2 class="h-3.5 w-3.5" /> Kamera aktif</span>
+            <span v-else-if="cameraTesting" class="text-xs text-amber-600">Menghubungkan kamera…</span>
+            <span v-else class="text-xs text-slate-500">Kamera belum aktif</span>
+            <BaseButton v-if="cameraTesting" size="sm" variant="secondary" @click="stopCamera">Tutup kamera</BaseButton>
+          </div>
+          <div v-if="cameraTesting && cameraReady" class="mt-3 rounded-lg border p-3" :class="cameraScanStatus === 'success' ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : cameraScanStatus === 'not_found' ? 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'">
+            <div class="flex items-center gap-2">
+              <CheckCircle2 v-if="cameraScanStatus === 'success'" class="h-4 w-4 text-emerald-600" />
+              <CircleAlert v-else class="h-4 w-4 text-amber-600" />
+              <p class="text-xs font-semibold" :class="cameraScanStatus === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'">{{ cameraScanStatus === 'success' ? 'BERHASIL · Barcode terbaca' : cameraScanStatus === 'not_found' ? 'BELUM BERHASIL · Barcode belum terbaca' : 'MENUNGGU · Arahkan barcode 1D ke kamera' }}</p>
+            </div>
+            <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">{{ cameraScanHint || 'Pastikan seluruh garis barcode terlihat, tidak terpotong, fokus, dan tidak terkena pantulan cahaya.' }}</p>
+            <p v-if="cameraScanStatus === 'success'" class="mt-2 break-all rounded bg-white/70 px-2 py-1 font-mono text-sm text-emerald-800 dark:bg-black/20 dark:text-emerald-200">{{ lastScan }}</p>
+          </div>
+          <p v-if="cameraError" class="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{{ cameraError }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <p class="text-sm font-semibold">USB / Bluetooth scanner</p>
