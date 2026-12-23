@@ -296,7 +296,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
       <ol class="space-y-3 border-l border-slate-200 pl-4">
         <li v-for="event in order.approval_events" :key="event.id" class="relative">
           <span class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary-500 ring-4 ring-white" />
-          <p class="text-xs font-semibold text-slate-800">{{ event.event_type === "submitted" ? "Diajukan" : event.event_type === "resubmitted" ? "Diajukan ulang" : event.event_type === "approved" ? "Disetujui" : event.event_type === "cancelled" ? "Dibatalkan" : "Ditolak" }}</p>
+          <p class="text-xs font-semibold text-slate-800">{{ event.event_type === "submitted" ? "Diajukan" : event.event_type === "resubmitted" ? "Diajukan ulang" : event.event_type === "approved" || event.event_type === "step_approved" ? "Tahap disetujui" : event.event_type === "cancelled" ? "Dibatalkan" : "Ditolak" }}</p>
           <p class="mt-0.5 text-[11px] text-slate-500">{{ formatDateTime(event.created_at) }} · User #{{ event.actor_id ?? "-" }}</p>
           <p v-if="event.reason" class="mt-1 whitespace-pre-line text-xs text-rose-700">{{ event.reason }}</p>
         </li>
