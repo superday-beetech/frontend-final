@@ -203,7 +203,7 @@ const submit = () => {
           })),
         }
       : {}),
-    ...(supplierAdvance.value > 0 ? { idempotency_key: idempotencyKey.value } : {}),
+    idempotency_key: idempotencyKey.value,
     payment_date: form.payment_date,
     amount,
     payment_method: paymentMethod,
