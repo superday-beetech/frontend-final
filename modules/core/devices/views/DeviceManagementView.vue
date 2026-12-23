@@ -5,13 +5,16 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterDeviceIdentity } from '@/modules/templates/services/printerConfigurationService'
-import { deviceManagementApi, type ManagedDevice, type ManagedDeviceStatus } from '../api/device-management.api'
+import { deviceManagementApi, type ManagedDevice, type ManagedDeviceEvent, type ManagedDeviceStatus } from '../api/device-management.api'
 
 const toast = useToast()
 const loading = ref(false)
 const changingId = ref(0)
 const devices = ref<ManagedDevice[]>([])
 const listPermissionDenied = ref(false)
+const expandedEventsId = ref(0)
+const eventRows = ref<Record<number, ManagedDeviceEvent[]>>({})
+const loadingEventsId = ref(0)
 const identity = ref<PrinterDeviceIdentity | null>(null)
 const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: false, online: false })
 const registered = ref(false)
@@ -186,6 +189,15 @@ async function refreshAll() {
     if (registered.value) await heartbeat()
   } finally { loading.value = false }
 }
+async function toggleEvents(device: ManagedDevice) {
+  if (expandedEventsId.value === device.id) { expandedEventsId.value = 0; return }
+  expandedEventsId.value = device.id
+  if (eventRows.value[device.id]) return
+  loadingEventsId.value = device.id
+  try { eventRows.value[device.id] = await deviceManagementApi.events(device.id) }
+  catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat aktivitas perangkat.') }
+  finally { loadingEventsId.value = 0 }
+}
 async function setStatus(device: ManagedDevice, status: ManagedDeviceStatus) {
   changingId.value = device.id
   try {
@@ -278,7 +290,16 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
       <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
       <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
         <div class="flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-slate-100 p-2 dark:bg-slate-800"><component :is="device.device_type === 'mobile' || device.device_type === 'tablet' ? Smartphone : Laptop" class="h-5 w-5" /></div><div><p class="font-semibold">{{ device.device_name }}</p><p class="text-xs text-slate-500">{{ device.device_type }} · {{ device.platform || 'Platform tidak diketahui' }} · {{ device.browser || 'Browser tidak diketahui' }}</p><p class="mt-1 text-xs" :class="isOnline(device) ? 'text-emerald-600' : 'text-slate-500'">{{ isOnline(device) ? 'Terhubung' : 'Tidak ada heartbeat baru' }} · terakhir {{ device.last_seen_at || 'belum ada' }}</p></div></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="device.status === 'active' ? 'bg-emerald-100 text-emerald-800' : device.status === 'blocked' || device.status === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ statusLabel(device.status) }}</span></div>
-        <div class="mt-3 flex flex-wrap items-center gap-2"><input v-model="reason" placeholder="Alasan perubahan status (opsional)" class="h-9 min-w-48 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 text-xs dark:border-slate-600" /><BaseButton size="sm" :disabled="changingId === device.id || device.status === 'active'" @click="setStatus(device, 'active')">Setujui / Aktifkan</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'restricted'" @click="setStatus(device, 'restricted')">Batasi</BaseButton><BaseButton size="sm" variant="danger" :disabled="changingId === device.id || device.status === 'blocked'" @click="setStatus(device, 'blocked')"><XCircle class="mr-1 h-3.5 w-3.5" /> Blokir</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'revoked'" @click="setStatus(device, 'revoked')">Cabut akses</BaseButton></div>
+        <div class="mt-3 flex flex-wrap items-center gap-2"><input v-model="reason" placeholder="Alasan perubahan status (opsional)" class="h-9 min-w-48 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 text-xs dark:border-slate-600" /><BaseButton size="sm" :disabled="changingId === device.id || device.status === 'active'" @click="setStatus(device, 'active')">Setujui / Aktifkan</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'restricted'" @click="setStatus(device, 'restricted')">Batasi</BaseButton><BaseButton size="sm" variant="danger" :disabled="changingId === device.id || device.status === 'blocked'" @click="setStatus(device, 'blocked')"><XCircle class="mr-1 h-3.5 w-3.5" /> Blokir</BaseButton><BaseButton size="sm" variant="secondary" :disabled="changingId === device.id || device.status === 'revoked'" @click="setStatus(device, 'revoked')">Cabut akses</BaseButton><BaseButton size="sm" variant="secondary" @click="toggleEvents(device)">Aktivitas</BaseButton></div>
+        <div v-if="expandedEventsId === device.id" class="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+          <p class="mb-2 text-xs font-semibold">Riwayat aktivitas perangkat</p>
+          <p v-if="loadingEventsId === device.id" class="text-xs text-slate-500">Memuat aktivitas…</p>
+          <p v-else-if="!eventRows[device.id]?.length" class="text-xs text-slate-500">Belum ada aktivitas tercatat.</p>
+          <div v-for="event in eventRows[device.id] || []" :key="event.id" class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-2 first:border-0 dark:border-slate-700">
+            <div><p class="text-xs font-medium">{{ event.event_type }}<span v-if="event.from_status || event.to_status"> · {{ event.from_status || '—' }} → {{ event.to_status || '—' }}</span></p><p v-if="event.reason" class="text-xs text-slate-500">{{ event.reason }}</p></div>
+            <span class="text-[11px] text-slate-500">{{ event.created_at }} · user {{ event.actor_id ?? 'system' }}</span>
+          </div>
+        </div>
       </div>
     </section>
     <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Pembacaan barcode kamera memakai BarcodeDetector bawaan jika didukung browser; scanner USB/Bluetooth diuji melalui keyboard-wedge.</p>
