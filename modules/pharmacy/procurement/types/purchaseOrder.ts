@@ -61,9 +61,21 @@ export interface PurchaseOrder {
   items?: PurchaseOrderItem[]
 }
 
+export interface PurchaseOrderApprovalEvent {
+  id: number
+  purchase_order_id: number
+  event_type: 'submitted' | 'resubmitted' | 'approved' | 'rejected'
+  from_status: PurchaseOrderStatus
+  to_status: PurchaseOrderStatus
+  actor_id?: number | null
+  reason?: string | null
+  created_at: string
+}
+
 export interface PurchaseOrderDetail extends PurchaseOrder {
   can_receive: boolean
   items: PurchaseOrderDetailItem[]
+  approval_events?: PurchaseOrderApprovalEvent[]
 }
 
 export interface PurchaseOrderPagination {
