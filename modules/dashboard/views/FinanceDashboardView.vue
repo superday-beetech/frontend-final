@@ -99,6 +99,7 @@ function formatReference(value?: string): string {
 }
 
 async function loadDashboard(): Promise<void> {
+  if (loading.value) return
   loading.value = true
 
   const params: DateFilter = {}
