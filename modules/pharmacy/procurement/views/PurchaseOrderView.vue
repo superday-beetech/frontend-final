@@ -332,6 +332,31 @@ function handleOpenDetail(order: PurchaseOrder): void {
   void openDetail(order)
 }
 
+function handleSubmitOrder(order: PurchaseOrder): void {
+  closeActionMenus()
+  void submitOrder(order)
+}
+
+function handleApproveOrder(order: PurchaseOrder): void {
+  closeActionMenus()
+  void approveOrder(order)
+}
+
+function handleRejectOrder(order: PurchaseOrder): void {
+  closeActionMenus()
+  void rejectOrder(order)
+}
+
+function handleEditOrder(order: PurchaseOrder): void {
+  closeActionMenus()
+  void openEditModal(order)
+}
+
+function handleDeleteOrder(order: PurchaseOrder): void {
+  closeActionMenus()
+  void deleteOrder(order)
+}
+
 function statusClass(status: string): string {
   const classes: Record<string, string> = {
     draft: 'bg-slate-100 text-slate-700 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20',
@@ -888,24 +913,24 @@ onBeforeUnmount(() => {
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
-                    <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); submitOrder(order)">
+                    <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleSubmitOrder(order)">
                       <CheckCircle2 class="h-4 w-4 text-sky-600" />
                       {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
                     </button>
-                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="closeActionMenus(); approveOrder(order)">
+                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="handleApproveOrder(order)">
                       <CheckCircle2 class="h-4 w-4" />
                       Setujui PO
                     </button>
-                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="closeActionMenus(); rejectOrder(order)">
+                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleRejectOrder(order)">
                       <Trash2 class="h-4 w-4" />
                       Tolak PO
                     </button>
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeActionMenus(); openEditModal(order)">
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleEditOrder(order)">
                       <Pencil class="h-4 w-4 text-amber-600" />
                       Edit PO
                     </button>
                     <div v-if="order.status === 'draft'" class="my-1 border-t border-slate-100 dark:border-slate-800" />
-                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="closeActionMenus(); deleteOrder(order)">
+                    <button v-if="order.status === 'draft'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleDeleteOrder(order)">
                       <Trash2 class="h-4 w-4" />
                       Hapus PO
                     </button>
