@@ -70,6 +70,20 @@ let requestSequence = 0
 let financialRequestSequence = 0
 let paymentRequestSequence = 0
 
+watch(
+  () => [
+    paymentDraft.value.payment_date,
+    paymentDraft.value.amount,
+    paymentDraft.value.payment_method,
+    paymentDraft.value.reference_number,
+    paymentDraft.value.notes,
+    selectedPaymentInvoiceIds.value.join(','),
+  ],
+  () => {
+    if (!paymentSaving.value) paymentIdempotencyKey.value = crypto.randomUUID()
+  }
+)
+
 const receiptItems = computed(() => receipt.value?.items ?? [])
 const isDraft = computed(() => receipt.value?.status === 'draft')
 const selectedPaymentInvoices = computed(() => {
