@@ -9,12 +9,12 @@ const props = defineProps<{
   order: PurchaseOrderDetail
   receiptHistory?: GoodsReceipt[]
   receiptHistoryLoading?: boolean
+  onOpenReceipt?: (receiptId: number) => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
   close: []
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
-  openReceipt: [receiptId: number]
 }>()
 
 const currentWorkflowStep = computed(() =>
@@ -267,12 +267,12 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
                 </span>
               </td>
               <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-800">
-                {{ formatQuantity((receipt.items ?? []).reduce((sum, item) => sum + number(item.quantity_received), 0)) }}
+                {{ formatQuantity(receipt.total_quantity ?? (receipt.items ?? []).reduce((sum, item) => sum + number(item.quantity_received), 0)) }}
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ receipt.items?.length ?? 0 }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatQuantity(receipt.item_count ?? receipt.items?.length ?? 0) }}</td>
               <td class="px-4 py-3 text-right">
                 <button type="button" class="font-semibold text-primary-700 hover:text-primary-800 hover:underline"
-                  @click="emit('openReceipt', receipt.id)">Lihat Detail</button>
+                  @click="props.onOpenReceipt?.(receipt.id)">Lihat Detail</button>
               </td>
             </tr>
           </tbody>
