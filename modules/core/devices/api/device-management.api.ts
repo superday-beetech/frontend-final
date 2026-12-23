@@ -14,6 +14,15 @@ export interface ManagedDevice {
   status_reason: string | null
   created_at: string
 }
+export interface ManagedDeviceEvent {
+  id: number
+  event_type: string
+  from_status: string | null
+  to_status: string | null
+  reason: string | null
+  actor_id: number | null
+  created_at: string
+}
 export interface DeviceReadiness {
   secureContext: boolean
   cameraApi: boolean
@@ -35,6 +44,10 @@ export const deviceManagementApi = {
   },
   async list(): Promise<ManagedDevice[]> {
     const response = await http.get('/core/device-management')
+    return response.data?.data?.items ?? []
+  },
+  async events(id: number): Promise<ManagedDeviceEvent[]> {
+    const response = await http.get(`/core/device-management/${id}/events`)
     return response.data?.data?.items ?? []
   },
   async changeStatus(id: number, status: ManagedDeviceStatus, reason = '') {
