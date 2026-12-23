@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { GoodsReceipt } from '../types/goodsReceipt'
+import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
 
 const props = defineProps<{
   order: PurchaseOrderDetail
+  receiptHistory?: GoodsReceipt[]
+  receiptHistoryLoading?: boolean
 }>()
 
 const emit = defineEmits<{
   close: []
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
+  openReceipt: [receiptId: number]
 }>()
 
 const currentWorkflowStep = computed(() =>
@@ -214,6 +219,61 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
 
             <tr v-if="!order.items?.length">
               <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">Tidak ada item Purchase Order.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RECEIPT HISTORY -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Riwayat Penerimaan</h3>
+          <p class="mt-1 text-xs text-slate-500">Seluruh Goods Receipt yang tercatat untuk Purchase Order ini.</p>
+        </div>
+        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+          {{ receiptHistory?.length ?? 0 }} GR
+        </span>
+      </div>
+
+      <div v-if="receiptHistoryLoading" class="rounded-lg border border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+        Memuat riwayat penerimaan...
+      </div>
+      <div v-else-if="!receiptHistory?.length" class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
+        <p class="text-sm font-medium text-slate-700">Belum ada penerimaan barang</p>
+        <p class="mt-1 text-xs text-slate-500">Goods Receipt yang dibuat untuk PO ini akan muncul di sini.</p>
+      </div>
+      <div v-else class="overflow-x-auto rounded-lg ring-1 ring-slate-200">
+        <table class="min-w-[680px] w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Nomor GR</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Tanggal</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-600">Status</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Total Qty</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Item</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            <tr v-for="receipt in receiptHistory" :key="receipt.id" class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 font-semibold text-slate-900">{{ receipt.receipt_number }}</td>
+              <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ formatDate(receipt.received_date) }}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                  :class="receipt.status === 'posted' ? 'bg-emerald-50 text-emerald-700' : receipt.status === 'cancelled' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'">
+                  {{ receipt.status === 'posted' ? 'Posted' : receipt.status === 'cancelled' ? 'Dibatalkan' : 'Draft' }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-800">
+                {{ formatQuantity((receipt.items ?? []).reduce((sum, item) => sum + number(item.quantity_received), 0)) }}
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ receipt.items?.length ?? 0 }}</td>
+              <td class="px-4 py-3 text-right">
+                <button type="button" class="font-semibold text-primary-700 hover:text-primary-800 hover:underline"
+                  @click="emit('openReceipt', receipt.id)">Lihat Detail</button>
+              </td>
             </tr>
           </tbody>
         </table>
