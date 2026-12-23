@@ -589,6 +589,7 @@ Periksa error pertama yang muncul. Kesalahan TypeScript/Vue harus diperbaiki pad
 
 ## Dokumentasi Tambahan
 
+- [ACN Grand Design — Enterprise Business Platform](docs/GRAND_DESIGN.md) — visi, arsitektur multi-bidang, domain, shared services, alur bisnis, dan panduan AI coding agent.
 - [Device & LAN Network Setup](docs/device-network-setup.md)
 - [Repository Frontend](https://github.com/superday-beetech/frontend-final)
 - [Repository Backend](https://github.com/superday-beetech/backend-final)
