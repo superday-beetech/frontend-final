@@ -64,18 +64,22 @@ function isCashIn(type: string): boolean {
   return ['in', 'income', 'cash_in', 'masuk'].includes(String(type).toLowerCase())
 }
 
+function isCashOut(type: string): boolean {
+  return ['out', 'expense', 'cash_out', 'keluar'].includes(String(type).toLowerCase())
+}
+
 const totalCashIn = computed(() =>
   filteredTransactions.value.filter((item) => isCashIn(item.transaction_type)).reduce((total, item) => total + item.amount, 0)
 )
 
 const totalCashOut = computed(() =>
-  filteredTransactions.value.filter((item) => !isCashIn(item.transaction_type)).reduce((total, item) => total + item.amount, 0)
+  filteredTransactions.value.filter((item) => isCashOut(item.transaction_type)).reduce((total, item) => total + item.amount, 0)
 )
 
 const netCash = computed(() => totalCashIn.value - totalCashOut.value)
 
 function formatType(type: string): string {
-  return isCashIn(type) ? 'Kas Masuk' : 'Kas Keluar'
+  return isCashIn(type) ? 'Kas Masuk' : isCashOut(type) ? 'Kas Keluar' : 'Jenis tidak dikenali'
 }
 
 function formatReference(value?: string | null): string {
@@ -288,7 +292,7 @@ onMounted(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="isCashIn(item.transaction_type) ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600'"
+                    :class="isCashIn(item.transaction_type) ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : isCashOut(item.transaction_type) ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
                   >
                     {{ formatType(item.transaction_type) }}
                   </span>
@@ -303,8 +307,8 @@ onMounted(() => {
                   {{ item.description || item.notes || '-' }}
                 </td>
 
-                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-emerald-600' : 'text-rose-600'">
-                  {{ isCashIn(item.transaction_type) ? '+' : '-' }}
+                <td class="text-right font-semibold" :class="isCashIn(item.transaction_type) ? 'text-emerald-600' : isCashOut(item.transaction_type) ? 'text-rose-600' : 'text-slate-600 dark:text-slate-300'">
+                  {{ isCashIn(item.transaction_type) ? '+' : isCashOut(item.transaction_type) ? '-' : '' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
               </tr>
