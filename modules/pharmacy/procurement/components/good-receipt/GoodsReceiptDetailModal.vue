@@ -694,33 +694,7 @@ onMounted(() => {
               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
-      <section v-if="invoiceLookupOpen && receipt.status === 'posted'" class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-          <div>
-            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Invoice Supplier Terkait</h3>
-            <p class="mt-0.5 text-xs text-slate-500">Daftar invoice yang sudah dialokasikan ke item GR ini.</p>
-          </div>
-          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" @click="invoiceLookupOpen = false">Tutup</button>
-        </div>
-        <div class="flex gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
-          <input v-model="invoiceSearch" type="search" maxlength="100" placeholder="Cari nomor invoice supplier..." class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" @keyup.enter="searchLinkedInvoices" />
-          <BaseButton size="sm" variant="secondary" :loading="invoiceLookupLoading" :disabled="invoiceLookupLoading" @click="searchLinkedInvoices">Cari</BaseButton>
-        </div>
-        <div v-if="invoiceLookupLoading" class="px-4 py-5 text-center text-sm text-slate-500">Memuat invoice...</div>
-        <div v-else-if="linkedInvoices.length" class="divide-y divide-slate-100 dark:divide-slate-800">
-          <div v-for="invoice in linkedInvoices" :key="invoice.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div class="min-w-0">
-              <p class="break-all text-sm font-semibold text-slate-900 dark:text-slate-100">{{ invoice.supplier_invoice_number || invoice.invoice_number }}</p>
-              <p class="mt-0.5 text-xs text-slate-500">Dokumen {{ invoice.invoice_number }} · {{ invoice.invoice_date }} · {{ invoice.status }}</p>
-            </div>
-            <div class="text-right">
-              <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
-              <p class="text-[11px] text-slate-500">Alokasi {{ Number(invoice.allocated_quantity_base || 0).toLocaleString('id-ID') }} unit dasar</p>
-            </div>
-          </div>
-        </div>
-        <p v-else class="px-4 py-5 text-center text-sm text-slate-500">Belum ada invoice yang terhubung dengan GR ini.</p>
-      </section>
+
           <BaseButton
             v-if="receipt.status === 'posted'"
             size="sm"
@@ -753,6 +727,33 @@ onMounted(() => {
           </button>
         </div>
       </div>
+      <section v-if="invoiceLookupOpen && receipt.status === 'posted'" class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Invoice Supplier Terkait</h3>
+            <p class="mt-0.5 text-xs text-slate-500">Daftar invoice yang sudah dialokasikan ke item GR ini.</p>
+          </div>
+          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" @click="invoiceLookupOpen = false">Tutup</button>
+        </div>
+        <div class="flex gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
+          <input v-model="invoiceSearch" type="search" maxlength="100" placeholder="Cari nomor invoice supplier..." class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" @keyup.enter="searchLinkedInvoices" />
+          <BaseButton size="sm" variant="secondary" :loading="invoiceLookupLoading" :disabled="invoiceLookupLoading" @click="searchLinkedInvoices">Cari</BaseButton>
+        </div>
+        <div v-if="invoiceLookupLoading" class="px-4 py-5 text-center text-sm text-slate-500">Memuat invoice...</div>
+        <div v-else-if="linkedInvoices.length" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <div v-for="invoice in linkedInvoices" :key="invoice.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+              <p class="break-all text-sm font-semibold text-slate-900 dark:text-slate-100">{{ invoice.supplier_invoice_number || invoice.invoice_number }}</p>
+              <p class="mt-0.5 text-xs text-slate-500">Dokumen {{ invoice.invoice_number }} · {{ invoice.invoice_date }} · {{ invoice.status }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
+              <p class="text-[11px] text-slate-500">Alokasi {{ Number(invoice.allocated_quantity_base || 0).toLocaleString('id-ID') }} unit dasar</p>
+            </div>
+          </div>
+        </div>
+        <p v-else class="px-4 py-5 text-center text-sm text-slate-500">Belum ada invoice yang terhubung dengan GR ini.</p>
+      </section>
     </template>
   </div>
 
