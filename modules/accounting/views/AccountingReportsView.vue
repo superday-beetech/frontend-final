@@ -7,6 +7,7 @@ import accountingService from '../services/accountingService'
 
 const toast = useToast()
 const loading = ref(false)
+const reportError = ref('')
 function localDateString(date = new Date()): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -34,16 +35,27 @@ async function loadReports(): Promise<void> {
     return
   }
   loading.value = true
+  reportError.value = ''
+  reconciliation.value = null
+  taxReport.value = null
   try {
     const params = { date_from: dateFrom.value, date_to: dateTo.value }
-    const [reconcileResponse, taxResponse] = await Promise.all([
+    const [reconcileResult, taxResult] = await Promise.allSettled([
       accountingService.getReconciliation(params),
       accountingService.getTaxReport(params),
     ])
-    reconciliation.value = unwrap(reconcileResponse)
-    taxReport.value = unwrap(taxResponse)
+    const failed: string[] = []
+    if (reconcileResult.status === 'fulfilled') reconciliation.value = unwrap(reconcileResult.value)
+    else failed.push('rekonsiliasi jurnal')
+    if (taxResult.status === 'fulfilled') taxReport.value = unwrap(taxResult.value)
+    else failed.push('laporan pajak')
+    if (failed.length) {
+      reportError.value = 'Sebagian laporan gagal dimuat: ' + failed.join(' dan ') + '.'
+      toast.error(reportError.value)
+    }
   } catch (error: any) {
-    toast.error(error.response?.data?.message ?? 'Gagal memuat laporan akuntansi.')
+    reportError.value = error.response?.data?.message ?? 'Gagal memuat laporan akuntansi.'
+    toast.error(reportError.value)
   } finally {
     loading.value = false
   }
@@ -70,13 +82,16 @@ onMounted(() => { void loadReports() })
       </div>
     </section>
 
+    <div v-if="reportError" role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">{{ reportError }}</div>
+
     <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2"><ShieldCheck class="size-5 text-slate-500" /><h2 class="font-semibold text-slate-900 dark:text-white">Rekonsiliasi Jurnal</h2></div>
         <span v-if="reconciliation?.summary?.is_reconciled" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Seimbang</span>
         <span v-else-if="reconciliation" class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">Perlu diperiksa</span>
       </div>
-      <div v-if="reconciliation" class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div v-if="loading && !reconciliation" class="py-6 text-center text-sm text-slate-500">Memuat rekonsiliasi jurnal...</div>
+      <div v-else-if="reconciliation" class="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Jumlah jurnal</p><p class="mt-1 text-xl font-semibold">{{ reconciliation.summary?.journal_count ?? 0 }}</p></div>
         <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Debit header</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.header_debit) }}</p></div>
         <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">Kredit header</p><p class="mt-1 font-semibold">{{ currency(reconciliation.summary?.header_credit) }}</p></div>
@@ -95,7 +110,8 @@ onMounted(() => { void loadReports() })
 
     <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="flex items-center gap-2"><FileText class="size-5 text-slate-500" /><h2 class="font-semibold text-slate-900 dark:text-white">Ringkasan Pajak Akuntansi</h2></div>
-      <div v-if="taxReport" class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div v-if="loading && !taxReport" class="py-6 text-center text-sm text-slate-500">Memuat ringkasan pajak...</div>
+      <div v-else-if="taxReport" class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Pajak Masukan · {{ taxReport.input_tax?.account?.code ?? '-' }}</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.input_tax?.debit) }}</p><p class="text-xs text-slate-500">{{ taxReport.input_tax?.account?.name ?? '' }}</p></div>
         <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Pajak Keluaran · {{ taxReport.output_tax?.account?.code ?? '-' }}</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.output_tax?.credit) }}</p><p class="text-xs text-slate-500">{{ taxReport.output_tax?.account?.name ?? '' }}</p></div>
         <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Posisi Pajak Bersih</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.net_tax_position) }}</p><p class="text-xs text-slate-500">Pajak keluaran dikurangi pajak masukan</p></div>
