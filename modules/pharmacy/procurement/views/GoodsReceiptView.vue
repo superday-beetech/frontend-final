@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal, Trash2, RotateCcw } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
@@ -23,7 +22,6 @@ import type { OptionItem } from '@/shared/composables/useOption'
 
 const toast = useToast()
 const modalStore = useModal()
-const router = useRouter()
 
 const loading = ref(false)
 const saving = ref(false)
