@@ -324,7 +324,7 @@ Daftar berikut menjelaskan cakupan folder modul yang ada di repository. Ketersed
 | `inventory` | Ringkasan stok, batch, pergerakan stok, lokasi, transfer, stock opname, penyesuaian, valuasi, kebijakan tracking dan metode costing |
 | `sales` | POS, katalog produk, pelanggan, transaksi, pembayaran, shift kasir, receipt, riwayat, dan utilitas penjualan |
 | `finance` | Transaksi kas, transfer kas, pengeluaran, pembayaran pelanggan/pemasok, dan laporan arus kas |
-| `accounting` | Jurnal akuntansi dan laporan/re konsiliasi akuntansi |
+| `accounting` | Jurnal akuntansi dan laporan dan rekonsiliasi akuntansi |
 | `pharmacy` | Alur farmasi pasien/resep, distribusi, pengadaan, penerimaan, retur, recall, stok farmasi, laporan dan pengaturan operasional |
 | `templates` | Template dokumen/struk, desain label produk, renderer, konfigurasi printer dan profil cetak |
 | `system` | Komponen dan halaman pendukung sistem, termasuk UI showcase |
