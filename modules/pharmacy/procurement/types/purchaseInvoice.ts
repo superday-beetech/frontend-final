@@ -17,6 +17,8 @@ export interface ReceiptInvoiceCandidateItem {
   quantity_base: Numeric
   unit_cost: Numeric
   billed_quantity_base: Numeric
+  pending_invoice_quantity_base?: Numeric
+  posted_invoice_quantity_base?: Numeric
   returned_quantity_base?: Numeric
   remaining_quantity_base: Numeric
 }
