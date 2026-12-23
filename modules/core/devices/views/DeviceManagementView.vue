@@ -85,7 +85,7 @@ async function testCamera() {
         lastCameraScanAt = now
         lastScan.value = decodedText
         lastScanSource.value = 'Kamera · html5-qrcode'
-        cameraDecodedFormat.value = decodedResult.result.format.formatName || 'Format tidak diketahui'
+        cameraDecodedFormat.value = decodedResult.result.format?.formatName || 'Format tidak diketahui'
         const expected = expectedBarcode.value.trim()
         if (!expected) {
           cameraScanStatus.value = 'decoded'
