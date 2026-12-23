@@ -12,6 +12,18 @@ const emit = defineEmits<{
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
 }>()
 
+const currentWorkflowStep = computed(() =>
+  (props.order.workflow_steps ?? []).find((step) => step.status === 'waiting') ?? null
+)
+
+const workflowActionLabel = computed(() => {
+  const step = currentWorkflowStep.value
+  if (!step) return 'Proses Persetujuan'
+  if (step.step_key === 'review') return 'Selesaikan Review'
+  if (step.step_key === 'final_approve') return 'Setujui Akhir'
+  return 'Setujui Tahap Ini'
+})
+
 const canReceive = computed(() =>
   ['approved', 'ordered', 'partial'].includes(props.order.status) &&
   props.order.items.some((item) => remaining(item) > 0)
@@ -247,6 +259,37 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
       <p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ order.notes }}</p>
     </div>
 
+    <!-- SEQUENTIAL WORKFLOW -->
+    <section v-if="order.workflow_steps?.length" class="space-y-3 rounded-xl border border-primary-100 bg-primary-50/40 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Alur Persetujuan · Putaran {{ order.workflow_round }}</h3>
+          <p class="mt-1 text-xs text-slate-500">Setiap tahap harus diselesaikan berurutan. Penerimaan barang terbuka setelah persetujuan akhir.</p>
+        </div>
+        <span class="text-xs font-semibold text-primary-700">
+          {{ order.workflow_complete ? 'Selesai' : currentWorkflowStep ? 'Menunggu: ' + currentWorkflowStep.step_label : 'Belum diajukan' }}
+        </span>
+      </div>
+      <ol class="grid gap-2 sm:grid-cols-3">
+        <li v-for="step in order.workflow_steps" :key="step.id" class="rounded-lg border bg-white p-3"
+          :class="step.status === 'waiting' ? 'border-primary-300 ring-1 ring-primary-200' : 'border-slate-200'">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+              :class="step.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : step.status === 'waiting' ? 'bg-primary-100 text-primary-700' : step.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'">
+              {{ step.step_order }}
+            </span>
+            <p class="text-xs font-semibold text-slate-800">{{ step.step_label }}</p>
+          </div>
+          <p class="mt-2 text-[11px] font-medium"
+            :class="step.status === 'approved' ? 'text-emerald-700' : step.status === 'waiting' ? 'text-primary-700' : step.status === 'rejected' ? 'text-rose-700' : 'text-slate-500'">
+            {{ step.status === 'approved' ? 'Selesai' : step.status === 'waiting' ? 'Tahap aktif' : step.status === 'rejected' ? 'Ditolak' : step.status === 'skipped' ? 'Dilewati' : 'Menunggu giliran' }}
+          </p>
+          <p v-if="step.actor_id" class="mt-1 text-[11px] text-slate-500">User #{{ step.actor_id }} · {{ step.acted_at ? formatDateTime(step.acted_at) : '' }}</p>
+          <p v-if="step.reason" class="mt-1 text-[11px] text-rose-700">{{ step.reason }}</p>
+        </li>
+      </ol>
+    </section>
+
     <!-- APPROVAL AUDIT -->
     <section v-if="order.approval_events?.length" class="space-y-3">
       <div><h3 class="text-sm font-semibold text-slate-900">Riwayat Persetujuan</h3><p class="mt-1 text-xs text-slate-500">Jejak pengajuan, persetujuan, penolakan, dan pembatalan Purchase Order.</p></div>
@@ -273,7 +316,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
         <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-primary-700" @click="emit('select', 'submit')">
           {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
         </button>
-        <button v-if="order.status === 'pending'" type="button" class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700" @click="emit('select', 'approve')">Setujui PO</button>
+        <button v-if="order.status === 'pending'" type="button" class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700" @click="emit('select', 'approve')">{{ workflowActionLabel }}</button>
         <button v-if="order.status === 'pending'" type="button" class="inline-flex items-center justify-center rounded-lg border border-rose-200 px-3.5 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50" @click="emit('select', 'reject')">Tolak PO</button>
         <button
           v-if="['draft', 'pending', 'rejected', 'approved', 'ordered', 'partial'].includes(order.status)"
