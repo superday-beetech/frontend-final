@@ -98,7 +98,7 @@ function formatQuantitySummary(value: string | null | undefined): string {
   if (!value) return '—'
 
   return value.split(' · ').map((part) => {
-    const match = part.trim().match(/^(-?\\d+(?:\\.\\d+)?)\\s+(.+)$/)
+    const match = part.trim().match(/^(-?\d+(?:\.\d+)?)\s+(.+)$/)
     if (!match) return part.trim()
 
     return `${formatQuantity(match[1])} ${match[2].trim()}`
