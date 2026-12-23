@@ -105,6 +105,7 @@ const purchaseInvoiceService = {
     payment_date: string
     amount: string | number
     payment_method: string
+    idempotency_key?: string
     reference_number?: string | null
     notes?: string | null
   }) {
@@ -115,7 +116,7 @@ const purchaseInvoiceService = {
       invoice_id: number
       allocated_amount: string
       outstanding_amount: string
-    }>>(`/finance/create-supplier-payments`, { ...payload, purchase_invoice_id: invoiceId })
+    }>>(`/finance/create-supplier-payments`, { ...payload, idempotency_key: payload.idempotency_key ?? crypto.randomUUID(), purchase_invoice_id: invoiceId })
 
     return response.data.data
   },
