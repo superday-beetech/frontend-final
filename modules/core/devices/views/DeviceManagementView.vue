@@ -63,6 +63,17 @@ async function testCamera() {
     cameraTesting.value = true
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     if (videoElement.value) { videoElement.value.srcObject = cameraStream.value; await videoElement.value.play() }
+    const Detector = (window as Window & { BarcodeDetector?: new (options?: { formats?: string[] }) => { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string; format?: string }>> } }).BarcodeDetector
+    if (Detector) {
+      try {
+        barcodeDetector = new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code', 'data_matrix', 'itf'] })
+        barcodeDecoderAvailable.value = true
+        scanCameraFrame()
+      } catch { barcodeDecoderAvailable.value = false }
+    } else {
+      barcodeDecoderAvailable.value = false
+      cameraError.value = 'Kamera aktif, tetapi browser ini belum menyediakan BarcodeDetector. Scanner USB/Bluetooth tetap dapat diuji; decoding lintas-browser memerlukan ZXing.'
+    }
   } catch (error) {
     cameraError.value = error instanceof Error ? error.message : 'Izin atau perangkat kamera tidak tersedia.'
     cameraReady.value = false
