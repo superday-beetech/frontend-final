@@ -262,12 +262,24 @@ async function openDetailById(id: number): Promise<void> {
   if (response.error || !response.data) throw createEnvelopeError(response.message || 'Detail Purchase Order tidak tersedia.')
 
   const detail = response.data
+  const receiptHistory = await goodsReceiptService.getAll({
+    purchase_order_id: Number(detail.id),
+    page: 1,
+    per_page: 100,
+  })
   await modalStore.open({
     title: `Purchase Order - ${detail.order_number}`,
     component: PurchaseOrderDetailModal,
     size: 'xl',
     centered: true,
-    props: { order: detail },
+    props: { order: detail, receiptHistory: receiptHistory.items },
+    onOpenReceipt: async (receiptId: number) => {
+      try {
+        await openGoodsReceiptDetail(receiptId, Number(detail.id))
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
+      }
+    },
     onSelect: async (action: unknown) => {
       if (action === 'edit') {
         await openEditModal(detail)
