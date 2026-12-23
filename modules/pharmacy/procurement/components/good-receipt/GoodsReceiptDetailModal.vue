@@ -255,6 +255,21 @@ function closeInvoiceLookup(): void {
   invoiceLookupOpen.value = false
 }
 
+async function useExistingInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
+  supplierInvoiceNumber.value = (invoice.supplier_invoice_number || invoice.invoice_number || '').trim()
+  closeInvoiceLookup()
+  toast.success('Nomor invoice ' + (invoice.supplier_invoice_number || invoice.invoice_number) + ' dimasukkan ke kolom invoice supplier.')
+
+  // Reuse the existing invoice navigation callback when the parent provides it.
+  if (props.onInvoiceCreated) {
+    try {
+      await props.onInvoiceCreated(invoice.id)
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Nomor invoice sudah dipilih, tetapi detail invoice gagal dibuka.'))
+    }
+  }
+}
+
 function toggleInvoiceLookup(): void {
   invoiceLookupOpen.value = !invoiceLookupOpen.value
   if (invoiceLookupOpen.value) {
@@ -753,13 +768,16 @@ onMounted(() => {
         <div v-if="invoiceLookupLoading" class="px-4 py-5 text-center text-sm text-slate-500">Memuat invoice...</div>
         <div v-else-if="linkedInvoices.length" class="divide-y divide-slate-100 dark:divide-slate-800">
           <div v-for="invoice in linkedInvoices" :key="invoice.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <p class="break-all text-sm font-semibold text-slate-900 dark:text-slate-100">{{ invoice.supplier_invoice_number || invoice.invoice_number }}</p>
               <p class="mt-0.5 text-xs text-slate-500">Dokumen {{ invoice.invoice_number }} · {{ invoice.invoice_date }} · {{ invoice.status }}</p>
+              <p class="mt-1 text-[11px] text-slate-500">Item terkait {{ Number(invoice.relevant_item_count || 0).toLocaleString('id-ID') }} · Alokasi GR {{ Number(invoice.allocated_quantity_base || 0).toLocaleString('id-ID') }} unit dasar</p>
             </div>
-            <div class="text-right">
+            <div class="flex shrink-0 flex-col items-end gap-2">
               <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
-              <p class="text-[11px] text-slate-500">Item terkait {{ Number(invoice.relevant_item_count || 0).toLocaleString('id-ID') }} · Alokasi GR {{ Number(invoice.allocated_quantity_base || 0).toLocaleString('id-ID') }} unit dasar</p>
+              <BaseButton size="sm" variant="secondary" @click="useExistingInvoice(invoice)">
+                Gunakan invoice ini
+              </BaseButton>
             </div>
           </div>
         </div>
