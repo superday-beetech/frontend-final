@@ -1,0 +1,9 @@
+# Local environment and trusted development certificates
+.env
+.env.*
+!.env.example
+.certs/
+
+# Dependencies and generated build output
+node_modules/
+dist/
