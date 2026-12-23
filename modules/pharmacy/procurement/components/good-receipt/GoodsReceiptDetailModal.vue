@@ -442,9 +442,9 @@ async function handleBatchPosting(payload: GoodsReceiptPostPayload): Promise<voi
 
     showBatchForm.value = false
 
+    // Tetap di detail GR setelah posting agar user dapat memeriksa hasilnya.
+    // Navigasi kembali ke PO hanya dilakukan melalui tombol Kembali ke PO.
     await loadDetail()
-
-    emit('select', props.receiptId)
   } catch (error: unknown) {
     toast.error(getErrorMessage(error, 'Gagal mem-post Goods Receipt.'))
   } finally {
@@ -631,7 +631,7 @@ onMounted(() => {
         >
           <span v-if="returning" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-r-slate-700" />
           <ArrowLeft v-if="!returning" :size="16" aria-hidden="true" />
-          {{ returning ? 'Memuat...' : 'Kembali' }}
+          {{ returning ? 'Memuat...' : receipt.status === 'posted' ? 'Kembali ke PO' : 'Kembali' }}
         </button>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
           <label v-if="receipt.status === 'posted' && invoiceAvailability === 'available'" class="flex min-w-56 flex-col gap-1 text-left">
