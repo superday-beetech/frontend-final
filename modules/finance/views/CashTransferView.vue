@@ -258,6 +258,16 @@ onMounted(() => {
           </tbody>
         </table>
       </div>
+      <TablePaginationBar
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="filteredTransfers.length"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="transfer"
+        @update:page="currentPage = $event"
+        @update:per-page="setPerPage"
+      />
     </section>
 
     <BaseModal :open="showForm" title="Transfer Kas / Bank" description="Transfer diposting langsung bersama mutasi kas dan jurnal akuntansi." max-width="lg" :centered="true" :close-on-backdrop="false" :close-on-escape="false" :busy="saving" @close="closeForm">
