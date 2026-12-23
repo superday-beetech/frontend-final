@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { BookOpen, RefreshCw, Settings2, Scale, Plus, Eye, Save } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
@@ -21,6 +21,19 @@ const mappings = ref<AccountMapping[]>([])
 const journals = ref<JournalEntry[]>([])
 const trialBalance = ref<TrialBalanceRow[]>([])
 const generalLedger = ref<GeneralLedgerResult | null>(null)
+const ledgerPage = ref(1)
+const ledgerPerPage = ref(25)
+const ledgerTotalPages = computed(() => Math.ceil((generalLedger.value?.items.length ?? 0) / ledgerPerPage.value))
+const paginatedLedgerItems = computed(() => {
+  const items = generalLedger.value?.items ?? []
+  const start = (ledgerPage.value - 1) * ledgerPerPage.value
+  return items.slice(start, start + ledgerPerPage.value)
+})
+function changeLedgerPerPage(value: number): void {
+  if (!Number.isInteger(value) || value < 10 || value > 100) return
+  ledgerPerPage.value = value
+  ledgerPage.value = 1
+}
 const selectedLedgerAccountId = ref<number | null>(null)
 const journalPagination = ref({ page: 1, per_page: 25, total: 0, total_pages: 0 })
 function localDateString(date = new Date()): string {
@@ -117,6 +130,7 @@ async function loadGeneralLedger(): Promise<void> {
       date_to: dateTo.value,
     })
     generalLedger.value = unwrap<GeneralLedgerResult>(response)
+    ledgerPage.value = 1
   } catch (error: any) {
     toast.error(error.response?.data?.message ?? 'Gagal memuat buku besar.')
   }
@@ -434,7 +448,7 @@ onMounted(() => { void loadData() })
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               <tr v-if="!generalLedger || generalLedger.items.length === 0"><td colspan="6" class="px-4 py-8 text-center text-slate-500">Tidak ada mutasi akun pada rentang tanggal ini.</td></tr>
-              <tr v-for="(item, index) in generalLedger?.items ?? []" :key="item.journal_number + '-' + item.line_number + '-' + index">
+              <tr v-for="(item, index) in paginatedLedgerItems" :key="item.journal_number + '-' + item.line_number + '-' + index">
                 <td class="whitespace-nowrap px-4 py-3">{{ formatDate(item.journal_date) }}</td>
                 <td class="whitespace-nowrap px-4 py-3 font-medium">{{ item.journal_number }}</td>
                 <td class="px-4 py-3">{{ item.description || item.journal_description }}</td>
@@ -444,6 +458,19 @@ onMounted(() => { void loadData() })
               </tr>
             </tbody>
           </table>
+        </div>
+        <div class="px-4 pb-4">
+          <TablePaginationBar
+            :current-page="ledgerPage"
+            :total-pages="ledgerTotalPages"
+            :total-items="generalLedger?.items.length ?? 0"
+            :per-page="ledgerPerPage"
+            :loading="loading"
+            item-label="baris buku besar"
+            :per-page-options="[{ label: '10', value: 10 }, { label: '25', value: 25 }, { label: '50', value: 50 }, { label: '100', value: 100 }]"
+            @update:page="ledgerPage = $event"
+            @update:per-page="changeLedgerPerPage"
+          />
         </div>
       </section>
     </template>
