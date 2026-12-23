@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { Plus } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref , watch } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -57,6 +58,19 @@ const filteredExpenses = computed(() => {
     return matchesSearch && (selectedIds.value.length === 0 || selectedIds.value.some(id => Number(id) === expense.id))
   })
 })
+
+const currentPage = ref(1)
+const perPage = ref(25)
+const totalPages = computed(() => Math.ceil(filteredExpenses.value.length / perPage.value))
+const paginatedExpenses = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredExpenses.value.slice(start, start + perPage.value)
+})
+function setPerPage(value: number): void {
+  perPage.value = value
+  currentPage.value = 1
+}
+watch([search, selectedIds], () => { currentPage.value = 1 })
 
 const totalExpense = computed(() => filteredExpenses.value.reduce((total, expense) => total + Number(expense.amount || 0), 0))
 
@@ -218,7 +232,7 @@ onMounted(() => {
                 <td colspan="6" class="text-center text-slate-500 py-4">Belum ada data pengeluaran.</td>
               </tr>
 
-              <tr v-for="expense in filteredExpenses" :key="expense.id">
+              <tr v-for="expense in paginatedExpenses" :key="expense.id">
                 <td class="font-semibold">
                   {{ expense.expense_number }}
                 </td>
@@ -233,6 +247,16 @@ onMounted(() => {
             </tbody>
           </table>
         </div>
+        <TablePaginationBar
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="filteredExpenses.length"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pengeluaran"
+          @update:page="currentPage = $event"
+          @update:per-page="setPerPage"
+        />
       </div>
     </div>
   </div>
