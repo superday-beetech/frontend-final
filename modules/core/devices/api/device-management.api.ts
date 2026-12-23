@@ -21,6 +21,10 @@ export interface DeviceReadiness {
   mediaDevices: boolean
 }
 export const deviceManagementApi = {
+  async current(deviceKey: string): Promise<ManagedDevice | null> {
+    const response = await http.get('/core/device-management/current', { params: { device_key: deviceKey } })
+    return response.data?.data ?? null
+  },
   async register(payload: Record<string, unknown>) {
     const response = await http.post('/core/device-management/register', payload)
     return response.data?.data
