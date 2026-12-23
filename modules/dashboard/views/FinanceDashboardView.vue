@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
             <h4 class="mb-2">
               {{ formatCurrency(totalSupplierPayments) }}
             </h4>
-            <text-sm class="text-slate-500">{{ supplierPayments.length }} transaksi</text-sm>
+            <p class="mt-1 text-sm text-slate-500">{{ supplierPayments.filter((row) => String(row.status ?? "posted").toLowerCase() !== "void").length }} pembayaran aktif</p>
           </div>
         </div>
       </div>
