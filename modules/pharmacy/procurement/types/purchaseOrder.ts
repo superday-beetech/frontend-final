@@ -64,7 +64,7 @@ export interface PurchaseOrder {
 export interface PurchaseOrderApprovalEvent {
   id: number
   purchase_order_id: number
-  event_type: 'submitted' | 'resubmitted' | 'approved' | 'rejected'
+  event_type: 'submitted' | 'resubmitted' | 'approved' | 'rejected' | 'cancelled'
   from_status: PurchaseOrderStatus
   to_status: PurchaseOrderStatus
   actor_id?: number | null
