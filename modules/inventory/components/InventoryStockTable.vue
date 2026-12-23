@@ -28,6 +28,11 @@ function formatCurrency(value: number | string | null | undefined): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(toNumber(value))
 }
 
+function formatQuantity(value: number | string | null | undefined, unit?: string | null): string {
+  const quantity = formatNumber(value)
+  return unit ? `${quantity} ${unit}` : quantity
+}
+
 function costingLabel(method: StockOverview['costing_method']): string {
   return method === 'weighted_average' ? 'Rata-rata' : method === 'fifo' ? 'FIFO' : 'Belum diatur'
 }
@@ -89,11 +94,11 @@ function trackingLabel(method: StockOverview['tracking_method']): string {
               <p class="mt-1 inline-flex items-center gap-1 text-xs text-slate-400"><ScanBarcode class="h-3.5 w-3.5" aria-hidden="true" />{{ item.barcode || 'Belum ada barcode' }}</p>
             </td>
             <td class="px-4 py-3 text-right">
-              <span class="font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatNumber(item.available_stock) }}</span>
+              <span class="font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatQuantity(item.available_stock, item.unit) }}</span>
             </td>
             <td class="px-4 py-3 text-right tabular-nums">
-              <span v-if="toNumber(item.expired_stock) > 0" class="inline-flex items-center justify-end gap-1.5 rounded-lg bg-rose-50 px-2 py-1 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" :title="formatNumber(item.expired_stock) + ' stok kedaluwarsa; jangan digunakan untuk penjualan.'">
-                <AlertTriangle class="h-3.5 w-3.5" aria-hidden="true" />{{ formatNumber(item.expired_stock) }}
+              <span v-if="toNumber(item.expired_stock) > 0" class="inline-flex items-center justify-end gap-1.5 rounded-lg bg-rose-50 px-2 py-1 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" :title="formatQuantity(item.expired_stock, item.unit) + ' stok kedaluwarsa; jangan digunakan untuk penjualan.'">
+                <AlertTriangle class="h-3.5 w-3.5" aria-hidden="true" />{{ formatQuantity(item.expired_stock, item.unit) }}
               </span>
               <span v-else class="text-slate-400">—</span>
             </td>
