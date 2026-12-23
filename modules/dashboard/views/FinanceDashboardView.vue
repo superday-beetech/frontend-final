@@ -48,7 +48,7 @@ function isCashOut(type: string): boolean {
   return ['out', 'expense', 'cash_out', 'keluar'].includes(String(type).toLowerCase())
 }
 
-const totalSupplierPayments = computed(() => supplierPayments.value.reduce((sum, row) => sum + toNumber(row.amount), 0))
+const totalSupplierPayments = computed(() => supplierPayments.value.filter((row) => String(row.status ?? 'posted').toLowerCase() !== 'void').reduce((sum, row) => sum + toNumber(row.amount), 0))
 
 const totalCustomerPayments = computed(() => customerPayments.value.reduce((sum, row) => sum + toNumber(row.amount), 0))
 
@@ -78,7 +78,7 @@ const recentTransactions = computed<FinanceRow[]>(() => {
       date: row.transaction_date ?? '',
       amount: toNumber(row.amount),
       description: row.description ?? row.notes ?? row.reference_type ?? 'Transaksi kas',
-      type: isCashIn(type) ? 'in' : 'out',
+      type: isCashIn(type) ? 'in' : isCashOut(type) ? 'out' : 'unknown',
       referenceType: row.reference_type ?? '',
     }
   })
@@ -380,13 +380,13 @@ onBeforeUnmount(() => {
                 <td>
                   <span
                     class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                    :class="item.type === 'in' ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600'"
+                    :class="item.type === 'in' ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600' : item.type === 'out' ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
                   >
-                    {{ item.type === 'in' ? 'Kas Masuk' : 'Kas Keluar' }}
+                    {{ item.type === 'in' ? 'Kas Masuk' : item.type === 'out' ? 'Kas Keluar' : 'Jenis tidak dikenali' }}
                   </span>
                 </td>
-                <td class="text-right font-semibold" :class="item.type === 'in' ? 'text-emerald-600' : 'text-rose-600'">
-                  {{ item.type === 'in' ? '+' : '-' }}
+                <td class="text-right font-semibold" :class="item.type === 'in' ? 'text-emerald-600' : item.type === 'out' ? 'text-rose-600' : 'text-slate-600 dark:text-slate-300'">
+                  {{ item.type === 'in' ? '+' : item.type === 'out' ? '-' : '' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
               </tr>
