@@ -9,13 +9,24 @@ const props = defineProps<{
   order: PurchaseOrderDetail
   receiptHistory?: GoodsReceipt[]
   receiptHistoryLoading?: boolean
-  onOpenReceipt?: (receiptId: number) => void | Promise<void>
+  openReceiptHandler?: (receiptId: number) => void | Promise<void>
 }>()
 
 const emit = defineEmits<{
   close: []
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
 }>()
+
+async function handleOpenReceipt(receiptId: number): Promise<void> {
+  const handler = props.openReceiptHandler
+  if (!handler || !Number.isInteger(receiptId) || receiptId <= 0) return
+
+  try {
+    await handler(receiptId)
+  } catch (error) {
+    console.error('Gagal membuka detail Goods Receipt:', error)
+  }
+}
 
 const currentWorkflowStep = computed(() =>
   (props.order.workflow_steps ?? []).find((step) => step.status === 'waiting') ?? null
@@ -271,8 +282,9 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
               </td>
               <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatQuantity(receipt.item_count ?? receipt.items?.length ?? 0) }}</td>
               <td class="px-4 py-3 text-right">
-                <button type="button" class="font-semibold text-primary-700 hover:text-primary-800 hover:underline"
-                  @click="props.onOpenReceipt?.(receipt.id)">Lihat Detail</button>
+                <button type="button" class="font-semibold text-primary-700 hover:text-primary-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="!props.openReceiptHandler"
+                  @click="handleOpenReceipt(Number(receipt.id))">Lihat Detail</button>
               </td>
             </tr>
           </tbody>
