@@ -11,6 +11,7 @@ const toast = useToast()
 const loading = ref(false)
 const changingId = ref(0)
 const devices = ref<ManagedDevice[]>([])
+const listPermissionDenied = ref(false)
 const identity = ref<PrinterDeviceIdentity | null>(null)
 const readiness = ref({ secureContext: false, cameraApi: false, mediaDevices: false, online: false })
 const registered = ref(false)
@@ -137,8 +138,13 @@ async function checkPrinterReady() {
   } catch { printerReady.value = false }
 }
 async function refreshList() {
+  if (listPermissionDenied.value) return
   try { devices.value = await deviceManagementApi.list() }
-  catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat perangkat.') }
+  catch (error) {
+    const status = (error as { response?: { status?: number } })?.response?.status
+    if (status === 403) { listPermissionDenied.value = true; devices.value = []; return }
+    toast.error(error instanceof Error ? error.message : 'Gagal memuat perangkat.')
+  }
 }
 async function registerDevice() {
   if (!identity.value) return
@@ -266,7 +272,8 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); stopC
       </div>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+    <section v-if="listPermissionDenied" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Pendaftaran terminal tersedia untuk akun ini. Untuk melihat dan mengelola daftar perangkat, minta admin memberikan izin <code>core.api.device-management.read</code>.</section>
+    <section v-else class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">Perangkat dalam organisasi & unit aktif</h2><p class="text-sm text-slate-500">Daftar hanya memuat perangkat yang pernah mendaftarkan diri ke server.</p></div><BaseButton variant="secondary" :disabled="loading" @click="refreshList"><RefreshCw class="mr-2 h-4 w-4" /> Muat ulang</BaseButton></div>
       <div v-if="!devices.length" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada perangkat terdaftar pada organisasi/unit ini.</div>
       <div v-for="device in devices" :key="device.id" class="mb-3 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-slate-700">
