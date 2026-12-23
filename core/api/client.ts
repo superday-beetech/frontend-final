@@ -93,6 +93,8 @@ http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
       localStorage.setItem(storageKey, JSON.stringify(identity))
     }
     config.headers.set('X-ACN-Device-Key', identity.deviceKey as string)
+    const deviceToken = localStorage.getItem('acn.device.token.v1')
+    if (deviceToken && /^[a-f0-9]{64}$/i.test(deviceToken)) config.headers.set('X-ACN-Device-Token', deviceToken)
   } catch { /* Storage restrictions cause POS authorization to fail closed on the server. */ }
   if (!isSafeMethod(config.method)) {
     const token = await getCsrfToken()
