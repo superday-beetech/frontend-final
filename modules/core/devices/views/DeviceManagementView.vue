@@ -145,9 +145,12 @@ function statusLabel(status: ManagedDeviceStatus) {
 }
 function isOnline(device: ManagedDevice) { return !!device.last_seen_at && Date.now() - new Date(device.last_seen_at).getTime() < 90000 }
 onMounted(async () => {
-  const printerDevice = await printerConfigurationService.loadDevice()
-  identity.value = printerDevice.identity
-  printerReady.value = printerDevice.configuration.profiles.length > 0
+  identity.value = await printerConfigurationService.getDeviceIdentity()
+  try {
+    const printerDevice = await printerConfigurationService.loadDevice()
+    identity.value = printerDevice.identity
+    printerReady.value = printerDevice.configuration.profiles.length > 0
+  } catch { printerReady.value = false }
   detectCapabilities()
   try {
     const own = await deviceManagementApi.current(identity.value.deviceKey)
