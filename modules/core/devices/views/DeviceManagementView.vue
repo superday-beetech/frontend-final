@@ -100,7 +100,7 @@ const checks = computed(() => [
 ])
 const readyCount = computed(() => checks.value.filter(item => item.ok).length)
 const onlineCount = computed(() => devices.value.filter(item => item.last_seen_at && Date.now() - new Date(item.last_seen_at).getTime() < 90000).length)
-const networkInfo = computed(() => networkSnapshot())
+const networkInfo = computed(() => ({ ...networkSnapshot(), online: readiness.value.online }))
 
 function detectCapabilities() {
   readiness.value = {
