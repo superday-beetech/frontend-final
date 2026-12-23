@@ -251,6 +251,10 @@ async function loadLinkedInvoices(search = ''): Promise<void> {
   }
 }
 
+function closeInvoiceLookup(): void {
+  invoiceLookupOpen.value = false
+}
+
 function toggleInvoiceLookup(): void {
   invoiceLookupOpen.value = !invoiceLookupOpen.value
   if (invoiceLookupOpen.value) {
@@ -740,7 +744,7 @@ onMounted(() => {
             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Invoice Supplier Terkait</h3>
             <p class="mt-0.5 text-xs text-slate-500">Daftar invoice yang sudah dialokasikan ke item GR ini.</p>
           </div>
-          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" @click="invoiceLookupOpen = false">Tutup</button>
+          <button type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" @click="closeInvoiceLookup">Tutup</button>
         </div>
         <div class="flex gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
           <input v-model="invoiceSearch" type="search" maxlength="100" placeholder="Cari nomor invoice supplier..." class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" @keyup.enter="searchLinkedInvoices" />
