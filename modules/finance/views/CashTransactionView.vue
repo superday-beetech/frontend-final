@@ -33,10 +33,6 @@ const filters = reactive({
   date_to: '',
 })
 
-function unwrapResponse(response: any): any {
-  return response?.data?.data ?? response?.data ?? response
-}
-
 function normalizeTransaction(row: any): CashTransaction {
   return {
     id: Number(row.id),
