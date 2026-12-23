@@ -249,11 +249,11 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
 
     <!-- APPROVAL AUDIT -->
     <section v-if="order.approval_events?.length" class="space-y-3">
-      <div><h3 class="text-sm font-semibold text-slate-900">Riwayat Persetujuan</h3><p class="mt-1 text-xs text-slate-500">Jejak pengajuan, persetujuan, dan penolakan Purchase Order.</p></div>
+      <div><h3 class="text-sm font-semibold text-slate-900">Riwayat Persetujuan</h3><p class="mt-1 text-xs text-slate-500">Jejak pengajuan, persetujuan, penolakan, dan pembatalan Purchase Order.</p></div>
       <ol class="space-y-3 border-l border-slate-200 pl-4">
         <li v-for="event in order.approval_events" :key="event.id" class="relative">
           <span class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary-500 ring-4 ring-white" />
-          <p class="text-xs font-semibold text-slate-800">{{ event.event_type === "submitted" ? "Diajukan" : event.event_type === "resubmitted" ? "Diajukan ulang" : event.event_type === "approved" ? "Disetujui" : "Ditolak" }}</p>
+          <p class="text-xs font-semibold text-slate-800">{{ event.event_type === "submitted" ? "Diajukan" : event.event_type === "resubmitted" ? "Diajukan ulang" : event.event_type === "approved" ? "Disetujui" : event.event_type === "cancelled" ? "Dibatalkan" : "Ditolak" }}</p>
           <p class="mt-0.5 text-[11px] text-slate-500">{{ formatDateTime(event.created_at) }} · User #{{ event.actor_id ?? "-" }}</p>
           <p v-if="event.reason" class="mt-1 whitespace-pre-line text-xs text-rose-700">{{ event.reason }}</p>
         </li>
