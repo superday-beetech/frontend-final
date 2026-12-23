@@ -164,6 +164,7 @@ async function openJournal(item: JournalEntry): Promise<void> {
 }
 
 async function saveMapping(mapping: AccountMapping): Promise<void> {
+  if (!authStore.hasPermission('accounting.manage')) return
   const accountId = Number(mappingSelections[mapping.mapping_key])
   if (!Number.isInteger(accountId) || accountId < 1) return
   saving.value = true
@@ -183,6 +184,7 @@ async function saveMapping(mapping: AccountMapping): Promise<void> {
 }
 
 async function saveCustomPaymentMapping(): Promise<void> {
+  if (!authStore.hasPermission('accounting.manage')) return
   const slug = customPaymentMethod.value.trim().toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '_')
     .replace(/^[_-]+|[_-]+$/g, '')
@@ -212,6 +214,7 @@ async function saveCustomPaymentMapping(): Promise<void> {
 }
 
 async function runProcurementBackfill(): Promise<void> {
+  if (!authStore.hasPermission('accounting.manage')) return
   const confirmed = window.confirm(
     'Buat jurnal akuntansi untuk seluruh Goods Receipt, Purchase Invoice, dan Supplier Payment berstatus posted yang belum memiliki jurnal? Data operasional tidak akan diubah.'
   )
@@ -242,6 +245,7 @@ async function runProcurementBackfill(): Promise<void> {
 }
 
 async function runSalesBackfill(): Promise<void> {
+  if (!authStore.hasPermission('accounting.manage')) return
   const confirmed = window.confirm(
     'Buat jurnal untuk transaksi POS, pembayaran pelanggan, uang muka pelanggan, pengiriman Distribution, dan retur penjualan posted yang belum memiliki jurnal? Data operasional tidak akan diubah.'
   )
@@ -285,6 +289,7 @@ function openAccountForm(): void {
 }
 
 async function createAccount(): Promise<void> {
+  if (!authStore.hasPermission('accounting.manage')) return
   if (!accountForm.code.trim() || !accountForm.name.trim()) return
   saving.value = true
   try {
@@ -500,10 +505,10 @@ onMounted(() => { void loadData() })
         <div class="divide-y divide-slate-100 dark:divide-slate-800">
           <div v-for="mapping in effectiveMappings" :key="mapping.mapping_key" class="grid grid-cols-1 items-center gap-3 p-4 md:grid-cols-[minmax(0,1fr)_minmax(260px,1fr)_auto]">
             <div><div class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ mapping.mapping_key }}</div><div class="mt-1 text-xs text-slate-500">{{ mapping.organization_unit_id > 0 ? 'Khusus unit aktif' : 'Default organisasi' }}</div></div>
-            <select v-model.number="mappingSelections[mapping.mapping_key]" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            <select v-model.number="mappingSelections[mapping.mapping_key]" :disabled="!authStore.hasPermission('accounting.manage')" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
               <option v-for="account in accounts.filter((item) => item.allow_posting && item.is_active)" :key="account.id" :value="account.id">{{ account.code }} · {{ account.name }}</option>
             </select>
-            <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="saveMapping(mapping)"><Save class="size-4" /> Simpan</button>
+            <button v-if="authStore.hasPermission('accounting.manage')" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" :disabled="saving" @click="saveMapping(mapping)"><Save class="size-4" /> Simpan</button>
           </div>
           <div class="grid grid-cols-1 items-end gap-3 border-t border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/40 md:grid-cols-[minmax(0,1fr)_minmax(260px,1fr)_auto]">
             <label class="text-sm font-medium text-slate-700 dark:text-slate-200">Metode pembayaran khusus
@@ -515,7 +520,7 @@ onMounted(() => { void loadData() })
                 <option v-for="account in accounts.filter((item) => item.allow_posting && item.is_active)" :key="account.id" :value="account.id">{{ account.code }} · {{ account.name }}</option>
               </select>
             </label>
-            <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !customPaymentMethod.trim() || !customCashAccountId" @click="saveCustomPaymentMapping"><Save class="size-4" /> Simpan metode</button>
+            <button v-if="authStore.hasPermission('accounting.manage')" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" :disabled="saving || !customPaymentMethod.trim() || !customCashAccountId" @click="saveCustomPaymentMapping"><Save class="size-4" /> Simpan metode</button>
           </div>
         </div>
       </section>
