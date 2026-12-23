@@ -262,19 +262,41 @@ function closeInvoiceLookup(): void {
   invoiceLookupOpen.value = false
 }
 
+type InvoiceProcessStep = 'verify' | 'post'
+type InvoiceProcessState = 'idle' | 'running' | 'success' | 'error'
+
 const invoiceActionId = ref<number | null>(null)
+const invoiceProcessOpen = ref(false)
+const invoiceProcessState = ref<InvoiceProcessState>('idle')
+const invoiceProcessStep = ref<InvoiceProcessStep>('verify')
+const invoiceProcessInvoice = ref<(typeof linkedInvoices.value)[number] | null>(null)
+const invoiceProcessError = ref('')
+
+async function refreshInvoiceContext(): Promise<void> {
+  await Promise.all([
+    loadLinkedInvoices(invoiceSearch.value),
+    loadDetail(),
+    loadFinancialSummary(),
+    loadInvoiceAvailability(),
+  ])
+}
+
+function closeInvoiceProcess(): void {
+  if (invoiceProcessState.value === 'running') return
+  invoiceProcessOpen.value = false
+  invoiceProcessInvoice.value = null
+  invoiceProcessError.value = ''
+  invoiceProcessState.value = 'idle'
+}
 
 async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[number]): Promise<void> {
-  if (invoiceActionId.value !== null) return
+  if (invoiceActionId.value !== null || invoiceProcessOpen.value) return
   if (invoice.status !== 'draft' && invoice.status !== 'verified') return
 
-  const action = invoice.status === 'draft' ? 'verify' : 'post'
   const confirmed = await confirm({
-    title: action === 'verify' ? 'Verifikasi Invoice Supplier' : 'Posting Invoice Supplier',
-    message: action === 'verify'
-      ? `Verifikasi invoice ${invoice.invoice_number}? Pastikan nomor dokumen, nilai, dan alokasi GR sudah sesuai.`
-      : `Posting invoice ${invoice.invoice_number}? Setelah diposting, invoice masuk ke hutang supplier dan pencatatan akuntansi sesuai konfigurasi.`,
-    confirmText: action === 'verify' ? 'Verifikasi Invoice' : 'Posting Invoice',
+    title: 'Gunakan Nomor & Posting Invoice',
+    message: `Lanjutkan proses invoice ${invoice.supplier_invoice_number || invoice.invoice_number}? Invoice draft akan diverifikasi terlebih dahulu, lalu langsung diposting. Setelah posting, invoice masuk ke hutang supplier dan pencatatan akuntansi sesuai konfigurasi.`,
+    confirmText: 'Proses & Posting',
     cancelText: 'Periksa Kembali',
     variant: 'primary',
     closeOnBackdrop: false,
@@ -282,24 +304,30 @@ async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[numbe
   if (!confirmed) return
 
   invoiceActionId.value = invoice.id
-  try {
-    if (action === 'verify') await purchaseInvoiceService.verify(invoice.id)
-    else await purchaseInvoiceService.post(invoice.id)
+  invoiceProcessInvoice.value = invoice
+  invoiceProcessStep.value = invoice.status === 'draft' ? 'verify' : 'post'
+  invoiceProcessState.value = 'running'
+  invoiceProcessError.value = ''
+  invoiceProcessOpen.value = true
 
-    // Refresh the authoritative invoice status and every GR/PO projection affected
-    // by the transition; never infer success from the button click itself.
-    await Promise.all([
-      loadLinkedInvoices(invoiceSearch.value),
-      loadDetail(),
-      loadFinancialSummary(),
-      loadInvoiceAvailability(),
-    ])
-    toast.success(action === 'verify'
-      ? 'Invoice berhasil diverifikasi. Lanjutkan dengan Posting Invoice.'
-      : 'Invoice berhasil diposting. Status tagihan dan sisa alokasi GR telah diperbarui.')
+  try {
+    if (invoice.status === 'draft') {
+      await purchaseInvoiceService.verify(invoice.id)
+      invoiceProcessStep.value = 'post'
+    }
+
+    await purchaseInvoiceService.post(invoice.id)
+    await refreshInvoiceContext()
+    invoiceProcessState.value = 'success'
+    toast.success('Invoice berhasil diposting.')
+    // Beri waktu singkat agar status akhir terbaca, lalu kembali ke modal GR.
+    window.setTimeout(() => {
+      if (invoiceProcessState.value === 'success') closeInvoiceProcess()
+    }, 900)
   } catch (error: unknown) {
-    toast.error(getErrorMessage(error, action === 'verify' ? 'Gagal memverifikasi invoice.' : 'Gagal memposting invoice.'))
-    await loadLinkedInvoices(invoiceSearch.value)
+    invoiceProcessError.value = getErrorMessage(error, 'Proses invoice gagal.')
+    invoiceProcessState.value = 'error'
+    await refreshInvoiceContext()
   } finally {
     invoiceActionId.value = null
   }
@@ -841,21 +869,19 @@ onMounted(() => {
               <p class="text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ formatMoney(invoice.total_amount) }}</p>
               <div class="flex flex-wrap justify-end gap-2">
                 <BaseButton
-                  v-if="invoice.status === 'draft'"
+                  v-if="invoice.status === 'draft' || invoice.status === 'verified'"
                   size="sm"
                   variant="secondary"
                   :loading="invoiceActionId === invoice.id"
                   :disabled="invoiceActionId !== null"
                   @click="advanceLinkedInvoice(invoice)"
-                >Verifikasi</BaseButton>
+                >Gunakan nomor & Posting</BaseButton>
                 <BaseButton
-                  v-else-if="invoice.status === 'verified'"
+                  v-else-if="invoice.status === 'posted'"
                   size="sm"
-                  :loading="invoiceActionId === invoice.id"
-                  :disabled="invoiceActionId !== null"
-                  @click="advanceLinkedInvoice(invoice)"
-                >Posting Invoice</BaseButton>
-                <span v-else-if="invoice.status === 'posted'" class="self-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Sudah diposting</span>
+                  variant="secondary"
+                  disabled
+                >Sudah diposting</BaseButton>
                 <span v-else-if="invoice.status === 'void'" class="self-center rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Void</span>
               </div>
             </div>
@@ -865,6 +891,63 @@ onMounted(() => {
       </section>
     </template>
   </div>
+
+  <BaseModal
+    :open="invoiceProcessOpen"
+    title="Proses Invoice Supplier"
+    :description="`Invoice ${invoiceProcessInvoice?.invoice_number || ''}`"
+    max-width="md"
+    :centered="true"
+    :close-on-backdrop="false"
+    :close-on-escape="false"
+    :busy="invoiceProcessState === 'running'"
+    @close="closeInvoiceProcess"
+  >
+    <div class="space-y-4">
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <p class="text-xs text-slate-500">Nomor invoice supplier</p>
+        <p class="mt-1 break-all text-sm font-semibold text-slate-900 dark:text-slate-100">{{ invoiceProcessInvoice?.supplier_invoice_number || invoiceProcessInvoice?.invoice_number }}</p>
+        <p class="mt-1 text-xs text-slate-500">Dokumen {{ invoiceProcessInvoice?.invoice_number }}</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center gap-3 rounded-lg border px-3 py-3" :class="invoiceProcessStep === 'post' || invoiceProcessState === 'success' ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/50 dark:bg-emerald-900/10' : invoiceProcessState === 'error' && invoiceProcessStep === 'verify' ? 'border-rose-200 bg-rose-50 dark:border-rose-900/50 dark:bg-rose-900/10' : 'border-primary-200 bg-primary-50/60 dark:border-primary-900/50 dark:bg-primary-900/10'">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" :class="invoiceProcessStep === 'post' || invoiceProcessState === 'success' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300'">
+            <span v-if="invoiceProcessStep === 'verify' && invoiceProcessState === 'running'" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+            <span v-else-if="invoiceProcessStep === 'post' || invoiceProcessState === 'success'">✓</span>
+            <span v-else>1</span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Verifikasi invoice</p>
+            <p class="text-xs text-slate-500">{{ invoiceProcessInvoice?.status === 'verified' ? 'Sudah diverifikasi sebelumnya' : invoiceProcessStep === 'post' || invoiceProcessState === 'success' ? 'Verifikasi selesai' : 'Memeriksa dan mengesahkan invoice' }}</p>
+          </div>
+          <span v-if="invoiceProcessStep === 'post' || invoiceProcessState === 'success'" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Selesai</span>
+          <span v-else-if="invoiceProcessState === 'running'" class="text-xs font-semibold text-primary-700 dark:text-primary-300">Proses</span>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-lg border px-3 py-3" :class="invoiceProcessState === 'success' ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/50 dark:bg-emerald-900/10' : invoiceProcessStep === 'post' && invoiceProcessState === 'running' ? 'border-primary-200 bg-primary-50/60 dark:border-primary-900/50 dark:bg-primary-900/10' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" :class="invoiceProcessState === 'success' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'">
+            <span v-if="invoiceProcessStep === 'post' && invoiceProcessState === 'running'" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+            <span v-else-if="invoiceProcessState === 'success'">✓</span>
+            <span v-else>2</span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">Posting invoice</p>
+            <p class="text-xs text-slate-500">{{ invoiceProcessState === 'success' ? 'Invoice sudah masuk ke hutang supplier' : invoiceProcessStep === 'post' && invoiceProcessState === 'running' ? 'Mencatat hutang dan jurnal sesuai konfigurasi' : 'Menunggu verifikasi selesai' }}</p>
+          </div>
+          <span v-if="invoiceProcessState === 'success'" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Selesai</span>
+          <span v-else-if="invoiceProcessStep === 'post' && invoiceProcessState === 'running'" class="text-xs font-semibold text-primary-700 dark:text-primary-300">Proses</span>
+        </div>
+      </div>
+
+      <p v-if="invoiceProcessState === 'running'" class="text-center text-xs text-slate-500">Mohon tunggu. Jangan tutup halaman selama proses berlangsung.</p>
+      <p v-else-if="invoiceProcessState === 'success'" class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">Invoice berhasil diposting. Status pada detail GR sudah diperbarui.</p>
+      <p v-else-if="invoiceProcessState === 'error'" class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-900/20 dark:text-rose-200">{{ invoiceProcessError }} Status terakhir sudah dimuat ulang; periksa status invoice pada modal GR sebelum mencoba kembali.</p>
+      <div v-if="invoiceProcessState !== 'running'" class="flex justify-end border-t border-slate-200 pt-3 dark:border-slate-700">
+        <BaseButton @click="closeInvoiceProcess">Kembali ke Goods Receipt</BaseButton>
+      </div>
+    </div>
+  </BaseModal>
 
   <BaseModal
     :open="showPaymentForm"
