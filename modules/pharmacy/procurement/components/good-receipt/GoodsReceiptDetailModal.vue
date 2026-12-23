@@ -272,9 +272,18 @@ const invoiceProcessStep = ref<InvoiceProcessStep>('verify')
 const invoiceProcessInvoice = ref<(typeof linkedInvoices.value)[number] | null>(null)
 const invoiceProcessError = ref('')
 
-async function refreshInvoiceContext(): Promise<void> {
+async function refreshInvoiceContext(invoiceId: number): Promise<void> {
+  const currentReceiptId = receipt.value?.id
+  if (!currentReceiptId) throw new Error('Detail Goods Receipt tidak tersedia untuk memuat ulang status invoice.')
+
+  const rows = await purchaseInvoiceService.getInvoicesForReceipt(currentReceiptId, invoiceSearch.value)
+  linkedInvoices.value = rows ?? []
+  const refreshedInvoice = linkedInvoices.value.find(item => Number(item.id) === Number(invoiceId))
+  if (refreshedInvoice?.status !== 'posted') {
+    throw new Error('Posting sudah dikirim, tetapi status posted belum terkonfirmasi dari server. Muat ulang daftar invoice sebelum mencoba kembali.')
+  }
+
   await Promise.all([
-    loadLinkedInvoices(invoiceSearch.value),
     loadDetail(),
     loadFinancialSummary(),
     loadInvoiceAvailability(),
@@ -317,9 +326,8 @@ async function advanceLinkedInvoice(invoice: (typeof linkedInvoices.value)[numbe
     }
 
     await purchaseInvoiceService.post(invoice.id)
-    await refreshInvoiceContext()
+    await refreshInvoiceContext(invoice.id)
     invoiceProcessState.value = 'success'
-    toast.success('Invoice berhasil diposting.')
     // Beri waktu singkat agar status akhir terbaca, lalu kembali ke modal GR.
     window.setTimeout(() => {
       if (invoiceProcessState.value === 'success') closeInvoiceProcess()
