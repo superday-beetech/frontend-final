@@ -300,17 +300,27 @@ function statusLabel(status: ManagedDeviceStatus) {
 }
 function isOnline(device: ManagedDevice) { return !!device.last_seen_at && Date.now() - new Date(device.last_seen_at).getTime() < 90000 }
 onMounted(async () => {
-  identity.value = await printerConfigurationService.getDeviceIdentity()
   try {
-    const printerDevice = await printerConfigurationService.loadDevice()
-    identity.value = printerDevice.identity
-    await checkPrinterReady()
-  } catch { printerReady.value = false }
+    identity.value = await printerConfigurationService.getDeviceIdentity()
+    try {
+      const printerDevice = await printerConfigurationService.loadDevice()
+      identity.value = printerDevice.identity
+      await checkPrinterReady()
+    } catch { printerReady.value = false }
+
+    if (identity.value?.deviceKey) {
+      try {
+        const own = await deviceManagementApi.current(identity.value.deviceKey)
+        if (own) { registered.value = true; serverStatus.value = own.status }
+      } catch { /* Enrollment remains available when device status cannot be loaded. */ }
+    }
+  } catch (error) {
+    identity.value = null
+    printerReady.value = false
+    toast.error(error instanceof Error ? error.message : 'Identitas perangkat gagal dimuat. Muat ulang halaman untuk mencoba kembali.')
+  }
+
   detectCapabilities()
-  try {
-    const own = await deviceManagementApi.current(identity.value.deviceKey)
-    if (own) { registered.value = true; serverStatus.value = own.status }
-  } catch { /* Enrollment remains available when device status cannot be loaded. */ }
   await refreshList()
   heartbeatTimer = setInterval(() => { detectCapabilities(); void heartbeat(); void refreshList() }, 30000)
 })
@@ -342,13 +352,14 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-semibold">Terminal ini</h2><p class="mt-1 text-sm text-slate-500">Identitas perangkat mengikuti penyimpanan terminal printer agar konfigurasi tidak terpecah.</p></div><span class="rounded-full px-3 py-1 text-xs font-semibold" :class="serverStatus === 'active' ? 'bg-emerald-100 text-emerald-800' : serverStatus === 'blocked' || serverStatus === 'revoked' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ serverStatus === 'unknown' ? 'Belum terdaftar' : statusLabel(serverStatus) }}</span></div>
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <label class="text-xs text-slate-500">Nama perangkat<input v-model="identity!.deviceName" maxlength="120" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm text-slate-900 dark:border-slate-600 dark:text-white" /></label>
-        <div class="text-xs text-slate-500">Identitas lokal<div class="mt-1 truncate rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800">{{ identity?.deviceKey ? '…' + identity.deviceKey.slice(-8) : 'Menyiapkan identitas…' }}</div></div>
+        <label v-if="identity" class="text-xs text-slate-500">Nama perangkat<input v-model="identity.deviceName" maxlength="120" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm text-slate-900 dark:border-slate-600 dark:text-white" /></label>
+        <div v-else class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Identitas perangkat belum tersedia. Periksa penyimpanan browser, lalu muat ulang halaman.</div>
+        <div class="text-xs text-slate-500">Identitas lokal<div class="mt-1 truncate rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800">{{ identity?.deviceKey ? '…' + identity.deviceKey.slice(-8) : 'Identitas belum tersedia' }}</div></div>
       </div>
       <div class="mt-4 grid gap-2 md:grid-cols-2">
         <div v-for="item in checks" :key="item.label" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"><component :is="item.icon" class="h-5 w-5 shrink-0" :class="item.ok ? 'text-emerald-600' : 'text-amber-600'" /><div class="min-w-0"><p class="text-sm font-medium">{{ item.label }}</p><p class="text-xs text-slate-500">{{ item.detail }}</p></div><CheckCircle2 v-if="item.ok" class="ml-auto h-4 w-4 text-emerald-600" /><CircleAlert v-else class="ml-auto h-4 w-4 text-amber-600" /></div>
       </div>
-      <div class="mt-4 flex flex-wrap gap-2"><BaseButton :disabled="loading || serverStatus === 'blocked' || serverStatus === 'revoked'" @click="registerDevice">{{ registered ? 'Perbarui pendaftaran' : 'Daftarkan perangkat' }}</BaseButton><p class="self-center text-xs text-slate-500">Pendaftaran baru berstatus menunggu persetujuan admin.</p></div>
+      <div class="mt-4 flex flex-wrap gap-2"><BaseButton :disabled="loading || !identity || serverStatus === 'blocked' || serverStatus === 'revoked'" @click="registerDevice">{{ registered ? 'Perbarui pendaftaran' : 'Daftarkan perangkat' }}</BaseButton><p class="self-center text-xs text-slate-500">Pendaftaran baru berstatus menunggu persetujuan admin.</p></div>
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
