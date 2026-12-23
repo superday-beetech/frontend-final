@@ -40,8 +40,11 @@ async function loadDashboard(): Promise<void> {
       accountingService.getJournalEntries(params),
     ])
     if (results[0].status === 'fulfilled') trialBalance.value = unwrap(results[0].value) ?? []
+    else trialBalance.value = []
     if (results[1].status === 'fulfilled') reconciliation.value = unwrap(results[1].value)
+    else reconciliation.value = null
     if (results[2].status === 'fulfilled') journalResult.value = unwrap(results[2].value)
+    else journalResult.value = null
     const failed = results.filter((result) => result.status === 'rejected').length
     if (failed) error.value = `${failed} sumber data akuntansi gagal dimuat.`
   } finally { loading.value = false }
