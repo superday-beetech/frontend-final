@@ -60,10 +60,6 @@ const filteredExpenses = computed(() => {
 
 const totalExpense = computed(() => filteredExpenses.value.reduce((total, expense) => total + Number(expense.amount || 0), 0))
 
-function unwrapResponse(response: any): any {
-  return response?.data?.data ?? response?.data ?? response
-}
-
 function formatCategory(value: string): string {
   return categoryLabels[value] ?? value ?? '-'
 }
