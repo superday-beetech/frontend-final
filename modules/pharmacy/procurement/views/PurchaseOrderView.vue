@@ -96,9 +96,9 @@ const statusFilterOptions: OptionItem[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'pending', label: 'Menunggu Persetujuan' },
   { value: 'approved', label: 'Disetujui' },
-  { value: 'ordered', label: 'Ordered' },
-  { value: 'partial', label: 'Partially Received' },
-  { value: 'received', label: 'Received' },
+  { value: 'ordered', label: 'Dipesan' },
+  { value: 'partial', label: 'Diterima Sebagian' },
+  { value: 'received', label: 'Diterima' },
   { value: 'rejected', label: 'Ditolak' },
   { value: 'cancelled', label: 'Dibatalkan' },
 ]
