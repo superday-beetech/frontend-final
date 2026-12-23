@@ -497,7 +497,7 @@ async function approveOrder(order: PurchaseOrder) {
   try {
     confirmed = await confirm({
       title: 'Setujui Purchase Order',
-      message: `Setujui Purchase Order ${order.order_number}? PO akan dapat diproses ke pemesanan dan penerimaan.`,
+      message: `Proses tahap persetujuan aktif untuk PO ${order.order_number}? Status PO akan berubah sesuai tahapan workflow yang masih tersisa.`,
       confirmText: 'Ya, Setujui',
       variant: 'primary',
       closeOnBackdrop: false,
@@ -511,7 +511,7 @@ async function approveOrder(order: PurchaseOrder) {
     const response = await purchaseOrderService.approve(orderId)
     if (response.error) throw createEnvelopeError(response.message)
 
-    toast.success('Purchase Order berhasil disetujui.')
+    toast.success('Tahap persetujuan Purchase Order berhasil diproses.')
     await loadOrders(pagination.value.page)
     await openDetailById(orderId)
   } catch (error) {
