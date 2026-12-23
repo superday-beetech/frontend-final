@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw, ClipboardList } from '@lucide/vue'
+import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw, ClipboardList, Boxes } from '@lucide/vue'
 
 import InventoryStockTable from '../components/InventoryStockTable.vue'
 import InventoryStockCard from '../components/InventoryStockCard.vue'
@@ -17,6 +17,7 @@ const rows = ref<StockOverview[]>([])
 const valuationSummary = ref<StockValuationSummary | null>(null)
 const loading = ref(false)
 const exporting = ref(false)
+const loadError = ref('')
 const search = ref('')
 const locationId = ref<number | null>(null)
 const page = ref(1)
@@ -35,6 +36,7 @@ const pagination = ref<InventoryPagination>({
 async function loadData(): Promise<void> {
   const requestId = ++latestRequestId
   loading.value = true
+  loadError.value = ''
 
   try {
     const result = await inventoryService.getStockOverview({
@@ -55,7 +57,11 @@ async function loadData(): Promise<void> {
     if (requestId !== latestRequestId) return
 
     console.error('Gagal memuat ringkasan stok:', error)
-    toast.error(getApiErrorMessage(error))
+    loadError.value = getApiErrorMessage(error)
+    rows.value = []
+    valuationSummary.value = null
+    pagination.value = { page: 1, per_page: perPage.value, total: 0, total_pages: 0, has_next: false, has_prev: false }
+    toast.error(loadError.value)
   } finally {
     if (requestId === latestRequestId) loading.value = false
   }
@@ -265,8 +271,15 @@ onMounted(() => {
       </div>
 
       <div class="p-4 sm:p-5">
-        <InventoryStockTable :items="rows" :loading="loading" :page="page" :per-page="perPage" />
-        <div v-if="pagination.total > 0" class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+        <div v-if="loadError && !loading" class="rounded-2xl border border-rose-200 bg-rose-50/70 px-5 py-8 text-center dark:border-rose-900/60 dark:bg-rose-950/20">
+          <p class="text-sm font-semibold text-rose-800 dark:text-rose-300">Ringkasan stok belum berhasil dimuat</p>
+          <p class="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-rose-700/80 dark:text-rose-300/80">{{ loadError }}</p>
+          <button type="button" class="mt-4 inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/30" @click="loadData">
+            <RefreshCw class="h-4 w-4" /> Coba lagi
+          </button>
+        </div>
+        <InventoryStockTable v-else :items="rows" :loading="loading" :page="page" :per-page="perPage" />
+        <div v-if="!loadError && pagination.total > 0" class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-xs text-slate-500 dark:text-slate-400">
             Menampilkan <strong class="font-semibold text-slate-700 dark:text-slate-200">{{ rows.length }}</strong>
             dari <strong class="font-semibold text-slate-700 dark:text-slate-200">{{ pagination.total }}</strong> produk
@@ -282,7 +295,7 @@ onMounted(() => {
             </button>
           </nav>
         </div>
-        <div v-else-if="!loading" class="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center dark:border-slate-700">
+        <div v-else-if="!loading && !loadError" class="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center dark:border-slate-700">
           <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Belum ada produk pada cakupan ini</p>
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Ubah lokasi atau hapus kata kunci pencarian untuk melihat data lainnya.</p>
         </div>
