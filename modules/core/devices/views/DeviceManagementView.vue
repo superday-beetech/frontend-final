@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
+import { Html5Qrcode } from 'html5-qrcode'
 import { Activity, Camera, CheckCircle2, CircleAlert, Laptop, RefreshCw, ShieldCheck, Smartphone, Wifi, XCircle } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -30,14 +30,17 @@ const cameraReady = ref(false)
 const printerReady = ref(false)
 const cameraError = ref('')
 const barcodeDecoderAvailable = ref(false)
-const cameraScanStatus = ref<'idle' | 'scanning' | 'success' | 'not_found'>('idle')
+const cameraScanStatus = ref<'idle' | 'scanning' | 'decoded' | 'matched' | 'mismatch' | 'not_found'>('idle')
+const expectedBarcode = ref('')
+const cameraDecodedFormat = ref('')
+const keyboardWedgeScan = ref(false)
 const cameraScanHint = ref('')
 let cameraScanTimer: ReturnType<typeof setTimeout> | null = null
 let cameraAttempt = 0
 const lastScanSource = ref('')
 const scannerInput = ref('')
 const lastScan = ref('')
-const scannerReady = computed(() => lastScan.value.length > 0)
+const scannerReady = computed(() => keyboardWedgeScan.value)
 async function stopCamera() {
   cameraAttempt += 1
   if (cameraScanTimer) clearTimeout(cameraScanTimer)
@@ -69,45 +72,41 @@ async function testCamera() {
     await nextTick()
     const scanner = new Html5Qrcode(cameraReaderElementId, {
       verbose: false,
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A,
-        Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.CODE_93,
-        Html5QrcodeSupportedFormats.ITF,
-        Html5QrcodeSupportedFormats.CODABAR,
-        Html5QrcodeSupportedFormats.RSS_14,
-        Html5QrcodeSupportedFormats.RSS_EXPANDED,
-        Html5QrcodeSupportedFormats.UPC_EAN_EXTENSION,
-      ],
       useBarCodeDetectorIfSupported: false,
     })
     cameraScanner = scanner
     await scanner.start(
       { facingMode: 'environment' },
       { fps: 10, qrbox: { width: 280, height: 140 }, aspectRatio: 16 / 9 },
-      decodedText => {
+      (decodedText, decodedResult) => {
         const now = Date.now()
         if (decodedText === lastCameraScanText && now - lastCameraScanAt < 1500) return
         lastCameraScanText = decodedText
         lastCameraScanAt = now
         lastScan.value = decodedText
-        lastScanSource.value = 'Kamera · html5-qrcode (barcode 1D)'
-        cameraScanStatus.value = 'success'
-        cameraScanHint.value = 'Barcode berhasil dibaca. Hasil decode tampil di bagian hasil scan.'
-        if (cameraScanTimer) clearTimeout(cameraScanTimer)
+        lastScanSource.value = 'Kamera · html5-qrcode'
+        cameraDecodedFormat.value = decodedResult.result.format.formatName || 'Format tidak diketahui'
+        const expected = expectedBarcode.value.trim()
+        if (!expected) {
+          cameraScanStatus.value = 'decoded'
+          cameraScanHint.value = 'Kode berhasil didekode, tetapi belum diverifikasi. Isi barcode yang diharapkan untuk memastikan hasilnya sesuai produk.'
+        } else if (decodedText.trim() === expected) {
+          cameraScanStatus.value = 'matched'
+          cameraScanHint.value = 'Hasil decode sama persis dengan barcode yang diharapkan.'
+          if (cameraScanTimer) clearTimeout(cameraScanTimer)
+        } else {
+          cameraScanStatus.value = 'mismatch'
+          cameraScanHint.value = 'Kamera membaca kode yang berbeda. Pastikan hanya satu barcode/QR berada di area pemindaian dan arahkan ulang ke kode produk yang benar.'
+        }
       },
       () => { /* A frame without a barcode is normal; keep scanning. */ },
     )
     cameraReady.value = true
     barcodeDecoderAvailable.value = true
     cameraScanTimer = setTimeout(() => {
-      if (attempt !== cameraAttempt || cameraScanStatus.value === 'success') return
+      if (attempt !== cameraAttempt || cameraScanStatus.value !== 'scanning') return
       cameraScanStatus.value = 'not_found'
-      cameraScanHint.value = 'Kamera aktif, tetapi barcode belum terbaca. Pastikan barcode masuk seluruhnya ke area kamera, cukup besar dan fokus, permukaannya tidak silau, serta pencahayaan cukup. Coba dekatkan atau jauhkan perangkat sedikit demi sedikit.'
+      cameraScanHint.value = 'Belum ada barcode atau QR yang berhasil didekode. Pastikan kode terlihat utuh, fokus, tidak silau, pencahayaan cukup, dan coba sesuaikan jarak kamera.
     }, 10000)
   } catch (error) {
     const cameraFailure = error as { name?: string; message?: string }
@@ -135,6 +134,7 @@ function acceptScannerInput() {
   if (!value) return
   lastScan.value = value
   lastScanSource.value = 'USB / Bluetooth keyboard-wedge'
+  keyboardWedgeScan.value = true
   scannerInput.value = ''
 }
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
@@ -320,6 +320,9 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
       <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <div class="flex items-center justify-between gap-2"><p class="text-sm font-semibold">Kamera perangkat</p><BaseButton size="sm" :disabled="cameraTesting" @click="testCamera"><Camera class="mr-1 h-4 w-4" /> Uji kamera</BaseButton></div>
+          <label class="mt-3 block text-xs font-medium text-slate-600 dark:text-slate-300">Barcode / QR yang diharapkan (opsional untuk verifikasi)
+            <input v-model="expectedBarcode" placeholder="Contoh: 8991906101019" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-600" />
+          </label>
           <div v-if="cameraTesting" :id="cameraReaderElementId" class="mt-3 min-h-56 w-full overflow-hidden rounded-lg bg-black"></div>
           <p v-else class="mt-3 rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">Preview kamera akan tampil setelah izin diberikan.</p>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -332,10 +335,14 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
             <div class="flex items-center gap-2">
               <CheckCircle2 v-if="cameraScanStatus === 'success'" class="h-4 w-4 text-emerald-600" />
               <CircleAlert v-else class="h-4 w-4 text-amber-600" />
-              <p class="text-xs font-semibold" :class="cameraScanStatus === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'">{{ cameraScanStatus === 'success' ? 'BERHASIL · Barcode terbaca' : cameraScanStatus === 'not_found' ? 'BELUM BERHASIL · Barcode belum terbaca' : 'MENUNGGU · Arahkan barcode 1D ke kamera' }}</p>
+              <p class="text-xs font-semibold" :class="cameraScanStatus === 'matched' ? 'text-emerald-700 dark:text-emerald-300' : cameraScanStatus === 'mismatch' || cameraScanStatus === 'not_found' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-700 dark:text-slate-200'">{{ cameraScanStatus === 'matched' ? 'BERHASIL · Kode cocok' : cameraScanStatus === 'mismatch' ? 'TIDAK COCOK · Hasil berbeda' : cameraScanStatus === 'decoded' ? 'TERBACA · Belum diverifikasi' : cameraScanStatus === 'not_found' ? 'BELUM TERBACA · Periksa posisi kode' : 'MENUNGGU · Arahkan barcode atau QR ke kamera' }}</p>
             </div>
             <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">{{ cameraScanHint || 'Pastikan seluruh garis barcode terlihat, tidak terpotong, fokus, dan tidak terkena pantulan cahaya.' }}</p>
-            <p v-if="cameraScanStatus === 'success'" class="mt-2 break-all rounded bg-white/70 px-2 py-1 font-mono text-sm text-emerald-800 dark:bg-black/20 dark:text-emerald-200">{{ lastScan }}</p>
+            <div v-if="cameraScanStatus === 'matched' || cameraScanStatus === 'mismatch' || cameraScanStatus === 'decoded'" class="mt-2 space-y-1">
+              <p class="break-all rounded bg-white/70 px-2 py-1 font-mono text-sm dark:bg-black/20">{{ lastScan }}</p>
+              <p class="text-[11px] text-slate-500">Format terdeteksi: {{ cameraDecodedFormat }}</p>
+              <p v-if="expectedBarcode.trim()" class="break-all text-[11px] text-slate-600 dark:text-slate-300">Diharapkan: {{ expectedBarcode.trim() }}</p>
+            </div>
           </div>
           <p v-if="cameraError" class="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{{ cameraError }}</p>
         </div>
@@ -359,7 +366,7 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
             { label: 'Jaringan', ok: device.network.online === true },
             { label: 'HTTPS', ok: device.capabilities.secure_context === true },
             { label: 'Kamera', ok: device.capabilities.camera_permission_tested === true },
-            { label: 'Decoder barcode 1D', ok: device.capabilities.barcode_decoder_ready === true },
+            { label: 'Decoder barcode & QR', ok: device.capabilities.barcode_decoder_ready === true },
             { label: 'Scanner fisik', ok: device.capabilities.scanner_tested === true },
             { label: 'Printer', ok: device.capabilities.printer_ready === true },
           ]" :key="check.label" class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800"><CheckCircle2 v-if="check.ok" class="h-3.5 w-3.5 text-emerald-600" /><CircleAlert v-else class="h-3.5 w-3.5 text-amber-600" /><span>{{ check.label }} · {{ check.ok ? 'Siap' : 'Belum siap / belum diuji' }}</span></div>
@@ -376,6 +383,6 @@ onBeforeUnmount(() => { if (heartbeatTimer) clearInterval(heartbeatTimer); void 
         </div>
       </div>
     </section>
-    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Kamera menggunakan html5-qrcode dengan decoder barcode 1D (EAN-13/EAN-8, UPC-A/UPC-E, Code 128/39/93, ITF, Codabar, RSS); USB/Bluetooth tetap diuji melalui keyboard-wedge.</p>
+    <p class="text-xs text-slate-500">Catatan: browser tidak dapat menyapu atau menginventarisasi semua perangkat LAN. Setiap HP/laptop harus membuka aplikasi dan mendaftarkan diri. Status kamera diuji dengan izin dan stream langsung. Kamera menggunakan html5-qrcode untuk format barcode 1D/2D yang didukung library, termasuk QR Code. Hasil decode tanpa kode pembanding berstatus belum diverifikasi; USB/Bluetooth tetap diuji melalui keyboard-wedge.</p>
   </div>
 </template>
