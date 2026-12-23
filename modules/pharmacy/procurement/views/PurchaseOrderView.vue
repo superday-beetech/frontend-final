@@ -267,6 +267,10 @@ async function openDetailById(id: number): Promise<void> {
     page: 1,
     per_page: 100,
   })
+  if (!firstReceiptPage) {
+    throw createEnvelopeError('Riwayat Goods Receipt tidak dapat dimuat.')
+  }
+
   const receiptHistory = [...firstReceiptPage.items]
   // Ambil seluruh halaman agar riwayat PO tidak terpotong pada 100 GR.
   for (let page = 2; page <= firstReceiptPage.pagination.total_pages; page += 1) {
@@ -275,6 +279,9 @@ async function openDetailById(id: number): Promise<void> {
       page,
       per_page: 100,
     })
+    if (!nextPage) {
+      throw createEnvelopeError(`Halaman ${page} riwayat Goods Receipt gagal dimuat.`)
+    }
     receiptHistory.push(...nextPage.items)
   }
   await modalStore.open({
@@ -282,13 +289,16 @@ async function openDetailById(id: number): Promise<void> {
     component: PurchaseOrderDetailModal,
     size: 'xl',
     centered: true,
-    props: { order: detail, receiptHistory: receiptHistory.items },
-    onOpenReceipt: async (receiptId: number) => {
-      try {
-        await openGoodsReceiptDetail(receiptId, Number(detail.id))
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
-      }
+    props: {
+      order: detail,
+      receiptHistory,
+      onOpenReceipt: async (receiptId: number) => {
+        try {
+          await openGoodsReceiptDetail(receiptId, Number(detail.id))
+        } catch (error) {
+          toast.error(getApiErrorMessage(error, 'Gagal membuka detail Goods Receipt.'))
+        }
+      },
     },
     onSelect: async (action: unknown) => {
       if (action === 'edit') {
