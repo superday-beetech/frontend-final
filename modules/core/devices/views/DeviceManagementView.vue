@@ -154,7 +154,7 @@ async function registerDevice() {
     const result = await deviceManagementApi.register({
       device_key: identity.value.deviceKey,
       device_name: identity.value.deviceName,
-      device_type: identity.value.deviceType === 'cashier' ? 'cashier' : identity.value.deviceType,
+      device_type: /iPad|Tablet/i.test(navigator.userAgent) ? 'tablet' : /Android|iPhone|iPod/i.test(navigator.userAgent) ? 'mobile' : identity.value.deviceType,
       platform: navigator.platform,
       browser: navigator.userAgent.slice(0, 120),
       capabilities: detectCapabilities(),
