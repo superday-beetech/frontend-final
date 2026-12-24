@@ -818,7 +818,7 @@ onBeforeUnmount(() => {
           <FileText class="h-4 w-4" />
           CSV
         </BaseButton>
-        <BaseButton v-if="authStore.hasPermission('procurement.api.purchase-api.create') || authStore.isSuperadmin" :disabled="loading || exporting || saving" @click="openCreateModal">
+        <BaseButton :disabled="loading || exporting || saving" @click="openCreateModal">
           <Plus class="h-4 w-4" />
           Buat Purchase Order
         </BaseButton>
