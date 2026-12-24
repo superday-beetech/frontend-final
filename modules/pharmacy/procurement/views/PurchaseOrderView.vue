@@ -26,7 +26,9 @@ import type { CreatePurchaseOrderPayload, PurchaseOrder, PurchaseOrderDetail, Pu
 import type { GoodsReceiptPayload } from '../types/goodsReceipt'
 import { formatDate } from '@/core/utils/formatter.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
+const authStore = useAuthStore()
 const toast = useToast()
 const { confirm } = useConfirm()
 
@@ -428,7 +430,7 @@ const approvingOrderIds = ref(new Set<number>())
 
 async function submitOrder(order: PurchaseOrder) {
   const orderId = Number(order.id)
-  if (!['draft', 'rejected'].includes(order.status) || approvingOrderIds.value.has(orderId)) return
+  if (!['draft', 'rejected'].includes(order.status) || !authStore.hasPermission('procurement.purchase-api.submit') || approvingOrderIds.value.has(orderId)) return
   const confirmed = await confirm({
     title: order.status === 'rejected' ? 'Ajukan Ulang Purchase Order' : 'Ajukan Purchase Order',
     message: order.status === 'rejected'
@@ -459,7 +461,7 @@ async function submitOrder(order: PurchaseOrder) {
 
 async function rejectOrder(order: PurchaseOrder) {
   const orderId = Number(order.id)
-  if (order.status !== 'pending' || approvingOrderIds.value.has(orderId)) return
+  if (order.status !== 'pending' || !authStore.hasPermission('procurement.purchase-api.reject') || approvingOrderIds.value.has(orderId)) return
   modalStore.close()
   const reason = window.prompt(`Alasan penolakan PO ${order.order_number} (wajib):`)
   if (!reason?.trim()) {
@@ -508,6 +510,14 @@ async function approveOrder(order: PurchaseOrder) {
       return
     }
 
+    const detailResponse = await purchaseOrderService.getById(orderId)
+    const activeStep = detailResponse.data?.workflow_steps?.find((step) => step.status === 'waiting')
+    const requiredPermission = activeStep?.required_permission || 'procurement.purchase-api.approve'
+    if (!authStore.hasPermission(requiredPermission)) {
+      toast.error('Anda tidak memiliki permission untuk tahap persetujuan aktif.')
+      await openDetailById(orderId)
+      return
+    }
     const response = await purchaseOrderService.approve(orderId)
     if (response.error) throw createEnvelopeError(response.message)
 
@@ -756,7 +766,7 @@ onBeforeUnmount(() => {
           <FileText class="h-4 w-4" />
           CSV
         </BaseButton>
-        <BaseButton :disabled="loading || exporting || saving" @click="openCreateModal">
+        <BaseButton v-if="authStore.hasPermission('procurement.api.purchase-api.create') || authStore.isSuperadmin" :disabled="loading || exporting || saving" @click="openCreateModal">
           <Plus class="h-4 w-4" />
           Buat Purchase Order
         </BaseButton>
@@ -920,15 +930,15 @@ onBeforeUnmount(() => {
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
-                    <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleSubmitOrder(order)">
+                    <button v-if="['draft', 'rejected'].includes(order.status) && authStore.hasPermission('procurement.purchase-api.submit')" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleSubmitOrder(order)">
                       <CheckCircle2 class="h-4 w-4 text-sky-600" />
                       {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
                     </button>
-                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="handleApproveOrder(order)">
+                    <button v-if="order.status === 'pending' && authStore.hasPermission('procurement.purchase-api.approve')" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="handleApproveOrder(order)">
                       <CheckCircle2 class="h-4 w-4" />
                       Setujui PO
                     </button>
-                    <button v-if="order.status === 'pending'" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleRejectOrder(order)">
+                    <button v-if="order.status === 'pending' && authStore.hasPermission('procurement.purchase-api.reject')" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleRejectOrder(order)">
                       <Trash2 class="h-4 w-4" />
                       Tolak PO
                     </button>
