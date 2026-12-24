@@ -92,7 +92,7 @@ function save(): void {
             <select :value="step.key" :disabled="step.key === 'final_approve'" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" @change="setStepType(index, ($event.target as HTMLSelectElement).value as WorkflowStep['key'])">
               <option value="review">Review</option>
               <option value="approve">Persetujuan</option>
-              <option value="final_approve">Persetujuan akhir</option>
+              <option value="final_approve" disabled>Persetujuan akhir</option>
             </select>
           </div>
           <div>
