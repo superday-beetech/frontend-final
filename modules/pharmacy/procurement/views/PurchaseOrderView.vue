@@ -571,7 +571,7 @@ async function approveOrder(order: PurchaseOrder) {
       await openDetailById(orderId)
       return
     }
-    const response = await purchaseOrderService.approve(orderId)
+    const response = await purchaseOrderService.approve(orderId, activeStep?.id ? Number(activeStep.id) : undefined)
     if (response.error) throw createEnvelopeError(response.message)
 
     toast.success('Tahap persetujuan Purchase Order berhasil diproses.')
