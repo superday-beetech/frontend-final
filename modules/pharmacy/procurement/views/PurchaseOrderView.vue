@@ -448,10 +448,14 @@ async function openWorkflowSettings(): Promise<void> {
         permissions: data.permissions,
       },
       onSelect: async (payload: unknown) => {
-        const result = await api.post('/procurement/purchase-api/workflowConfig', payload)
-        if (result.data?.error) throw createEnvelopeError(result.data.message)
-        toast.success('Workflow PO berhasil diaktifkan. PO yang sudah diajukan tetap memakai snapshot sebelumnya.')
-        modalStore.close()
+        try {
+          const result = await api.post('/procurement/purchase-api/workflowConfig', payload)
+          if (result.data?.error) throw createEnvelopeError(result.data.message)
+          toast.success('Workflow PO berhasil diaktifkan. PO yang sudah diajukan tetap memakai snapshot sebelumnya.')
+          modalStore.close()
+        } catch (error) {
+          toast.error(getApiErrorMessage(error, 'Gagal menyimpan konfigurasi workflow Purchase Order.'))
+        }
       },
     })
   } catch (error) {
