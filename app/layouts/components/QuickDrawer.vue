@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { SunMoon } from '@lucide/vue'
 import { useLayout } from '@/app/layouts/composables/useLayout'
-import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffCanvas.vue'
-import BaseThemeToggle from '@/shared/components/ui/primitives/BaseThemeToggle.vue'
+import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
+import ThemeSwitcher from '@/app/layouts/components/ThemeSwitcher.vue'
 import { useLayoutPreference, type AppLayout } from '@/app/layouts/composables/useLayoutPreference'
 
 const { isQuickDrawerOpen } = useLayout()
@@ -20,18 +19,17 @@ const layoutOptions: { value: AppLayout; label: string; description: string }[] 
   <!-- Gunakan v-model:modelValue atau v-model langsung -->
   <BaseOffcanvas v-model="isQuickDrawerOpen" title="Panel Cepat & Pengaturan">
     <div class="space-y-6">
-      <!-- Pengaturan Tema (Dark / Light Mode) -->
+      <!-- Pengaturan Tema dan Skin -->
       <div class="space-y-3">
         <div class="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          <SunMoon class="w-4 h-4 text-primary-600 dark:text-primary-400" />
-          Tema Tampilan
+
+          Tema & Skin Aplikasi
         </div>
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          Ubah mode tampilan antarmuka Cakra Enterprise. Preferensi disimpan di perangkat ini dan mengikuti pengaturan sistem bila belum
-          dipilih.
+          Pilih mode terang/gelap dan skin aplikasi. Preferensi tampilan disimpan pada perangkat ini.
         </p>
         <div class="pt-1">
-          <BaseThemeToggle />
+          <ThemeSwitcher />
         </div>
       </div>
 
