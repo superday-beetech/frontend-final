@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTheme, APP_SKINS, type AppSkin } from '@/shared/composables/useTheme'
-import { Sun, Moon, Sparkles, Flower2, Star, Snowflake, Flame, Cpu, Terminal, Ruler, PenTool, Monitor, Smartphone, Palette } from '@lucide/vue'
+import { Sun, Moon } from '@lucide/vue'
 
 const { currentTheme, toggleTheme, appSkin, setAppSkin } = useTheme()
 
