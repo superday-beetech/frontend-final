@@ -22,7 +22,7 @@ const showHorizontalNav = computed(() => ['horizontal', 'hybrid', 'full-width'].
 // const horizontalMenus = computed(() => navigation.visibleSidebar.filter((menu) => !menu.is_divider))
 const horizontalMenus = computed(() =>
   navigation.visibleSidebar.filter(
-    (menu) => !(menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider')
+    (menu) => !(menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || (menu as typeof menu & { url?: string | null }).url === 'divider')
   )
 )
 </script>
