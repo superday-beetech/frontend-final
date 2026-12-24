@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, ref, watch } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import type { Sale } from '../../sales/types/sales'
@@ -28,22 +28,50 @@ const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
 let renderPromise: Promise<void> | null = null
 async function renderCodes(): Promise<void> {
-  if (renderPromise) return renderPromise
+  if (renderPromise) {
+    await renderPromise
+    // A render may have been requested while the previous pass was waiting for Vue.
+  }
   renderPromise = (async () => {
     await nextTick()
     const element = root.value
     if (!element) return
-    element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]').forEach((canvas) => {
+
+    for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-barcode]'))) {
       const value = canvas.dataset.receiptBarcode || ''
-      if (!value) return
-      try { JsBarcode(canvas, value, { format: 'CODE128', displayValue: true, height: 34, width: 1.25, margin: 2 }) }
-      catch { canvas.replaceWith(document.createTextNode(value)) }
-    })
+      if (!value) continue
+      try {
+        // Reset canvas before drawing so repeated previews never retain stale dimensions.
+        canvas.width = 1
+        canvas.height = 1
+        JsBarcode(canvas, value, {
+          format: 'CODE128',
+          displayValue: true,
+          text: value,
+          height: 38,
+          width: 1.5,
+          margin: 2,
+          background: '#ffffff',
+          lineColor: '#000000',
+        })
+        canvas.style.display = 'block'
+        canvas.style.maxWidth = '100%'
+        canvas.style.height = 'auto'
+      } catch (error) {
+        console.error('Receipt barcode render failed:', error)
+        canvas.replaceWith(document.createTextNode(value))
+      }
+    }
+
     for (const canvas of Array.from(element.querySelectorAll<HTMLCanvasElement>('canvas[data-receipt-qr]'))) {
       const value = canvas.dataset.receiptQr || ''
       if (!value) continue
-      try { await QRCode.toCanvas(canvas, value, { width: 88, margin: 1 }) }
-      catch { canvas.replaceWith(document.createTextNode(value)) }
+      try {
+        await QRCode.toCanvas(canvas, value, { width: 100, margin: 1, color: { dark: '#000000', light: '#ffffff' } })
+      } catch (error) {
+        console.error('Receipt QR render failed:', error)
+        canvas.replaceWith(document.createTextNode(value))
+      }
     }
   })()
   try {
@@ -53,8 +81,9 @@ async function renderCodes(): Promise<void> {
   }
 }
 onMounted(() => { void renderCodes() })
-watch(() => props.rows, () => { void renderCodes() }, { deep: true })
-watch(() => props.sale.sale_number, () => { void renderCodes() })
+onUpdated(() => { void renderCodes() })
+watch(() => props.rows, () => { void renderCodes() }, { deep: true, flush: 'post' })
+watch(() => props.sale.sale_number, () => { void renderCodes() }, { flush: 'post' })
 defineExpose({ renderCodes })
 
 function style(block: ReceiptTemplateBlock): Record<string, string> {
