@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
 
 interface WorkflowStep {
   key: 'review' | 'approve' | 'final_approve'
@@ -37,6 +38,12 @@ function addStep(): void {
       || '',
   }
   form.steps.splice(finalIndex < 0 ? form.steps.length : finalIndex, 0, step)
+}
+function moveStep(index: number, direction: -1 | 1): void {
+  const target = index + direction
+  if (index < 0 || target < 0 || target >= form.steps.length - 1) return
+  const [step] = form.steps.splice(index, 1)
+  form.steps.splice(target, 0, step)
 }
 function removeStep(index: number): void {
   if (form.steps[index]?.key === 'final_approve' || form.steps.length <= 1) return
@@ -83,6 +90,14 @@ function save(): void {
       <div v-for="(step, index) in form.steps" :key="index" class="rounded-xl border border-slate-200 bg-white p-3">
         <div class="mb-3 flex items-center justify-between gap-3">
           <span class="text-xs font-bold text-slate-500">TAHAP {{ index + 1 }}</span>
+          <div v-if="step.key !== 'final_approve'" class="ml-auto flex items-center gap-1">
+            <button type="button" :disabled="index === 0" class="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30" aria-label="Naikkan tahap" @click="moveStep(index, -1)">
+              <ChevronUp class="h-3.5 w-3.5" />
+            </button>
+            <button type="button" :disabled="index >= form.steps.length - 2" class="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30" aria-label="Turunkan tahap" @click="moveStep(index, 1)">
+              <ChevronDown class="h-3.5 w-3.5" />
+            </button>
+          </div>
           <button v-if="step.key !== 'final_approve'" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700" @click="removeStep(index)">Hapus</button>
           <span v-else class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">Tahap wajib terakhir</span>
         </div>
