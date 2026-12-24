@@ -6,7 +6,7 @@ import type { DynamicMenu } from '@/modules/auth'
 import { useLayout } from '@/app/layouts/composables/useLayout'
 import { getLucideIcon } from '@/shared/composables/useLucideIcon'
 
-type MenuItemWithDivider = DynamicMenu & {
+type MenuItemWithDivider = Omit<DynamicMenu, 'is_divider'> & {
   is_divider?: string | number | boolean | null
   url?: string | null
 }
