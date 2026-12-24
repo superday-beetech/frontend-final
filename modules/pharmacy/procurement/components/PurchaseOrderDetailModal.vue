@@ -4,6 +4,7 @@ import type { GoodsReceipt } from '../types/goodsReceipt'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
 const props = defineProps<{
   order: PurchaseOrderDetail
@@ -17,6 +18,7 @@ const emit = defineEmits<{
   select: [action: 'edit' | 'submit' | 'approve' | 'reject' | 'receive' | 'cancel']
 }>()
 const openingReceiptId = ref<number | null>(null)
+const authStore = useAuthStore()
 
 async function handleOpenReceipt(receiptId: number): Promise<void> {
   const handler = props.openReceiptHandler
@@ -35,6 +37,11 @@ async function handleOpenReceipt(receiptId: number): Promise<void> {
 const currentWorkflowStep = computed(() =>
   (props.order.workflow_steps ?? []).find((step) => step.status === 'waiting') ?? null
 )
+
+const currentWorkflowPermission = computed(() => currentWorkflowStep.value?.required_permission || 'procurement.purchase-api.approve')
+const canProcessWorkflowStep = computed(() => authStore.hasPermission(currentWorkflowPermission.value))
+const canSubmitPurchaseOrder = computed(() => authStore.hasPermission('procurement.purchase-api.submit'))
+const canRejectPurchaseOrder = computed(() => authStore.hasPermission('procurement.purchase-api.reject') && canProcessWorkflowStep.value)
 
 const workflowActionLabel = computed(() => {
   const step = currentWorkflowStep.value
@@ -356,7 +363,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-semibold text-slate-900">Alur Persetujuan · Putaran {{ order.workflow_round }}</h3>
-          <p class="mt-1 text-xs text-slate-500">Tahapan mengikuti kebijakan unit. Satu tahap dapat diselesaikan oleh satu operator; workflow multi-tahap tetap memisahkan petugas. Penerimaan barang terbuka setelah persetujuan akhir.</p>
+          <p class="mt-1 text-xs text-slate-500">Tahapan mengikuti kebijakan unit. Hak proses setiap tahap ditentukan oleh permission RBAC. Satu operator dapat menangani beberapa tahap bila memiliki permission terkait; pembagian role dapat digunakan untuk memisahkan petugas.</p>
         </div>
         <span class="text-xs font-semibold text-primary-700">
           {{ order.workflow_complete ? 'Selesai' : currentWorkflowStep ? 'Menunggu: ' + currentWorkflowStep.step_label : 'Belum diajukan' }}
@@ -405,11 +412,11 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
         >
           Edit PO
         </button>
-        <button v-if="['draft', 'rejected'].includes(order.status)" type="button" class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-primary-700" @click="emit('select', 'submit')">
+        <button v-if="['draft', 'rejected'].includes(order.status) && canSubmitPurchaseOrder" type="button" class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-primary-700" @click="emit('select', 'submit')">
           {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
         </button>
-        <button v-if="order.status === 'pending'" type="button" class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700" @click="emit('select', 'approve')">{{ workflowActionLabel }}</button>
-        <button v-if="order.status === 'pending'" type="button" class="inline-flex items-center justify-center rounded-lg border border-rose-200 px-3.5 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50" @click="emit('select', 'reject')">Tolak PO</button>
+        <button v-if="order.status === 'pending' && canProcessWorkflowStep" type="button" class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-700" @click="emit('select', 'approve')">{{ workflowActionLabel }}</button>
+        <button v-if="order.status === 'pending' && canRejectPurchaseOrder" type="button" class="inline-flex items-center justify-center rounded-lg border border-rose-200 px-3.5 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50" @click="emit('select', 'reject')">Tolak PO</button>
         <button
           v-if="['draft', 'pending', 'rejected', 'approved', 'ordered', 'partial'].includes(order.status)"
           type="button"
