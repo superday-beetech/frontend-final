@@ -109,8 +109,8 @@ export const purchaseOrderService = {
     return response.data
   },
 
-  async approve(id: number): Promise<ApiResponse<PurchaseOrder>> {
-    const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}/approve/${id}`)
+  async approve(id: number, workflowStepId?: number): Promise<ApiResponse<PurchaseOrder>> {
+    const response = await api.post<ApiResponse<PurchaseOrder>>(`${BASE_URL}/approve/${id}`, workflowStepId ? { workflow_step_id: workflowStepId } : {})
     return response.data
   },
 
