@@ -52,6 +52,7 @@ export const useLabelStore = defineStore('label-designer', () => {
     { label: 'Thermal 80 mm', width: 302, height: 600 },
     { label: 'A4 (Portrait)', width: 794, height: 1123 },
   ]
+  const labelPurpose = ref<'product' | 'shelf'>('product')
   const selectedId = ref<string | null>(null)
   const templateName = ref('Label Produk ACN')
   const activeTemplateId = ref<number | null>(null)
@@ -111,6 +112,7 @@ export const useLabelStore = defineStore('label-designer', () => {
       paper_config: { type: mediaType.value, width: mediaWidthMm.value, height: mediaHeightMm.value, gap: mediaGapMm.value, margin: mediaMarginMm.value, unit: 'mm', orientation: 'portrait' },
       design_json: {
         version: 1,
+        labelPurpose: labelPurpose.value,
         elements: JSON.parse(JSON.stringify(elements.value)),
         paperSettings: { width: paperWidth.value, height: paperHeight.value, unit: 'px', mediaType: mediaType.value, mediaWidthMm: mediaWidthMm.value, mediaHeightMm: mediaHeightMm.value, gapMm: mediaGapMm.value, marginMm: mediaMarginMm.value },
       },
@@ -125,6 +127,7 @@ export const useLabelStore = defineStore('label-designer', () => {
     const design = saved.design_json as Record<string, any>
     if (saved.type !== 'label' || !Array.isArray(design?.elements)) return false
     isHydrating.value = true
+    labelPurpose.value = design.labelPurpose === 'shelf' ? 'shelf' : 'product'
     elements.value = JSON.parse(JSON.stringify(design.elements)) as LabelElement[]
     const settings = design.paperSettings || saved.paper_config || {}
     paperWidth.value = Number(settings.width) || 378
@@ -155,7 +158,7 @@ export const useLabelStore = defineStore('label-designer', () => {
   }
 
   return {
-    elements, selectedId, selectedElement, zoom, paperWidth, paperHeight, paperPresets, mediaType, mediaWidthMm, mediaHeightMm, mediaGapMm, mediaMarginMm,
+    elements, labelPurpose, selectedId, selectedElement, zoom, paperWidth, paperHeight, paperPresets, mediaType, mediaWidthMm, mediaHeightMm, mediaGapMm, mediaMarginMm,
     templateName, activeTemplateId, isDirty,
     addElement, removeElement, selectElement, changeZoom, setPaperSize,
     saveTemplate, loadTemplate, listTemplates, reset, setPhysicalMedia,

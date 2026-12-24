@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import { ZoomIn, ZoomOut, AlignLeft, AlignCenter, AlignRight, Image as ImageIcon, Trash2 } from '@lucide/vue'
 import { useLabelStore, type LabelElement } from '../../stores/useLabelStore'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 
 const props = defineProps<{ products?: Array<{ id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null }> }>()
 const store = useLabelStore()
 const printProducts = computed(() => props.products?.length ? props.products : [null])
+const activeHorizontalAlignment = computed<'left' | 'center' | 'right' | null>(() => {
+  const el = store.selectedElement
+  if (!el) return null
+  const centerX = Math.round((store.paperWidth - el.width) / 2)
+  if (Math.abs(el.x) <= 1) return 'left'
+  if (Math.abs(el.x - centerX) <= 1) return 'center'
+  if (Math.abs(el.x - (store.paperWidth - el.width)) <= 1) return 'right'
+  return null
+})
 function fieldValue(el: LabelElement, product: { id: number; name: string; sku?: string | null; barcode?: string | null; selling_price?: number | string; unit_name?: string | null } | null): string {
   if (!el.props.binding || !product) return el.props.text || ''
   const key = el.props.binding.replace('product.', '')
@@ -22,6 +31,112 @@ let startX = 0
 let startY = 0
 let initialElX = 0
 let initialElY = 0
+const alignmentGuides = ref<{ x: number | null; y: number | null }>({ x: null, y: null })
+const snapThreshold = 6
+
+// Resize state is transient: only the selected element is mutated; no history
+// snapshots or per-pointer-event objects are retained.
+const resizeMode = ref<'scale' | 'manual'>('scale')
+const lockAspectRatio = ref(true)
+const resizeHandles = [
+  { id: 'nw', cursor: 'nwse-resize' }, { id: 'n', cursor: 'ns-resize' },
+  { id: 'ne', cursor: 'nesw-resize' }, { id: 'e', cursor: 'ew-resize' },
+  { id: 'se', cursor: 'nwse-resize' }, { id: 's', cursor: 'ns-resize' },
+  { id: 'sw', cursor: 'nesw-resize' }, { id: 'w', cursor: 'ew-resize' },
+] as const
+type ResizeHandle = typeof resizeHandles[number]['id']
+let isResizing = false
+let resizeStartX = 0
+let resizeStartY = 0
+let resizeStartWidth = 0
+let resizeStartHeight = 0
+let resizeStartLeft = 0
+let resizeStartTop = 0
+let resizeStartFontSize = 12
+let resizingElement: LabelElement | null = null
+let activeResizeHandle: ResizeHandle | null = null
+
+function startResize(event: MouseEvent, el: LabelElement, handle: ResizeHandle) {
+  event.stopPropagation()
+  store.selectElement(el.id)
+  isResizing = true
+  resizingElement = el
+  activeResizeHandle = handle
+  resizeStartX = event.clientX
+  resizeStartY = event.clientY
+  resizeStartWidth = el.width
+  resizeStartHeight = el.height
+  resizeStartLeft = el.x
+  resizeStartTop = el.y
+  resizeStartFontSize = Number(el.props.fontSize) || 12
+  window.addEventListener('mousemove', onResize)
+  window.addEventListener('mouseup', stopResize)
+}
+
+function onResize(event: MouseEvent) {
+  if (!isResizing || !resizingElement || !activeResizeHandle) return
+  const el = resizingElement
+  const dx = (event.clientX - resizeStartX) / store.zoom
+  const dy = (event.clientY - resizeStartY) / store.zoom
+  const handle = activeResizeHandle
+  const west = handle.includes('w')
+  const east = handle.includes('e')
+  const north = handle.includes('n')
+  const south = handle.includes('s')
+
+  let width = resizeStartWidth + (east ? dx : west ? -dx : 0)
+  let height = resizeStartHeight + (south ? dy : north ? -dy : 0)
+  width = Math.max(8, width)
+  height = Math.max(8, height)
+
+  if (lockAspectRatio.value) {
+    const ratio = resizeStartWidth / Math.max(1, resizeStartHeight)
+    const widthChanged = east || west
+    const heightChanged = north || south
+    if (widthChanged && heightChanged) {
+      const scaleX = width / resizeStartWidth
+      const scaleY = height / resizeStartHeight
+      const scale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY
+      width = resizeStartWidth * scale
+      height = resizeStartHeight * scale
+    } else if (widthChanged) {
+      height = width / ratio
+    } else if (heightChanged) {
+      width = height * ratio
+    }
+  }
+
+  width = Math.round(width)
+  height = Math.round(height)
+  el.width = width
+  el.height = height
+  el.x = Math.round(west ? resizeStartLeft + resizeStartWidth - width : resizeStartLeft)
+  el.y = Math.round(north ? resizeStartTop + resizeStartHeight - height : resizeStartTop)
+
+  if (resizeMode.value === 'scale' && el.type === 'text') {
+    const scaleX = width / Math.max(1, resizeStartWidth)
+    const scaleY = height / Math.max(1, resizeStartHeight)
+    const fontScale = lockAspectRatio.value ? (east || west || north || south ? Math.sqrt(scaleX * scaleY) : 1) : Math.sqrt(scaleX * scaleY)
+    el.props.fontSize = Math.max(4, Math.min(300, Math.round(resizeStartFontSize * fontScale * 10) / 10))
+  }
+}
+
+function stopResize() {
+  isResizing = false
+  resizingElement = null
+  activeResizeHandle = null
+  window.removeEventListener('mousemove', onResize)
+  window.removeEventListener('mouseup', stopResize)
+}
+
+
+function findSnap(position: number, candidates: number[]) {
+  const nearest = candidates.reduce<{ value: number; distance: number } | null>((best, value) => {
+    const distance = Math.abs(position - value)
+    return distance <= snapThreshold / store.zoom && (!best || distance < best.distance) ? { value, distance } : best
+  }, null)
+  return nearest?.value ?? position
+}
 
 function startDrag(event: MouseEvent, el: LabelElement) {
   store.selectElement(el.id)
@@ -40,12 +155,26 @@ function onDrag(event: MouseEvent) {
   const dx = (event.clientX - startX) / store.zoom
   const dy = (event.clientY - startY) / store.zoom
 
-  store.selectedElement.x = Math.round(initialElX + dx)
-  store.selectedElement.y = Math.round(initialElY + dy)
+  const el = store.selectedElement
+  const x = Math.round(initialElX + dx)
+  const y = Math.round(initialElY + dy)
+  const centerX = Math.round((store.paperWidth - el.width) / 2)
+  const centerY = Math.round((store.paperHeight - el.height) / 2)
+  const xCandidates = [0, centerX, store.paperWidth - el.width]
+  const yCandidates = [0, centerY, store.paperHeight - el.height]
+  const snappedX = findSnap(x, xCandidates)
+  const snappedY = findSnap(y, yCandidates)
+  alignmentGuides.value = {
+    x: snappedX !== x ? (snappedX === 0 ? 0 : snappedX === store.paperWidth - el.width ? store.paperWidth : Math.round(store.paperWidth / 2)) : null,
+    y: snappedY !== y ? (snappedY === 0 ? 0 : snappedY === store.paperHeight - el.height ? store.paperHeight : Math.round(store.paperHeight / 2)) : null,
+  }
+  el.x = Math.max(0, Math.min(store.paperWidth - el.width, snappedX))
+  el.y = Math.max(0, Math.min(store.paperHeight - el.height, snappedY))
 }
 
 function stopDrag() {
   isDragging = false
+  alignmentGuides.value = { x: null, y: null }
   window.removeEventListener('mousemove', onDrag)
   window.removeEventListener('mouseup', stopDrag)
 }
@@ -91,14 +220,22 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
       </div>
 
       <div class="flex items-center gap-2" v-if="store.selectedElement">
+        <span class="text-xs font-bold text-slate-500">RESIZE:</span>
+        <button @click="resizeMode = 'scale'" :aria-pressed="resizeMode === 'scale'" :class="resizeMode === 'scale' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-600'" class="px-2 py-1 border rounded text-[11px] font-medium">Scale</button>
+        <button @click="resizeMode = 'manual'" :aria-pressed="resizeMode === 'manual'" :class="resizeMode === 'manual' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-600'" class="px-2 py-1 border rounded text-[11px] font-medium">Manual</button>
+        <label class="flex items-center gap-1 text-[11px] text-slate-600 select-none">
+          <input v-model="lockAspectRatio" type="checkbox" class="rounded border-slate-300" />
+          Kunci rasio
+        </label>
+        <div class="w-px h-5 bg-slate-300 mx-1"></div>
         <span class="text-xs font-bold text-slate-500">ALIGN:</span>
-        <button @click="alignElement('left')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('left')" title="Rata kiri" :aria-pressed="activeHorizontalAlignment === 'left'" :class="activeHorizontalAlignment === 'left' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignLeft class="w-3.5 h-3.5" />
         </button>
-        <button @click="alignElement('center')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('center')" title="Rata tengah" :aria-pressed="activeHorizontalAlignment === 'center'" :class="activeHorizontalAlignment === 'center' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignCenter class="w-3.5 h-3.5" />
         </button>
-        <button @click="alignElement('right')" class="p-1.5 bg-white border rounded hover:bg-slate-50">
+        <button @click="alignElement('right')" title="Rata kanan" :aria-pressed="activeHorizontalAlignment === 'right'" :class="activeHorizontalAlignment === 'right' ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'" class="p-1.5 border rounded transition-colors">
           <AlignRight class="w-3.5 h-3.5" />
         </button>
 
@@ -120,15 +257,35 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
       <!-- Kertas Label -->
       <template v-for="product in printProducts" :key="product?.id || 'designer-preview'">
       <div
-        id="label-print-sheet" class="relative bg-white border-2 border-dashed border-blue-400 shadow-xl transition-transform duration-200"
+        id="label-print-sheet" class="relative bg-white border-2 border-slate-500 shadow-xl transition-transform duration-200"
         :style="{
           width: `${store.paperWidth}px`,
           height: `${store.paperHeight}px`,
           transform: `scale(${store.zoom})`,
           transformOrigin: 'center center',
+          backgroundColor: '#fff',
+          backgroundImage: 'linear-gradient(to right, rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(to right, rgba(100,116,139,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(100,116,139,.22) 1px, transparent 1px)',
+          backgroundSize: '10px 10px, 10px 10px, 50px 50px, 50px 50px',
         }"
         @click.stop
       >
+        <!-- Rulers: minor ticks every 10 px, numbered every 50 px -->
+        <div class="pointer-events-none absolute -top-6 left-0 h-5 w-full border-b border-slate-400 bg-slate-100/95" :style="{ backgroundImage: 'repeating-linear-gradient(to right, transparent 0, transparent 9px, #94a3b8 9px, #94a3b8 10px), repeating-linear-gradient(to right, transparent 0, transparent 49px, #475569 49px, #475569 50px)' }">
+          <span v-for="tick in Math.floor(store.paperWidth / 50) + 1" :key="'x'+tick" class="absolute top-0 text-[8px] leading-none text-slate-600" :style="{ left: `${(tick - 1) * 50 + 2}px` }">{{ (tick - 1) * 50 }}</span>
+        </div>
+        <div class="pointer-events-none absolute -left-6 top-0 h-full w-5 border-r border-slate-400 bg-slate-100/95" :style="{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 9px, #94a3b8 9px, #94a3b8 10px), repeating-linear-gradient(to bottom, transparent 0, transparent 49px, #475569 49px, #475569 50px)' }">
+          <span v-for="tick in Math.floor(store.paperHeight / 50) + 1" :key="'y'+tick" class="absolute left-0 text-[8px] leading-none text-slate-600" :style="{ top: `${(tick - 1) * 50 + 2}px` }">{{ (tick - 1) * 50 }}</span>
+        </div>
+        <!-- Center reference lines and midpoint targets on the paper edge -->
+        <div class="pointer-events-none absolute -top-[5px] left-1/2 z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.x === Math.round(store.paperWidth / 2) }"></div>
+        <div class="pointer-events-none absolute -bottom-[5px] left-1/2 z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.x === Math.round(store.paperWidth / 2) }"></div>
+        <div class="pointer-events-none absolute -left-[5px] top-1/2 z-30 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.y === Math.round(store.paperHeight / 2) }"></div>
+        <div class="pointer-events-none absolute -right-[5px] top-1/2 z-30 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-slate-500 bg-white" :class="{ '!border-fuchsia-600 !bg-fuchsia-500 ring-2 ring-fuchsia-200': alignmentGuides.y === Math.round(store.paperHeight / 2) }"></div>
+        <div class="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-slate-300/80"></div>
+        <div class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-slate-300/80"></div>
+        <!-- Smart guides appear while snapping -->
+        <div v-if="alignmentGuides.x !== null" class="pointer-events-none absolute inset-y-0 z-30 border-l border-dashed border-fuchsia-600" :style="{ left: `${alignmentGuides.x}px` }"></div>
+        <div v-if="alignmentGuides.y !== null" class="pointer-events-none absolute inset-x-0 z-30 border-t border-dashed border-fuchsia-600" :style="{ top: `${alignmentGuides.y}px` }"></div>
         <!-- Loop Elements -->
         <div
           v-for="el in store.elements"
@@ -148,7 +305,7 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           <div
             v-if="el.type === 'text'"
             class="w-full h-full flex items-center pointer-events-none"
-            :style="{ fontSize: `${el.props.fontSize}px`, fontWeight: el.props.fontWeight, textAlign: el.props.textAlign }"
+            :style="{ fontSize: `${el.props.fontSize}px`, fontWeight: el.props.fontWeight, textAlign: el.props.textAlign, justifyContent: el.props.textAlign === 'center' ? 'center' : el.props.textAlign === 'right' ? 'flex-end' : 'flex-start' }"
           >
             {{ fieldValue(el, product) }}
           </div>
@@ -184,6 +341,29 @@ async function renderQRCode(canvas: HTMLCanvasElement | null, value: string) {
           >
             <Trash2 class="w-3 h-3" />
           </button>
+
+          <!-- Eight lightweight resize handles; rendered only for the selected element. -->
+          <template v-if="store.selectedId === el.id">
+            <button
+              v-for="handle in resizeHandles"
+              :key="handle.id"
+              type="button"
+              :aria-label="`Resize ${handle.id}`"
+              @mousedown.stop.prevent="startResize($event, el, handle.id)"
+              class="absolute z-40 h-2.5 w-2.5 rounded-sm border border-blue-700 bg-white shadow-sm"
+              :class="{
+                '-left-1.5 -top-1.5': handle.id === 'nw',
+                'left-1/2 -top-1.5 -translate-x-1/2': handle.id === 'n',
+                '-right-1.5 -top-1.5': handle.id === 'ne',
+                '-right-1.5 top-1/2 -translate-y-1/2': handle.id === 'e',
+                '-bottom-1.5 -right-1.5': handle.id === 'se',
+                '-bottom-1.5 left-1/2 -translate-x-1/2': handle.id === 's',
+                '-bottom-1.5 -left-1.5': handle.id === 'sw',
+                '-left-1.5 top-1/2 -translate-y-1/2': handle.id === 'w',
+              }"
+              :style="{ cursor: handle.cursor }"
+            ></button>
+          </template>
         </div>
       </div>
       </template>
