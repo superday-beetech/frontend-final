@@ -31,7 +31,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
 const authStore = useAuthStore()
 function hasPoPermission(permission: string | string[]): boolean {
-  return authStore.isSuperadmin || hasPoPermission(permission)
+  return authStore.isSuperadmin || authStore.hasPermission(permission)
 }
 
 const toast = useToast()
