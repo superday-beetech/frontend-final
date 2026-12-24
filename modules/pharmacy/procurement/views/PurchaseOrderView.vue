@@ -495,6 +495,18 @@ async function submitOrder(order: PurchaseOrder) {
 async function rejectOrder(order: PurchaseOrder) {
   const orderId = Number(order.id)
   if (order.status !== 'pending' || !authStore.hasPermission('procurement.purchase-api.reject') || approvingOrderIds.value.has(orderId)) return
+  try {
+    const detail = await purchaseOrderService.getById(orderId)
+    const activeStep = detail.data?.workflow_steps?.find((step) => step.status === 'waiting')
+    const requiredPermission = activeStep?.required_permission || 'procurement.purchase-api.approve'
+    if (!authStore.hasPermission(requiredPermission)) {
+      toast.error('Anda tidak memiliki permission untuk menolak pada tahap aktif ini.')
+      return
+    }
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memeriksa kewenangan tahap workflow.'))
+    return
+  }
   modalStore.close()
   const reason = window.prompt(`Alasan penolakan PO ${order.order_number} (wajib):`)
   if (!reason?.trim()) {
