@@ -14,6 +14,7 @@ import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDeta
 
 import PurchaseOrderFormModal from '../components/PurchaseOrderFormModal.vue'
 import PurchaseOrderDetailModal from '../components/PurchaseOrderDetailModal.vue'
+import WorkflowConfigModal from '../components/WorkflowConfigModal.vue'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
@@ -426,6 +427,38 @@ async function openEditModal(order: PurchaseOrder) {
   }
 }
 
+async function openWorkflowSettings(): Promise<void> {
+  if (!authStore.hasPermission('procurement.workflow.manage')) {
+    toast.error('Anda tidak memiliki izin mengelola workflow Purchase Order.')
+    return
+  }
+  try {
+    const response = await api.get('/procurement/purchase-api/workflowConfig')
+    const data = response.data?.data
+    if (!data?.config || !Array.isArray(data.permissions)) {
+      throw new Error('Format konfigurasi workflow dari server tidak valid.')
+    }
+    modalStore.open({
+      title: 'Pengaturan Workflow Purchase Order',
+      component: WorkflowConfigModal,
+      size: 'xl',
+      centered: true,
+      props: {
+        config: data.config,
+        permissions: data.permissions,
+      },
+      onSelect: async (payload: unknown) => {
+        const result = await api.post('/procurement/purchase-api/workflowConfig', payload)
+        if (result.data?.error) throw createEnvelopeError(result.data.message)
+        toast.success('Workflow PO berhasil diaktifkan. PO yang sudah diajukan tetap memakai snapshot sebelumnya.')
+        modalStore.close()
+      },
+    })
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat pengaturan workflow Purchase Order.'))
+  }
+}
+
 const approvingOrderIds = ref(new Set<number>())
 
 async function submitOrder(order: PurchaseOrder) {
@@ -754,6 +787,9 @@ onBeforeUnmount(() => {
       subtitle="Kelola pesanan pembelian, persetujuan, dan penerimaan barang dari supplier."
     >
       <template #actions>
+        <BaseButton v-if="authStore.hasPermission('procurement.workflow.manage')" variant="secondary" :disabled="loading || exporting" @click="openWorkflowSettings">
+          Atur Workflow
+        </BaseButton>
         <BaseButton variant="secondary" :disabled="loading || exporting" :loading="exporting" @click="printReport">
           <Printer class="h-4 w-4" />
           Cetak PDF
@@ -934,11 +970,11 @@ onBeforeUnmount(() => {
                       <CheckCircle2 class="h-4 w-4 text-sky-600" />
                       {{ order.status === 'rejected' ? 'Ajukan Ulang PO' : 'Ajukan Persetujuan' }}
                     </button>
-                    <button v-if="order.status === 'pending' && authStore.hasPermission('procurement.purchase-api.approve')" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="handleApproveOrder(order)">
+                    <button v-if="order.status === 'pending' && authStore.hasPermission(['procurement.purchase-api.approve', 'procurement.purchase-api.review', 'procurement.purchase-api.final-approve'])" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10" @click="handleApproveOrder(order)">
                       <CheckCircle2 class="h-4 w-4" />
                       Setujui PO
                     </button>
-                    <button v-if="order.status === 'pending' && authStore.hasPermission('procurement.purchase-api.reject')" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleRejectOrder(order)">
+                    <button v-if="order.status === 'pending' && authStore.hasPermission('procurement.purchase-api.reject') && authStore.hasPermission(['procurement.purchase-api.approve', 'procurement.purchase-api.review', 'procurement.purchase-api.final-approve'])" type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10" @click="handleRejectOrder(order)">
                       <Trash2 class="h-4 w-4" />
                       Tolak PO
                     </button>
