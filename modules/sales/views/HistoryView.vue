@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { useToast } from '@/shared/composables/useToast'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
+import PosReceipt from '../components/pos/receipt/PosReceipt.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatCurrency, formatDateTime } from '../utils/format'
 import { salesService } from '../services/salesService'
@@ -11,16 +12,19 @@ import type { Sale, SaleStatus } from '../types/sales'
 
 const route = useRoute()
 const toast = useToast()
-const props = defineProps<{ posMode?: boolean }>()
+const props = defineProps<{ posMode?: boolean; activeShiftId?: number | null }>()
 
 const reportMode = computed(() => route.query.mode === 'report')
 const posMode = computed(() => props.posMode === true || route.query.mode === 'pos')
-const visibleStatusOptions = computed(() => posMode.value ? statusOptions.filter((option) => option.value === '' || option.value === 'posted' || option.value === 'held') : statusOptions)
 const loading = ref(false)
 const exporting = ref(false)
 const sales = ref<Sale[]>([])
 const selectedSale = ref<Sale | null>(null)
 const detailLoading = ref(false)
+const receiptSale = ref<Sale | null>(null)
+const receiptPaperWidth = ref<'58' | '80'>('80')
+const receiptTemplateId = ref<number | null>(null)
+const receiptCopies = ref(1)
 const filters = reactive({ search: '', status: '', date_from: '', date_to: '', cashier_id: '', shift_id: '' })
 const pagination = reactive({ current_page: 1, per_page: 10, total: 0, last_page: 1 })
 
@@ -60,16 +64,27 @@ async function loadSales(page = 1): Promise<void> {
   if (loading.value) return
   loading.value = true
   try {
+    if (posMode.value && !props.activeShiftId) {
+      sales.value = []
+      pagination.current_page = 1
+      pagination.total = 0
+      pagination.last_page = 1
+      selectedSale.value = null
+      return
+    }
     const result = await salesService.getSales({
       page,
       per_page: pagination.per_page,
-      search: filters.search.trim() || undefined,
-      status: filters.status || undefined,
-      date_from: filters.date_from || undefined,
-      date_to: filters.date_to || undefined,
-      cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
-      shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
-      cashier_scope: posMode.value ? 'mine' : undefined,
+      ...(posMode.value
+        ? { cashier_scope: 'mine' as const }
+        : {
+            search: filters.search.trim() || undefined,
+            status: filters.status || undefined,
+            date_from: filters.date_from || undefined,
+            date_to: filters.date_to || undefined,
+            cashier_id: filters.cashier_id ? Number(filters.cashier_id) : undefined,
+            shift_id: filters.shift_id ? Number(filters.shift_id) : undefined,
+          }),
     })
     if (!result || !Array.isArray(result.data) || !result.pagination) {
       throw new Error('Format daftar penjualan dari server tidak valid.')
@@ -94,9 +109,31 @@ function resetFilters(): void {
   filters.cashier_id = ''
   filters.shift_id = ''
   selectedSale.value = null
-  void loadSales(1)
+  if (!posMode.value) void loadSales(1)
 }
 
+async function reprintReceipt(sale: Sale): Promise<void> {
+  if (detailLoading.value || sale.status !== 'posted') return
+  detailLoading.value = true
+  try {
+    const detail = await salesService.getSale(sale.id, posMode.value ? { cashierScope: 'mine' } : {})
+    if (detail.status !== 'posted') {
+      toast.warning('Struk hanya dapat dicetak ulang untuk transaksi yang sudah selesai.')
+      return
+    }
+    let printer: Record<string, unknown> = {}
+    try { printer = JSON.parse(localStorage.getItem('pos.printer') ?? '{}') as Record<string, unknown> } catch { printer = {} }
+    receiptPaperWidth.value = printer.paperWidth === '58' ? '58' : '80'
+    const templateId = Number(printer.templateId)
+    receiptTemplateId.value = Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null
+    receiptCopies.value = Math.min(5, Math.max(1, Math.trunc(Number(printer.copies) || 1)))
+    receiptSale.value = detail
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Gagal memuat transaksi untuk cetak ulang struk.'))
+  } finally {
+    detailLoading.value = false
+  }
+}
 async function openDetail(sale: Sale): Promise<void> {
   if (detailLoading.value) return
   if (selectedSale.value?.id === sale.id) { selectedSale.value = null; return }
@@ -164,6 +201,12 @@ async function printReport(): Promise<void> {
 }
 
 onMounted(() => {
+  if (!posMode.value || props.activeShiftId) void loadSales(1)
+})
+
+watch(() => props.activeShiftId, (shiftId, previousShiftId) => {
+  if (!posMode.value || shiftId === previousShiftId) return
+  selectedSale.value = null
   void loadSales(1)
 })
 </script>
@@ -177,7 +220,7 @@ onMounted(() => {
           {{ posMode ? 'Riwayat Kasir' : reportMode ? 'Laporan Penjualan' : 'Riwayat Penjualan' }}
         </h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {{ posMode ? 'Hanya menampilkan penjualan selesai dan transaksi tertahan pada shift aktif kasir yang sedang login. Riwayat shift sebelumnya tidak ditampilkan.' : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
+          {{ posMode ? (props.activeShiftId ? 'Menampilkan transaksi pada shift kasir yang sedang aktif. Riwayat shift lain tersedia di Riwayat Penjualan umum.' : 'Buka shift kasir untuk melihat transaksi pada jam kerja aktif.') : 'Transaksi sesuai cakupan organisasi, unit, dan hak akses pengguna.' }}
         </p>
       </div>
       <div v-if="!posMode" class="flex flex-wrap gap-2">
@@ -187,7 +230,7 @@ onMounted(() => {
       </div>
     </header>
 
-    <section class="shrink-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section v-if="!posMode" class="shrink-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input
           v-model="filters.search"
@@ -197,7 +240,7 @@ onMounted(() => {
           @keyup.enter="loadSales(1)"
         />
         <select v-model="filters.status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" @change="loadSales(1)">
-          <option v-for="option in visibleStatusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
         <label class="text-xs text-slate-500">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <label class="text-xs text-slate-500">Sampai tanggal<input v-model="filters.date_to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
@@ -207,6 +250,7 @@ onMounted(() => {
         <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700" :disabled="loading || exporting" @click="resetFilters">Reset</button>
       </div>
     </section>
+
 
     <section v-if="posMode && selectedSale" class="flex max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-primary-200 bg-white shadow-sm dark:border-primary-900 dark:bg-slate-900">
       <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
@@ -256,7 +300,7 @@ onMounted(() => {
               <th class="px-4 py-3 text-right">Dibayar</th>
               <th class="px-4 py-3 text-left">Pembayaran</th>
               <th class="px-4 py-3 text-center">Status</th>
-              <th class="px-4 py-3 text-center">Detail</th>
+              <th class="px-4 py-3 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -271,7 +315,12 @@ onMounted(() => {
               <td class="whitespace-nowrap px-4 py-3 text-right">{{ formatCurrency(sale.paid_amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ sale.payment_method || sale.settlement_mode || '-' }}</td>
               <td class="px-4 py-3 text-center"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="statusClass(sale.status)">{{ statusLabel(sale.status) }}</span></td>
-              <td class="px-4 py-3 text-center"><button type="button" class="font-semibold text-primary-600 hover:underline" :disabled="detailLoading" @click="openDetail(sale)">{{ selectedSale?.id === sale.id ? 'Tutup' : 'Lihat' }}</button></td>
+              <td class="px-4 py-3 text-center">
+  <div class="inline-flex items-center gap-3">
+    <button type="button" class="font-semibold text-primary-600 hover:underline" :disabled="detailLoading" @click="openDetail(sale)">{{ selectedSale?.id === sale.id ? 'Tutup' : 'Lihat' }}</button>
+    <button v-if="posMode && sale.status === 'posted'" type="button" class="font-semibold text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-400" :disabled="detailLoading" @click="reprintReceipt(sale)">Cetak Ulang</button>
+  </div>
+</td>
             </tr>
           </tbody>
         </table>
@@ -326,5 +375,15 @@ onMounted(() => {
         </div>
       </template>
     </BaseModal>
+    <PosReceipt
+      v-if="posMode && receiptSale"
+      :sale="receiptSale"
+      :workspace="'ACN'"
+      :cashier="receiptSale.cashier_user_id || receiptSale.created_by ? 'Kasir #' + (receiptSale.cashier_user_id || receiptSale.created_by) : 'Kasir'"
+      :paper-width="receiptPaperWidth"
+      :template-id="receiptTemplateId"
+      :copies="receiptCopies"
+      @close="receiptSale = null"
+    />
   </div>
 </template>

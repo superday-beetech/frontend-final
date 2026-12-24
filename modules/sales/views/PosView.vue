@@ -1312,7 +1312,7 @@ async function handleTransactionModalAction(action: 'process' | 'hold' | 'close'
       @close="showSalesHistory = false"
     >
       <div class="h-full min-h-0">
-        <HistoryView v-if="showSalesHistory" :pos-mode="true" />
+        <HistoryView v-if="showSalesHistory" :pos-mode="true" :active-shift-id="cashierShift?.id ?? null" />
       </div>
     </BaseModal>
     <PosModal :open="showHeldTransactions" title="Transaksi Ditahan" @close="showHeldTransactions = false">

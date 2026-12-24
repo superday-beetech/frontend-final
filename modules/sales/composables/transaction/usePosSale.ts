@@ -509,6 +509,18 @@ export function usePosSale(options: PosSaleOptions) {
     }
   }
 
+  async function refreshPostedSaleDetails(sale: Sale): Promise<Sale> {
+    try {
+      const latest = await salesService.getSale(sale.id, { cashierScope: 'mine' })
+      if (Number(latest.id) === Number(sale.id) && latest.status === 'posted') return latest
+    } catch (error) {
+      // Posting sudah dikonfirmasi server. Pertahankan respons posting bila
+      // endpoint detail sementara gagal agar transaksi sukses tidak dianggap gagal.
+      console.warn('[POS] Gagal memuat detail lengkap struk; menggunakan respons posting.', error)
+    }
+    return sale
+  }
+
   // ===========================================================
   // POST SALE
   // ===========================================================
@@ -566,6 +578,8 @@ export function usePosSale(options: PosSaleOptions) {
       if (posted.status !== 'posted') {
         throw new Error('Server belum mengonfirmasi transaksi berstatus posted.')
       }
+
+      posted = await refreshPostedSaleDetails(posted)
 
       clearPostIdempotencyKey(current.id)
       options.currentSale.value = posted
@@ -978,14 +992,15 @@ export function usePosSale(options: PosSaleOptions) {
           throw new Error('Server belum mengonfirmasi transaksi berstatus posted.')
         }
 
-        options.currentSale.value = result
+        const completeSale = await refreshPostedSaleDetails(result)
+        options.currentSale.value = completeSale
         await clearPersistedWorkingCart()
         saleNumber.value = result.sale_number || payload.sale_number
         options.isResumedSale.value = false
         clearCheckoutIdempotency(payload.reservation_key)
         retireCurrentReservation()
 
-        return { status: 'synced', sale: result }
+        return { status: 'synced', sale: completeSale }
       } catch (error) {
         if (isRetryableSyncFailure(error)) {
           return await enqueueOfflineCheckout(payload, paymentData, idempotencyKey)
