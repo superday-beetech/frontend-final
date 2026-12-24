@@ -43,7 +43,28 @@ const form = reactive({
   notes: "",
 });
 
-const idempotencyKey = ref(crypto.randomUUID())
+function createIdempotencyKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Browser tidak mendukung generator kunci pembayaran yang aman.");
+  }
+
+  const bytes = new Uint8Array(16);
+  cryptoApi.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0"));
+  return [
+    hex.slice(0, 4).join(""),
+    hex.slice(4, 6).join(""),
+    hex.slice(6, 8).join(""),
+    hex.slice(8, 10).join(""),
+    hex.slice(10, 16).join(""),
+  ].join("-");
+}
+
+const idempotencyKey = ref(createIdempotencyKey())
 const invoices = ref<PurchaseInvoiceOption[]>([]);
 const selectedInvoiceIds = ref<number[]>([]);
 const invoiceLoading = ref(false);
@@ -64,35 +85,51 @@ const selectedInvoices = computed(() => {
     });
 });
 
-const selectedOutstanding = computed(() =>
-  selectedInvoices.value.reduce((total, invoice) => total + invoice.outstanding_amount, 0)
+const selectedOutstandingCents = computed(() =>
+  selectedInvoices.value.reduce(
+    (total, invoice) => total + Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100)),
+    0
+  )
 );
+const selectedOutstanding = computed(() => selectedOutstandingCents.value / 100);
 
 const allocationPreview = computed(() => {
-  let remaining = Math.max(0, Number(form.amount) || 0);
+  let remainingCents = Math.max(0, Math.round((Number(form.amount) || 0) * 100));
   return selectedInvoices.value.flatMap((invoice) => {
-    const amount = Math.min(invoice.outstanding_amount, remaining);
-    remaining = Math.max(0, remaining - amount);
-    return amount > 0 ? [{ purchase_invoice_id: invoice.id, amount: Number(amount.toFixed(2)), invoice_number: invoice.invoice_number }] : [];
+    const outstandingCents = Math.max(0, Math.round(Number(invoice.outstanding_amount || 0) * 100));
+    const allocatedCents = Math.min(outstandingCents, remainingCents);
+    remainingCents -= allocatedCents;
+    return allocatedCents > 0
+      ? [{ purchase_invoice_id: invoice.id, amount: allocatedCents / 100, invoice_number: invoice.invoice_number }]
+      : [];
   });
 });
 
-const allocatedTotal = computed(() =>
-  allocationPreview.value.reduce((total, allocation) => total + allocation.amount, 0)
+const allocatedTotalCents = computed(() =>
+  allocationPreview.value.reduce((total, allocation) => total + Math.round(allocation.amount * 100), 0)
 );
+const allocatedTotal = computed(() => allocatedTotalCents.value / 100);
 
-const supplierAdvance = computed(() =>
-  Math.max(0, Number(((Number(form.amount) || 0) - allocatedTotal.value).toFixed(2)))
-);
+const supplierAdvance = computed(() => {
+  const paymentCents = Math.max(0, Math.round((Number(form.amount) || 0) * 100));
+  return Math.max(0, paymentCents - allocatedTotalCents.value) / 100;
+});
 
 
 watch(
-  () => [form.supplier_id, form.payment_date, form.amount, form.payment_method, form.custom_payment_method, form.reference_number, selectedInvoiceIds.value.join(',')],
-  () => { idempotencyKey.value = crypto.randomUUID() }
-)
-watch(
-  () => [form.supplier_id, form.payment_date, form.amount, form.payment_method, form.custom_payment_method, form.reference_number, selectedInvoiceIds.value.join(',')],
-  () => { idempotencyKey.value = crypto.randomUUID() }
+  () => [
+    form.supplier_id,
+    form.payment_date,
+    form.amount,
+    form.payment_method,
+    form.custom_payment_method,
+    form.reference_number,
+    form.notes,
+    selectedInvoiceIds.value.join(","),
+  ],
+  () => {
+    idempotencyKey.value = createIdempotencyKey();
+  }
 );
 
 function unwrapResponse(response: any): any {
