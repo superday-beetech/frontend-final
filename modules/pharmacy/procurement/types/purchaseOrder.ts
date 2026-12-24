@@ -78,6 +78,7 @@ export interface PurchaseOrderWorkflowStep {
   step_order: number
   step_key: 'approve' | 'review' | 'final_approve'
   step_label: string
+  required_permission?: string | null
   status: 'queued' | 'waiting' | 'approved' | 'rejected' | 'skipped'
   actor_id?: number | null
   acted_at?: string | null
