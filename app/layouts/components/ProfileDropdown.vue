@@ -21,7 +21,7 @@ const toggleRef = ref<HTMLButtonElement | null>(null)
 // ── Derived ──
 const displayName = () => auth.user?.username?.trim() || 'Administrator'
 const initial = () => displayName().charAt(0).toUpperCase() || 'A'
-const roleLabel = () => (auth.isSuperAdmin ? 'Super Admin' : 'Pengguna')
+const roleLabel = () => (auth.isSuperadmin ? 'Super Admin' : 'Pengguna')
 
 // ── Close helpers ──
 function close() {
