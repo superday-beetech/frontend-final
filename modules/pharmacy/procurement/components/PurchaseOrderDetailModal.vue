@@ -39,9 +39,9 @@ const currentWorkflowStep = computed(() =>
 )
 
 const currentWorkflowPermission = computed(() => currentWorkflowStep.value?.required_permission || 'procurement.purchase-api.approve')
-const canProcessWorkflowStep = computed(() => authStore.hasPermission(currentWorkflowPermission.value))
-const canSubmitPurchaseOrder = computed(() => authStore.hasPermission('procurement.purchase-api.submit'))
-const canRejectPurchaseOrder = computed(() => authStore.hasPermission('procurement.purchase-api.reject') && canProcessWorkflowStep.value)
+const canProcessWorkflowStep = computed(() => authStore.isSuperadmin || authStore.hasPermission(currentWorkflowPermission.value))
+const canSubmitPurchaseOrder = computed(() => authStore.isSuperadmin || authStore.hasPermission('procurement.purchase-api.submit'))
+const canRejectPurchaseOrder = computed(() => (authStore.isSuperadmin || authStore.hasPermission('procurement.purchase-api.reject')) && canProcessWorkflowStep.value)
 
 const workflowActionLabel = computed(() => {
   const step = currentWorkflowStep.value
