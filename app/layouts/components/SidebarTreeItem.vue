@@ -47,7 +47,7 @@ const isExactActive = computed(() => {
   return route.path === props.item.path
 })
 
-const isBranchActive = computed(() => !isDivider.value && checkDescendantActive(props.item, route.path))
+const isBranchActive = computed(() => !isDivider.value && checkDescendantActive(props.item as DynamicMenu, route.path))
 const isExpanded = ref(hasChildren.value && isBranchActive.value)
 
 watch(
