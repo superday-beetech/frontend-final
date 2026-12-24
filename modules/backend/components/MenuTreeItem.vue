@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import Sortable from 'sortablejs'
 import type { NavigationMenu } from '../types/navigation'
 import { GripVertical, Plus, Pencil, Trash2, Circle, Copy } from '@lucide/vue'
+import { getLucideIcon } from '@/shared/composables/useLucideIcon'
 
 defineOptions({ name: 'MenuTreeItem' })
 
@@ -24,6 +25,10 @@ const emit = defineEmits<{
 const listElement = ref<HTMLElement | null>(null)
 let sortableInstance: Sortable | null = null
 
+function menuIcon(menu: NavigationMenu) {
+  return getLucideIcon(menu.icon)
+}
+
 function initSortable() {
   if (!listElement.value || sortableInstance) return
 
@@ -41,7 +46,6 @@ function initSortable() {
     ghostClass: 'menu-sortable-ghost',
     chosenClass: 'menu-sortable-chosen',
     dragClass: 'menu-sortable-drag',
-    // ✨ FIX 7006: Tambahkan tipe eksplisit pada parameter 'evt'
     onMove(evt: Sortable.MoveEvent) {
       const draggedId = (evt.dragged as HTMLElement).dataset.menuId
       return !(evt.to as HTMLElement).closest(`[data-menu-id="${draggedId}"]`)
@@ -72,7 +76,12 @@ onBeforeUnmount(() => {
   <ul ref="listElement" class="menu-tree-list" :class="{ 'menu-tree-root': depth === 0 }" :data-depth="depth">
     <li v-for="menu in items" :key="menu.id" class="menu-item" :data-menu-id="menu.id">
       <div
-        class="group flex items-center justify-between gap-3 rounded-lg border bg-white px-2 py-1.5 shadow-sm transition-all hover:shadow dark:bg-slate-900" :class="{ 'border-dashed border-sky-400 bg-sky-50/60 dark:border-sky-700 dark:bg-sky-950/20': menu.is_divider || menu.url === 'divider', 'border-slate-200 hover:border-primary-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-primary-700 dark:hover:bg-slate-800/50': !(menu.is_divider || menu.url === 'divider') }"
+        class="group flex items-center justify-between gap-3 rounded-lg border px-2 py-1.5 shadow-sm transition-all"
+        :class="
+          menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'
+            ? 'uppercase text-sky-700 dark:text-sky-300 text-bold border-dashed border-sky-300 bg-sky-50/60 hover:border-sky-400 hover:bg-sky-50 dark:border-sky-700 dark:bg-sky-900/20 dark:hover:border-sky-600'
+            : 'border-slate-200 bg-white hover:border-primary-300 hover:bg-slate-50 hover:shadow dark:border-slate-700 dark:bg-slate-900 dark:hover:border-primary-700 dark:hover:bg-slate-800/50'
+        "
       >
         <!-- Kiri: Drag, Ikon, Info -->
         <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -87,7 +96,7 @@ onBeforeUnmount(() => {
 
           <!-- Ikon Menu -->
           <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-xs text-slate-600 dark:text-slate-300">
-            <i v-if="menu.icon" :class="menu.icon"></i>
+            <component :is="menuIcon(menu)" v-if="menu.icon" class="h-4 w-4 shrink-0" />
             <Circle v-else class="h-3 w-3" />
           </div>
 
@@ -102,10 +111,14 @@ onBeforeUnmount(() => {
               Nonaktif
             </span>
             <span
-              v-if="menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'"
-              class="shrink-0 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
+              class="truncate text-xs font-semibold"
+              :class="
+                menu.is_divider === true || ['1', 'true'].includes(String(menu.is_divider).toLowerCase()) || menu.url === 'divider'
+                  ? 'uppercase text-sky-700 dark:text-sky-300'
+                  : 'text-slate-900 dark:text-white'
+              "
             >
-              Divider
+              <!-- {{ menu.title }} -->
             </span>
 
             <!-- ✨ FIX: max-w-[280px] → max-w-70 -->
@@ -191,15 +204,10 @@ onBeforeUnmount(() => {
 .menu-item > .menu-tree-list {
   margin-left: 20px;
   padding-left: 16px;
-  border: 1px solid #dbe3ee;
-  border-left: 3px solid #94a3b8;
-  border-radius: 0 10px 10px 0;
-  background: #f8fafc;
+  border-left: 1px dashed #cbd5e1;
 }
 .dark .menu-item > .menu-tree-list {
-  border-color: #334155;
-  border-left-color: #64748b;
-  background: rgb(15 23 42 / 0.55);
+  border-left-color: #334155;
 }
 .menu-item > .menu-tree-list > .menu-item:first-child {
   margin-top: 4px;
@@ -210,10 +218,10 @@ onBeforeUnmount(() => {
   left: -14px;
   top: 18px;
   width: 14px;
-  border-top: 1px solid #94a3b8;
+  border-top: 1px dashed #cbd5e1;
 }
 .dark .menu-item > .menu-tree-list > .menu-item::before {
-  border-top-color: #64748b;
+  border-top-color: #334155;
 }
 
 /* State Drag & Drop */

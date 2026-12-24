@@ -24,7 +24,7 @@ const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const loadError = ref(false)
 
-const unreadLabel = computed(() => unreadCount.value > 99 ? '99+' : String(unreadCount.value))
+const unreadLabel = computed(() => (unreadCount.value > 99 ? '99+' : String(unreadCount.value)))
 
 function relativeTime(value: string): string {
   const timestamp = new Date(value).getTime()
@@ -134,7 +134,10 @@ onUnmounted(() => {
       <header class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
         <div class="flex items-center gap-2">
           <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">Notifikasi</h4>
-          <span v-if="unreadCount" class="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
+          <span
+            v-if="unreadCount"
+            class="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
+          >
             {{ unreadLabel }} belum dibaca
           </span>
         </div>
@@ -202,8 +205,16 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <footer v-if="hasMore" class="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-center dark:border-slate-800 dark:bg-slate-900">
-        <button type="button" :disabled="loading" @click="onLoadMore" class="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50">
+      <footer
+        v-if="hasMore"
+        class="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-center dark:border-slate-800 dark:bg-slate-900"
+      >
+        <button
+          type="button"
+          :disabled="loading"
+          @click="onLoadMore"
+          class="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50"
+        >
           <LoaderCircle v-if="loading" class="h-3.5 w-3.5 animate-spin" />
           <ChevronDown v-else class="h-3.5 w-3.5" />
           Muat notifikasi lainnya

@@ -109,12 +109,33 @@ function checkboxValue(row: SettingRow): boolean {
   return row.value === 'true'
 }
 
-function setCheckboxValue(row: SettingRow, value: boolean): void {
-  row.value = value ? 'true' : 'false'
+function setCheckboxValue(row: SettingRow, value: string | number | boolean): void {
+  const enabled = value === true || value === 1 || value === '1' || value === 'true'
+  row.value = enabled ? 'true' : 'false'
 }
 
 function fieldLabel(row: SettingRow): string {
   return fieldFor(row).label ?? row.property
+}
+
+function skinDescription(value: string): string {
+  const descriptions: Record<string, string> = {
+    default: 'Tampilan enterprise bersih dan seimbang.',
+    sakura: 'Nuansa lembut merah muda dan putih.',
+    ramadan: 'Palet hijau zamrud dengan aksen hangat.',
+    neon: 'Kontras neon untuk tampilan futuristik.',
+    natal: 'Merah dan hijau bernuansa perayaan.',
+    naruto: 'Aksen jingga enerjik terinspirasi dunia ninja.',
+    terminal: 'Monokrom gelap bergaya command line.',
+    blueprint: 'Biru teknis dengan nuansa drafting.',
+    paper: 'Hangat, tenang, seperti kertas.',
+    win98: 'Desktop klasik Windows 98.',
+    win2000: 'Nuansa desktop Windows 2000.',
+    linux: 'Palet amber dan slate bergaya workstation.',
+    android: 'Hijau segar bergaya Android.',
+    'retro-enterprise': 'Delphi Classic dengan panel bevel dan kontrol desktop.',
+  }
+  return descriptions[value] ?? 'Tema aplikasi.'
 }
 
 function isOptionSelected(row: SettingRow, value: string): boolean {
@@ -497,43 +518,69 @@ onMounted(() => {
 
                 <!-- Radio -->
 
-                <div v-else-if="fieldFor(row).input === 'radio'" class="flex flex-wrap gap-2">
+                <div v-else-if="fieldFor(row).input === 'radio' && row.property === 'appSkin'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <label
                     v-for="option in fieldFor(row).options ?? []"
                     :key="String(option.value)"
-                    class="group flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all"
-                    :class="
-                      row.value === String(option.value)
-                        ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300'
-                        : 'border-slate-200 text-slate-600 hover:border-primary-200 dark:border-slate-700 dark:text-slate-300 dark:hover:border-primary-500/40'
-                    "
+                    class="group relative block min-h-[166px] cursor-pointer rounded-2xl border p-2.5 text-left transition-colors duration-200 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary-500/40"
+                    :class="row.value === String(option.value)
+                      ? 'border-primary-500 bg-primary-50/70 shadow-md ring-2 ring-primary-500/20 dark:bg-primary-500/10'
+                      : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900'"
                   >
                     <input
                       v-model="row.value"
                       type="radio"
                       :name="'setting-' + row.property"
                       :value="String(option.value)"
-                      class="sr-only"
+                      class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                     />
-
-                    <span
-                      v-if="option.color"
-                      class="h-4 w-4 rounded-full border border-black/10 shadow-sm"
-                      :style="{ backgroundColor: option.color }"
-                    />
-
-                    <span
-                      v-else
-                      class="flex h-4 w-4 items-center justify-center rounded-full border"
-                      :class="
-                        row.value === String(option.value)
-                          ? 'border-primary-500 bg-primary-500 text-white'
-                          : 'border-slate-300 dark:border-slate-600'
-                      "
+                    <div
+                      class="relative flex h-[76px] items-start justify-between overflow-hidden rounded-xl p-3"
+                      :style="{ background: 'linear-gradient(135deg, ' + (option.color ?? '#64748b') + ', #172033)' }"
                     >
+                      <div class="w-[72%] space-y-2 rounded-lg border border-white/40 bg-white/90 p-2 shadow-lg">
+                        <div class="h-1.5 w-2/3 rounded-full bg-slate-400/80" />
+                        <div class="grid grid-cols-3 gap-1">
+                          <span class="h-5 rounded-sm bg-slate-200" />
+                          <span class="h-5 rounded-sm bg-slate-300" />
+                          <span class="h-5 rounded-sm bg-slate-100" />
+                        </div>
+                      </div>
+                      <span class="rounded-md border border-white/30 bg-black/15 px-1.5 py-1 text-[9px] font-bold tracking-wide text-white">ACN</span>
+                      <span
+                        v-if="row.value === String(option.value)"
+                        class="absolute bottom-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-primary-600 shadow"
+                      >
+                        <Check class="h-4 w-4" />
+                      </span>
+                    </div>
+                    <div class="flex items-start justify-between gap-2 px-1 pb-1 pt-3">
+                      <span class="min-w-0">
+                        <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">{{ option.label }}</span>
+                        <span class="mt-1 block text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">{{ skinDescription(String(option.value)) }}</span>
+                      </span>
+                      <span
+                        class="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border border-black/10"
+                        :style="{ backgroundColor: option.color ?? '#64748b' }"
+                      />
+                    </div>
+                  </label>
+                </div>
+
+                <div v-else-if="fieldFor(row).input === 'radio'" class="flex flex-wrap gap-2">
+                  <label
+                    v-for="option in fieldFor(row).options ?? []"
+                    :key="String(option.value)"
+                    class="group relative flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors"
+                    :class="row.value === String(option.value)
+                      ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300'
+                      : 'border-slate-200 text-slate-600 hover:border-primary-200 dark:border-slate-700 dark:text-slate-300 dark:hover:border-primary-500/40'"
+                  >
+                    <input v-model="row.value" type="radio" :name="'setting-' + row.property" :value="String(option.value)" class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" />
+                    <span v-if="option.color" class="h-4 w-4 rounded-full border border-black/10 shadow-sm" :style="{ backgroundColor: option.color }" />
+                    <span v-else class="flex h-4 w-4 items-center justify-center rounded-full border" :class="row.value === String(option.value) ? 'border-primary-500 bg-primary-500 text-white' : 'border-slate-300 dark:border-slate-600'">
                       <Check v-if="row.value === String(option.value)" class="h-2.5 w-2.5" />
                     </span>
-
                     {{ option.label }}
                   </label>
                 </div>
@@ -832,14 +879,14 @@ onMounted(() => {
                 <label
                   v-for="option in newClassField().options ?? []"
                   :key="String(option.value)"
-                  class="flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors"
+                  class="relative flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors"
                   :class="
                     newClass.value === String(option.value)
                       ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300'
                       : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
                   "
                 >
-                  <input v-model="newClass.value" type="radio" :value="String(option.value)" class="sr-only" />
+                  <input v-model="newClass.value" type="radio" :value="String(option.value)" class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" />
 
                   <span
                     v-if="option.color"

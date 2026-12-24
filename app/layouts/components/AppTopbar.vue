@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Menu, Search, SlidersHorizontal, MoreVertical, Bell, Building2 } from '@lucide/vue'
-import { useLayout } from '@/app/layouts/useLayout'
+import { useLayout } from '@/app/layouts/composables/useLayout.ts'
 import MegaMenuDropdown from './MegaMenuDropdown.vue'
 import NotificationDropdown from './NotificationDropdown.vue'
 import OrganizationSwitcher from './OrganizationSwitcher.vue'

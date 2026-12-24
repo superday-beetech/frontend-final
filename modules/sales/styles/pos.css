@@ -744,7 +744,7 @@
 
 
 /* POS Jadul / Classic terminal skin. Layout and transaction components remain shared. */
-:root[data-pos-style='classic'] .pos-page {
+.pos-layout[data-pos-style='classic'] .pos-page {
   gap: 4px;
   padding: 6px;
   background: #d6dbe1;
@@ -752,27 +752,27 @@
   font-family: Tahoma, Arial, sans-serif;
   font-size: 12px;
 }
-:root[data-pos-style='classic'].dark .pos-page {
+.dark .pos-layout[data-pos-style='classic'] .pos-page {
   background: #1c2530;
   color: #e5eaf0;
 }
-:root[data-pos-style='classic'] .pos-menubar,
-:root[data-pos-style='classic'] .pos-page .pos-panel,
-:root[data-pos-style='classic'] .pos-page .pos-card,
-:root[data-pos-style='classic'] .pos-page [class*='rounded-2xl'][class*='border'],
-:root[data-pos-style='classic'] .pos-page [class*='rounded-xl'][class*='border'] {
+.pos-layout[data-pos-style='classic'] .pos-menubar,
+.pos-layout[data-pos-style='classic'] .pos-page .pos-panel,
+.pos-layout[data-pos-style='classic'] .pos-page .pos-card,
+.pos-layout[data-pos-style='classic'] .pos-page [class*='rounded-2xl'][class*='border'],
+.pos-layout[data-pos-style='classic'] .pos-page [class*='rounded-xl'][class*='border'] {
   border: 1px solid #7f8b98 !important;
   border-radius: 3px !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%), 0 1px 1px rgb(15 23 42 / 12%) !important;
 }
-:root[data-pos-style='classic'] .pos-menubar {
+.pos-layout[data-pos-style='classic'] .pos-menubar {
   min-height: 36px;
   gap: 2px;
   padding: 2px 4px;
   background: linear-gradient(#f8fafc, #dce2e8);
 }
-:root[data-pos-style='classic'] .pos-menu-btn,
-:root[data-pos-style='classic'] .pos-page button.pos-button {
+.pos-layout[data-pos-style='classic'] .pos-menu-btn,
+.pos-layout[data-pos-style='classic'] .pos-page button.pos-button {
   border: 1px solid #8995a2;
   border-radius: 2px;
   background: linear-gradient(#ffffff, #dfe5eb);
@@ -781,14 +781,14 @@
   font-family: Tahoma, Arial, sans-serif;
   font-size: 11px;
 }
-:root[data-pos-style='classic'] .pos-menu-btn:hover,
-:root[data-pos-style='classic'] .pos-page button.pos-button:hover {
+.pos-layout[data-pos-style='classic'] .pos-menu-btn:hover,
+.pos-layout[data-pos-style='classic'] .pos-page button.pos-button:hover {
   border-color: #526579;
   background: linear-gradient(#fff, #cbd5df);
 }
-:root[data-pos-style='classic'] .pos-page input,
-:root[data-pos-style='classic'] .pos-page select,
-:root[data-pos-style='classic'] .pos-page textarea {
+.pos-layout[data-pos-style='classic'] .pos-page input,
+.pos-layout[data-pos-style='classic'] .pos-page select,
+.pos-layout[data-pos-style='classic'] .pos-page textarea {
   border-radius: 2px !important;
   border-color: #8995a2 !important;
   background-color: #fff;
@@ -797,74 +797,161 @@
   font-family: Tahoma, Arial, sans-serif;
   font-size: 12px;
 }
-:root[data-pos-style='classic'] .pos-page .pos-table th {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-table th {
   background: #cbd5df;
   color: #243244;
   border-bottom: 1px solid #8995a2;
   border-radius: 0;
 }
-:root[data-pos-style='classic'] .pos-page .pos-table td {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-table td {
   border-color: #cbd5df;
 }
-:root[data-pos-style='classic'] .pos-page .pos-total-main {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-total-main {
   border: 1px solid #7f8b98;
   border-radius: 2px;
   background: #e8edf2;
 }
-:root[data-pos-style='classic'] .pos-page .pos-total-amount {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-total-amount {
   color: #123d68;
   font-family: 'Courier New', monospace;
   font-size: clamp(1.5rem, 2vw, 2.15rem);
   font-weight: 800;
   letter-spacing: 0;
 }
-:root[data-pos-style='classic'] .pos-page .pos-final {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-final {
   border: 2px solid #526579;
   border-radius: 3px;
   background: #e9eef3;
   box-shadow: inset 0 1px 0 #fff;
 }
-:root[data-pos-style='classic'] .pos-page .pos-final .pos-button-primary,
-:root[data-pos-style='classic'] .pos-page .pos-button-primary {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-final .pos-button-primary,
+.pos-layout[data-pos-style='classic'] .pos-page .pos-button-primary {
   border-color: #174d7a;
   background: linear-gradient(#397fb5, #1f5c8d);
   color: #fff;
   font-weight: 700;
 }
-:root[data-pos-style='classic'] .pos-page .pos-button-primary:hover {
+.pos-layout[data-pos-style='classic'] .pos-page .pos-button-primary:hover {
   background: linear-gradient(#4a91c7, #245f90);
 }
-:root[data-pos-style='classic'].dark .pos-menubar {
+.dark .pos-layout[data-pos-style='classic'] .pos-menubar {
   border-color: #526174 !important;
   background: linear-gradient(#364457, #263447);
 }
-:root[data-pos-style='classic'].dark .pos-menu-btn,
-:root[data-pos-style='classic'].dark .pos-page button.pos-button {
+.dark .pos-layout[data-pos-style='classic'] .pos-menu-btn,
+.dark .pos-layout[data-pos-style='classic'] .pos-page button.pos-button {
   border-color: #63758a;
   background: linear-gradient(#46576b, #334357);
   color: #f1f5f9;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
 }
-:root[data-pos-style='classic'].dark .pos-page input,
-:root[data-pos-style='classic'].dark .pos-page select,
-:root[data-pos-style='classic'].dark .pos-page textarea {
+.dark .pos-layout[data-pos-style='classic'] .pos-page input,
+.dark .pos-layout[data-pos-style='classic'] .pos-page select,
+.dark .pos-layout[data-pos-style='classic'] .pos-page textarea {
   border-color: #63758a !important;
   background: #182536;
   color: #f1f5f9;
 }
-:root[data-pos-style='classic'].dark .pos-page .pos-table th,
-:root[data-pos-style='classic'].dark .pos-page .pos-total-main,
-:root[data-pos-style='classic'].dark .pos-page .pos-final {
+.dark .pos-layout[data-pos-style='classic'] .pos-page .pos-table th,
+.dark .pos-layout[data-pos-style='classic'] .pos-page .pos-total-main,
+.dark .pos-layout[data-pos-style='classic'] .pos-page .pos-final {
   border-color: #63758a;
   background: #2c3b4e;
   color: #e5edf6;
 }
-:root[data-pos-style='classic'].dark .pos-page .pos-total-amount {
+.dark .pos-layout[data-pos-style='classic'] .pos-page .pos-total-amount {
   color: #9bc9f1;
 }
 @media (max-width: 767px) {
-  :root[data-pos-style='classic'] .pos-page {
+  .pos-layout[data-pos-style='classic'] .pos-page {
     padding: 3px;
     gap: 3px;
   }
+}
+
+
+/* POS has its own appearance system. It is deliberately independent from
+   MainLayout app skins so cashier screens keep predictable geometry. */
+.pos-layout[data-pos-style='modern'] {
+  --pos-surface: #ffffff;
+  --pos-surface-muted: #f8fafc;
+  --pos-border: #e2e8f0;
+  --pos-control-radius: 0.75rem;
+}
+.pos-layout[data-pos-style='classic'] {
+  --pos-surface: #e8edf2;
+  --pos-surface-muted: #d9e1e9;
+  --pos-border: #8798a8;
+  --pos-control-radius: 3px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+}
+.pos-layout[data-pos-style='classic'] .pos-menubar,
+.pos-layout[data-pos-style='classic'] .pos-header,
+.pos-layout[data-pos-style='classic'] .pos-card,
+.pos-layout[data-pos-style='classic'] .pos-panel,
+.pos-layout[data-pos-style='classic'] .pos-search-card,
+.pos-layout[data-pos-style='classic'] .pos-customer,
+.pos-layout[data-pos-style='classic'] .pos-summary-box {
+  border: 1px solid var(--pos-border);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f8fafc, var(--pos-surface));
+  box-shadow: inset 1px 1px #fff, 0 1px 2px rgb(30 45 60 / 14%);
+}
+.pos-layout[data-pos-style='classic'] .pos-panel-head,
+.pos-layout[data-pos-style='classic'] .pos-panel-foot,
+.pos-layout[data-pos-style='classic'] .pos-adjust-body {
+  background: var(--pos-surface-muted);
+  border-color: #b7c3cf;
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button) {
+  border: 1px solid #8b9bab;
+  border-radius: 3px;
+  background: linear-gradient(#fff, #dce4ec);
+  color: #243447;
+  box-shadow: inset 1px 1px #fff, 0 1px 1px rgb(0 0 0 / 12%);
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button):active {
+  background: linear-gradient(#cbd5df, #edf2f7);
+  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 18%);
+}
+.pos-layout[data-pos-style='classic'] :is(.pos-input, input, select, textarea) {
+  border: 1px solid #8798a8;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: inset 1px 1px 2px rgb(25 39 53 / 12%);
+}
+.pos-layout[data-pos-style='classic'] .pos-tabs {
+  border-color: #aab7c4;
+}
+.pos-layout[data-pos-style='classic'] .pos-tab.is-active {
+  border: 1px solid #8798a8;
+  border-bottom: 2px solid #316ac5;
+  border-radius: 3px 3px 0 0;
+  background: #f8fafc;
+  color: #244c78;
+}
+.pos-layout[data-pos-style='classic'] .pos-menu-list,
+.pos-layout[data-pos-style='classic'] .pos-search-results {
+  border: 1px solid #8798a8;
+  border-radius: 3px;
+  background: #f4f7fa;
+  box-shadow: 2px 3px 8px rgb(20 35 50 / 18%);
+}
+.pos-layout[data-pos-style='classic'] .pos-menu-item {
+  border-radius: 2px;
+}
+.dark .pos-layout[data-pos-style='classic'] {
+  --pos-surface: #303c49;
+  --pos-surface-muted: #263341;
+  --pos-border: #66788a;
+}
+.dark .pos-layout[data-pos-style='classic'] :is(.pos-menubar, .pos-header, .pos-card, .pos-panel, .pos-search-card, .pos-customer, .pos-summary-box) {
+  background: linear-gradient(180deg, #3b4958, #303c49);
+  border-color: #66788a;
+  color: #edf3f8;
+}
+.dark .pos-layout[data-pos-style='classic'] :is(.pos-button, .pos-numpad-btn, .pos-menu-btn, .pos-icon-button) {
+  background: linear-gradient(#46586a, #344454);
+  border-color: #718397;
+  color: #edf3f8;
 }

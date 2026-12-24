@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, watch, nextTick } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { ChevronDown } from '@lucide/vue'
 import type { DynamicMenu } from '@/modules/auth'
-import { useLayout } from '@/app/layouts/useLayout'
-// import { resolveMenuIcon } from '@/app/layouts/menu-icons'
+import { useLayout } from '@/app/layouts/composables/useLayout'
 import { getLucideIcon } from '@/shared/composables/useLucideIcon'
+
+type MenuItemWithDivider = Omit<DynamicMenu, 'is_divider'> & {
+  is_divider?: string | number | boolean | null
+  url?: string | null
+}
 
 const props = withDefaults(
   defineProps<{
-    item: DynamicMenu
+    item: MenuItemWithDivider
     depth?: number
     mini?: boolean
   }>(),
@@ -22,7 +26,11 @@ const props = withDefaults(
 const route = useRoute()
 const { closeMobileSidebar } = useLayout()
 
-const hasChildren = computed(() => !!props.item.children?.length)
+const isDivider = computed(() => {
+  return props.item.is_divider === '1' || props.item.is_divider === 1 || props.item.is_divider === true || props.item.url === 'divider'
+})
+
+const hasChildren = computed(() => !isDivider.value && !!props.item.children?.length)
 
 function checkDescendantActive(menu: DynamicMenu, currentPath: string): boolean {
   if (menu.path === '/' && currentPath === '/') return true
@@ -34,11 +42,12 @@ function checkDescendantActive(menu: DynamicMenu, currentPath: string): boolean 
 }
 
 const isExactActive = computed(() => {
+  if (isDivider.value) return false
   if (props.item.path === '/') return route.path === '/'
   return route.path === props.item.path
 })
 
-const isBranchActive = computed(() => checkDescendantActive(props.item, route.path))
+const isBranchActive = computed(() => !isDivider.value && checkDescendantActive(props.item as DynamicMenu, route.path))
 const isExpanded = ref(hasChildren.value && isBranchActive.value)
 
 watch(
@@ -52,18 +61,71 @@ watch(
 
 const iconComponent = computed(() => getLucideIcon(props.item.icon))
 
-// KUNCI: Padding konsisten agar teks child dan parent lurus sejajar
 const paddingLeftStyle = computed(() => {
   if (props.depth === 0) return '12px'
-  if (props.depth === 1) return '38px' // Level 2 sejajar dengan awal teks Parent Level 1
-  return '58px' // Level 3 sejajar dengan Level 2
+  if (props.depth === 1) return '38px'
+  return '58px'
 })
+
+// ── Auto-scroll ke menu aktif (termasuk saat hard refresh) ──
+const activeLinkRef = ref<unknown>(null)
+let scrollTimer: ReturnType<typeof setTimeout> | null = null
+
+function getDomElement(target: unknown): HTMLElement | null {
+  if (!target) return null
+  if (target instanceof HTMLElement) return target
+  if (typeof target === 'object' && '$el' in target && target.$el instanceof HTMLElement) {
+    return target.$el
+  }
+  return null
+}
+
+async function scrollToActiveMenu(isInitial = false) {
+  if (!isExactActive.value) return
+  await nextTick()
+  if (scrollTimer) clearTimeout(scrollTimer)
+
+  scrollTimer = setTimeout(() => {
+    const el = getDomElement(activeLinkRef.value)
+    el?.scrollIntoView({
+      behavior: isInitial ? 'auto' : 'smooth',
+      block: 'center',
+    })
+  }, 80)
+}
+
+let hasScrolledOnce = false
+
+watch(
+  [isExactActive, () => route.path, () => props.item.path],
+  ([active]) => {
+    if (active) {
+      const initial = !hasScrolledOnce
+      hasScrolledOnce = true
+      void scrollToActiveMenu(initial)
+    }
+  },
+  { immediate: true, flush: 'post' }
+)
 </script>
 
 <template>
   <div class="relative group/mini">
-    <!-- MODE 1: SIDEBAR MINI -->
-    <template v-if="mini && depth === 0">
+    <!-- ============ DIVIDER ============ -->
+    <template v-if="isDivider">
+      <div v-if="mini && depth === 0" class="my-2 mx-2.5 border-t border-slate-200" role="separator" />
+
+      <div v-else class="my-2 pr-3" :style="{ paddingLeft: paddingLeftStyle }" role="separator">
+        <div v-if="item.title" class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span class="truncate">{{ item.title }}</span>
+          <span class="h-px flex-1 bg-slate-200" />
+        </div>
+        <div v-else class="border-t border-slate-200" />
+      </div>
+    </template>
+
+    <!-- ============ MINI SIDEBAR (DEPTH 0) ============ -->
+    <template v-else-if="mini && depth === 0">
       <RouterLink
         v-if="!hasChildren"
         :to="item.path"
@@ -98,14 +160,8 @@ const paddingLeftStyle = computed(() => {
       </div>
     </template>
 
-    <!-- MODE 2: SIDEBAR FULL -->
+    <!-- ============ NORMAL / TREE ITEM ============ -->
     <template v-else>
-      <div v-if="item.is_divider" class="my-2 flex items-center gap-2 px-3" role="separator" :aria-label="item.title || 'Pemisah menu'">
-        <span class="h-px flex-1 bg-sky-300 dark:bg-sky-700" />
-        <span v-if="item.title" class="text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">{{ item.title }}</span>
-        <span v-if="item.title" class="h-px flex-1 bg-sky-300 dark:bg-sky-700" />
-      </div>
-      <template v-else>
       <button
         v-if="hasChildren"
         type="button"
@@ -139,6 +195,11 @@ const paddingLeftStyle = computed(() => {
 
       <RouterLink
         v-else
+        :ref="
+          (el) => {
+            if (isExactActive) activeLinkRef = el
+          }
+        "
         :to="item.path"
         @click="closeMobileSidebar"
         class="flex items-center gap-2.5 rounded-lg py-2 pr-3 text-sm transition-colors"
@@ -163,14 +224,13 @@ const paddingLeftStyle = computed(() => {
         <span class="truncate">{{ item.title }}</span>
       </RouterLink>
 
-      <div v-if="hasChildren && isExpanded" class="mt-1 space-y-0.5 relative rounded-r-lg border-y border-r border-slate-200/80 bg-slate-50/60 py-1 dark:border-slate-700/80 dark:bg-slate-900/30">
+      <div v-if="hasChildren && isExpanded" class="mt-0.5 space-y-0.5 relative">
         <span
           class="pointer-events-none absolute top-1 bottom-1 w-px bg-slate-200/80"
           :style="{ left: depth === 0 ? '19px' : depth === 1 ? '38px' : '54px' }"
         />
         <SidebarTreeItem v-for="child in item.children" :key="child.id" :item="child" :depth="depth + 1" :mini="false" />
       </div>
-      </template>
     </template>
   </div>
 </template>

@@ -3,7 +3,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Building2, Check, ChevronDown, LayoutGrid, LoaderCircle, X } from '@lucide/vue'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
-import { useNavigationStore } from '@/modules/navigation'
+import { useNavigationStore } from '@/app/navigation'
 import { useSettingsStore } from '@/shared/stores/settings.store'
 import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
 import { syncOrganizationContextKey } from '@/app/router/guards'
@@ -28,9 +28,7 @@ async function switchOrganization(organizationId: number): Promise<void> {
   // Halaman pemilihan organisasi sendiri tidak perlu dibuka ulang.
   const currentRoute = router.currentRoute.value
   const returnTo =
-    currentRoute.name && currentRoute.name !== 'OrganizationSelection'
-      ? currentRoute.fullPath
-      : { name: 'Dashboard' as const }
+    currentRoute.name && currentRoute.name !== 'OrganizationSelection' ? currentRoute.fullPath : { name: 'Dashboard' as const }
 
   try {
     await organizationStore.switchOrganization(organizationId)
@@ -44,10 +42,7 @@ async function switchOrganization(organizationId: number): Promise<void> {
   resetDynamicRoutes(router)
 
   // Sinkronkan penanda guard sebelum memuat menu konteks baru.
-  syncOrganizationContextKey(
-    organizationStore.activeOrganization?.id ?? null,
-    organizationStore.activeUnit?.id ?? null,
-  )
+  syncOrganizationContextKey(organizationStore.activeOrganization?.id ?? null, organizationStore.activeUnit?.id ?? null)
 
   try {
     // Guard tidak selalu berjalan lagi jika tujuan sama dengan URL aktif.
@@ -57,7 +52,7 @@ async function switchOrganization(organizationId: number): Promise<void> {
   } catch (error) {
     toast.error(
       'Organisasi berhasil diganti, tetapi sidebar gagal dimuat.',
-      error instanceof Error ? error.message : 'Periksa endpoint navigasi.',
+      error instanceof Error ? error.message : 'Periksa endpoint navigasi.'
     )
   }
 
@@ -66,7 +61,7 @@ async function switchOrganization(organizationId: number): Promise<void> {
   } catch (error) {
     toast.warning(
       'Organisasi berhasil diganti, tetapi pengaturan belum termuat.',
-      error instanceof Error ? error.message : 'Pengaturan akan dicoba kembali saat navigasi berikutnya.',
+      error instanceof Error ? error.message : 'Pengaturan akan dicoba kembali saat navigasi berikutnya.'
     )
   }
 
@@ -113,7 +108,9 @@ onBeforeUnmount(() => {
       aria-label="Ganti organisasi"
       @click="isOpen = !isOpen"
     >
-      <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
+      <span
+        class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400"
+      >
         <Building2 class="size-5" />
       </span>
 
@@ -170,7 +167,9 @@ onBeforeUnmount(() => {
             :disabled="organizationStore.switching"
             @click="switchOrganization(org.organization_id)"
           >
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400">
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400"
+            >
               <Building2 class="size-5" />
             </span>
 

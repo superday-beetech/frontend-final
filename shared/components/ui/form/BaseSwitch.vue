@@ -144,7 +144,7 @@ function toggle() {
 <template>
   <label
     :for="switchId"
-    class="inline-flex items-center gap-2.5 select-none"
+    class="relative inline-flex items-center gap-2.5 select-none"
     :class="[isLocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer', labelPosition === 'left' ? 'flex-row-reverse' : 'flex-row']"
   >
     <input
@@ -155,7 +155,7 @@ function toggle() {
       :disabled="isLocked"
       :aria-checked="modelValue"
       :aria-busy="loading"
-      class="peer sr-only"
+      class="peer absolute left-0 top-0 h-px w-px opacity-0"
       @change="toggle"
     />
 

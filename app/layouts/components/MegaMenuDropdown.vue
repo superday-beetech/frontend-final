@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue' // 'computed' tidak perlu di sini
 import { LayoutGrid, ArrowUpRight } from '@lucide/vue'
-import { useNavigationStore } from '@/modules/navigation'
+import { useNavigationStore } from '@/app/navigation'
 import { getLucideIcon } from '@/shared/composables/useLucideIcon'
 
 const isOpen = ref(false)

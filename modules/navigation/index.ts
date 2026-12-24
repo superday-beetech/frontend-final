@@ -1,2 +1,3 @@
-export { useNavigationStore } from './stores/navigation.store'
-export type { NavigationPositions, NavigationResponse } from './types'
+/** @deprecated Import application navigation from @/app/navigation. */
+export { useNavigationStore } from '@/app/navigation/interface'
+export type { NavigationPositions, NavigationResponse } from '@/app/navigation/types'
