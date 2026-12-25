@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
 
@@ -236,7 +237,7 @@ onMounted(() => {
       role="alert"
     >
       {{ errorMessage }}
-      <button type="button" class="btn-close" @click="errorMessage = ''"></button>
+      <BaseButton type="button" @click="errorMessage = ''"></BaseButton>
     </div>
 
     <div v-if="successMessage" class="rounded-lg border px-4 py-3 text-sm border-emerald-200 bg-emerald-50 text-emerald-800" role="alert">
@@ -347,7 +348,7 @@ onMounted(() => {
         </div>
 
         <div v-else-if="!selectedDelivery" class="text-center text-slate-500 py-5">
-          <i class="ti ti-package fs-7"></i>
+          
           <p class="mt-2 mb-0">Pilih Delivery untuk menampilkan barang.</p>
         </div>
 
@@ -437,9 +438,8 @@ onMounted(() => {
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="p-5 flex justify-end">
-        <button
+        <BaseButton
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
           :disabled="submitting || loadingDetail || !selectedDelivery || totalQuantity <= 0 || !!createdReturnId"
           @click="submitReturn"
         >
@@ -449,7 +449,7 @@ onMounted(() => {
           ></span>
 
           {{ submitting ? 'Menyimpan...' : 'Simpan Draft Sales Return' }}
-        </button>
+        </BaseButton>
       </div>
     </div>
   </div>
