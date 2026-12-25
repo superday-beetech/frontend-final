@@ -113,11 +113,24 @@ export interface RouteRegistryCandidate {
   is_allowed?: boolean | string | number
 }
 
+export interface RouteRegistryRecord {
+  id: number
+  module: string
+  controller: string
+  method: string
+  endpoint: string
+  is_discovered: boolean | number | string
+  is_routable: boolean | number | string
+  is_allowed: boolean | number | string
+  scan_status: 'new' | 'discovered' | 'missing' | string
+}
+
 export interface RouteRegistryPreview {
   menus: NavigationMenu[]
   candidates: RouteRegistryCandidate[]
   groups: string[]
   business_types: string[]
+  registry?: RouteRegistryRecord[]
 }
 
 export interface RouteRegistrySaveItem {
