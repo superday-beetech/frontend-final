@@ -46,6 +46,23 @@ interface ApiEnvelope<T> {
   data: T
 }
 
+function normalizeItem(item: RouteRegistryItem): RouteRegistryItem {
+  const raw = item.registry
+  if (!raw) return item
+  return {
+    ...item,
+    registry: {
+      ...raw,
+      id: Number(raw.id),
+      is_discovered: Number(raw.is_discovered),
+      is_routable: Number(raw.is_routable),
+      is_allowed: Number(raw.is_allowed),
+      permissions: Array.isArray(raw.permissions) ? raw.permissions.map(String) : [],
+      verbs: Array.isArray(raw.verbs) ? raw.verbs.map(String) : [],
+    },
+  }
+}
+
 async function request<T>(method: 'get' | 'post' | 'patch', path: string, body?: unknown, params?: Record<string, unknown>): Promise<T> {
   const response = await http.request<ApiEnvelope<T>>({
     method,
@@ -62,16 +79,18 @@ async function request<T>(method: 'get' | 'post' | 'patch', path: string, body?:
 
 export const routeRegistryApi = {
   async registered(page = 1, perPage = 25, search = '') {
-    return request<{ items: RouteRegistryItem[]; pagination: RouteRegistryPagination }>(
+    const result = await request<{ items: RouteRegistryItem[]; pagination: RouteRegistryPagination }>(
       'get',
       'registered',
       undefined,
       { page, perPage, search: search || undefined },
     )
+    return { ...result, items: (result.items ?? []).map(normalizeItem) }
   },
 
   async scan() {
-    return request<{ total: number; items: RouteRegistryItem[] }>('get', 'scan')
+    const result = await request<{ total: number; items: RouteRegistryItem[] }>('get', 'scan')
+    return { ...result, items: (result.items ?? []).map(normalizeItem) }
   },
 
   async apply(action: 'insert' | 'update' | 'delete', selected: string[]) {
