@@ -73,7 +73,7 @@ function save(): void {
 <template>
   <div class="space-y-5">
     <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs leading-relaxed text-sky-900">
-      Kewenangan tiap tahap mengikuti permission RBAC. Berikan semua permission tahap kepada satu role/operator untuk skenario single operator, atau bagikan permission ke role berbeda untuk skenario multi operator. Perubahan ini hanya berlaku untuk PO yang diajukan setelah konfigurasi diaktifkan.
+      Kewenangan tiap tahap mengikuti permission RBAC. Workflow yang dikonfigurasi menerapkan pemisahan tugas: pembuat PO tidak dapat menyetujui/menolak PO sendiri dan setiap tahap harus diproses petugas berbeda. Untuk proses satu operator, gunakan alur persetujuan default tanpa konfigurasi workflow. Perubahan hanya berlaku untuk PO yang diajukan setelah konfigurasi diaktifkan.
     </div>
     <div>
       <label class="mb-1.5 block text-xs font-semibold text-slate-600">Nama workflow</label>
