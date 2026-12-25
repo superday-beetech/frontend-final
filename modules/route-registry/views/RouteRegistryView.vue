@@ -124,7 +124,7 @@ async function applyAction(action: 'insert' | 'update' | 'delete') {
     const result = await routeRegistryApi.apply(action, items.map((item) => item.endpoint))
     toast.success('Route Registry berhasil diproses', JSON.stringify(result))
     selected.value = []
-    if (action === 'delete') await loadRegistered()
+    if (action === 'delete' || (action === 'update' && tab.value === 'registered')) await loadRegistered()
     else await runScan()
   } catch (error) {
     toast.error('Aksi Route Registry gagal', errorMessage(error))
