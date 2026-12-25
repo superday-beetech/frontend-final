@@ -394,7 +394,7 @@ onMounted(loadRegistered)
             <template v-for="item in rows" :key="item.endpoint">
               <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                 <td class="px-4 py-3">
-                  <input v-if="tab === 'scan' ? (item.state === 'new' || !item.registry || item.state === 'registered') : item.state === 'registered'" type="checkbox" :checked="selected.includes(item.endpoint)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="toggleSelected(item.endpoint, ($event.target as HTMLInputElement).checked)" />
+                  <input v-if="tab === 'scan' || !!item.registry" type="checkbox" :checked="selected.includes(item.endpoint)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="toggleSelected(item.endpoint, ($event.target as HTMLInputElement).checked)" />
                 </td>
                 <td class="px-4 py-3">
                   <div class="font-semibold text-slate-900 dark:text-white">{{ item.module }}</div>
@@ -405,7 +405,7 @@ onMounted(loadRegistered)
                   <span class="font-mono text-xs text-slate-600 dark:text-slate-300">{{ item.registry?.url_route ?? item.url_route ?? '—' }}</span>
                 </td>
                 <td class="px-4 py-3">
-                  <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold" :class="item.state === 'new' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">{{ item.state === 'new' ? 'Kandidat Baru' : 'Terdaftar' }}</span>
+                  <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold" :class="!item.registry ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">{{ !item.registry ? 'Kandidat Baru' : 'Terdaftar' }}</span>
                 </td>
                 <td class="px-4 py-3 text-center">
                   <button v-if="item.registry" type="button" :disabled="busy" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_routable) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'" @click="changeStatus(item, 'routable', !isOn(item.registry?.is_routable))">{{ isOn(item.registry.is_routable) ? 'Aktif' : 'Nonaktif' }}</button>
