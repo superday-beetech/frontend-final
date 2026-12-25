@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { routeRegistryApi, type RouteRegistryItem, type RouteRegistryRecord, type RouteRegistryPagination } from '../api/route-registry.api'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
-import { Check, ChevronLeft, ChevronRight, Database, Pencil, Plus, RefreshCw, Search, Shield, Trash2, X } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Database, Plus, RefreshCw, Search, Shield, Trash2 } from '@lucide/vue'
 
 type Tab = 'registered' | 'scan'
 const { confirm } = useConfirm()
@@ -21,182 +21,6 @@ const pagination = ref<RouteRegistryPagination>({
   page: 1, perPage, total: 0, totalPages: 1, hasPrev: false, hasNext: false,
 })
 const selected = ref<string[]>([])
-const editingId = ref<number | null>(null)
-const editDraft = ref({ module: '', controller: '', method: '' })
-
-function errorMessage(error: unknown): string {
-  if (error && typeof error === 'object' && 'userMessage' in error && typeof error.userMessage === 'string') {
-    return error.userMessage
-  }
-  return error instanceof Error ? error.message : 'Terjadi kesalahan saat memproses Route Registry.'
-}
-
-function isOn(value: unknown): boolean {
-  return value === true || Number(value) === 1 || String(value).toLowerCase() === 'true'
-}
-
-function registryOf(item: RouteRegistryItem): RouteRegistryRecord | null {
-  return item.registry
-}
-
-const newRows = computed(() => rows.value.filter((item) => item.state === 'new' || !item.registry))
-const selectedRows = computed(() => rows.value.filter((item) => selected.value.includes(item.endpoint)))
-const selectedNew = computed(() => selectedRows.value.filter((item) => item.state === 'new' || !item.registry))
-const selectedRegistered = computed(() => selectedRows.value.filter((item) => item.state === 'registered' && item.registry))
-const totalRegistered = computed(() => tab.value === 'registered' ? pagination.value.total : rows.value.filter((item) => item.registry).length)
-const totalNew = computed(() => tab.value === 'scan' ? newRows.value.length : 0)
-
-function setTab(next: Tab) {
-  if (tab.value === next) return
-  tab.value = next
-  selected.value = []
-  editingId.value = null
-  if (next === 'scan') void runScan()
-  else {
-    page.value = 1
-    void loadRegistered()
-  }
-}
-
-async function loadRegistered() {
-  loading.value = true
-  try {
-    const result = await routeRegistryApi.registered(page.value, perPage, search.value.trim())
-    rows.value = result.items ?? []
-    pagination.value = result.pagination ?? pagination.value
-    page.value = pagination.value.page
-    selected.value = []
-  } catch (error) {
-    toast.error('Gagal memuat Route Registry', errorMessage(error))
-  } finally {
-    loading.value = false
-  }
-}
-
-async function runScan() {
-  if (scanning.value) return
-  scanning.value = true
-  try {
-    const result = await routeRegistryApi.scan()
-    rows.value = result.items ?? []
-    selected.value = []
-    toast.success('Pemindaian selesai', `${result.total ?? rows.value.length} endpoint ditemukan. Database belum diubah.`)
-  } catch (error) {
-    toast.error('Pemindaian gagal', errorMessage(error))
-  } finally {
-    scanning.value = false
-  }
-}
-
-function toggleSelected(endpoint: string, checked: boolean) {
-  selected.value = checked
-    ? [...new Set([...selected.value, endpoint])]
-    : selected.value.filter((value) => value !== endpoint)
-}
-
-function selectAll(checked: boolean) {
-  const allowed = tab.value === 'scan'
-    ? rows.value.filter((item) => item.state === 'new' || !item.registry)
-    : rows.value.filter((item) => item.state === 'registered' && item.registry)
-  selected.value = checked ? allowed.map((item) => item.endpoint) : []
-}
-
-async function applyAction(action: 'insert' | 'update' | 'delete') {
-  const items = action === 'insert'
-    ? selectedNew.value
-    : action === 'update'
-      ? selectedRegistered.value
-      : selectedRegistered.value
-
-  if (items.length === 0 || busy.value) return
-  const verb = action === 'insert' ? 'mendaftarkan' : action === 'update' ? 'memperbarui' : 'menghapus'
-  const accepted = await confirm({
-    title: `${action === 'insert' ? 'Daftarkan' : action === 'update' ? 'Perbarui' : 'Hapus'} endpoint`,
-    message: action === 'delete'
-      ? `Hapus ${items.length} endpoint terpilih beserta relasi permission, HTTP verb, dan sinkronisasi menu yang terkait? Tindakan ini tidak dapat dibatalkan.`
-      : `Lanjutkan ${verb} ${items.length} endpoint terpilih berdasarkan hasil scanner server?`,
-    confirmText: action === 'delete' ? 'Hapus Endpoint' : 'Ya, Lanjutkan',
-    variant: action === 'delete' ? 'danger' : 'primary',
-  })
-  if (!accepted) return
-
-  busy.value = true
-  try {
-    const result = await routeRegistryApi.apply(action, items.map((item) => item.endpoint))
-    toast.success('Route Registry berhasil diproses', JSON.stringify(result))
-    selected.value = []
-    if (action === 'delete') await loadRegistered()
-    else await runScan()
-  } catch (error) {
-    toast.error('Aksi Route Registry gagal', errorMessage(error))
-  } finally {
-    busy.value = false
-  }
-}
-
-async function changeStatus(item: RouteRegistryItem, field: 'routable' | 'allowed', value: boolean) {
-  const record = registryOf(item)
-  if (!record || busy.value) return
-  if (field === 'allowed' && value && !isOn(record.is_routable)) {
-    toast.warning('Aktifkan Routable terlebih dahulu', 'Endpoint yang tidak routable tidak dapat diizinkan.')
-    return
-  }
-  busy.value = true
-  try {
-    if (field === 'routable' && !value && isOn(record.is_allowed)) {
-      await routeRegistryApi.updateStatus(record.id, 'allowed', false)
-      record.is_allowed = 0
-    }
-    await routeRegistryApi.updateStatus(record.id, field, value)
-    if (field === 'routable') record.is_routable = value ? 1 : 0
-    else record.is_allowed = value ? 1 : 0
-    toast.success('Status endpoint diperbarui')
-  } catch (error) {
-    toast.error('Gagal memperbarui status', errorMessage(error))
-    if (tab.value === 'registered') await loadRegistered()
-    else await runScan()
-  } finally {
-    busy.value = false
-  }
-}
-
-function startEdit(item: RouteRegistryItem) {
-  const record = registryOf(item)
-  if (!record) return
-  editingId.value = record.id
-  editDraft.value = {
-    module: record.module,
-    controller: record.controller,
-    method: record.method,
-  }
-}
-
-function cancelEdit() {
-  editingId.value = null
-}
-
-async function saveIdentity(item: RouteRegistryItem) {
-  const record = registryOf(item)
-  if (!record || busy.value) return
-  busy.value = true
-  try {
-    await routeRegistryApi.updateIdentity({
-      id: record.id,
-      module: editDraft.value.module.trim(),
-      controller: editDraft.value.controller.trim(),
-      method: editDraft.value.method.trim(),
-    })
-    toast.success('Identitas endpoint diperbarui')
-    editingId.value = null
-    if (tab.value === 'registered') await loadRegistered()
-    else await runScan()
-  } catch (error) {
-    toast.error('Gagal memperbarui identitas endpoint', errorMessage(error))
-  } finally {
-    busy.value = false
-  }
-}
-
 function goToPage(next: number) {
   if (next < 1 || next > pagination.value.totalPages || loading.value) return
   page.value = next
@@ -310,23 +134,10 @@ onMounted(loadRegistered)
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <button v-if="item.registry" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" @click="editingId === item.registry?.id ? cancelEdit() : startEdit(item)"><Pencil class="h-3.5 w-3.5" /> Edit Identitas</button>
                   <span v-else class="text-xs text-slate-400">Gunakan Daftarkan</span>
                 </td>
               </tr>
-              <tr v-if="item.registry && editingId === item.registry.id" class="bg-indigo-50/50 dark:bg-indigo-950/20">
-                <td colspan="7" class="px-4 py-4">
-                  <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Module<input v-model="editDraft.module" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
-                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Controller<input v-model="editDraft.controller" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
-                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Method<input v-model="editDraft.method" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
-                    <div class="flex items-end gap-2">
-                      <button type="button" :disabled="busy" class="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="saveIdentity(item)"><Check class="h-3.5 w-3.5" /> Simpan</button>
-                      <button type="button" class="rounded-lg border border-slate-200 p-2 text-slate-500 dark:border-slate-700" @click="cancelEdit"><X class="h-4 w-4" /></button>
-                    </div>
-                  </div>
-                </td>
-              </tr>
+
             </template>
             <tr v-if="rows.length === 0">
               <td colspan="7" class="px-4 py-16 text-center">
