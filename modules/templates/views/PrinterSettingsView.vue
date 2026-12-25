@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
 import { printerAdapterRegistry } from '@/shared/platform/printer-adapter-registry'
+import { usePlatformConfiguration } from '@/shared/platform/platform-configuration'
 
 const toast = useToast()
 const config = reactive<PrinterConfiguration>({ profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } })
@@ -34,8 +35,19 @@ onMounted(async () => {
   try { await reloadDeviceConfiguration() }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat konfigurasi printer terminal.') }
 })
-const adapterOptions = computed(() => printerAdapterRegistry.list())
-const adapter = ref<PrintAdapter>(adapterOptions.value[0]?.id ?? '')
+const platformConfiguration = usePlatformConfiguration()
+const adapterOptions = computed(() => {
+  if (!platformConfiguration.initialized.value) return []
+  return printerAdapterRegistry.list().filter((driver) =>
+    platformConfiguration.resolve(undefined, ['printer.adapter.' + driver.id]) !== null,
+  )
+})
+const adapter = ref<PrintAdapter>('')
+watch(adapterOptions, (options) => {
+  if (!options.some((driver) => driver.id === adapter.value)) {
+    adapter.value = options[0]?.id ?? ''
+  }
+}, { immediate: true })
 const detected = ref<string[]>([])
 const selectedDevices = ref<string[]>([])
 const detecting = ref(false)
