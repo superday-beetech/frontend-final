@@ -238,7 +238,7 @@ onMounted(loadRegistered)
         <table class="w-full min-w-[1050px] text-left text-sm">
           <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
             <tr>
-              <th class="w-12 px-4 py-3"><input type="checkbox" :checked="rows.length > 0 && selected.length === (tab === 'scan' ? newRows.length : registeredRows.length)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="selectAll(($event.target as HTMLInputElement).checked)" /></th>
+              <th class="w-12 px-4 py-3"><input type="checkbox" :checked="selectableRows.length > 0 && selected.length === selectableRows.length" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="selectAll(($event.target as HTMLInputElement).checked)" /></th>
               <th class="px-4 py-3">Module / Endpoint</th>
               <th class="px-4 py-3">URL Route</th>
               <th class="px-4 py-3">Scan</th>
