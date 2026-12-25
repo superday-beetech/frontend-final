@@ -249,6 +249,25 @@ export function useSettings() {
       }
     }
 
+    if (normalizedClass === 'platform') {
+      const defaults: Array<{ property: string; type: SettingType; value: string }> = [
+        {
+          property: 'runtimePolicy',
+          type: 'json',
+          value: JSON.stringify({
+            enabledRuntimeIds: ['web'],
+            disabledCapabilities: [],
+            requiredCapabilities: [],
+          }, null, 2),
+        },
+      ]
+      const existing = new Set(rows.value.map((row) => row.property.toLowerCase()))
+      for (const setting of defaults) {
+        if (existing.has(setting.property.toLowerCase())) continue
+        rows.value.push({ ...setting, isNew: true })
+      }
+    }
+
     forget.value = []
   }
 
