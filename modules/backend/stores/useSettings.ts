@@ -256,6 +256,7 @@ export function useSettings() {
           type: 'json',
           value: JSON.stringify({
             enabledRuntimeIds: ['web'],
+            defaultPrinterAdapterId: 'browser',
             disabledCapabilities: [],
             requiredCapabilities: [],
           }, null, 2),
