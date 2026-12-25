@@ -37,8 +37,18 @@ export function resolveView(componentKey?: string | null, menuPath?: string) {
       .replace(/\\/g, '/')
 
     const parts = normalized.split('/').filter(Boolean)
+    if (parts[0] === 'modules') parts.shift()
 
-    const relative = parts.includes('views') ? parts.join('/') : [...parts.slice(0, -1), 'views', parts.at(-1)!].join('/')
+    let relative = parts.includes('views') ? parts.join('/') : [...parts.slice(0, -1), 'views', parts.at(-1)!].join('/')
+
+    // Backward compatibility for component_key values saved before Procurement became a top-level module.
+    if (relative === 'pharmacy/procurement/views/ReplenishmentView') {
+      relative = 'pharmacy/replenishment/views/ReplenishmentView'
+    } else if (relative.startsWith('pharmacy/procurement/')) {
+      relative = relative.replace(/^pharmacy\/procurement\//, 'procurement/')
+    } else if (relative === 'dashboard/views/ProcurementDashboardView') {
+      relative = 'procurement/views/ProcurementDashboardView'
+    }
 
     const key = `../../modules/${relative}.vue`
     const loader = viewModules[key]

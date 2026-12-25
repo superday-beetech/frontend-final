@@ -197,7 +197,7 @@ export const staticRoutes: RouteRecordRaw[] = [
       {
         path: '/pharmacy/replenishment',
         name: 'PharmacyReplenishment',
-        component: resolveView('pharmacy/procurement/views/ReplenishmentView'),
+        component: resolveView('pharmacy/replenishment/views/ReplenishmentView'),
         meta: {
           requiresAuth: true,
           title: 'Defekta & Pengadaan',
