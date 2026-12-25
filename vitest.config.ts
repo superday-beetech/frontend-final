@@ -9,6 +9,6 @@ export default defineConfig({
     // Logika murni berjalan di 'node' (cepat). Untuk test komponen tambahkan `// @vitest-environment jsdom`
     // di atas file spec-nya.
     environment: 'node',
-    include: ['src/**/*.spec.ts', 'tests/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'shared/**/*.spec.ts', 'tests/**/*.spec.ts'],
   },
 })
