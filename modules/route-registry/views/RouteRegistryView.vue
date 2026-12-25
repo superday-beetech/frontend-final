@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { routeRegistryApi, type RouteRegistryItem, type RouteRegistryRecord, type RouteRegistryPagination } from '../api/route-registry.api'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
-import { ChevronLeft, ChevronRight, Database, Plus, RefreshCw, Search, Shield, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Database, Plus, RefreshCw, Search, Shield, Trash2, Check, Ban } from '@lucide/vue'
 
 type Tab = 'registered' | 'scan'
 const { confirm } = useConfirm()
@@ -133,6 +133,79 @@ async function applyAction(action: 'insert' | 'update' | 'delete') {
   }
 }
 
+async function bulkChangeStatus(field: 'routable' | 'allowed', value: boolean) {
+  const items = selectedRegistered.value.filter((item) => {
+    const record = item.registry
+    if (!record) return false
+    if (field === 'allowed' && value && !isOn(record.is_routable)) return false
+    return isOn(field === 'routable' ? record.is_routable : record.is_allowed) !== value
+  })
+  if (!items.length || busy.value) return
+
+  const skipped = selectedRegistered.value.length - items.length
+  const accepted = await confirm({
+    title: value ? 'Aktifkan status endpoint' : 'Nonaktifkan status endpoint',
+    message: `${value ? 'Aktifkan' : 'Nonaktifkan'} ${field === 'routable' ? 'Routable' : 'Allowed'} untuk ${items.length} endpoint?${skipped ? ` ${skipped} endpoint dilewati karena statusnya sudah sesuai atau Routable belum aktif.` : ''}`,
+    confirmText: value ? 'Aktifkan' : 'Nonaktifkan',
+    variant: value ? 'primary' : 'danger',
+  })
+  if (!accepted) return
+
+  busy.value = true
+  let succeeded = 0
+  const failed: string[] = []
+  try {
+    for (const item of items) {
+      const record = item.registry
+      if (!record) continue
+      try {
+        if (field === 'routable' && !value && isOn(record.is_allowed)) {
+          await routeRegistryApi.updateStatus(record.id, 'allowed', false)
+          record.is_allowed = 0
+        }
+        await routeRegistryApi.updateStatus(record.id, field, value)
+        if (field === 'routable') record.is_routable = value ? 1 : 0
+        else record.is_allowed = value ? 1 : 0
+        succeeded++
+      } catch {
+        failed.push(item.endpoint)
+      }
+    }
+    if (failed.length) {
+      toast.warning('Sebagian status gagal diperbarui', `${succeeded} berhasil, ${failed.length} gagal: ${failed.slice(0, 3).join(', ')}`)
+      await loadRegistered()
+    } else {
+      toast.success('Status endpoint diperbarui', `${succeeded} endpoint berhasil diproses.`)
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+async function applySingleAction(action: 'update' | 'delete', item: RouteRegistryItem) {
+  if (!item.registry || busy.value) return
+  const accepted = await confirm({
+    title: action === 'update' ? 'Perbarui endpoint dari scanner' : 'Hapus endpoint',
+    message: action === 'update'
+      ? `Perbarui identitas dan metadata ${item.endpoint} berdasarkan hasil scan server?`
+      : `Hapus ${item.endpoint} beserta relasi permission, HTTP verb, dan sinkronisasi menu yang terkait?`,
+    confirmText: action === 'update' ? 'Perbarui' : 'Hapus',
+    variant: action === 'delete' ? 'danger' : 'primary',
+  })
+  if (!accepted) return
+  busy.value = true
+  try {
+    const result = await routeRegistryApi.apply(action, [item.endpoint])
+    toast.success(action === 'update' ? 'Endpoint diperbarui' : 'Endpoint dihapus', JSON.stringify(result))
+    selected.value = []
+    await loadRegistered()
+  } catch (error) {
+    toast.error('Aksi Route Registry gagal', errorMessage(error))
+  } finally {
+    busy.value = false
+  }
+}
+
 async function changeStatus(item: RouteRegistryItem, field: 'routable' | 'allowed', value: boolean) {
   const record = registryOf(item)
   if (!record || busy.value) return
@@ -225,7 +298,14 @@ onMounted(loadRegistered)
       <div class="flex flex-wrap gap-2">
         <button v-if="tab === 'scan' && selectedNew.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('insert')"><Plus class="h-3.5 w-3.5" /> Daftarkan Baru ({{ selectedNew.length }})</button>
         <button v-if="tab === 'scan' && selectedRegistered.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-slate-200 dark:text-slate-900" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui Terpilih ({{ selectedRegistered.length }})</button>
-        <button v-if="tab === 'registered' && selectedRegistered.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('delete')"><Trash2 class="h-3.5 w-3.5" /> Hapus ({{ selectedRegistered.length }})</button>
+        <template v-if="tab === 'registered' && selectedRegistered.length">
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui dari Scan ({{ selectedRegistered.length }})</button>
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="bulkChangeStatus('routable', true)"><Check class="h-3.5 w-3.5" /> Aktifkan Routable</button>
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="bulkChangeStatus('routable', false)"><Ban class="h-3.5 w-3.5" /> Nonaktifkan Routable</button>
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="bulkChangeStatus('allowed', true)"><Check class="h-3.5 w-3.5" /> Izinkan</button>
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="bulkChangeStatus('allowed', false)"><Ban class="h-3.5 w-3.5" /> Tolak</button>
+          <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('delete')"><Trash2 class="h-3.5 w-3.5" /> Hapus ({{ selectedRegistered.length }})</button>
+        </template>
         <button type="button" class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-800 dark:border-indigo-800 dark:text-indigo-200" @click="selected = []">Batal Pilih</button>
       </div>
     </div>
@@ -243,7 +323,7 @@ onMounted(loadRegistered)
               <th class="px-4 py-3">URL Route</th>
               <th class="px-4 py-3">Scan</th>
               <th class="px-4 py-3 text-center">Routable</th>
-              <th class="px-4 py-3 text-center">Allowed</th>
+              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -271,11 +351,18 @@ onMounted(loadRegistered)
                   <button v-if="item.registry" type="button" :disabled="busy || (!isOn(item.registry.is_routable) && !isOn(item.registry.is_allowed))" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_allowed) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'" @click="changeStatus(item, 'allowed', !isOn(item.registry?.is_allowed))">{{ isOn(item.registry.is_allowed) ? 'Diizinkan' : 'Ditolak' }}</button>
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
+                <td class="px-4 py-3">
+                  <div v-if="item.registry" class="flex justify-end gap-1.5">
+                    <button type="button" :disabled="busy" class="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40" @click="applySingleAction('update', item)">Perbarui</button>
+                    <button type="button" :disabled="busy" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40" @click="applySingleAction('delete', item)">Hapus</button>
+                  </div>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
               </tr>
 
             </template>
             <tr v-if="rows.length === 0">
-              <td colspan="6" class="px-4 py-16 text-center">
+              <td colspan="7" class="px-4 py-16 text-center">
                 <Shield class="mx-auto h-8 w-8 text-slate-300" />
                 <p class="mt-2 font-semibold text-slate-700 dark:text-slate-200">Tidak ada endpoint</p>
                 <p class="mt-1 text-xs text-slate-500">{{ tab === 'scan' ? 'Jalankan scan ulang untuk membaca endpoint dari controller.' : 'Belum ada endpoint terdaftar atau pencarian tidak menemukan hasil.' }}</p>
