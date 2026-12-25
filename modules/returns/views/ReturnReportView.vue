@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, FileBarChart, RefreshCw, Search, Eye } from '@lucide/vue'
+import { FileBarChart, RefreshCw, Search, Eye } from '@lucide/vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
