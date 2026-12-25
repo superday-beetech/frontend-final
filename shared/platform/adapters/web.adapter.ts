@@ -1,0 +1,7 @@
+import type { PlatformAdapter } from '../types'
+
+/** Browser capabilities only; no silent access to local printers or files. */
+export const webPlatformAdapter: PlatformAdapter = {
+  id: 'web',
+  capabilities: ['browser.navigation', 'browser.file-download', 'browser.camera', 'printer.system-dialog'],
+}
