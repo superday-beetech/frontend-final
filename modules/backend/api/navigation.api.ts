@@ -57,6 +57,7 @@ function normalizeNavigationMenu(menu: NavigationMenu): NavigationMenu {
     is_active: toBoolean(menu.is_active),
     is_divider: toBoolean(menu.is_divider) || menu.url === 'divider',
     selected_groups: Array.isArray(menu.selected_groups) ? menu.selected_groups.map(String) : [],
+    selected_business_types: Array.isArray(menu.selected_business_types) ? menu.selected_business_types.map(String) : [],
   }
 }
 
@@ -75,6 +76,9 @@ function createMenuFormData(payload: MenuFormPayload): FormData {
 
   payload.groups.forEach((group) => {
     formData.append('groups[]', group)
+  })
+  payload.business_types.forEach((type) => {
+    formData.append('business_types[]', type)
   })
 
   return formData
