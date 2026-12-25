@@ -82,18 +82,6 @@ export const routeRegistryApi = {
     return request<Record<string, unknown>>('patch', 'update-status', { id, field, value })
   },
 
-  async updateIdentity(payload: { id: number; module: string; controller: string; method: string }) {
-    // Endpoint ini memiliki envelope kompatibilitas tersendiri (status boolean).
-    const { data } = await http.post<ApiEnvelope<Record<string, unknown>>>(
-      '/route-registry/update-endpoint-identity',
-      payload,
-    )
-    if (data.error === true || data.status === false || data.status === 'error') {
-      throw new Error(data.message || 'Identitas endpoint gagal diperbarui.')
-    }
-    return data.data
-  },
-
   async saveVerbs(endpoint: string, verbs: string[]) {
     return request<Record<string, unknown>>('post', 'save-verbs', { endpoint, verbs })
   },
