@@ -19,6 +19,7 @@ export interface NavigationMenu {
   created_at: string | null
   updated_at: string | null
   selected_groups: string[]
+  selected_business_types?: string[]
   children?: NavigationMenu[]
 }
 
@@ -36,6 +37,7 @@ export interface NavigationGroups {
   section: MenuSection
   menus: NavigationMenu[]
   roles: string[]
+  business_types: string[]
 }
 
 // ── API ──
@@ -61,6 +63,7 @@ export interface MenuFormState {
   is_active: boolean
   is_divider: boolean
   groups: string[]
+  business_types: string[]
 }
 
 export interface MenuFormPayload {
@@ -74,6 +77,7 @@ export interface MenuFormPayload {
   is_active: boolean
   is_divider: boolean
   groups: string[]
+  business_types: string[]
 }
 
 // ── Store ──
