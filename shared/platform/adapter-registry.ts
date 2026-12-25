@@ -5,6 +5,7 @@ const CAPABILITY_PATTERN = /^[a-z][a-z0-9._-]{1,63}$/
 
 export class PlatformAdapterRegistry {
   private readonly adapters = new Map<string, PlatformAdapter>()
+  private activeRuntimeId: string | null = null
 
   register(adapter: PlatformAdapter): () => void {
     const id = adapter.id.trim().toLowerCase()
@@ -20,8 +21,21 @@ export class PlatformAdapterRegistry {
     const normalized: PlatformAdapter = { ...adapter, id, capabilities }
     this.adapters.set(id, normalized)
     return () => {
-      if (this.adapters.get(id) === normalized) this.adapters.delete(id)
+      if (this.adapters.get(id) === normalized) {
+        this.adapters.delete(id)
+        if (this.activeRuntimeId === id) this.activeRuntimeId = null
+      }
     }
+  }
+
+  activate(id: string): void {
+    const normalizedId = id.trim().toLowerCase()
+    if (!this.adapters.has(normalizedId)) throw new Error(`Cannot activate an unregistered platform adapter: ${normalizedId}`)
+    this.activeRuntimeId = normalizedId
+  }
+
+  getActiveRuntimeId(): string | null {
+    return this.activeRuntimeId
   }
 
   get(id: string): PlatformAdapter | undefined {
