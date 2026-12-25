@@ -1,0 +1,355 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { routeRegistryApi, type RouteRegistryItem, type RouteRegistryRecord, type RouteRegistryPagination } from '../api/route-registry.api'
+import { useConfirm } from '@/shared/composables/useConfirm'
+import { useToast } from '@/shared/composables/useToast'
+import { Check, ChevronLeft, ChevronRight, Database, Pencil, Plus, RefreshCw, Search, Shield, Trash2, X } from '@lucide/vue'
+
+type Tab = 'registered' | 'scan'
+const { confirm } = useConfirm()
+const toast = useToast()
+
+const tab = ref<Tab>('registered')
+const rows = ref<RouteRegistryItem[]>([])
+const loading = ref(false)
+const scanning = ref(false)
+const busy = ref(false)
+const search = ref('')
+const page = ref(1)
+const perPage = 25
+const pagination = ref<RouteRegistryPagination>({
+  page: 1, perPage, total: 0, totalPages: 1, hasPrev: false, hasNext: false,
+})
+const selected = ref<string[]>([])
+const editingId = ref<number | null>(null)
+const editDraft = ref({ module: '', controller: '', method: '' })
+
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'userMessage' in error && typeof error.userMessage === 'string') {
+    return error.userMessage
+  }
+  return error instanceof Error ? error.message : 'Terjadi kesalahan saat memproses Route Registry.'
+}
+
+function isOn(value: unknown): boolean {
+  return value === true || Number(value) === 1 || String(value).toLowerCase() === 'true'
+}
+
+function registryOf(item: RouteRegistryItem): RouteRegistryRecord | null {
+  return item.registry
+}
+
+const registeredRows = computed(() => rows.value.filter((item) => item.state === 'registered' && item.registry))
+const newRows = computed(() => rows.value.filter((item) => item.state === 'new' || !item.registry))
+const selectedRows = computed(() => rows.value.filter((item) => selected.value.includes(item.endpoint)))
+const selectedNew = computed(() => selectedRows.value.filter((item) => item.state === 'new' || !item.registry))
+const selectedRegistered = computed(() => selectedRows.value.filter((item) => item.state === 'registered' && item.registry))
+const totalRegistered = computed(() => tab.value === 'registered' ? pagination.value.total : rows.value.filter((item) => item.registry).length)
+const totalNew = computed(() => tab.value === 'scan' ? newRows.value.length : 0)
+
+function setTab(next: Tab) {
+  if (tab.value === next) return
+  tab.value = next
+  selected.value = []
+  editingId.value = null
+  if (next === 'scan') void runScan()
+  else {
+    page.value = 1
+    void loadRegistered()
+  }
+}
+
+async function loadRegistered() {
+  loading.value = true
+  try {
+    const result = await routeRegistryApi.registered(page.value, perPage, search.value.trim())
+    rows.value = result.items ?? []
+    pagination.value = result.pagination ?? pagination.value
+    page.value = pagination.value.page
+    selected.value = []
+  } catch (error) {
+    toast.error('Gagal memuat Route Registry', errorMessage(error))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function runScan() {
+  if (scanning.value) return
+  scanning.value = true
+  try {
+    const result = await routeRegistryApi.scan()
+    rows.value = result.items ?? []
+    selected.value = []
+    toast.success('Pemindaian selesai', `${result.total ?? rows.value.length} endpoint ditemukan. Database belum diubah.`)
+  } catch (error) {
+    toast.error('Pemindaian gagal', errorMessage(error))
+  } finally {
+    scanning.value = false
+  }
+}
+
+function toggleSelected(endpoint: string, checked: boolean) {
+  selected.value = checked
+    ? [...new Set([...selected.value, endpoint])]
+    : selected.value.filter((value) => value !== endpoint)
+}
+
+function selectAll(checked: boolean) {
+  const allowed = tab.value === 'scan'
+    ? rows.value.filter((item) => item.state === 'new' || !item.registry)
+    : rows.value.filter((item) => item.state === 'registered' && item.registry)
+  selected.value = checked ? allowed.map((item) => item.endpoint) : []
+}
+
+async function applyAction(action: 'insert' | 'update' | 'delete') {
+  const items = action === 'insert'
+    ? selectedNew.value
+    : action === 'update'
+      ? selectedRegistered.value
+      : selectedRegistered.value
+
+  if (items.length === 0 || busy.value) return
+  const verb = action === 'insert' ? 'mendaftarkan' : action === 'update' ? 'memperbarui' : 'menghapus'
+  const accepted = await confirm({
+    title: `${action === 'insert' ? 'Daftarkan' : action === 'update' ? 'Perbarui' : 'Hapus'} endpoint`,
+    message: action === 'delete'
+      ? `Hapus ${items.length} endpoint terpilih beserta relasi permission, HTTP verb, dan sinkronisasi menu yang terkait? Tindakan ini tidak dapat dibatalkan.`
+      : `Lanjutkan ${verb} ${items.length} endpoint terpilih berdasarkan hasil scanner server?`,
+    confirmText: action === 'delete' ? 'Hapus Endpoint' : 'Ya, Lanjutkan',
+    variant: action === 'delete' ? 'danger' : 'primary',
+  })
+  if (!accepted) return
+
+  busy.value = true
+  try {
+    const result = await routeRegistryApi.apply(action, items.map((item) => item.endpoint))
+    toast.success('Route Registry berhasil diproses', JSON.stringify(result))
+    selected.value = []
+    if (action === 'delete') await loadRegistered()
+    else await runScan()
+  } catch (error) {
+    toast.error('Aksi Route Registry gagal', errorMessage(error))
+  } finally {
+    busy.value = false
+  }
+}
+
+async function changeStatus(item: RouteRegistryItem, field: 'routable' | 'allowed', value: boolean) {
+  const record = registryOf(item)
+  if (!record || busy.value) return
+  if (field === 'allowed' && value && !isOn(record.is_routable)) {
+    toast.warning('Aktifkan Routable terlebih dahulu', 'Endpoint yang tidak routable tidak dapat diizinkan.')
+    return
+  }
+  busy.value = true
+  try {
+    if (field === 'routable' && !value && isOn(record.is_allowed)) {
+      await routeRegistryApi.updateStatus(record.id, 'allowed', false)
+      record.is_allowed = 0
+    }
+    await routeRegistryApi.updateStatus(record.id, field, value)
+    if (field === 'routable') record.is_routable = value ? 1 : 0
+    else record.is_allowed = value ? 1 : 0
+    toast.success('Status endpoint diperbarui')
+  } catch (error) {
+    toast.error('Gagal memperbarui status', errorMessage(error))
+    if (tab.value === 'registered') await loadRegistered()
+    else await runScan()
+  } finally {
+    busy.value = false
+  }
+}
+
+function startEdit(item: RouteRegistryItem) {
+  const record = registryOf(item)
+  if (!record) return
+  editingId.value = record.id
+  editDraft.value = {
+    module: record.module,
+    controller: record.controller,
+    method: record.method,
+  }
+}
+
+function cancelEdit() {
+  editingId.value = null
+}
+
+async function saveIdentity(item: RouteRegistryItem) {
+  const record = registryOf(item)
+  if (!record || busy.value) return
+  busy.value = true
+  try {
+    await routeRegistryApi.updateIdentity({
+      id: record.id,
+      module: editDraft.value.module.trim(),
+      controller: editDraft.value.controller.trim(),
+      method: editDraft.value.method.trim(),
+    })
+    toast.success('Identitas endpoint diperbarui')
+    editingId.value = null
+    if (tab.value === 'registered') await loadRegistered()
+    else await runScan()
+  } catch (error) {
+    toast.error('Gagal memperbarui identitas endpoint', errorMessage(error))
+  } finally {
+    busy.value = false
+  }
+}
+
+function goToPage(next: number) {
+  if (next < 1 || next > pagination.value.totalPages || loading.value) return
+  page.value = next
+  void loadRegistered()
+}
+
+onMounted(loadRegistered)
+</script>
+
+<template>
+  <div class="space-y-5">
+    <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+            <Database class="h-5 w-5" />
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 dark:text-white">Route Registry</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Kelola endpoint, status routing, izin akses, dan sinkronisasi hasil scanner.</p>
+          </div>
+        </div>
+      </div>
+      <button v-if="tab === 'registered'" type="button" :disabled="loading" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" @click="loadRegistered">
+        <RefreshCw class="h-4 w-4" /> Muat Ulang
+      </button>
+      <button v-else type="button" :disabled="scanning" class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50" @click="runScan">
+        <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': scanning }" /> {{ scanning ? 'Memindai...' : 'Scan Ulang' }}
+      </button>
+    </header>
+
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Endpoint terdaftar</p>
+        <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ totalRegistered }}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Kandidat baru</p>
+        <p class="mt-1 text-2xl font-bold text-indigo-600 dark:text-indigo-300">{{ totalNew }}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Terpilih</p>
+        <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ selected.length }}</p>
+      </div>
+    </section>
+
+    <div class="flex flex-col gap-3 border-b border-slate-200 pb-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold transition" :class="tab === 'registered' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'" @click="setTab('registered')">Terdaftar</button>
+        <button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold transition" :class="tab === 'scan' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'" @click="setTab('scan')">Hasil Scan</button>
+      </div>
+      <form v-if="tab === 'registered'" class="flex w-full gap-2 sm:max-w-md" @submit.prevent="page = 1; loadRegistered()">
+        <div class="relative min-w-0 flex-1">
+          <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input v-model="search" type="search" placeholder="Cari module, controller, method..." class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        </div>
+        <button type="submit" class="rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Cari</button>
+      </form>
+    </div>
+
+    <div v-if="selected.length" class="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-900 dark:bg-indigo-950/30 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm font-medium text-indigo-900 dark:text-indigo-200">{{ selected.length }} endpoint dipilih</p>
+      <div class="flex flex-wrap gap-2">
+        <button v-if="tab === 'scan' && selectedNew.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('insert')"><Plus class="h-3.5 w-3.5" /> Daftarkan Baru ({{ selectedNew.length }})</button>
+        <button v-if="tab === 'scan' && selectedRegistered.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-slate-200 dark:text-slate-900" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui Terpilih ({{ selectedRegistered.length }})</button>
+        <button v-if="tab === 'registered' && selectedRegistered.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('delete')"><Trash2 class="h-3.5 w-3.5" /> Hapus ({{ selectedRegistered.length }})</button>
+        <button type="button" class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-800 dark:border-indigo-800 dark:text-indigo-200" @click="selected = []">Batal Pilih</button>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div v-if="loading || scanning" class="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+        <RefreshCw class="h-4 w-4 animate-spin" /> {{ scanning ? 'Memindai controller dan method...' : 'Memuat registry...' }}
+      </div>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full min-w-[1050px] text-left text-sm">
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+            <tr>
+              <th class="w-12 px-4 py-3"><input type="checkbox" :checked="rows.length > 0 && selected.length === (tab === 'scan' ? newRows.length : registeredRows.length)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="selectAll(($event.target as HTMLInputElement).checked)" /></th>
+              <th class="px-4 py-3">Module / Endpoint</th>
+              <th class="px-4 py-3">URL Route</th>
+              <th class="px-4 py-3">Scan</th>
+              <th class="px-4 py-3 text-center">Routable</th>
+              <th class="px-4 py-3 text-center">Allowed</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <template v-for="item in rows" :key="item.endpoint">
+              <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                <td class="px-4 py-3">
+                  <input v-if="tab === 'scan' ? (item.state === 'new' || !item.registry || item.state === 'registered') : item.state === 'registered'" type="checkbox" :checked="selected.includes(item.endpoint)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="toggleSelected(item.endpoint, ($event.target as HTMLInputElement).checked)" />
+                </td>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-slate-900 dark:text-white">{{ item.module }}</div>
+                  <div class="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-300">{{ item.endpoint }}</div>
+                  <div class="mt-1 text-[11px] text-slate-400">{{ item.registry?.namespace ?? item.namespace ?? 'Namespace tidak tersedia' }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="font-mono text-xs text-slate-600 dark:text-slate-300">{{ item.registry?.url_route ?? item.url_route ?? '—' }}</span>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold" :class="item.state === 'new' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">{{ item.state === 'new' ? 'Kandidat Baru' : 'Terdaftar' }}</span>
+                </td>
+                <td class="px-4 py-3 text-center">
+                  <button v-if="item.registry" type="button" :disabled="busy" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_routable) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'" @click="changeStatus(item, 'routable', !isOn(item.registry?.is_routable))">{{ isOn(item.registry.is_routable) ? 'Aktif' : 'Nonaktif' }}</button>
+                  <span v-else class="text-xs text-slate-400">Belum terdaftar</span>
+                </td>
+                <td class="px-4 py-3 text-center">
+                  <button v-if="item.registry" type="button" :disabled="busy || (!isOn(item.registry.is_routable) && !isOn(item.registry.is_allowed))" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_allowed) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'" @click="changeStatus(item, 'allowed', !isOn(item.registry?.is_allowed))">{{ isOn(item.registry.is_allowed) ? 'Diizinkan' : 'Ditolak' }}</button>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button v-if="item.registry" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" @click="editingId === item.registry?.id ? cancelEdit() : startEdit(item)"><Pencil class="h-3.5 w-3.5" /> Edit Identitas</button>
+                  <span v-else class="text-xs text-slate-400">Gunakan Daftarkan</span>
+                </td>
+              </tr>
+              <tr v-if="item.registry && editingId === item.registry.id" class="bg-indigo-50/50 dark:bg-indigo-950/20">
+                <td colspan="7" class="px-4 py-4">
+                  <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
+                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Module<input v-model="editDraft.module" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Controller<input v-model="editDraft.controller" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Method<input v-model="editDraft.method" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+                    <div class="flex items-end gap-2">
+                      <button type="button" :disabled="busy" class="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="saveIdentity(item)"><Check class="h-3.5 w-3.5" /> Simpan</button>
+                      <button type="button" class="rounded-lg border border-slate-200 p-2 text-slate-500 dark:border-slate-700" @click="cancelEdit"><X class="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+            <tr v-if="rows.length === 0">
+              <td colspan="7" class="px-4 py-16 text-center">
+                <Shield class="mx-auto h-8 w-8 text-slate-300" />
+                <p class="mt-2 font-semibold text-slate-700 dark:text-slate-200">Tidak ada endpoint</p>
+                <p class="mt-1 text-xs text-slate-500">{{ tab === 'scan' ? 'Jalankan scan ulang untuk membaca endpoint dari controller.' : 'Belum ada endpoint terdaftar atau pencarian tidak menemukan hasil.' }}</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer v-if="tab === 'registered' && !loading" class="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+        <span>Menampilkan {{ rows.length }} dari {{ pagination.total }} endpoint · Halaman {{ pagination.page }} / {{ pagination.totalPages }}</span>
+        <div class="flex items-center gap-2">
+          <button type="button" :disabled="!pagination.hasPrev || loading" class="rounded-lg border border-slate-200 p-2 disabled:opacity-30 dark:border-slate-700" @click="goToPage(page - 1)"><ChevronLeft class="h-4 w-4" /></button>
+          <button type="button" :disabled="!pagination.hasNext || loading" class="rounded-lg border border-slate-200 p-2 disabled:opacity-30 dark:border-slate-700" @click="goToPage(page + 1)"><ChevronRight class="h-4 w-4" /></button>
+        </div>
+      </footer>
+    </div>
+
+    <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+      Create dan update mengambil identitas endpoint dari hasil scan server, bukan mempercayai metadata browser. Penghapusan juga menghapus relasi permission, HTTP verb, dan menu yang terhubung. Pastikan endpoint memang tidak lagi digunakan sebelum menghapusnya.
+    </p>
+  </div>
+</template>
