@@ -5,7 +5,8 @@ import { Activity, Camera, CheckCircle2, CircleAlert, Laptop, RefreshCw, ShieldC
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useToast } from '@/shared/composables/useToast'
-import { printerConfigurationService, type PrinterDeviceIdentity } from '@/modules/templates/services/printerConfigurationService'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import { deviceIdentityService, type PrinterDeviceIdentity } from '@/modules/core/devices/services/deviceIdentity.service'
 import { deviceManagementApi, type ManagedDevice, type ManagedDeviceEvent, type ManagedDeviceStatus } from '../api/device-management.api'
 
 const toast = useToast()
@@ -211,7 +212,7 @@ async function refreshList() {
 }
 async function registerDevice() {
   if (!identity.value) return
-  await printerConfigurationService.saveDeviceIdentity({ ...identity.value })
+  await deviceIdentityService.saveDeviceIdentity({ ...identity.value })
   loading.value = true
   try {
     const result = await deviceManagementApi.register({
@@ -301,7 +302,7 @@ function statusLabel(status: ManagedDeviceStatus) {
 function isOnline(device: ManagedDevice) { return !!device.last_seen_at && Date.now() - new Date(device.last_seen_at).getTime() < 90000 }
 onMounted(async () => {
   try {
-    identity.value = await printerConfigurationService.getDeviceIdentity()
+    identity.value = await deviceIdentityService.getDeviceIdentity()
     try {
       const printerDevice = await printerConfigurationService.loadDevice()
       identity.value = printerDevice.identity
