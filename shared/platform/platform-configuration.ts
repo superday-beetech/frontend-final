@@ -11,6 +11,13 @@ const DEFAULT_POLICY: PlatformRuntimePolicy = {
   requiredCapabilities: [],
 }
 
+// Shared across composable instances to coalesce requests and avoid stale
+// responses from parallel pages overwriting the active tenant policy.
+const tenantOverrides = ref<PlatformPolicyOverrides>({})
+const tenantLoading = ref(false)
+const tenantInitialized = ref(false)
+let tenantRequest: Promise<void> | null = null
+
 export interface UsePlatformConfigurationResult {
   policy: ComputedRef<PlatformRuntimePolicy>
   overrides: ComputedRef<PlatformPolicyOverrides>
@@ -22,9 +29,6 @@ export interface UsePlatformConfigurationResult {
 
 export function usePlatformConfiguration(): UsePlatformConfigurationResult {
   const setting = usePlatformSetting<PlatformRuntimePolicy>('Platform.runtimePolicy', DEFAULT_POLICY)
-  const tenantOverrides = ref<PlatformPolicyOverrides>({})
-  const tenantLoading = ref(false)
-  const tenantInitialized = ref(false)
 
   const policy = computed<PlatformRuntimePolicy>(() => {
     const value = setting.value.value
@@ -47,17 +51,30 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
   const initialized = computed(() => setting.initialized.value && tenantInitialized.value)
 
   async function refresh(): Promise<void> {
-    tenantLoading.value = true
-    try {
-      await setting.refresh()
-      tenantOverrides.value = await loadOrganizationPlatformPolicy()
-      tenantInitialized.value = true
-    } finally {
-      tenantLoading.value = false
+    if (tenantRequest) return tenantRequest
+    if (tenantInitialized.value) {
+      // Explicit refresh is used after organization/unit context changes.
+      tenantInitialized.value = false
     }
+
+    tenantLoading.value = true
+    tenantRequest = (async () => {
+      try {
+        await setting.refresh()
+        tenantOverrides.value = await loadOrganizationPlatformPolicy()
+        tenantInitialized.value = true
+      } finally {
+        tenantLoading.value = false
+        tenantRequest = null
+      }
+    })()
+    return tenantRequest
   }
 
   const overrides = computed(() => tenantOverrides.value)
+
+  // Resolve fails closed until both platform and tenant policy have loaded.
+  void refresh().catch(() => undefined)
 
   return {
     policy,
@@ -65,10 +82,12 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
     loading,
     initialized,
     resolve: (runtimeId, requiredCapabilities = [], additionalOverrides = {}) => {
+      if (!initialized.value) return null
       const selectedRuntime = runtimeId ?? platformAdapterRegistry.getActiveRuntimeId() ?? ''
       const effectivePolicy = mergePlatformPolicies(policy.value, {
-        ...tenantOverrides.value,
-        ...additionalOverrides,
+        organization: additionalOverrides.organization ?? tenantOverrides.value.organization,
+        unit: additionalOverrides.unit ?? tenantOverrides.value.unit,
+        workstation: additionalOverrides.workstation ?? tenantOverrides.value.workstation,
       })
       return platformAdapterRegistry.resolve(selectedRuntime, effectivePolicy, requiredCapabilities)
     },
