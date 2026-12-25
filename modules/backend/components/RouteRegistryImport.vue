@@ -36,7 +36,11 @@ const selectedGroups = reactive<Record<string, string[]>>({})
 const selectedBusinessTypes = reactive<Record<string, string[]>>({})
 
 // ── Computed ──
-const availableCandidates = computed(() => candidates.value.filter((item) => !item.exists && Boolean(item.url)))
+function isRouteAvailable(item: RouteRegistryCandidate): boolean {
+  return Number(item.is_routable) === 1 && Number(item.is_allowed) === 1
+}
+
+const availableCandidates = computed(() => candidates.value.filter((item) => !item.exists && Boolean(item.url) && isRouteAvailable(item)))
 const selectedCount = computed(() => availableCandidates.value.filter((item) => selected[String(item.id)]).length)
 const selectedWithoutGroups = computed(() =>
   availableCandidates.value.filter((item) => selected[candidateKey(item)] && (selectedGroups[candidateKey(item)]?.length ?? 0) === 0).length
@@ -200,7 +204,7 @@ onMounted(loadPreview)
             >
               <td class="px-4 py-3 text-center">
                 <input
-                  v-if="!item.exists && item.url"
+                  v-if="!item.exists && item.url && isRouteAvailable(item)"
                   v-model="selected[candidateKey(item)]"
                   type="checkbox"
                   class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
@@ -216,7 +220,8 @@ onMounted(loadPreview)
                 <div class="mt-1.5">
                   <BaseBadge v-if="item.exists" variant="neutral">Sudah ada</BaseBadge>
                   <BaseBadge v-else-if="!item.url" variant="warning">URL kosong</BaseBadge>
-                  <BaseBadge v-else variant="success">Baru</BaseBadge>
+                  <BaseBadge v-else-if="!isRouteAvailable(item)" variant="warning">Route belum diizinkan</BaseBadge>
+                  <BaseBadge v-else variant="success">Siap diimpor</BaseBadge>
                 </div>
 
                 <!-- Group Akses -->
