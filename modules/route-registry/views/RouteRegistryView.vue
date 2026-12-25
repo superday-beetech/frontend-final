@@ -428,7 +428,9 @@ onMounted(loadRegistered)
               <th class="px-4 py-3">URL Route</th>
               <th class="px-4 py-3">Scan</th>
               <th class="px-4 py-3 text-center">Routable</th>
-              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-center">HTTP Verb</th>\n              <th class="px-4 py-3">Route Permission</th>
+              <th class="px-4 py-3 text-center">Allowed</th>
+              <th class="px-4 py-3 text-center">HTTP Verb</th>
+              <th class="px-4 py-3">Route Permission</th>
               <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
