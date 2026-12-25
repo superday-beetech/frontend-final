@@ -101,6 +101,10 @@ export const routeRegistryApi = {
     return request<Record<string, unknown>>('patch', 'update-status', { id, field, value })
   },
 
+  async getVerbs(id: number) {
+    return request<{ id: number; endpoint: string; verbs: string[] }>('get', `getVerbs/${id}`)
+  },
+
   async saveVerbs(endpoint: string, verbs: string[]) {
     return request<Record<string, unknown>>('post', 'save-verbs', { endpoint, verbs })
   },
