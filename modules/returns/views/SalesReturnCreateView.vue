@@ -94,7 +94,7 @@ async function loadDeliveries() {
   errorMessage.value = ''
 
   try {
-    const response = await api.get('/pharmacy/delivery-api', {
+    const response = await api.get('/logistic/delivery-api', {
       params: {
         page: 1,
         per_page: 100,
@@ -125,7 +125,7 @@ async function loadDeliveryDetail() {
   loadingDetail.value = true
 
   try {
-    const response = await api.get(`/pharmacy/delivery-api/show/${selectedDeliveryId.value}`)
+    const response = await api.get(`/logistic/delivery-api/show/${selectedDeliveryId.value}`)
 
     const data = getResponseData(response)
 
