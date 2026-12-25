@@ -286,7 +286,7 @@ function adapterDescription(value: PrintAdapter): string { return printerAdapter
           <label class="text-xs text-slate-500">Tinggi media (mm, 0 = kontinu)<input v-model.number="profile.paperHeightMm" :disabled="saving" type="number" min="0" max="2000" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
         </div>
         <label class="mt-3 block max-w-xs text-xs text-slate-500">Margin (mm)<input v-model.number="profile.marginMm" :disabled="saving" type="number" min="0" max="30" step="0.5" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
-        <p class="mt-2 text-xs text-slate-500">Jenis koneksi adalah metadata profil. USB, Bluetooth, dan LAN/Wi-Fi harus sudah dipair atau dipasang sebagai printer sistem agar dapat dipakai melalui QZ Tray / Electron.</p>
+        <p class="mt-2 text-xs text-slate-500">Jenis koneksi adalah metadata profil. USB, Bluetooth, dan LAN/Wi-Fi harus sudah dipair atau disediakan oleh driver sistem maupun adapter perangkat yang aktif.</p>
       </article>
     </section>
 
