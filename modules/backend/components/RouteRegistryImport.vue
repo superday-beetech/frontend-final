@@ -36,11 +36,16 @@ const selectedGroups = reactive<Record<string, string[]>>({})
 // ── Computed ──
 const availableCandidates = computed(() => candidates.value.filter((item) => !item.exists && Boolean(item.url)))
 const selectedCount = computed(() => availableCandidates.value.filter((item) => selected[String(item.id)]).length)
+const selectedWithoutGroups = computed(() =>
+  availableCandidates.value.filter((item) => selected[candidateKey(item)] && (selectedGroups[candidateKey(item)]?.length ?? 0) === 0).length
+)
 
 const positionOptions = [
   { label: 'Sidebar', value: 'sidebar' },
   { label: 'Topbar', value: 'topbar' },
   { label: 'Down', value: 'down' },
+  { label: 'Quick Links', value: 'quick_links' },
+  { label: 'Apps', value: 'apps' },
 ]
 
 function candidateKey(item: RouteRegistryCandidate): string {
@@ -94,6 +99,9 @@ async function saveSelected() {
 
     if (items.some((item) => !Number.isInteger(item.route_menu_id) || item.route_menu_id <= 0)) {
       throw new Error('ID Route Registry tidak valid.')
+    }
+    if (items.some((item) => item.groups.length === 0)) {
+      throw new Error('Setiap menu yang diimpor wajib memiliki minimal satu grup akses.')
     }
 
     const response = await store.saveRegistry(items)
@@ -190,6 +198,9 @@ onMounted(loadPreview)
               <td class="px-4 py-3">
                 <div class="font-semibold text-slate-900 dark:text-white">{{ item.title || 'Tanpa judul' }}</div>
                 <div class="text-xs text-slate-500 break-all mt-0.5">{{ item.url || 'URL kosong' }}</div>
+                <div v-if="item.module || item.controller || item.method" class="mt-1 text-[11px] text-slate-400">
+                  {{ item.module || 'Module tidak diketahui' }} · {{ item.controller || 'Controller' }}::{{ item.method || 'method' }}
+                </div>
                 <div class="mt-1.5">
                   <BaseBadge v-if="item.exists" variant="neutral">Sudah ada</BaseBadge>
                   <BaseBadge v-else-if="!item.url" variant="warning">URL kosong</BaseBadge>
@@ -211,6 +222,9 @@ onMounted(loadPreview)
                     </label>
                   </div>
                 </div>
+                <p v-if="selected[candidateKey(item)] && !(selectedGroups[candidateKey(item)]?.length)" class="mt-2 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  Pilih minimal satu grup akses.
+                </p>
               </td>
               <td class="px-4 py-3">
                 <BaseSelect
@@ -240,7 +254,7 @@ onMounted(loadPreview)
       </p>
       <div class="flex gap-2">
         <BaseButton variant="secondary" :disabled="saving" @click="modalStore.close()">Tutup</BaseButton>
-        <BaseButton variant="primary" :disabled="loading || saving || selectedCount === 0" :loading="saving" @click="saveSelected">
+        <BaseButton variant="primary" :disabled="loading || saving || selectedCount === 0 || selectedWithoutGroups > 0 || groups.length === 0" :loading="saving" @click="saveSelected">
           {{ saving ? 'Menyimpan...' : `Sinkronkan (${selectedCount})` }}
         </BaseButton>
       </div>
