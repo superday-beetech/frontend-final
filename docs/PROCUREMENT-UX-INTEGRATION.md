@@ -148,3 +148,8 @@ Do not mark procurement UX ready until all links/actions are verified against re
 - Backend GitHub Actions run `51779723666` completed successfully, including PHP syntax scan, MySQL 8.4 migration/integrity checks, and PHPUnit.
 - The detailed staging operator runbook is maintained in [backend-final/docs/PROCUREMENT-USER-ACCEPTANCE.md](https://github.com/superday-beetech/backend-final/blob/release/production-procurement-payments/docs/PROCUREMENT-USER-ACCEPTANCE.md).
 - No browser-driven operator acceptance or live database transaction was performed by this work session. Do not mark production-ready until the UAT evidence is complete.
+### 2026-12-25 — Supplier payment reversal UX
+- Replaced the browser-native `window.prompt` reason input with a shared-design-system modal for supplier payment cancellation.
+- The dialog explains the reversal effect, requires a non-empty reason (maximum 500 characters), and asks for a separate irreversible-action confirmation before calling the API.
+- The payment remains unchanged if the user cancels either dialog; success is shown only after the backend confirms the reversal.
+- Frontend typecheck/build/unit tests for this latest UI change are pending the latest PR CI run.
