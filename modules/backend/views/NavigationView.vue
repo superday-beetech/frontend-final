@@ -279,7 +279,7 @@ function openRegistryManager() {
         await store.refreshNavigation()
       },
     },
-    size: '2xl',
+    size: 'xl',
     centered: true,
     scrollable: true,
   })
