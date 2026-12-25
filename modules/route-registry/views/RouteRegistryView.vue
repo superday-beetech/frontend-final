@@ -61,6 +61,13 @@ const verbEndpoint = ref('')
 const verbRouteId = ref<number | null>(null)
 const verbSelection = ref<string[]>([])
 
+const permissionEditorOpen = ref(false)
+const permissionEditorLoading = ref(false)
+const permissionSaving = ref(false)
+const permissionEndpoint = ref('')
+const permissionRouteId = ref<number | null>(null)
+const permissionText = ref('')
+
 function setTab(next: Tab) {
   if (tab.value === next) return
   tab.value = next
@@ -247,6 +254,41 @@ async function saveVerbEditor() {
   }
 }
 
+async function openPermissionEditor(item: RouteRegistryItem) {
+  if (!item.registry || busy.value || permissionEditorLoading.value) return
+  permissionEditorOpen.value = true
+  permissionEditorLoading.value = true
+  permissionEndpoint.value = item.endpoint
+  permissionRouteId.value = item.registry.id
+  permissionText.value = (item.registry.permissions ?? []).join('\\n')
+  permissionEditorLoading.value = false
+}
+
+async function savePermissionEditor() {
+  if (!permissionEndpoint.value || !permissionRouteId.value || permissionSaving.value) return
+  const permissions = [...new Set(permissionText.value
+    .split(/[\\n,;]+/)
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean))]
+  if (!permissions.length) {
+    toast.warning('Permission wajib diisi', 'Setiap endpoint harus memiliki minimal satu permission agar akses tetap fail-closed.')
+    return
+  }
+
+  permissionSaving.value = true
+  try {
+    await routeRegistryApi.savePermissions(permissionEndpoint.value, permissions)
+    const row = rows.value.find((item) => item.registry?.id === permissionRouteId.value)
+    if (row?.registry) row.registry.permissions = permissions
+    toast.success('Route permission disimpan', `${permissions.length} permission aktif untuk ${permissionEndpoint.value}.`)
+    permissionEditorOpen.value = false
+  } catch (error) {
+    toast.error('Gagal menyimpan route permission', errorMessage(error))
+  } finally {
+    permissionSaving.value = false
+  }
+}
+
 async function applyScanRow(action: 'insert' | 'update', item: RouteRegistryItem) {
   if (busy.value) return
   const accepted = await confirm({
@@ -378,7 +420,7 @@ onMounted(loadRegistered)
         <RefreshCw class="h-4 w-4 animate-spin" /> {{ scanning ? 'Memindai controller dan method...' : 'Memuat registry...' }}
       </div>
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[1050px] text-left text-sm">
+        <table class="w-full min-w-[1250px] text-left text-sm">
           <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
             <tr>
               <th class="w-12 px-4 py-3"><input type="checkbox" :checked="selectableRows.length > 0 && selected.length === selectableRows.length" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @change="selectAll(($event.target as HTMLInputElement).checked)" /></th>
@@ -386,7 +428,7 @@ onMounted(loadRegistered)
               <th class="px-4 py-3">URL Route</th>
               <th class="px-4 py-3">Scan</th>
               <th class="px-4 py-3 text-center">Routable</th>
-              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-center">HTTP Verb</th>
+              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-center">HTTP Verb</th>\n              <th class="px-4 py-3">Route Permission</th>
               <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
@@ -423,8 +465,15 @@ onMounted(loadRegistered)
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
                 <td class="px-4 py-3">
+                  <div v-if="item.registry" class="flex max-w-[260px] flex-wrap gap-1">
+                    <span v-for="permission in (item.registry.permissions ?? [])" :key="permission" class="rounded-md bg-violet-50 px-2 py-1 font-mono text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">{{ permission }}</span>
+                    <span v-if="!item.registry.permissions?.length" class="text-xs text-rose-500">Belum diatur</span>
+                  </div>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
+                <td class="px-4 py-3">
                   <div v-if="item.registry" class="flex justify-end gap-1.5">
-                    <button type="button" :disabled="busy" class="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40" @click="openVerbEditor(item)">Atur Verb</button>
+                    <button type="button" :disabled="busy" class="rounded-lg border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40 dark:border-violet-900 dark:text-violet-300 dark:hover:bg-violet-950/40" @click="openPermissionEditor(item)">Atur Permission</button>\n                    <button type="button" :disabled="busy" class="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40" @click="openVerbEditor(item)">Atur Verb</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40" @click="applySingleAction('update', item)">Perbarui</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40" @click="applySingleAction('delete', item)">Hapus</button>
                   </div>
@@ -437,7 +486,7 @@ onMounted(loadRegistered)
 
             </template>
             <tr v-if="rows.length === 0">
-              <td colspan="8" class="px-4 py-16 text-center">
+              <td colspan="9" class="px-4 py-16 text-center">
                 <Shield class="mx-auto h-8 w-8 text-slate-300" />
                 <p class="mt-2 font-semibold text-slate-700 dark:text-slate-200">Tidak ada endpoint</p>
                 <p class="mt-1 text-xs text-slate-500">{{ tab === 'scan' ? 'Jalankan scan ulang untuk membaca endpoint dari controller.' : 'Belum ada endpoint terdaftar atau pencarian tidak menemukan hasil.' }}</p>
@@ -453,6 +502,28 @@ onMounted(loadRegistered)
           <button type="button" :disabled="!pagination.hasNext || loading" class="rounded-lg border border-slate-200 p-2 disabled:opacity-30 dark:border-slate-700" @click="goToPage(page + 1)"><ChevronRight class="h-4 w-4" /></button>
         </div>
       </footer>
+    </div>
+
+    <div v-if="permissionEditorOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" @click.self="permissionEditorOpen = false">
+      <section class="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Pengaturan Route Permission</h2>
+            <p class="mt-1 break-all font-mono text-xs text-slate-500 dark:text-slate-400">{{ permissionEndpoint }}</p>
+          </div>
+          <button type="button" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" :disabled="permissionSaving" @click="permissionEditorOpen = false">Tutup</button>
+        </div>
+        <div v-if="permissionEditorLoading" class="py-10 text-center text-sm text-slate-500">Memuat permission...</div>
+        <div v-else class="mt-5">
+          <label class="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Permission yang wajib dimiliki pengguna</label>
+          <textarea v-model="permissionText" rows="5" spellcheck="false" placeholder="inventory.view&#10;inventory.stock.adjust" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-mono text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"></textarea>
+          <p class="mt-2 text-xs leading-relaxed text-slate-500">Satu permission per baris (boleh dipisah koma atau titik koma). Semua permission yang dicantumkan wajib dimiliki pengguna. Pastikan nama permission sudah terdaftar di RBAC dan sudah diberikan kepada grup/pengguna yang sesuai. Kosong tidak diizinkan agar route tetap fail-closed.</p>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" :disabled="permissionSaving" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300" @click="permissionEditorOpen = false">Batal</button>
+          <button type="button" :disabled="permissionSaving || permissionEditorLoading" class="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" @click="savePermissionEditor">{{ permissionSaving ? 'Menyimpan...' : 'Simpan Permission' }}</button>
+        </div>
+      </section>
     </div>
 
     <div v-if="verbEditorOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" @click.self="verbEditorOpen = false">
