@@ -105,7 +105,6 @@ onMounted(loadRegistered)
               <th class="px-4 py-3">Scan</th>
               <th class="px-4 py-3 text-center">Routable</th>
               <th class="px-4 py-3 text-center">Allowed</th>
-              <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -133,13 +132,11 @@ onMounted(loadRegistered)
                   <button v-if="item.registry" type="button" :disabled="busy || (!isOn(item.registry.is_routable) && !isOn(item.registry.is_allowed))" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_allowed) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'" @click="changeStatus(item, 'allowed', !isOn(item.registry?.is_allowed))">{{ isOn(item.registry.is_allowed) ? 'Diizinkan' : 'Ditolak' }}</button>
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
-                <td class="px-4 py-3 text-right">
-                </td>
               </tr>
 
             </template>
             <tr v-if="rows.length === 0">
-              <td colspan="7" class="px-4 py-16 text-center">
+              <td colspan="6" class="px-4 py-16 text-center">
                 <Shield class="mx-auto h-8 w-8 text-slate-300" />
                 <p class="mt-2 font-semibold text-slate-700 dark:text-slate-200">Tidak ada endpoint</p>
                 <p class="mt-1 text-xs text-slate-500">{{ tab === 'scan' ? 'Jalankan scan ulang untuk membaca endpoint dari controller.' : 'Belum ada endpoint terdaftar atau pencarian tidak menemukan hasil.' }}</p>
