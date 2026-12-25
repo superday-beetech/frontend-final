@@ -14,7 +14,7 @@ export function mergePlatformPolicies(
   let enabledRuntimeIds: string[] | undefined
   const disabledCapabilities = new Set<string>()
   const requiredCapabilities = new Set<string>()
-  let defaultPrinterAdapterId: string | undefined
+  const defaultPrinterAdapterId = globalPolicy.defaultPrinterAdapterId
 
   for (const scope of scopes) {
     if (scope.enabledRuntimeIds) {
@@ -24,7 +24,6 @@ export function mergePlatformPolicies(
     }
     for (const capability of scope.disabledCapabilities ?? []) disabledCapabilities.add(capability)
     for (const capability of scope.requiredCapabilities ?? []) requiredCapabilities.add(capability)
-    if (scope.defaultPrinterAdapterId) defaultPrinterAdapterId = scope.defaultPrinterAdapterId
   }
 
   return {
