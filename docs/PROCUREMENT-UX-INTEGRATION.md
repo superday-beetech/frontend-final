@@ -136,3 +136,9 @@ Do not mark procurement UX ready until all links/actions are verified against re
 - Architectural caution: the procurement UI's pharmacy namespace may reflect existing module/menu ownership. Do not rename or move it as a cosmetic cleanup; establish generic procurement vs pharmacy procurement requirements and route/menu dependencies first.
 - Source inspection does not verify every button, route, loading state, permission, or API result at runtime. No browser workflow or build/typecheck was executed.
 - Next: inspect full handlers, supplier payment modal/API contract, route registration and shared modal/pagination patterns; then make targeted changes only where backend contracts are confirmed.
+
+### 2026-12-25 — Workflow duty-separation guidance
+- Updated the workflow configuration modal guidance to match backend enforcement.
+- Explicitly configured workflows require different actors: the PO requester cannot approve/reject their own PO, and a previous stage actor cannot process a later stage in the same workflow round.
+- The default workflow without an explicit configuration remains the backward-compatible single-operator route.
+- No frontend build, typecheck, lint, browser test or role-based manual acceptance was executed in this environment.
