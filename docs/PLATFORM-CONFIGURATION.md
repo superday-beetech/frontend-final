@@ -22,7 +22,7 @@ Jangan menyimpan nama printer fisik, port, token perangkat, atau identitas termi
 
 Contoh awal untuk global: enabledRuntimeIds berisi web, sedangkan disabledCapabilities dan requiredCapabilities berupa array kosong. Jangan mengaktifkan ID runtime yang adapter-nya belum terpasang.
 
-Setelah konteks organisasi atau unit diganti, pemanggil konfigurasi harus menjalankan refresh() agar kebijakan tenant dimuat ulang. Resolver menolak penggunaan capability sebelum kebijakan global dan tenant selesai dimuat.
+Setelah konteks organisasi atau unit diganti, pemanggil konfigurasi harus menjalankan refresh(true) agar kebijakan tenant dimuat ulang dan respons lama yang masih berjalan tidak menimpa konteks terbaru. Resolver menolak penggunaan capability sebelum kebijakan global dan tenant selesai dimuat.
 
 ## Registry printer
 
