@@ -41,6 +41,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     is_active: true,
     is_divider: false,
     groups: [],
+    business_types: [],
   })
 
   const errors = reactive<MenuFormErrors>({})
@@ -68,6 +69,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
       is_active: true,
       is_divider: false,
       groups: [],
+      business_types: [],
     })
     clearErrors()
   }
@@ -88,6 +90,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     form.url = form.is_divider ? 'divider' : menu.url
     previousUrl.value = form.is_divider ? '' : menu.url
     form.groups = [...(menu.selected_groups ?? [])]
+    form.business_types = [...(menu.selected_business_types ?? [])]
   }
 
   function toggleDivider(): void {
@@ -107,16 +110,35 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     clearErrors()
     if (!form.title.trim()) {
       errors.title = 'Judul menu wajib diisi.'
+    } else if (form.title.trim().length > 100) {
+      errors.title = 'Judul menu maksimal 100 karakter.'
+    }
+
+    if (!form.is_divider) {
+      const url = form.url.trim()
+      if (!url) {
+        errors.url = 'URL menu wajib diisi.'
+      } else if (
+        url.length > 255 ||
+        /[\s\\]/.test(url) ||
+        /^(javascript|data|vbscript):/i.test(url) ||
+        /^https?:\/\//i.test(url) && !/^https?:\/\/[^/]+/i.test(url)
+      ) {
+        errors.url = 'URL tidak valid atau menggunakan skema yang tidak diizinkan.'
+      }
+    }
+
+    if (form.icon.trim().length > 50) {
+      validationError.value = 'Ikon maksimal 50 karakter.'
     }
     if (form.id && form.parent_id === form.id) {
       errors.parent_id = 'Menu tidak dapat menjadi parent untuk dirinya sendiri.'
     }
-    /* if (form.is_divider) {
-      // divider tidak butuh URL
-    } else if (form.url.trim() && !/^(\/|https?:\/\/|#)/.test(form.url.trim())) {
-      errors.url = 'URL harus diawali "/", "http(s)://", atau "#".'
-    } */
-    return !errors.title && !errors.url && !errors.parent_id
+    if (form.groups.length === 0) {
+      validationError.value = 'Pilih minimal satu grup akses.'
+    }
+
+    return !errors.title && !errors.url && !errors.parent_id && !validationError.value
   }
 
   function toPayload(): MenuFormPayload {
@@ -131,6 +153,7 @@ export function useMenuForm(opts: UseMenuFormOptions) {
       is_active: form.is_active,
       is_divider: form.is_divider,
       groups: [...form.groups],
+      business_types: [...form.business_types],
     }
   }
 
@@ -138,6 +161,15 @@ export function useMenuForm(opts: UseMenuFormOptions) {
     () => opts.parent_id,
     (val) => {
       if (!opts.menu) form.parent_id = val ? String(val) : '0'
+    }
+  )
+
+  watch(
+    () => [form.position, form.section] as const,
+    ([position, section], previous) => {
+      if (previous && (position !== previous[0] || section !== previous[1]) && form.parent_id !== '0') {
+        form.parent_id = '0'
+      }
     }
   )
 
