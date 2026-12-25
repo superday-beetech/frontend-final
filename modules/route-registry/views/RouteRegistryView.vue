@@ -39,7 +39,6 @@ function registryOf(item: RouteRegistryItem): RouteRegistryRecord | null {
   return item.registry
 }
 
-const registeredRows = computed(() => rows.value.filter((item) => item.state === 'registered' && item.registry))
 const newRows = computed(() => rows.value.filter((item) => item.state === 'new' || !item.registry))
 const selectedRows = computed(() => rows.value.filter((item) => selected.value.includes(item.endpoint)))
 const selectedNew = computed(() => selectedRows.value.filter((item) => item.state === 'new' || !item.registry))
