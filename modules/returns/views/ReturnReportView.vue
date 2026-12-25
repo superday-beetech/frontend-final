@@ -132,7 +132,7 @@ onBeforeUnmount(() => { requestSequence++; if (searchTimer) clearTimeout(searchT
       <div class="px-4 pb-4"><TablePaginationBar :current-page="page" :total-pages="totalPages" :total-items="total" :per-page="perPage" :loading="loading" item-label="dokumen retur" @update:page="changePage" @update:per-page="changePerPage" /></div>
     </section>
 
-    <BaseOffcanvas v-model="!!selected" title="Detail retur" size="xl" @update:model-value="value => { if (!value) { selected = null; detail = null } }">
+    <BaseOffcanvas :model-value="!!selected" title="Detail retur" size="xl" @update:model-value="value => { if (!value) { selected = null; detail = null } }">
       <template v-if="selected">
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800/60"><div><p class="text-xs text-slate-500">Nomor retur</p><p class="mt-1 font-semibold">{{ selected.return_number }}</p></div><div><p class="text-xs text-slate-500">Jenis</p><p class="mt-1 font-semibold">{{ typeLabel(selected.return_type) }}</p></div><div><p class="text-xs text-slate-500">Tanggal</p><p class="mt-1 font-semibold">{{ formatDate(selected.return_date) }}</p></div><div><p class="text-xs text-slate-500">Status</p><p class="mt-1 font-semibold">{{ selected.status }}</p></div></div>
