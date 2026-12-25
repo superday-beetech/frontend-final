@@ -1,3 +1,4 @@
 export { PlatformAdapterRegistry, platformAdapterRegistry } from './adapter-registry'
 export { usePlatformConfiguration } from './platform-configuration'
-export type { PlatformAdapter, PlatformCapability, PlatformRuntimePolicy, ResolvedPlatform } from './types'
+export { mergePlatformPolicies } from './policy'
+export type { PlatformAdapter, PlatformCapability, PlatformRuntimePolicy, PlatformPolicyOverrides, ResolvedPlatform } from './types'
