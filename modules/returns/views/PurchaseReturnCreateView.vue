@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { AlertCircle, ArrowDownLeft, CalendarDays, CheckCircle2, ClipboardList, Package, RefreshCw, Save, Truck } from '@lucide/vue'
+import { AlertCircle, ArrowDownLeft, CheckCircle2, ClipboardList, Package, RefreshCw, Save, Truck } from '@lucide/vue'
 import { http as api } from '@/core/api/client'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import returnsService from '@/modules/returns/services/returnsService'
