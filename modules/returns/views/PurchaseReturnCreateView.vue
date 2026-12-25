@@ -6,6 +6,9 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
+import { useToast } from '@/shared/composables/useToast'
+
+const toast = useToast()
 
 interface GoodsReceipt {
   id: number
@@ -262,8 +265,10 @@ async function submitReturn() {
     createdReturnId.value = Number(data?.return_id)
 
     successMessage.value = response.data?.message || 'Draft Purchase Return berhasil dibuat.'
+    toast.success('Draft Purchase Return berhasil dibuat.', form.value.return_number)
   } catch (error: any) {
     errorMessage.value = error.response?.data?.message || 'Gagal membuat Purchase Return.'
+    toast.error('Gagal membuat Purchase Return.', errorMessage.value)
   } finally {
     submitting.value = false
   }
