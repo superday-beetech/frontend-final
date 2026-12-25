@@ -23,6 +23,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
 
   const menus = ref<NavigationMenu[]>([])
   const roles = ref<string[]>([])
+  const businessTypes = ref<string[]>([])
 
   const title = ref('Manajemen Navigasi')
   const position = ref<MenuPosition>('sidebar')
@@ -104,6 +105,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     menus.value = Array.isArray(payload.menus) ? payload.menus : []
 
     roles.value = Array.isArray(payload.roles) ? payload.roles : []
+    businessTypes.value = Array.isArray(payload.business_types) ? payload.business_types : []
   }
 
   // ---------------------------------------------------------------------------
@@ -261,6 +263,7 @@ export const useAdminNavigation = defineStore('admin-navigation', () => {
     // State
     menus,
     roles,
+    businessTypes,
     title,
     position,
     section,
