@@ -17,6 +17,7 @@ const tenantOverrides = ref<PlatformPolicyOverrides>({})
 const tenantLoading = ref(false)
 const tenantInitialized = ref(false)
 let tenantRequest: Promise<void> | null = null
+let tenantGeneration = 0
 
 export interface UsePlatformConfigurationResult {
   policy: ComputedRef<PlatformRuntimePolicy>
@@ -24,7 +25,7 @@ export interface UsePlatformConfigurationResult {
   loading: ComputedRef<boolean>
   initialized: ComputedRef<boolean>
   resolve: (runtimeId?: string, requiredCapabilities?: readonly string[], additionalOverrides?: PlatformPolicyOverrides) => ReturnType<typeof platformAdapterRegistry.resolve>
-  refresh: () => Promise<void>
+  refresh: (force?: boolean) => Promise<void>
 }
 
 export function usePlatformConfiguration(): UsePlatformConfigurationResult {
@@ -51,25 +52,29 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
   const loading = computed(() => setting.loading.value || tenantLoading.value)
   const initialized = computed(() => setting.initialized.value && tenantInitialized.value)
 
-  async function refresh(): Promise<void> {
-    if (tenantRequest) return tenantRequest
-    if (tenantInitialized.value) {
-      // Explicit refresh is used after organization/unit context changes.
-      tenantInitialized.value = false
-    }
-
+  async function refresh(force = false): Promise<void> {
+    if (tenantRequest && !force) return tenantRequest
+    const generation = ++tenantGeneration
+    tenantInitialized.value = false
     tenantLoading.value = true
-    tenantRequest = (async () => {
+
+    const request = (async () => {
       try {
         await setting.refresh()
-        tenantOverrides.value = await loadOrganizationPlatformPolicy()
-        tenantInitialized.value = true
+        const resolvedOverrides = await loadOrganizationPlatformPolicy()
+        if (generation === tenantGeneration) {
+          tenantOverrides.value = resolvedOverrides
+          tenantInitialized.value = true
+        }
       } finally {
-        tenantLoading.value = false
-        tenantRequest = null
+        if (generation === tenantGeneration) {
+          tenantLoading.value = false
+          tenantRequest = null
+        }
       }
     })()
-    return tenantRequest
+    tenantRequest = request
+    return request
   }
 
   const overrides = computed(() => tenantOverrides.value)
