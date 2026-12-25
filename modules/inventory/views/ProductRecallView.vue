@@ -84,19 +84,21 @@ async function createRecall() {
 }
 async function applyRecall() {
   if (!selected.value || saving.value) return
+  const recallId = selected.value.id
   const accepted = await confirm({ title: 'Terapkan karantina batch?', message: 'Batch terdampak akan ditandai recalled dan tidak boleh dipakai pada transaksi stok normal. Jumlah stok fisik tidak dihapus.', confirmText: 'Terapkan Karantina', variant: 'warning' })
   if (!accepted) return
   saving.value = true
-  try { await productRecallService.apply(selected.value.id); toast.success('Karantina recall diterapkan.'); await openDetail(selected.value); await load() }
+  try { await productRecallService.apply(recallId); toast.success('Karantina recall diterapkan.'); const refreshed = recalls.value.find(item => item.id === recallId); if (refreshed) await openDetail(refreshed); await load() }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal menerapkan recall.') }
   finally { saving.value = false }
 }
 async function closeRecall() {
   if (!selected.value || saving.value) return
+  const recallId = selected.value.id
   const accepted = await confirm({ title: 'Tutup Product Recall?', message: 'Pastikan seluruh tindak lanjut batch sudah selesai. Recall yang ditutup tidak dapat diterapkan kembali.', confirmText: 'Tutup Recall', variant: 'danger' })
   if (!accepted) return
   saving.value = true
-  try { await productRecallService.close(selected.value.id); toast.success('Product Recall ditutup.'); await openDetail(selected.value); await load() }
+  try { await productRecallService.close(recallId); toast.success('Product Recall ditutup.'); const refreshed = recalls.value.find(item => item.id === recallId); if (refreshed) await openDetail(refreshed); await load() }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal menutup recall.') }
   finally { saving.value = false }
 }
