@@ -44,15 +44,22 @@ function registryOf(item: RouteRegistryItem): RouteRegistryRecord | null {
 
 const newRows = computed(() => rows.value.filter((item) => item.state === 'new' || !item.registry))
 const selectedRows = computed(() => rows.value.filter((item) => selected.value.includes(item.endpoint)))
-const selectedNew = computed(() => selectedRows.value.filter((item) => item.state === 'new' || !item.registry))
-const selectedRegistered = computed(() => selectedRows.value.filter((item) => item.state === 'registered' && item.registry))
+const selectedNew = computed(() => selectedRows.value.filter((item) => !item.registry))
+const selectedRegistered = computed(() => selectedRows.value.filter((item) => !!item.registry))
 const selectableRows = computed(() => tab.value === 'scan'
-  ? rows.value.filter((item) => item.state === 'new' || !item.registry || item.state === 'registered')
-  : rows.value.filter((item) => item.state === 'registered' && item.registry))
+  ? rows.value
+  : rows.value.filter((item) => !!item.registry))
 const totalRegistered = computed(() => tab.value === 'registered'
   ? pagination.value.total
   : rows.value.filter((item) => item.registry).length)
 const totalNew = computed(() => tab.value === 'scan' ? newRows.value.length : 0)
+const verbOptions = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
+const verbEditorOpen = ref(false)
+const verbEditorLoading = ref(false)
+const verbSaving = ref(false)
+const verbEndpoint = ref('')
+const verbRouteId = ref<number | null>(null)
+const verbSelection = ref<string[]>([])
 
 function setTab(next: Tab) {
   if (tab.value === next) return
@@ -206,6 +213,62 @@ async function applySingleAction(action: 'update' | 'delete', item: RouteRegistr
   }
 }
 
+async function openVerbEditor(item: RouteRegistryItem) {
+  if (!item.registry || busy.value || verbEditorLoading.value) return
+  verbEditorOpen.value = true
+  verbEditorLoading.value = true
+  verbEndpoint.value = item.endpoint
+  verbRouteId.value = item.registry.id
+  verbSelection.value = []
+  try {
+    const result = await routeRegistryApi.getVerbs(item.registry.id)
+    verbSelection.value = (result.verbs ?? []).filter((verb) => verbOptions.includes(verb))
+  } catch (error) {
+    verbEditorOpen.value = false
+    toast.error('Gagal memuat HTTP verb', errorMessage(error))
+  } finally {
+    verbEditorLoading.value = false
+  }
+}
+
+async function saveVerbEditor() {
+  if (!verbEndpoint.value || verbSaving.value || !verbRouteId.value) return
+  verbSaving.value = true
+  try {
+    const result = await routeRegistryApi.saveVerbs(verbEndpoint.value, verbSelection.value)
+    const row = rows.value.find((item) => item.registry?.id === verbRouteId.value)
+    if (row?.registry) row.registry.verbs = [...verbSelection.value]
+    toast.success('HTTP verb disimpan', `${verbSelection.value.length} verb aktif untuk ${verbEndpoint.value}.`)
+    verbEditorOpen.value = false
+  } catch (error) {
+    toast.error('Gagal menyimpan HTTP verb', errorMessage(error))
+  } finally {
+    verbSaving.value = false
+  }
+}
+
+async function applyScanRow(action: 'insert' | 'update', item: RouteRegistryItem) {
+  if (busy.value) return
+  const accepted = await confirm({
+    title: action === 'insert' ? 'Daftarkan endpoint' : 'Perbarui endpoint',
+    message: `${action === 'insert' ? 'Daftarkan' : 'Perbarui'} ${item.endpoint} berdasarkan hasil scanner server?`,
+    confirmText: action === 'insert' ? 'Daftarkan' : 'Perbarui',
+    variant: 'primary',
+  })
+  if (!accepted) return
+  busy.value = true
+  try {
+    const result = await routeRegistryApi.apply(action, [item.endpoint])
+    toast.success(action === 'insert' ? 'Endpoint didaftarkan' : 'Endpoint diperbarui', JSON.stringify(result))
+    selected.value = []
+    await runScan()
+  } catch (error) {
+    toast.error('Aksi scan gagal', errorMessage(error))
+  } finally {
+    busy.value = false
+  }
+}
+
 async function changeStatus(item: RouteRegistryItem, field: 'routable' | 'allowed', value: boolean) {
   const record = registryOf(item)
   if (!record || busy.value) return
@@ -296,8 +359,8 @@ onMounted(loadRegistered)
     <div v-if="selected.length" class="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-900 dark:bg-indigo-950/30 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm font-medium text-indigo-900 dark:text-indigo-200">{{ selected.length }} endpoint dipilih</p>
       <div class="flex flex-wrap gap-2">
-        <button v-if="tab === 'scan' && selectedNew.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('insert')"><Plus class="h-3.5 w-3.5" /> Daftarkan Baru ({{ selectedNew.length }})</button>
-        <button v-if="tab === 'scan' && selectedRegistered.length" type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-slate-200 dark:text-slate-900" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui Terpilih ({{ selectedRegistered.length }})</button>
+        <button v-if="tab === 'scan'" type="button" :disabled="busy || !selectedNew.length" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40" @click="applyAction('insert')"><Plus class="h-3.5 w-3.5" /> Daftarkan Baru ({{ selectedNew.length }})</button>
+        <button v-if="tab === 'scan'" type="button" :disabled="busy || !selectedRegistered.length" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 dark:bg-slate-200 dark:text-slate-900" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui Terdaftar ({{ selectedRegistered.length }})</button>
         <template v-if="tab === 'registered' && selectedRegistered.length">
           <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="applyAction('update')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui dari Scan ({{ selectedRegistered.length }})</button>
           <button type="button" :disabled="busy" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" @click="bulkChangeStatus('routable', true)"><Check class="h-3.5 w-3.5" /> Aktifkan Routable</button>
@@ -323,7 +386,8 @@ onMounted(loadRegistered)
               <th class="px-4 py-3">URL Route</th>
               <th class="px-4 py-3">Scan</th>
               <th class="px-4 py-3 text-center">Routable</th>
-              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-right">Aksi</th>
+              <th class="px-4 py-3 text-center">Allowed</th>\n              <th class="px-4 py-3 text-center">HTTP Verb</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -351,10 +415,21 @@ onMounted(loadRegistered)
                   <button v-if="item.registry" type="button" :disabled="busy || (!isOn(item.registry.is_routable) && !isOn(item.registry.is_allowed))" class="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :class="isOn(item.registry.is_allowed) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'" @click="changeStatus(item, 'allowed', !isOn(item.registry?.is_allowed))">{{ isOn(item.registry.is_allowed) ? 'Diizinkan' : 'Ditolak' }}</button>
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
+                <td class="px-4 py-3 text-center">
+                  <div v-if="item.registry" class="flex flex-wrap justify-center gap-1">
+                    <span v-for="verb in (item.registry.verbs ?? [])" :key="verb" class="rounded-md bg-sky-50 px-2 py-1 font-mono text-[10px] font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">{{ verb }}</span>
+                    <span v-if="!item.registry.verbs?.length" class="text-xs text-rose-500">Belum diatur</span>
+                  </div>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
                 <td class="px-4 py-3">
                   <div v-if="item.registry" class="flex justify-end gap-1.5">
+                    <button type="button" :disabled="busy" class="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40" @click="openVerbEditor(item)">Atur Verb</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40" @click="applySingleAction('update', item)">Perbarui</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40" @click="applySingleAction('delete', item)">Hapus</button>
+                  </div>
+                  <div v-else-if="tab === 'scan'" class="flex justify-end">
+                    <button type="button" :disabled="busy" class="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40" @click="applyScanRow('insert', item)">Daftarkan</button>
                   </div>
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
@@ -362,7 +437,7 @@ onMounted(loadRegistered)
 
             </template>
             <tr v-if="rows.length === 0">
-              <td colspan="7" class="px-4 py-16 text-center">
+              <td colspan="8" class="px-4 py-16 text-center">
                 <Shield class="mx-auto h-8 w-8 text-slate-300" />
                 <p class="mt-2 font-semibold text-slate-700 dark:text-slate-200">Tidak ada endpoint</p>
                 <p class="mt-1 text-xs text-slate-500">{{ tab === 'scan' ? 'Jalankan scan ulang untuk membaca endpoint dari controller.' : 'Belum ada endpoint terdaftar atau pencarian tidak menemukan hasil.' }}</p>
@@ -378,6 +453,30 @@ onMounted(loadRegistered)
           <button type="button" :disabled="!pagination.hasNext || loading" class="rounded-lg border border-slate-200 p-2 disabled:opacity-30 dark:border-slate-700" @click="goToPage(page + 1)"><ChevronRight class="h-4 w-4" /></button>
         </div>
       </footer>
+    </div>
+
+    <div v-if="verbEditorOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" @click.self="verbEditorOpen = false">
+      <section class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Pengaturan HTTP Verb</h2>
+            <p class="mt-1 break-all font-mono text-xs text-slate-500 dark:text-slate-400">{{ verbEndpoint }}</p>
+          </div>
+          <button type="button" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" :disabled="verbSaving" @click="verbEditorOpen = false">Tutup</button>
+        </div>
+        <div v-if="verbEditorLoading" class="py-10 text-center text-sm text-slate-500">Memuat konfigurasi verb...</div>
+        <div v-else class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <label v-for="verb in verbOptions" :key="verb" class="flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition" :class="verbSelection.includes(verb) ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'">
+            <input v-model="verbSelection" type="checkbox" :value="verb" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            {{ verb }}
+          </label>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Pilih hanya HTTP method yang memang didukung endpoint ini. Perubahan disimpan ke route_registry_verbs dan cache routing akan diperbarui oleh backend.</p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" :disabled="verbSaving" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300" @click="verbEditorOpen = false">Batal</button>
+          <button type="button" :disabled="verbSaving || verbEditorLoading" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" @click="saveVerbEditor">{{ verbSaving ? 'Menyimpan...' : 'Simpan HTTP Verb' }}</button>
+        </div>
+      </section>
     </div>
 
     <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
