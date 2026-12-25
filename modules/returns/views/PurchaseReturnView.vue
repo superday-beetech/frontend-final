@@ -11,12 +11,12 @@ import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
 import { returnsService } from '../services/returnsService'
 
-interface PurchaseReturn { id:number; return_number:string; supplier_name?:string; receipt_number?:string; return_date:string; status:string; reason?:string; total_amount:number; total_items?:number }
+interface PurchaseReturn { id:number; return_number:string; supplier_name?:string; receipt_number?:string; return_date:string; status:string; reason?:string; total_amount:number; total_items?:number; items?: any[] }
 const router = useRouter()
 const { confirm } = useConfirm()
 const toast = useToast()
 const rows = ref<PurchaseReturn[]>([])
-const selected = ref<Record<string, any> | null>(null)
+const selected = ref<PurchaseReturn | null>(null)
 const loading = ref(false)
 const detailLoading = ref(false)
 const postingId = ref<number | null>(null)
