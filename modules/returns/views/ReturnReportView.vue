@@ -27,6 +27,8 @@ const totalPages = ref(1)
 const selected = ref<ReturnReportRow | null>(null)
 const detail = ref<Record<string, unknown> | null>(null)
 const detailLoading = ref(false)
+const detailHeader = computed(() => (detail.value?.return as Record<string, unknown> | undefined) ?? detail.value)
+const detailItems = computed(() => Array.isArray(detail.value?.items) ? detail.value.items as Array<Record<string, unknown>> : [])
 let requestSequence = 0
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -137,7 +139,24 @@ onBeforeUnmount(() => { requestSequence++; if (searchTimer) clearTimeout(searchT
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800/60"><div><p class="text-xs text-slate-500">Nomor retur</p><p class="mt-1 font-semibold">{{ selected.return_number }}</p></div><div><p class="text-xs text-slate-500">Jenis</p><p class="mt-1 font-semibold">{{ typeLabel(selected.return_type) }}</p></div><div><p class="text-xs text-slate-500">Tanggal</p><p class="mt-1 font-semibold">{{ formatDate(selected.return_date) }}</p></div><div><p class="text-xs text-slate-500">Status</p><p class="mt-1 font-semibold">{{ selected.status }}</p></div></div>
           <div v-if="detailLoading" class="py-10 text-center text-sm text-slate-500">Memuat detail...</div>
-          <pre v-else-if="detail" class="overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">{{ JSON.stringify(detail, null, 2) }}</pre>
+          <div v-else-if="detail" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-700">
+              <div><p class="text-xs text-slate-500">Mitra</p><p class="mt-1 font-semibold">{{ detailHeader?.supplier_name || detailHeader?.customer_name || selected.counterparty_name || '—' }}</p></div>
+              <div><p class="text-xs text-slate-500">Dokumen asal</p><p class="mt-1 font-semibold">{{ detailHeader?.receipt_number || detailHeader?.delivery_number || selected.source_number || '—' }}</p></div>
+              <div class="col-span-2"><p class="text-xs text-slate-500">Alasan retur</p><p class="mt-1">{{ detailHeader?.reason || selected.reason || '—' }}</p></div>
+            </div>
+            <div><h3 class="mb-2 text-sm font-semibold">Item yang diretur</h3>
+              <div class="space-y-2">
+                <div v-for="(item, index) in detailItems" :key="String(item.id || index)" class="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+                  <p class="font-semibold">{{ item.product_name || ('Item #' + (item.goods_receipt_item_id || item.delivery_item_id || item.id)) }}</p>
+                  <p class="mt-1 text-xs text-slate-500">SKU {{ item.sku || '—' }} · Batch {{ item.batch_number || item.batch_id || '—' }}</p>
+                  <div class="mt-2 flex justify-between"><span>Qty {{ item.quantity }}</span><strong>{{ formatCurrency(Number(item.subtotal || 0)) }}</strong></div>
+                  <p v-if="item.notes || item.condition_notes" class="mt-1 text-xs text-slate-500">{{ item.notes || item.condition_notes }}</p>
+                </div>
+                <p v-if="detailItems.length === 0" class="text-sm text-slate-500">Tidak ada rincian item.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </template>
     </BaseOffcanvas>
