@@ -7,6 +7,7 @@ import type { MenuFormPayload, MenuHierarchy, MenuPosition, MenuSection, Navigat
 import MenuTreeItem from '../components/MenuTreeItem.vue'
 import MenuForm from '../components/MenuForm.vue'
 import RouteRegistryImport from '../components/RouteRegistryImport.vue'
+import RouteRegistryManager from '../components/RouteRegistryManager.vue'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
@@ -269,6 +270,21 @@ function openRegistryImport() {
   })
 }
 
+function openRegistryManager() {
+  modalStore.open({
+    title: 'Manajemen Route Registry',
+    component: RouteRegistryManager,
+    props: {
+      onSaved: async () => {
+        await store.refreshNavigation()
+      },
+    },
+    size: '2xl',
+    centered: true,
+    scrollable: true,
+  })
+}
+
 async function changePosition(value: string | number | null) {
   if (value === null || value === store.position) return
   const next = positionOptions.find((o) => o.value === value)?.value
@@ -315,6 +331,10 @@ onMounted(async () => {
         <p class="text-sm text-slate-500">Atur struktur menu, posisi, dan hak akses navigasi.</p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <BaseButton variant="secondary" @click="openRegistryManager">
+          <Route class="h-4 w-4" />
+          Kelola Route Registry
+        </BaseButton>
         <BaseButton variant="secondary" @click="openRegistryImport">
           <Route class="h-4 w-4" />
           Import Route Registry
