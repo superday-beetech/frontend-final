@@ -107,6 +107,10 @@ export interface RouteRegistryCandidate {
   exists: boolean
   method?: string
   controller?: string
+  module?: string
+  endpoint?: string
+  is_routable?: boolean | string | number
+  is_allowed?: boolean | string | number
 }
 
 export interface RouteRegistryPreview {
