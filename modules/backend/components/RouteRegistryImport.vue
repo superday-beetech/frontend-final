@@ -28,10 +28,12 @@ const loadError = ref('')
 const existingMenus = ref<unknown[]>([])
 const candidates = ref<RouteRegistryCandidate[]>([])
 const groups = ref<string[]>([])
+const businessTypes = ref<string[]>([])
 
 const selected = reactive<Record<string, boolean>>({})
 const positions = reactive<Record<string, MenuPosition>>({})
 const selectedGroups = reactive<Record<string, string[]>>({})
+const selectedBusinessTypes = reactive<Record<string, string[]>>({})
 
 // ── Computed ──
 const availableCandidates = computed(() => candidates.value.filter((item) => !item.exists && Boolean(item.url)))
@@ -57,11 +59,19 @@ function initializeCandidate(item: RouteRegistryCandidate) {
   if (!(key in selected)) selected[key] = false
   if (!(key in positions)) positions[key] = 'sidebar'
   if (!(key in selectedGroups)) selectedGroups[key] = []
+  if (!(key in selectedBusinessTypes)) selectedBusinessTypes[key] = []
 }
 
 function toggleGroup(key: string, group: string, checked: boolean) {
   const current = selectedGroups[key] ?? []
   selectedGroups[key] = checked ? [...new Set([...current, group])] : current.filter((item) => item !== group)
+}
+
+function toggleBusinessType(key: string, businessType: string, checked: boolean) {
+  const current = selectedBusinessTypes[key] ?? []
+  selectedBusinessTypes[key] = checked
+    ? [...new Set([...current, businessType])]
+    : current.filter((item) => item !== businessType)
 }
 
 // ── Actions ──
@@ -74,6 +84,7 @@ async function loadPreview() {
     existingMenus.value = result.menus ?? []
     candidates.value = result.candidates ?? []
     groups.value = result.groups ?? []
+    businessTypes.value = result.business_types ?? []
 
     for (const item of candidates.value) initializeCandidate(item)
   } catch (error) {
@@ -95,6 +106,7 @@ async function saveSelected() {
         route_menu_id: Number(item.id),
         position: positions[candidateKey(item)],
         groups: [...(selectedGroups[candidateKey(item)] ?? [])],
+        business_types: [...(selectedBusinessTypes[candidateKey(item)] ?? [])],
       }))
 
     if (items.some((item) => !Number.isInteger(item.route_menu_id) || item.route_menu_id <= 0)) {
@@ -225,6 +237,21 @@ onMounted(loadPreview)
                 <p v-if="selected[candidateKey(item)] && !(selectedGroups[candidateKey(item)]?.length)" class="mt-2 text-[11px] font-medium text-rose-600 dark:text-rose-400">
                   Pilih minimal satu grup akses.
                 </p>
+                <div v-if="selected[candidateKey(item)] && businessTypes.length" class="mt-3">
+                  <p class="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400">Batasi jenis usaha (opsional)</p>
+                  <div class="flex flex-wrap gap-3">
+                    <label v-for="businessType in businessTypes" :key="businessType" class="flex cursor-pointer items-center gap-1.5 text-xs">
+                      <input
+                        type="checkbox"
+                        :checked="selectedBusinessTypes[candidateKey(item)]?.includes(businessType) ?? false"
+                        class="h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        @change="toggleBusinessType(candidateKey(item), businessType, ($event.target as HTMLInputElement).checked)"
+                      />
+                      <span class="capitalize text-slate-600 dark:text-slate-400">{{ businessType.replaceAll('_', ' ') }}</span>
+                    </label>
+                  </div>
+                  <p class="mt-1 text-[10px] text-slate-400">Tanpa pilihan berarti berlaku untuk semua jenis usaha.</p>
+                </div>
               </td>
               <td class="px-4 py-3">
                 <BaseSelect
