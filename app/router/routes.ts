@@ -205,18 +205,18 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
-        path: '/pharmacy/recall',
-        name: 'PharmacyProductRecall',
-        component: resolveView('pharmacy/recall/views/ProductRecallView'),
+        path: '/inventory/recall',
+        name: 'InventoryProductRecall',
+        component: resolveView('inventory/views/ProductRecallView'),
         meta: {
           requiresAuth: true,
           title: 'Product Recall',
         },
       },
       {
-        path: '/pharmacy/replenishment',
-        name: 'PharmacyReplenishment',
-        component: resolveView('pharmacy/procurement/views/ReplenishmentView'),
+        path: '/procurement/replenishment',
+        name: 'ProcurementReplenishment',
+        component: resolveView('procurement/views/ReplenishmentView'),
         meta: {
           requiresAuth: true,
           title: 'Defekta & Pengadaan',
