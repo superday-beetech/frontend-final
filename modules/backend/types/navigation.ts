@@ -117,10 +117,12 @@ export interface RouteRegistryPreview {
   menus: NavigationMenu[]
   candidates: RouteRegistryCandidate[]
   groups: string[]
+  business_types: string[]
 }
 
 export interface RouteRegistrySaveItem {
   route_menu_id: number
   position: MenuPosition
   groups: string[]
+  business_types: string[]
 }
