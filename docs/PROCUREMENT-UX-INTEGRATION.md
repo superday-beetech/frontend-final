@@ -128,3 +128,11 @@ Do not duplicate backend business rules in ad-hoc frontend calculations. Derived
 ## 9. Release gate
 
 Do not mark procurement UX ready until all links/actions are verified against real API behavior, role-specific journeys are exercised, direct navigation is safe, totals reconcile, async failures are recoverable, and the complete operator journey has been accepted. Record exact tests and manual evidence in this document and the backend playbook.
+
+### 2026-12-25 — Source mapping and UX workflow review
+- Located actual PO, GR and invoice screens under `modules/pharmacy/procurement`, with supplier payment UI under `modules/finance`.
+- Confirmed service clients expose PO submit/approve/reject/cancel, GR post/void, invoice verify/post/void and payment allocation operations.
+- Confirmed PO view includes workflow configuration and permission-aware submit/approve/reject/cancel actions; invoice view includes verify/post/void and invoice-originated payment actions.
+- Architectural caution: the procurement UI's pharmacy namespace may reflect existing module/menu ownership. Do not rename or move it as a cosmetic cleanup; establish generic procurement vs pharmacy procurement requirements and route/menu dependencies first.
+- Source inspection does not verify every button, route, loading state, permission, or API result at runtime. No browser workflow or build/typecheck was executed.
+- Next: inspect full handlers, supplier payment modal/API contract, route registration and shared modal/pagination patterns; then make targeted changes only where backend contracts are confirmed.
