@@ -128,7 +128,7 @@ async function save() {
 async function remove(item: PermissionRecord) {
   const accepted = await confirm({
     title: 'Hapus master permission?',
-    message: `Permission "${item.name}" hanya dapat dihapus jika belum dipakai oleh grup atau pengguna. Penghapusan tidak menghapus atau mengubah permission lain.`,
+    message: `Permission "${item.name}" hanya dapat dihapus jika belum dipakai oleh grup, pengguna, atau Route Registry. Cabut seluruh relasi terlebih dahulu. Penghapusan tidak mengubah permission lain.`,
     confirmText: 'Hapus Permission',
     variant: 'danger',
   })
