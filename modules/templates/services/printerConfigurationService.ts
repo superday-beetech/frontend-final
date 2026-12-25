@@ -1,9 +1,10 @@
 import { http } from '@/core/api/client'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { printerService } from '@/modules/templates/services/printerService'
+import { printerAdapterRegistry, type PrinterAdapterDriver } from '@/shared/platform/printer-adapter-registry'
 
 export type PrintPurpose = 'receipt' | 'label' | 'invoice' | 'report' | 'document'
-export type PrintAdapter = 'browser' | 'electron' | 'qz'
+export type PrintAdapter = string
 export type PrinterConnection = 'system' | 'usb' | 'bluetooth' | 'network'
 export type PrinterDeviceType = 'server' | 'cashier' | 'workstation'
 
@@ -66,7 +67,7 @@ function normalize(value: unknown): PrinterConfiguration {
   if (!value || typeof value !== 'object') return structuredClone(empty)
   const raw = value as Partial<PrinterConfiguration>
   const profiles = Array.isArray(raw.profiles) ? raw.profiles.filter((item): item is PrinterProfile =>
-    Boolean(item && typeof item.id === 'string' && typeof item.name === 'string' && ['browser', 'electron', 'qz'].includes(item.adapter)),
+    Boolean(item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.adapter === 'string' && /^[a-z][a-z0-9._-]{1,63}$/.test(item.adapter)),
   ) : []
   const routes = { ...empty.routes, ...(raw.routes ?? {}) }
   const pos = raw.pos && typeof raw.pos === 'object' ? raw.pos : undefined
@@ -302,61 +303,22 @@ export const printerConfigurationService = {
     await this.printPdf(profile, blob, fallbackWindow, copies)
   },
   async printPdf(profile: PrinterProfile | null, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
-    const openInBrowser = (): void => {
-      const url = URL.createObjectURL(blob)
-      fallbackWindow.addEventListener('beforeunload', () => URL.revokeObjectURL(url), { once: true })
-      fallbackWindow.location.replace(url)
+    const selected = profile ?? {
+      id: 'browser-fallback', name: 'Browser default', adapter: 'browser', deviceName: 'Browser default',
+      connection: 'system', protocol: 'pdf' as const, paperWidthMm: 80, paperHeightMm: 0, marginMm: 0, isDefault: true,
     }
-    if (!profile || profile.adapter === 'browser') {
-      openInBrowser()
-      return
+    const driver = printerAdapterRegistry.get(selected.adapter)
+    if (!driver || !driver.protocols.includes('pdf')) {
+      throw new Error('Adapter printer ' + selected.adapter + ' tidak tersedia atau tidak mendukung PDF pada runtime ini.')
     }
-    if (profile.protocol !== 'pdf') {
-      throw new Error('Pemetaan printer laporan harus menggunakan protokol PDF. Ubah protokol profil menjadi PDF atau pilih Browser.')
-    }
-    if (profile.adapter === 'qz') {
-      try {
-        await printerService.printPdf(profile.deviceName, blob, profile.paperWidthMm, profile.paperHeightMm, profile.marginMm, copies)
-        fallbackWindow.close()
-      } catch {
-        openInBrowser()
-      }
-      return
-    }
-    const bridge = window as Window & { electronAPI?: { printers?: { printPdf?: (options: { printerName: string; data: Uint8Array; widthMm: number; heightMm: number; marginMm: number; copies: number }) => Promise<void> } } }
-    if (!bridge.electronAPI?.printers?.printPdf) {
-      openInBrowser()
-      return
-    }
-    try {
-      await bridge.electronAPI.printers.printPdf({
-        printerName: profile.deviceName,
-        data: new Uint8Array(await blob.arrayBuffer()),
-        widthMm: profile.paperWidthMm,
-        heightMm: profile.paperHeightMm,
-        marginMm: profile.marginMm,
-        copies: Math.max(1, Math.min(20, Math.floor(copies))),
-      })
-      fallbackWindow.close()
-    } catch {
-      openInBrowser()
-    }
+    await driver.printPdf(selected, blob, fallbackWindow, copies)
   },
   async printHtml(profile: PrinterProfile, html: string, copies = 1): Promise<void> {
-    if (profile.protocol !== 'html') {
-      throw new Error('Protokol ' + profile.protocol.toUpperCase() + ' belum didukung oleh renderer cetak HTML. Pilih HTML / Driver sampai adapter native tersedia.')
+    const driver = printerAdapterRegistry.get(profile.adapter)
+    if (!driver || !driver.protocols.includes('html')) {
+      throw new Error('Adapter printer ' + profile.adapter + ' tidak tersedia atau tidak mendukung HTML pada runtime ini.')
     }
-    if (profile.adapter === 'qz') {
-      await printerService.printHtml(profile.deviceName, html, profile.paperWidthMm, profile.paperHeightMm, copies)
-      return
-    }
-    if (profile.adapter === 'electron') {
-      const bridge = window as Window & { electronAPI?: { printers?: { printHtml?: (options: { printerName: string; html: string; widthMm: number; heightMm: number; marginMm: number; copies: number; protocol: string }) => Promise<void> } } }
-      if (!bridge.electronAPI?.printers?.printHtml) { await this.printInBrowser(html); return }
-      await bridge.electronAPI.printers.printHtml({ printerName: profile.deviceName, html, widthMm: profile.paperWidthMm, heightMm: profile.paperHeightMm, marginMm: profile.marginMm, copies, protocol: profile.protocol })
-      return
-    }
-    await this.printInBrowser(html)
+    await driver.printHtml(profile, html, copies)
   },
   async printInBrowser(html: string): Promise<void> {
     const frame = document.createElement('iframe')
@@ -418,11 +380,92 @@ export const printerConfigurationService = {
     else await this.printHtml({ ...profile, paperHeightMm: printHeight }, html, 1)
   },
   async detect(adapter: PrintAdapter): Promise<string[]> {
-    if (adapter === 'browser') return ['Browser default']
-    if (adapter === 'qz') return (await printerService.listPrinters()).map(item => item.name)
-    const bridge = window as Window & { electronAPI?: { printers?: { list?: () => Promise<Array<string | { name?: string }>> } } }
+    const driver = printerAdapterRegistry.get(adapter)
+    if (!driver) throw new Error('Adapter printer ' + adapter + ' belum terdaftar pada runtime ini.')
+    return driver.detect()
+  },
+}>> } } }
     if (!bridge.electronAPI?.printers?.list) throw new Error('Bridge printer Electron belum tersedia pada aplikasi desktop ini.')
     const devices = await bridge.electronAPI.printers.list()
     return devices.map(item => typeof item === 'string' ? item : String(item.name ?? '')).filter(Boolean)
   },
 }
+
+function openPdfInBrowser(blob: Blob, fallbackWindow: Window): void {
+  const url = URL.createObjectURL(blob)
+  fallbackWindow.addEventListener('beforeunload', () => URL.revokeObjectURL(url), { once: true })
+  fallbackWindow.location.replace(url)
+}
+
+function registerBuiltinPrinterAdapter(driver: PrinterAdapterDriver): void {
+  if (!printerAdapterRegistry.get(driver.id)) printerAdapterRegistry.register(driver)
+}
+
+registerBuiltinPrinterAdapter({
+  id: 'browser',
+  label: 'Browser Print',
+  description: 'Menggunakan dialog cetak browser dan printer default sistem.',
+  protocols: ['html', 'pdf'],
+  detect: async () => ['Browser default'],
+  printHtml: async (_profile, html) => printerConfigurationService.printInBrowser(html),
+  printPdf: async (_profile, blob, fallbackWindow) => openPdfInBrowser(blob, fallbackWindow),
+})
+
+registerBuiltinPrinterAdapter({
+  id: 'qz',
+  label: 'QZ Tray',
+  description: 'Mendeteksi printer sistem melalui QZ Tray yang aktif.',
+  protocols: ['html', 'pdf'],
+  detect: async () => (await printerService.listPrinters()).map((item) => item.name),
+  printHtml: async (profile, html, copies) =>
+    printerService.printHtml(profile.deviceName, html, profile.paperWidthMm, profile.paperHeightMm, copies),
+  printPdf: async (profile, blob, fallbackWindow, copies) => {
+    try {
+      await printerService.printPdf(profile.deviceName, blob, profile.paperWidthMm, profile.paperHeightMm, profile.marginMm, copies)
+      fallbackWindow.close()
+    } catch {
+      openPdfInBrowser(blob, fallbackWindow)
+    }
+  },
+})
+
+registerBuiltinPrinterAdapter({
+  id: 'electron',
+  label: 'Electron Desktop',
+  description: 'Menggunakan printer bridge yang disediakan host desktop Electron.',
+  protocols: ['html', 'pdf'],
+  detect: async () => {
+    const bridge = window as Window & { electronAPI?: { printers?: { list?: () => Promise<Array<string | { name?: string }>> } } }
+    if (!bridge.electronAPI?.printers?.list) throw new Error('Bridge printer Electron belum tersedia pada aplikasi desktop ini.')
+    const devices = await bridge.electronAPI.printers.list()
+    return devices.map((item) => typeof item === 'string' ? item : String(item.name ?? '')).filter(Boolean)
+  },
+  printHtml: async (profile, html, copies) => {
+    const bridge = window as Window & { electronAPI?: { printers?: { printHtml?: (options: { printerName: string; html: string; widthMm: number; heightMm: number; marginMm: number; copies: number; protocol: string }) => Promise<void> } } }
+    if (!bridge.electronAPI?.printers?.printHtml) {
+      await printerConfigurationService.printInBrowser(html)
+      return
+    }
+    await bridge.electronAPI.printers.printHtml({
+      printerName: profile.deviceName, html, widthMm: profile.paperWidthMm,
+      heightMm: profile.paperHeightMm, marginMm: profile.marginMm, copies, protocol: profile.protocol,
+    })
+  },
+  printPdf: async (profile, blob, fallbackWindow, copies) => {
+    const bridge = window as Window & { electronAPI?: { printers?: { printPdf?: (options: { printerName: string; data: Uint8Array; widthMm: number; heightMm: number; marginMm: number; copies: number }) => Promise<void> } } }
+    if (!bridge.electronAPI?.printers?.printPdf) {
+      openPdfInBrowser(blob, fallbackWindow)
+      return
+    }
+    try {
+      await bridge.electronAPI.printers.printPdf({
+        printerName: profile.deviceName, data: new Uint8Array(await blob.arrayBuffer()),
+        widthMm: profile.paperWidthMm, heightMm: profile.paperHeightMm,
+        marginMm: profile.marginMm, copies: Math.max(1, Math.min(20, Math.floor(copies))),
+      })
+      fallbackWindow.close()
+    } catch {
+      openPdfInBrowser(blob, fallbackWindow)
+    }
+  },
+})
