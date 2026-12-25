@@ -6,7 +6,7 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
-import { RefreshCw, Search, ShieldCheck, ShieldOff, Trash2 } from '@lucide/vue'
+import { RefreshCw, Search, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ onSaved?: () => void | Promise<void> }>()
 const { confirm } = useConfirm()
