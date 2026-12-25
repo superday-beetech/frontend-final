@@ -384,11 +384,6 @@ export const printerConfigurationService = {
     if (!driver) throw new Error('Adapter printer ' + adapter + ' belum terdaftar pada runtime ini.')
     return driver.detect()
   },
-}>> } } }
-    if (!bridge.electronAPI?.printers?.list) throw new Error('Bridge printer Electron belum tersedia pada aplikasi desktop ini.')
-    const devices = await bridge.electronAPI.printers.list()
-    return devices.map(item => typeof item === 'string' ? item : String(item.name ?? '')).filter(Boolean)
-  },
 }
 
 function openPdfInBrowser(blob: Blob, fallbackWindow: Window): void {
