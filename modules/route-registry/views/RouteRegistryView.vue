@@ -260,14 +260,14 @@ async function openPermissionEditor(item: RouteRegistryItem) {
   permissionEditorLoading.value = true
   permissionEndpoint.value = item.endpoint
   permissionRouteId.value = item.registry.id
-  permissionText.value = (item.registry.permissions ?? []).join('\\n')
+  permissionText.value = (item.registry.permissions ?? []).join('\n')
   permissionEditorLoading.value = false
 }
 
 async function savePermissionEditor() {
   if (!permissionEndpoint.value || !permissionRouteId.value || permissionSaving.value) return
   const permissions = [...new Set(permissionText.value
-    .split(/[\\n,;]+/)
+    .split(/[\n,;]+/)
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean))]
   if (!permissions.length) {
@@ -475,7 +475,8 @@ onMounted(loadRegistered)
                 </td>
                 <td class="px-4 py-3">
                   <div v-if="item.registry" class="flex justify-end gap-1.5">
-                    <button type="button" :disabled="busy" class="rounded-lg border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40 dark:border-violet-900 dark:text-violet-300 dark:hover:bg-violet-950/40" @click="openPermissionEditor(item)">Atur Permission</button>\n                    <button type="button" :disabled="busy" class="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40" @click="openVerbEditor(item)">Atur Verb</button>
+                    <button type="button" :disabled="busy" class="rounded-lg border border-violet-200 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40 dark:border-violet-900 dark:text-violet-300 dark:hover:bg-violet-950/40" @click="openPermissionEditor(item)">Atur Permission</button>
+                    <button type="button" :disabled="busy" class="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-40 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40" @click="openVerbEditor(item)">Atur Verb</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40" @click="applySingleAction('update', item)">Perbarui</button>
                     <button type="button" :disabled="busy" class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40" @click="applySingleAction('delete', item)">Hapus</button>
                   </div>
