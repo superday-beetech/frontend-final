@@ -9,6 +9,7 @@ import type {
   MenuPosition,
   MenuSection,
   RouteRegistryPreview,
+  RouteRegistryRecord,
   RouteRegistrySaveItem,
 } from '../types/navigation'
 
@@ -209,5 +210,31 @@ export const navigationApi = {
     }
 
     return data
+  },
+
+  async scanRouteRegistry(): Promise<RouteRegistryRecord[]> {
+    const { data } = await http.post<RouteRegistrySaveResponse>('/backend/navigation-api/sync-menu-save', {
+      action: 'scan_registry',
+    })
+    if (data.status !== 'success') throw new Error(data.message || 'Gagal memindai Route Registry.')
+    return (data.data.records ?? []) as RouteRegistryRecord[]
+  },
+
+  async updateRouteRegistry(record: Pick<RouteRegistryRecord, 'id' | 'is_routable' | 'is_allowed'>): Promise<void> {
+    const { data } = await http.post<RouteRegistrySaveResponse>('/backend/navigation-api/sync-menu-save', {
+      action: 'update_registry',
+      id: record.id,
+      is_routable: Boolean(record.is_routable),
+      is_allowed: Boolean(record.is_allowed),
+    })
+    if (data.status !== 'success') throw new Error(data.message || 'Gagal memperbarui Route Registry.')
+  },
+
+  async deleteRouteRegistry(id: number): Promise<void> {
+    const { data } = await http.post<RouteRegistrySaveResponse>('/backend/navigation-api/sync-menu-save', {
+      action: 'delete_registry',
+      id,
+    })
+    if (data.status !== 'success') throw new Error(data.message || 'Gagal menghapus Route Registry.')
   },
 }
