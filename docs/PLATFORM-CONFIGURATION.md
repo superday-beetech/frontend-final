@@ -12,6 +12,18 @@ ACN ERP tidak mengunci aplikasi pada Tauri, Electron, browser, atau vendor runti
 
 Jangan menyimpan nama printer fisik, port, token perangkat, atau identitas terminal di pengaturan global.
 
+## Mengelola kebijakan melalui UI
+
+1. Buka Sistem → Pengaturan Aplikasi.
+2. Jika grup Platform belum ada, buat class Platform.
+3. Tambahkan property runtimePolicy dengan tipe JSON.
+4. Simpan kebijakan global. Jika grup Platform sudah tersedia, editor menambahkan default runtimePolicy sebagai baris baru yang dapat disimpan.
+5. Untuk membatasi organisasi/unit, buka Organization Settings dan buat setting bernama platform.runtimePolicy dengan nilai JSON yang sama. Pilih scope organisasi atau unit. Scope yang lebih rendah hanya boleh mempersempit runtime/capability dari scope di atasnya.
+
+Contoh awal untuk global: enabledRuntimeIds berisi web, sedangkan disabledCapabilities dan requiredCapabilities berupa array kosong. Jangan mengaktifkan ID runtime yang adapter-nya belum terpasang.
+
+Setelah konteks organisasi atau unit diganti, pemanggil konfigurasi harus menjalankan refresh() agar kebijakan tenant dimuat ulang. Resolver menolak penggunaan capability sebelum kebijakan global dan tenant selesai dimuat.
+
 ## Registry runtime
 
 Adapter didaftarkan melalui platformAdapterRegistry.register(). ID adapter bersifat stabil dan bebas vendor, misalnya web, tauri.desktop, atau custom.kiosk. Daftar ini tidak tertutup; runtime baru tidak membutuhkan perubahan pada modul bisnis.
