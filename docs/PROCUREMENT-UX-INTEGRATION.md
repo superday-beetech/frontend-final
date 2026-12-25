@@ -153,3 +153,4 @@ Do not mark procurement UX ready until all links/actions are verified against re
 - The dialog explains the reversal effect, requires a non-empty reason (maximum 500 characters), and asks for a separate irreversible-action confirmation before calling the API.
 - The payment remains unchanged if the user cancels either dialog; success is shown only after the backend confirms the reversal.
 - Frontend typecheck/build/unit tests for this latest UI change are pending the latest PR CI run.
+- Added a request-sequence guard to the supplier-payment list so an older in-flight response cannot overwrite a newer refresh after a save/void or overlapping request.
