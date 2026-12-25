@@ -105,10 +105,10 @@ export const routeRegistryApi = {
     return request<{ id: number; endpoint: string; verbs: string[] }>('get', `getVerbs/${id}`)
   },
 
-  async savePermissions(endpoint: string, permissions: string[]) {
+  async savePermissions(routeId: number, permissions: string[]) {
     return request<Record<string, unknown>>('post', 'apply', {
       action: 'permissions',
-      selected: [{ endpoint, permissions }],
+      selected: [{ route_id: routeId, permissions }],
     })
   },
 
