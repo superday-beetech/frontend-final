@@ -469,6 +469,20 @@ Konfigurasi printer berada di modul `templates`, terutama layanan konfigurasi pr
 
 Printer fisik yang tersedia bergantung pada sistem operasi, browser, driver, permission, dan koneksi terminal. Browser tidak dapat menjamin semua printer jaringan terdeteksi otomatis.
 
+### Platform runtime dan adapter
+
+Runtime tidak dikunci ke Tauri atau vendor desktop tertentu. Fondasi platform berada di `shared/platform`:
+
+- `PlatformAdapterRegistry` mendaftarkan runtime yang benar-benar disediakan build.
+- Runtime mengumumkan capability; modul meminta capability, bukan memeriksa `isTauri`, `isElectron`, atau user-agent.
+- `PrinterAdapterRegistry` mendaftarkan driver cetak secara terpisah dari runtime.
+- Pengaturan global `Platform.runtimePolicy` dibaca melalui Settings store yang sudah ada. Organisasi/unit dapat mempersempit kebijakan melalui Organization Settings.
+- Identitas terminal dan profil printer tetap disimpan per workstation melalui backend.
+
+Detail administrasi, format kebijakan, prioritas scope, dan cara menambahkan runtime/driver baru tersedia di [docs/PLATFORM-CONFIGURATION.md](docs/PLATFORM-CONFIGURATION.md).
+
+Penambahan Tauri di masa mendatang harus berupa adapter runtime dan driver perangkat yang terdaftar, bukan perubahan vendor-specific pada modul bisnis.
+
 ### Barcode dan QR
 
 - `html5-qrcode` digunakan untuk pembacaan barcode/QR melalui kamera.
