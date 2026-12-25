@@ -104,7 +104,7 @@ async function loadReceipts() {
   errorMessage.value = ''
 
   try {
-    const response = await api.get('/pharmacy/goods-receipts')
+    const response = await api.get('/procurement/goods-receipt-api')
 
     const data = getResponseData(response)
 
@@ -131,7 +131,7 @@ async function loadReceiptDetail() {
   createdReturnId.value = null
 
   try {
-    const response = await api.get(`/pharmacy/goods-receipt-detail/${selectedReceiptId.value}`)
+    const response = await api.get(`/procurement/goods-receipt-api/show/${selectedReceiptId.value}`)
 
     const receipt = getResponseData(response) as GoodsReceipt
 
@@ -147,7 +147,7 @@ async function loadReceiptDetail() {
 
     items.value = await Promise.all(
       receipt.items.map(async (receiptItem) => {
-        const batchResponse = await api.get('/pharmacy/inventory-api/batches', {
+        const batchResponse = await api.get('/inventory/inventory-api/batches', {
           params: {
             page: 1,
             per_page: 100,
