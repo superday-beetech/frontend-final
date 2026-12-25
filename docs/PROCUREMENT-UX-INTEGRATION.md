@@ -142,3 +142,9 @@ Do not mark procurement UX ready until all links/actions are verified against re
 - Explicitly configured workflows require different actors: the PO requester cannot approve/reject their own PO, and a previous stage actor cannot process a later stage in the same workflow round.
 - The default workflow without an explicit configuration remains the backward-compatible single-operator route.
 - No frontend build, typecheck, lint, browser test or role-based manual acceptance was executed in this environment.
+
+### 2026-12-25 — CI result and UAT handoff
+- Frontend GitHub Actions run `51779726446` completed successfully: Vue/TypeScript typecheck, production build, production dependency audit, and unit tests all passed.
+- Backend GitHub Actions run `51779723666` completed successfully, including PHP syntax scan, MySQL 8.4 migration/integrity checks, and PHPUnit.
+- The detailed staging operator runbook is maintained in [backend-final/docs/PROCUREMENT-USER-ACCEPTANCE.md](https://github.com/superday-beetech/backend-final/blob/release/production-procurement-payments/docs/PROCUREMENT-USER-ACCEPTANCE.md).
+- No browser-driven operator acceptance or live database transaction was performed by this work session. Do not mark production-ready until the UAT evidence is complete.
