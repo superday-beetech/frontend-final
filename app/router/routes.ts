@@ -89,6 +89,15 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Perangkat & Jaringan' },
       },
       {
+        path: '/system/route-registry',
+        name: 'RouteRegistryManagement',
+        component: resolveView('route-registry/views/RouteRegistryView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Route Registry',
+        },
+      },
+      {
         path: '/settings/printers',
         name: 'PrinterSettings',
         component: resolveView('templates/PrinterSettingsView'),
