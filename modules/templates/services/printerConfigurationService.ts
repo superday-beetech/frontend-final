@@ -391,12 +391,15 @@ export const printerConfigurationService = {
     const printHeight = height > 0 ? height : 100
     const margin = profile?.marginMm ?? 0
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Halaman uji cetak ACN</strong><div class="line">Tujuan: ${safePurpose}</div><div>Profil: ${safeProfileName}</div><div>Perangkat: ${safeDeviceName}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
+    const defaultAdapterId = getDefaultPrinterAdapterId()
+    const defaultDriver = printerAdapterRegistry.get(defaultAdapterId)
     const selected = profile ?? {
-      id: 'default-test', name: 'Default printer', adapter: getDefaultPrinterAdapterId(),
-      deviceName: 'Default printer', connection: 'system', protocol: 'html' as const,
+      id: 'default-test', name: 'Default printer', adapter: defaultAdapterId,
+      deviceName: 'Default printer', connection: 'system',
+      protocol: defaultDriver?.protocols.includes('html') ? 'html' as const : 'pdf' as const,
       paperWidthMm: width, paperHeightMm: printHeight, marginMm: margin, isDefault: true,
     }
-    if (!selected.adapter) throw new Error('Belum ada adapter printer default yang terdaftar.')
+    if (!selected.adapter || !printerAdapterRegistry.get(selected.adapter)) throw new Error('Belum ada adapter printer default yang terdaftar.')
     if (selected.protocol === 'pdf') {
       const fallbackWindow = window.open('', '_blank')
       if (!fallbackWindow) throw new Error('Jendela test PDF diblokir browser. Izinkan pop-up untuk situs ini.')
