@@ -295,7 +295,7 @@ onMounted(() => {
       role="alert"
     >
       {{ errorMessage }}
-      <BaseButton type="button" @click="errorMessage = ''"></BaseButton>
+      <BaseButton type="button" variant="ghost" size="sm" @click="errorMessage = ''">Tutup</BaseButton>
     </div>
 
     <div v-if="successMessage" class="rounded-lg border px-4 py-3 text-sm border-emerald-200 bg-emerald-50 text-emerald-800" role="alert">
