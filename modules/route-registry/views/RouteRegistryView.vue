@@ -242,7 +242,7 @@ async function saveVerbEditor() {
   if (!verbEndpoint.value || verbSaving.value || !verbRouteId.value) return
   verbSaving.value = true
   try {
-    const result = await routeRegistryApi.saveVerbs(verbEndpoint.value, verbSelection.value)
+    await routeRegistryApi.saveVerbs(verbEndpoint.value, verbSelection.value)
     const row = rows.value.find((item) => item.registry?.id === verbRouteId.value)
     if (row?.registry) row.registry.verbs = [...verbSelection.value]
     toast.success('HTTP verb disimpan', `${verbSelection.value.length} verb aktif untuk ${verbEndpoint.value}.`)
