@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Plus, Search, RefreshCw, ShieldCheck, Pencil, Trash2, X, LockKeyhole, KeyRound } from '@lucide/vue'
 import { permissionsApi, type PermissionRecord } from '../api/permissions.api'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -23,6 +23,7 @@ const description = ref('')
 const nameError = ref('')
 const requestError = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let loadSequence = 0
 
 const isEditing = computed(() => editing.value !== null)
 const firstRow = computed(() => total.value === 0 ? 0 : (page.value - 1) * perPage + 1)
@@ -36,20 +37,22 @@ function errorMessage(error: unknown): string {
 }
 
 async function load() {
-  if (loading.value) return
+  const sequence = ++loadSequence
   loading.value = true
   requestError.value = ''
   try {
     const result = await permissionsApi.list(page.value, perPage, search.value)
+    if (sequence !== loadSequence) return
     rows.value = result.items ?? []
     total.value = Number(result.total ?? 0)
     totalPages.value = Math.max(1, Number(result.total_pages ?? 1))
     page.value = Number(result.page ?? page.value)
   } catch (error) {
+    if (sequence !== loadSequence) return
     requestError.value = errorMessage(error)
     toast.error('Gagal memuat permission', requestError.value)
   } finally {
-    loading.value = false
+    if (sequence === loadSequence) loading.value = false
   }
 }
 
@@ -156,6 +159,10 @@ watch(search, () => {
 })
 
 onMounted(() => void load())
+onBeforeUnmount(() => {
+  loadSequence++
+  if (searchTimer) clearTimeout(searchTimer)
+})
 </script>
 
 <template>
