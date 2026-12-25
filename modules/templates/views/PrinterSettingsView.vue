@@ -45,7 +45,8 @@ const adapterOptions = computed(() => {
 const adapter = ref<PrintAdapter>('')
 watch(adapterOptions, (options) => {
   if (!options.some((driver) => driver.id === adapter.value)) {
-    adapter.value = options[0]?.id ?? ''
+    const preferred = platformConfiguration.policy.value.defaultPrinterAdapterId
+    adapter.value = options.find((driver) => driver.id === preferred)?.id ?? options[0]?.id ?? ''
   }
 }, { immediate: true })
 const detected = ref<string[]>([])
@@ -91,7 +92,7 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   testingPurpose.value = purpose
   const profileId = config.routes[purpose]
   const profile = config.profiles.find(item => item.id === profileId) ?? null
-  try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print Browser dibuka sebagai fallback.') }
+  try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print adapter default dibuka.') }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
 }
@@ -273,7 +274,7 @@ function adapterDescription(value: PrintAdapter): string { return printerAdapter
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-3"><h2 class="font-semibold text-slate-900 dark:text-white">Pemetaan kebutuhan cetak</h2><p class="text-sm text-slate-500">Tentukan profil printer untuk masing-masing proses. Template tidak menyimpan pilihan perangkat.</p></div>
       <div class="divide-y divide-slate-100 dark:divide-slate-700">
-        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" :disabled="saving" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in profilesForPurpose(purpose.value)" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }} · {{ profile.protocol.toUpperCase() }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose || !!testingProfileId || loadingDevice || saving" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
+        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" :disabled="saving" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan adapter default</option><option v-for="profile in profilesForPurpose(purpose.value)" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }} · {{ profile.protocol.toUpperCase() }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose || !!testingProfileId || loadingDevice || saving" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
       </div>
     </section>
     <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" :disabled="loadingDevice || saving" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>
