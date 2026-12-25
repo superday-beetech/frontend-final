@@ -39,7 +39,7 @@ function submit() {
       <div class="flex items-center justify-between"><p class="text-sm font-semibold text-slate-800 dark:text-white">Pilih batch terdampak</p><span class="text-xs text-slate-500">{{ selectedBatchIds.length }} dipilih</span></div>
       <div class="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <div v-for="batch in available" :key="batch.id" class="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-          <BaseCheckbox :model-value="selectedBatchIds.includes(batch.id)" :label="batch.product_name" :description="batch.sku || undefined" @update:model-value="value => toggleBatch(batch.id, value)" />
+          <BaseCheckbox :model-value="selectedBatchIds.includes(Number(batch.id))" :label="batch.product_name" :description="batch.sku || undefined" @update:model-value="value => toggleBatch(Number(batch.id), value)" />
           <p class="ml-8 mt-1 text-xs text-slate-500">Batch {{ batch.batch_number || '#' + batch.id }} · Sisa {{ batch.quantity_remaining }} · Kedaluwarsa {{ batch.expired_at || '—' }}</p>
         </div>
         <div v-if="available.length === 0" class="py-8 text-center text-sm text-slate-500"><PackageSearch class="mx-auto mb-2 size-6" />Tidak ada batch tersedia untuk dipilih.</div>
