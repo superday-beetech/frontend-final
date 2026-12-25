@@ -94,18 +94,24 @@ const formatDate = (value: string) => {
   });
 };
 
+let paymentsRequestSequence = 0
+
 const loadPayments = async () => {
-  loading.value = true;
+  const requestId = ++paymentsRequestSequence
+  loading.value = true
 
   try {
     const params: Record<string, string> = {}
     if (filters.date_from) params.date_from = filters.date_from
     if (filters.date_to) params.date_to = filters.date_to
-    payments.value = await financeService.getAllSupplierPayments(params);
+    const result = await financeService.getAllSupplierPayments(params)
+    if (requestId !== paymentsRequestSequence) return
+    payments.value = result
   } catch (error: any) {
-    toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error");
+    if (requestId !== paymentsRequestSequence) return
+    toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error")
   } finally {
-    loading.value = false;
+    if (requestId === paymentsRequestSequence) loading.value = false
   }
 };
 
