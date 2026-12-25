@@ -52,7 +52,8 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const createdReturnId = ref<number | null>(null)
 
-const now = new Date()\nconst today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+const now = new Date()
+const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
 
 const form = ref({
   return_number: '',
@@ -71,8 +72,12 @@ function getResponseData(response: any): any {
   return response?.data?.data
 }
 
-const deliveryOptions = computed(() => deliveries.value.map(delivery => ({ label: `${delivery.delivery_number} — ${delivery.customer_name || 'Customer'}`, value: delivery.id })))\nconst restockOptions = [{ label: 'Ya, layak restock', value: 'true' }, { label: 'Tidak layak restock', value: 'false' }]\n\nfunction generateReturnNumber(): string {
-  const now = new Date()\n  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
+const deliveryOptions = computed(() => deliveries.value.map(delivery => ({ label: `${delivery.delivery_number} — ${delivery.customer_name || 'Customer'}`, value: delivery.id })))
+const restockOptions = [{ label: 'Ya, layak restock', value: 'true' }, { label: 'Tidak layak restock', value: 'false' }]
+
+function generateReturnNumber(): string {
+  const now = new Date()
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
 
   const suffix = crypto.randomUUID().slice(0, 8).toUpperCase()
 
