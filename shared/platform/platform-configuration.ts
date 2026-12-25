@@ -44,6 +44,7 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
       requiredCapabilities: Array.isArray(candidate.requiredCapabilities)
         ? candidate.requiredCapabilities.filter((item): item is string => typeof item === 'string')
         : [],
+      ...(typeof candidate.defaultPrinterAdapterId === 'string' ? { defaultPrinterAdapterId: candidate.defaultPrinterAdapterId } : {}),
     }
   })
 
