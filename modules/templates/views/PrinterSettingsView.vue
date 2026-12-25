@@ -92,6 +92,11 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   testingPurpose.value = purpose
   const profileId = config.routes[purpose]
   const profile = config.profiles.find(item => item.id === profileId) ?? null
+  if (profile && !isAdapterAvailable(profile)) {
+    toast.warning('Pemetaan memakai adapter yang tidak tersedia atau tidak diizinkan pada runtime ini.')
+    testingPurpose.value = ''
+    return
+  }
   try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print adapter default dibuka.') }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
@@ -156,6 +161,17 @@ function removeProfile(id: string): void {
 async function save(): Promise<void> {
   if (loadingDevice.value || saving.value) return
   if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Identitas dan nama perangkat wajib tersedia.'); return }
+  const unavailablePurposes = purposes
+    .filter((purpose) => {
+      const profileId = config.routes[purpose.value]
+      const profile = config.profiles.find((item) => item.id === profileId)
+      return Boolean(profile && !isAdapterAvailable(profile))
+    })
+    .map((purpose) => purpose.label)
+  if (unavailablePurposes.length) {
+    toast.warning('Pemetaan berikut menggunakan adapter yang tidak tersedia atau tidak diizinkan: ' + unavailablePurposes.join(', '))
+    return
+  }
   const incompatiblePurposes: PrintPurpose[] = (['receipt', 'label'] as const).filter(purpose => {
     const profile = config.profiles.find(item => item.id === config.routes[purpose])
     return Boolean(profile && profile.protocol !== 'html')
