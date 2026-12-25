@@ -24,6 +24,12 @@ Contoh awal untuk global: enabledRuntimeIds berisi web, sedangkan disabledCapabi
 
 Setelah konteks organisasi atau unit diganti, pemanggil konfigurasi harus menjalankan refresh() agar kebijakan tenant dimuat ulang. Resolver menolak penggunaan capability sebelum kebijakan global dan tenant selesai dimuat.
 
+## Registry printer
+
+Printer provider tidak lagi memakai union ID tertutup pada UI atau backend. Driver mendaftarkan ID, label, protokol, deteksi perangkat, dan operasi cetaknya melalui PrinterAdapterRegistry. ID lama browser, qz, dan electron tetap diterima agar konfigurasi workstation lama tidak hilang.
+
+Ketersediaan driver pada UI mengikuti capability runtime dengan pola printer.adapter.<driver-id>. Runtime Web saat ini mengumumkan browser dan qz. Driver Electron yang terdaftar tidak otomatis ditampilkan atau diizinkan pada runtime Web. Runtime desktop baru dapat mendaftarkan driver sendiri dan mengumumkan capability yang sesuai.
+
 ## Registry runtime
 
 Adapter didaftarkan melalui platformAdapterRegistry.register(). ID adapter bersifat stabil dan bebas vendor, misalnya web, tauri.desktop, atau custom.kiosk. Daftar ini tidak tertutup; runtime baru tidak membutuhkan perubahan pada modul bisnis.
