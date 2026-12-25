@@ -6,14 +6,14 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
-import SalesReturnCreateView from './PurchaseReturnCreateView.vue'
+import SalesReturnCreateView from './SalesReturnCreateView.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useToast } from '@/shared/composables/useToast'
 import { returnsService } from '../services/returnsService'
 
 interface SalesReturn { id:number; return_number:string; customer_id:number; delivery_id:number; return_date:string; status:string; reason:string|null; total_amount:number; total_items:number; total_quantity:number; restockable_quantity:number; customer_name?:string; delivery_number?:string }
-const router=useRouter(); const {confirm}=useConfirm(); const toast=useToast()
+const createModalOpen=ref(false); const {confirm}=useConfirm(); const toast=useToast()
 const rows=ref<SalesReturn[]>([]); const selected=ref<Record<string,any>|null>(null)
 const loading=ref(false); const detailLoading=ref(false); const postingId=ref<number|null>(null)
 const search=ref(''); const status=ref(''); const page=ref(1); const perPage=ref(20); const total=ref(0); const totalPages=ref(1)
