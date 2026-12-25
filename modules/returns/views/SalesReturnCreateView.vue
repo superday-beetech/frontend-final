@@ -6,6 +6,9 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
+import { useToast } from '@/shared/composables/useToast'
+
+const toast = useToast()
 
 interface Delivery {
   id: number
@@ -209,8 +212,10 @@ async function submitReturn() {
     createdReturnId.value = Number(data?.return_id)
 
     successMessage.value = response.data?.message || 'Draft Sales Return berhasil dibuat.'
+    toast.success('Draft Sales Return berhasil dibuat.', form.value.return_number)
   } catch (error: any) {
     errorMessage.value = error.response?.data?.message || 'Gagal membuat Sales Return.'
+    toast.error('Gagal membuat Sales Return.', errorMessage.value)
   } finally {
     submitting.value = false
   }
