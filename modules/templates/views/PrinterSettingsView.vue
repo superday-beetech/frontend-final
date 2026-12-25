@@ -104,9 +104,12 @@ function createProfile(deviceName: string, notify = true): boolean {
     if (notify && deviceName.trim()) toast.warning('Printer tersebut sudah memiliki profil pada terminal ini.')
     return false
   }
+  const driver = printerAdapterRegistry.get(adapter.value)
+  if (!driver) { toast.warning('Adapter printer tidak tersedia pada runtime ini.'); return false }
+  const protocol = driver.protocols.includes('html') ? 'html' : 'pdf'
   const profile: PrinterProfile = {
     id: createProfileId(), name: deviceName, adapter: adapter.value, deviceName,
-    connection: 'system', protocol: 'html', paperWidthMm: 80, paperHeightMm: 0,
+    connection: 'system', protocol, paperWidthMm: 80, paperHeightMm: 0,
     marginMm: 0, isDefault: config.profiles.length === 0,
   }
   config.profiles.push(profile)
