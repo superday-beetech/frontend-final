@@ -1,8 +1,9 @@
-import { computed, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef } from 'vue'
 import { usePlatformSetting } from '@/shared/composables/usePlatformSetting'
 import { platformAdapterRegistry } from './adapter-registry'
-import type { PlatformPolicyOverrides, PlatformRuntimePolicy } from './types'
 import { mergePlatformPolicies } from './policy'
+import { loadOrganizationPlatformPolicy } from './platform-policy.service'
+import type { PlatformPolicyOverrides, PlatformRuntimePolicy } from './types'
 
 const DEFAULT_POLICY: PlatformRuntimePolicy = {
   enabledRuntimeIds: ['web'],
@@ -12,15 +13,18 @@ const DEFAULT_POLICY: PlatformRuntimePolicy = {
 
 export interface UsePlatformConfigurationResult {
   policy: ComputedRef<PlatformRuntimePolicy>
+  overrides: ComputedRef<PlatformPolicyOverrides>
   loading: ComputedRef<boolean>
   initialized: ComputedRef<boolean>
-  resolve: (runtimeId?: string, requiredCapabilities?: readonly string[], overrides?: PlatformPolicyOverrides) => ReturnType<typeof platformAdapterRegistry.resolve>
+  resolve: (runtimeId?: string, requiredCapabilities?: readonly string[], additionalOverrides?: PlatformPolicyOverrides) => ReturnType<typeof platformAdapterRegistry.resolve>
   refresh: () => Promise<void>
 }
 
-/** Reads the global policy from the existing settings store. */
 export function usePlatformConfiguration(): UsePlatformConfigurationResult {
   const setting = usePlatformSetting<PlatformRuntimePolicy>('Platform.runtimePolicy', DEFAULT_POLICY)
+  const tenantOverrides = ref<PlatformPolicyOverrides>({})
+  const tenantLoading = ref(false)
+  const tenantInitialized = ref(false)
 
   const policy = computed<PlatformRuntimePolicy>(() => {
     const value = setting.value.value
@@ -39,15 +43,35 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
     }
   })
 
+  const loading = computed(() => setting.loading.value || tenantLoading.value)
+  const initialized = computed(() => setting.initialized.value && tenantInitialized.value)
+
+  async function refresh(): Promise<void> {
+    tenantLoading.value = true
+    try {
+      await setting.refresh()
+      tenantOverrides.value = await loadOrganizationPlatformPolicy()
+      tenantInitialized.value = true
+    } finally {
+      tenantLoading.value = false
+    }
+  }
+
+  const overrides = computed(() => tenantOverrides.value)
+
   return {
     policy,
-    loading: setting.loading,
-    initialized: setting.initialized,
-    resolve: (runtimeId, requiredCapabilities = [], overrides = {}) => {
+    overrides,
+    loading,
+    initialized,
+    resolve: (runtimeId, requiredCapabilities = [], additionalOverrides = {}) => {
       const selectedRuntime = runtimeId ?? platformAdapterRegistry.getActiveRuntimeId() ?? ''
-      const effectivePolicy = mergePlatformPolicies(policy.value, overrides)
+      const effectivePolicy = mergePlatformPolicies(policy.value, {
+        ...tenantOverrides.value,
+        ...additionalOverrides,
+      })
       return platformAdapterRegistry.resolve(selectedRuntime, effectivePolicy, requiredCapabilities)
     },
-    refresh: setting.refresh,
+    refresh,
   }
 }
