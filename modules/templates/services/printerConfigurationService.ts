@@ -313,7 +313,7 @@ export const printerConfigurationService = {
       const profileId = loaded.configuration.routes[purpose]
       profile = loaded.configuration.profiles.find(item => item.id === profileId) ?? null
     } catch {
-      // Never use a cache when tenant scope cannot be verified; use the explicit browser fallback.
+      // Never use a cache when tenant scope cannot be verified; use the configured default adapter.
     }
     await this.printPdf(profile, blob, fallbackWindow, copies)
   },
@@ -381,8 +381,8 @@ export const printerConfigurationService = {
     const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character] ?? character)
-    const name = profile?.deviceName || 'Browser default'
-    const profileName = profile?.name || 'Browser default'
+    const name = profile?.deviceName || 'Default printer'
+    const profileName = profile?.name || 'Default printer'
     const safePurpose = escapeHtml(purposeLabel)
     const safeProfileName = escapeHtml(profileName)
     const safeDeviceName = escapeHtml(name)
