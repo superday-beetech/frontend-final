@@ -2,7 +2,7 @@ import { http } from '@/core/api/client'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { printerService } from '@/modules/templates/services/printerService'
 import { deviceIdentityService, type PrinterDeviceIdentity } from '@/modules/core/devices/services/deviceIdentity.service'
-export type { PrinterDeviceIdentity } from '@/modules/core/devices/services/deviceIdentity.service'
+export type { PrinterDeviceIdentity }
 
 export type PrintPurpose = 'receipt' | 'label' | 'invoice' | 'report' | 'document'
 export type PrintAdapter = 'browser' | 'electron' | 'qz'
