@@ -89,7 +89,8 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Perangkat & Jaringan' },
       },
       {
-        path: '/system/route-registry',
+        path: '/route-registry',
+        alias: ['/system/route-registry'],
         name: 'RouteRegistryManagement',
         component: resolveView('route-registry/views/RouteRegistryView'),
         meta: {
