@@ -17,10 +17,149 @@ const busy = ref(false)
 const search = ref('')
 const page = ref(1)
 const perPage = 25
-const pagination = ref<RouteRegistryPagination>({
-  page: 1, perPage, total: 0, totalPages: 1, hasPrev: false, hasNext: false,
-})
 const selected = ref<string[]>([])
+const pagination = ref<RouteRegistryPagination>({
+  page: 1,
+  perPage,
+  total: 0,
+  totalPages: 1,
+  hasPrev: false,
+  hasNext: false,
+})
+
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'userMessage' in error && typeof error.userMessage === 'string') {
+    return error.userMessage
+  }
+  return error instanceof Error ? error.message : 'Terjadi kesalahan saat memproses Route Registry.'
+}
+
+function isOn(value: unknown): boolean {
+  return value === true || Number(value) === 1 || String(value).toLowerCase() === 'true'
+}
+
+function registryOf(item: RouteRegistryItem): RouteRegistryRecord | null {
+  return item.registry
+}
+
+const newRows = computed(() => rows.value.filter((item) => item.state === 'new' || !item.registry))
+const selectedRows = computed(() => rows.value.filter((item) => selected.value.includes(item.endpoint)))
+const selectedNew = computed(() => selectedRows.value.filter((item) => item.state === 'new' || !item.registry))
+const selectedRegistered = computed(() => selectedRows.value.filter((item) => item.state === 'registered' && item.registry))
+const selectableRows = computed(() => tab.value === 'scan'
+  ? rows.value.filter((item) => item.state === 'new' || !item.registry || item.state === 'registered')
+  : rows.value.filter((item) => item.state === 'registered' && item.registry))
+const totalRegistered = computed(() => tab.value === 'registered'
+  ? pagination.value.total
+  : rows.value.filter((item) => item.registry).length)
+const totalNew = computed(() => tab.value === 'scan' ? newRows.value.length : 0)
+
+function setTab(next: Tab) {
+  if (tab.value === next) return
+  tab.value = next
+  selected.value = []
+  if (next === 'scan') void runScan()
+  else {
+    page.value = 1
+    void loadRegistered()
+  }
+}
+
+async function loadRegistered() {
+  loading.value = true
+  try {
+    const result = await routeRegistryApi.registered(page.value, perPage, search.value.trim())
+    rows.value = result.items ?? []
+    pagination.value = result.pagination ?? pagination.value
+    page.value = pagination.value.page
+    selected.value = []
+  } catch (error) {
+    toast.error('Gagal memuat Route Registry', errorMessage(error))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function runScan() {
+  if (scanning.value) return
+  scanning.value = true
+  try {
+    const result = await routeRegistryApi.scan()
+    rows.value = result.items ?? []
+    selected.value = []
+    toast.success('Pemindaian selesai', `${result.total ?? rows.value.length} endpoint ditemukan. Database belum diubah.`)
+  } catch (error) {
+    toast.error('Pemindaian gagal', errorMessage(error))
+  } finally {
+    scanning.value = false
+  }
+}
+
+function toggleSelected(endpoint: string, checked: boolean) {
+  selected.value = checked
+    ? [...new Set([...selected.value, endpoint])]
+    : selected.value.filter((value) => value !== endpoint)
+}
+
+function selectAll(checked: boolean) {
+  selected.value = checked ? selectableRows.value.map((item) => item.endpoint) : []
+}
+
+async function applyAction(action: 'insert' | 'update' | 'delete') {
+  const items = action === 'insert' ? selectedNew.value : selectedRegistered.value
+  if (items.length === 0 || busy.value) return
+
+  const accepted = await confirm({
+    title: action === 'insert' ? 'Daftarkan endpoint' : action === 'update' ? 'Perbarui endpoint' : 'Hapus endpoint',
+    message: action === 'delete'
+      ? `Hapus ${items.length} endpoint terpilih beserta relasi permission, HTTP verb, dan sinkronisasi menu yang terkait? Tindakan ini tidak dapat dibatalkan.`
+      : `Lanjutkan ${action === 'insert' ? 'mendaftarkan' : 'memperbarui'} ${items.length} endpoint berdasarkan hasil scanner server?`,
+    confirmText: action === 'delete' ? 'Hapus Endpoint' : 'Ya, Lanjutkan',
+    variant: action === 'delete' ? 'danger' : 'primary',
+  })
+  if (!accepted) return
+
+  busy.value = true
+  try {
+    const result = await routeRegistryApi.apply(action, items.map((item) => item.endpoint))
+    toast.success('Route Registry berhasil diproses', JSON.stringify(result))
+    selected.value = []
+    if (action === 'delete') await loadRegistered()
+    else await runScan()
+  } catch (error) {
+    toast.error('Aksi Route Registry gagal', errorMessage(error))
+  } finally {
+    busy.value = false
+  }
+}
+
+async function changeStatus(item: RouteRegistryItem, field: 'routable' | 'allowed', value: boolean) {
+  const record = registryOf(item)
+  if (!record || busy.value) return
+  if (field === 'allowed' && value && !isOn(record.is_routable)) {
+    toast.warning('Aktifkan Routable terlebih dahulu', 'Endpoint yang tidak routable tidak dapat diizinkan.')
+    return
+  }
+
+  busy.value = true
+  try {
+    if (field === 'routable' && !value && isOn(record.is_allowed)) {
+      await routeRegistryApi.updateStatus(record.id, 'allowed', false)
+      record.is_allowed = 0
+    }
+    await routeRegistryApi.updateStatus(record.id, field, value)
+    if (field === 'routable') record.is_routable = value ? 1 : 0
+    else record.is_allowed = value ? 1 : 0
+    toast.success('Status endpoint diperbarui')
+  } catch (error) {
+    toast.error('Gagal memperbarui status', errorMessage(error))
+    if (tab.value === 'registered') await loadRegistered()
+    else await runScan()
+  } finally {
+    busy.value = false
+  }
+}
+
 function goToPage(next: number) {
   if (next < 1 || next > pagination.value.totalPages || loading.value) return
   page.value = next
