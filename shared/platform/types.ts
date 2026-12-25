@@ -16,6 +16,7 @@ export interface PlatformRuntimePolicy {
   enabledRuntimeIds?: string[]
   disabledCapabilities?: string[]
   requiredCapabilities?: string[]
+  defaultPrinterAdapterId?: string
 }
 
 export interface PlatformPolicyOverrides {
