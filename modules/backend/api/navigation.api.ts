@@ -77,6 +77,7 @@ function createMenuFormData(payload: MenuFormPayload): FormData {
   payload.groups.forEach((group) => {
     formData.append('groups[]', group)
   })
+  formData.append('business_types_present', '1')
   payload.business_types.forEach((type) => {
     formData.append('business_types[]', type)
   })
