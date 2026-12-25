@@ -15,6 +15,14 @@ describe('PlatformAdapterRegistry', () => {
     expect(() => registry.register({ id: 'runtime.two', capabilities: ['Bad Capability'] })).toThrow(/Invalid capability/)
   })
 
+  it('requires explicit activation of a registered runtime', () => {
+    const registry = new PlatformAdapterRegistry()
+    expect(() => registry.activate('runtime.one')).toThrow(/unregistered/)
+    registry.register({ id: 'runtime.one', capabilities: [] })
+    registry.activate('runtime.one')
+    expect(registry.getActiveRuntimeId()).toBe('runtime.one')
+  })
+
   it('resolves only enabled adapters and effective capabilities', () => {
     const registry = new PlatformAdapterRegistry()
     registry.register({ id: 'web', capabilities: ['browser.camera', 'printer.system-dialog'] })
