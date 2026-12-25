@@ -65,7 +65,8 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const createdReturnId = ref<number | null>(null)
 
-const now = new Date()\nconst today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+const now = new Date()
+const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
 
 const form = ref({
   return_number: '',
@@ -78,8 +79,11 @@ const totalQuantity = computed(() => items.value.reduce((total, item) => total +
 
 const totalAmount = computed(() => items.value.reduce((total, item) => total + Number(item.quantity || 0) * item.unitCost, 0))
 
-const receiptOptions = computed(() => receipts.value.map(receipt => ({ label: `${receipt.receipt_number} — ${receipt.supplier_name || 'Supplier'}`, value: receipt.id })))\n\nfunction generateReturnNumber(): string {
-  const now = new Date()\n  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
+const receiptOptions = computed(() => receipts.value.map(receipt => ({ label: `${receipt.receipt_number} — ${receipt.supplier_name || 'Supplier'}`, value: receipt.id })))
+
+function generateReturnNumber(): string {
+  const now = new Date()
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('')
 
   const suffix = crypto.randomUUID().slice(0, 8).toUpperCase()
 
@@ -419,18 +423,7 @@ onMounted(() => {
                 </td>
 
                 <td>
-                  <select
-                    v-model="item.batchId"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 form-select-sm"
-                    :disabled="submitting"
-                    @change="onBatchChange(item)"
-                  >
-                    <option value="">Pilih batch</option>
-                    <option v-for="batch in item.batches" :key="batch.id" :value="batch.id">
-                      {{ batch.batch_number }}
-                      — Sisa {{ batch.quantity_remaining }} — ED {{ batch.expired_at }}
-                    </option>
-                  </select>
+                  <BaseSelect v-model="item.batchId" :options="item.batches.map(batch => ({ label: `${batch.batch_number} — Sisa ${batch.quantity_remaining}`, value: batch.id }))" placeholder="Pilih batch" :disabled="submitting" @update:model-value="onBatchChange(item)" />
 
                   <small v-if="item.batches.length === 0" class="text-rose-600">Tidak ada batch tersedia.</small>
                 </td>
