@@ -2,6 +2,7 @@ import { http } from '@/core/api/client'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { printerService } from '@/modules/templates/services/printerService'
 import { printerAdapterRegistry, type PrinterAdapterDriver } from '@/shared/platform/printer-adapter-registry'
+import { useSettingsStore } from '@/shared/stores/settings.store'
 
 export type PrintPurpose = 'receipt' | 'label' | 'invoice' | 'report' | 'document'
 export type PrintAdapter = string
@@ -85,6 +86,20 @@ function getOfflineOrganizationScopeKey(): string | null {
   } catch {
     return null
   }
+}
+
+
+function getDefaultPrinterAdapterId(): string {
+  try {
+    const policy = useSettingsStore().get<Record<string, unknown>>('Platform.runtimePolicy', {})
+    const configured = policy && typeof policy.defaultPrinterAdapterId === 'string'
+      ? policy.defaultPrinterAdapterId
+      : ''
+    if (configured && printerAdapterRegistry.get(configured)) return configured
+  } catch {
+    // Outside an initialized app store, use the first adapter registered by the runtime.
+  }
+  return printerAdapterRegistry.list()[0]?.id ?? ''
 }
 
 function createPrinterTestPdf(): Blob {
@@ -304,7 +319,7 @@ export const printerConfigurationService = {
   },
   async printPdf(profile: PrinterProfile | null, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
     const selected = profile ?? {
-      id: 'browser-fallback', name: 'Browser default', adapter: 'browser', deviceName: 'Browser default',
+      id: 'default-fallback', name: 'Default printer', adapter: getDefaultPrinterAdapterId(), deviceName: 'Default printer',
       connection: 'system', protocol: 'pdf' as const, paperWidthMm: 80, paperHeightMm: 0, marginMm: 0, isDefault: true,
     }
     const driver = printerAdapterRegistry.get(selected.adapter)
@@ -376,8 +391,19 @@ export const printerConfigurationService = {
     const printHeight = height > 0 ? height : 100
     const margin = profile?.marginMm ?? 0
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Test Printer ACN</title><style>@page{size:${width}mm ${height > 0 ? height + 'mm' : 'auto'};margin:${margin}mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;padding:4mm;color:#111}.mark{font-size:22px;font-weight:700;margin-bottom:8px}.line{border-top:1px dashed #555;margin:10px 0;padding-top:8px}small{color:#555}</style></head><body><div class="mark">ACN · TEST PRINT</div><strong>Halaman uji cetak ACN</strong><div class="line">Tujuan: ${safePurpose}</div><div>Profil: ${safeProfileName}</div><div>Perangkat: ${safeDeviceName}</div><div>Media: ${width} × ${height || 'kontinu'} mm</div><div>Margin: ${margin} mm</div><div class="line">0123456789 · ABCDEFGHIJKLMNOPQRSTUVWXYZ</div><small>Jika hasil ini tercetak dengan benar, koneksi dan konfigurasi dasar dapat digunakan.</small></body></html>`
-    if (!profile || profile.adapter === 'browser') await this.printInBrowser(html)
-    else await this.printHtml({ ...profile, paperHeightMm: printHeight }, html, 1)
+    const selected = profile ?? {
+      id: 'default-test', name: 'Default printer', adapter: getDefaultPrinterAdapterId(),
+      deviceName: 'Default printer', connection: 'system', protocol: 'html' as const,
+      paperWidthMm: width, paperHeightMm: printHeight, marginMm: margin, isDefault: true,
+    }
+    if (!selected.adapter) throw new Error('Belum ada adapter printer default yang terdaftar.')
+    if (selected.protocol === 'pdf') {
+      const fallbackWindow = window.open('', '_blank')
+      if (!fallbackWindow) throw new Error('Jendela test PDF diblokir browser. Izinkan pop-up untuk situs ini.')
+      await this.printPdf(selected, createPrinterTestPdf(), fallbackWindow, 1)
+    } else {
+      await this.printHtml({ ...selected, paperHeightMm: printHeight }, html, 1)
+    }
   },
   async detect(adapter: PrintAdapter): Promise<string[]> {
     const driver = printerAdapterRegistry.get(adapter)
