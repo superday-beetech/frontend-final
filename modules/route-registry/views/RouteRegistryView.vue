@@ -134,7 +134,6 @@ onMounted(loadRegistered)
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <span v-else class="text-xs text-slate-400">Gunakan Daftarkan</span>
                 </td>
               </tr>
 
