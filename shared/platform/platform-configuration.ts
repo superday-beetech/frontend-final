@@ -1,7 +1,8 @@
 import { computed, type ComputedRef } from 'vue'
 import { usePlatformSetting } from '@/shared/composables/usePlatformSetting'
 import { platformAdapterRegistry } from './adapter-registry'
-import type { PlatformRuntimePolicy } from './types'
+import type { PlatformPolicyOverrides, PlatformRuntimePolicy } from './types'
+import { mergePlatformPolicies } from './policy'
 
 const DEFAULT_POLICY: PlatformRuntimePolicy = {
   enabledRuntimeIds: ['web'],
@@ -13,7 +14,7 @@ export interface UsePlatformConfigurationResult {
   policy: ComputedRef<PlatformRuntimePolicy>
   loading: ComputedRef<boolean>
   initialized: ComputedRef<boolean>
-  resolve: (runtimeId: string, requiredCapabilities?: readonly string[]) => ReturnType<typeof platformAdapterRegistry.resolve>
+  resolve: (runtimeId?: string, requiredCapabilities?: readonly string[], overrides?: PlatformPolicyOverrides) => ReturnType<typeof platformAdapterRegistry.resolve>
   refresh: () => Promise<void>
 }
 
@@ -42,8 +43,11 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
     policy,
     loading: setting.loading,
     initialized: setting.initialized,
-    resolve: (runtimeId, requiredCapabilities = []) =>
-      platformAdapterRegistry.resolve(runtimeId, policy.value, requiredCapabilities),
+    resolve: (runtimeId, requiredCapabilities = [], overrides = {}) => {
+      const selectedRuntime = runtimeId ?? platformAdapterRegistry.getActiveRuntimeId() ?? ''
+      const effectivePolicy = mergePlatformPolicies(policy.value, overrides)
+      return platformAdapterRegistry.resolve(selectedRuntime, effectivePolicy, requiredCapabilities)
+    },
     refresh: setting.refresh,
   }
 }
