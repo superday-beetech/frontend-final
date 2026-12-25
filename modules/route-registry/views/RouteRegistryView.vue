@@ -277,7 +277,7 @@ async function savePermissionEditor() {
 
   permissionSaving.value = true
   try {
-    await routeRegistryApi.savePermissions(permissionEndpoint.value, permissions)
+    await routeRegistryApi.savePermissions(permissionRouteId.value, permissions)
     const row = rows.value.find((item) => item.registry?.id === permissionRouteId.value)
     if (row?.registry) row.registry.permissions = permissions
     toast.success('Route permission disimpan', `${permissions.length} permission aktif untuk ${permissionEndpoint.value}.`)
