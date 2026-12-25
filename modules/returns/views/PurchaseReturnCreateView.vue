@@ -9,6 +9,7 @@ import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanva
 import { useToast } from '@/shared/composables/useToast'
 
 const toast = useToast()
+const emit = defineEmits<{ created: [] }>()
 
 interface GoodsReceipt {
   id: number
@@ -266,6 +267,7 @@ async function submitReturn() {
 
     successMessage.value = response.data?.message || 'Draft Purchase Return berhasil dibuat.'
     toast.success('Draft Purchase Return berhasil dibuat.', form.value.return_number)
+    emit('created')
   } catch (error: any) {
     errorMessage.value = error.response?.data?.message || 'Gagal membuat Purchase Return.'
     toast.error('Gagal membuat Purchase Return.', errorMessage.value)
