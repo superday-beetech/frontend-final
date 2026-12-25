@@ -48,7 +48,7 @@ Contoh nilai Platform.runtimePolicy:
 }
 ```
 
-Runtime yang belum terdaftar tidak akan dianggap tersedia meskipun ID-nya tercantum pada kebijakan.
+Runtime yang belum terdaftar tidak akan dianggap tersedia meskipun ID-nya tercantum pada kebijakan. Kebijakan global juga dapat menetapkan defaultPrinterAdapterId untuk jalur cetak fallback; pemetaan profil printer per terminal tetap menjadi prioritas.
 
 ## Prinsip keamanan dan fallback
 
