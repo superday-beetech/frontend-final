@@ -12,6 +12,7 @@ import '@/assets/main.css'
 // Register only the runtime adapter supplied by this build. Other runtimes can
 // register their own adapter before feature modules request capabilities.
 platformAdapterRegistry.register(webPlatformAdapter)
+platformAdapterRegistry.activate(webPlatformAdapter.id)
 
 const app = createApp(App)
 
