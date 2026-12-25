@@ -125,6 +125,29 @@ async function submit() {
     <!-- Hak Akses Group -->
     <MenuRoleSelector v-model="form.groups" :roles="roles" />
 
+    <!-- Pembatasan jenis usaha -->
+    <section v-if="store.businessTypes.length" class="space-y-2">
+      <div>
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Jenis Usaha</p>
+        <p class="mt-0.5 text-[11px] text-slate-500">Kosongkan untuk semua jenis usaha. Jika dipilih, menu hanya tampil pada organisasi dengan salah satu jenis usaha tersebut.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700 sm:grid-cols-3">
+        <label
+          v-for="businessType in store.businessTypes"
+          :key="businessType"
+          class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          <input
+            v-model="form.business_types"
+            type="checkbox"
+            :value="businessType"
+            class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          />
+          <span class="capitalize">{{ businessType.replaceAll('_', ' ') }}</span>
+        </label>
+      </div>
+    </section>
+
     <!-- Toggle Aktif -->
     <MenuActiveToggle v-model="form.is_active" />
 
