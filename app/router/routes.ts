@@ -89,6 +89,15 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Perangkat & Jaringan' },
       },
       {
+        path: '/rbac/permissions',
+        name: 'RbacPermissions',
+        component: resolveView('rbac/views/PermissionsView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Master Permission',
+        },
+      },
+      {
         path: '/route-registry',
         alias: ['/system/route-registry'],
         name: 'RouteRegistryManagement',
