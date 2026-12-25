@@ -18,6 +18,12 @@ export interface PlatformRuntimePolicy {
   requiredCapabilities?: string[]
 }
 
+export interface PlatformPolicyOverrides {
+  organization?: PlatformRuntimePolicy
+  unit?: PlatformRuntimePolicy
+  workstation?: PlatformRuntimePolicy
+}
+
 export interface ResolvedPlatform {
   adapter: PlatformAdapter
   availableCapabilities: readonly string[]
