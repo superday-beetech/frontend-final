@@ -287,6 +287,8 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside, true
       :position="position"
       :size="resolvedSize"
       :panel-class="resolvedPanelClass"
+      teleport-to="body"
+      :z-index="1000"
       scroll="body"
     >
       <div class="space-y-5" @keydown.esc="handleEsc">
