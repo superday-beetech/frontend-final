@@ -40,6 +40,8 @@ const props = withDefaults(
     closeOnEsc?: boolean
     lockBodyScroll?: boolean
     teleportTo?: string
+    /** Lapisan z-index untuk overlay yang perlu tampil di atas modal lain. */
+    zIndex?: number
   }>(),
   {
     position: 'end',
@@ -51,6 +53,7 @@ const props = withDefaults(
     closeOnEsc: true,
     lockBodyScroll: true,
     teleportTo: 'body',
+    zIndex: 100,
   }
 )
 
@@ -280,7 +283,7 @@ defineExpose({ close })
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="modelValue" class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm" @click="onBackdropClick">
+      <div v-if="modelValue" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" :style="{ zIndex: props.zIndex }" @click="onBackdropClick">
         <transition
           appear
           enter-active-class="transition duration-300 transform ease-out"
@@ -302,7 +305,7 @@ defineExpose({ close })
             data-inner-dialog="true"
             class="absolute z-[110] flex flex-col bg-white dark:bg-slate-900 shadow-2xl border-slate-200 dark:border-slate-800 outline-none"
             :class="[positionClass, panelScrollClass, autoSideClass, widthClass, panelClass]"
-            :style="useLegacyWidth ? undefined : sizeStyle"
+            :style="[{ zIndex: props.zIndex + 10 }, useLegacyWidth ? {} : sizeStyle]"
             @click.stop
           >
             <!-- Header -->
