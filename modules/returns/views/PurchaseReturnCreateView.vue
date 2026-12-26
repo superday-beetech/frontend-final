@@ -9,6 +9,7 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
 import { useToast } from '@/shared/composables/useToast'
+import { maxPurchaseReturnReceiptQuantity, toPurchaseReturnBaseQuantity } from '@/modules/returns/utils/purchaseReturnUnits'
 
 interface GoodsReceiptItem {
   id: number
@@ -217,7 +218,7 @@ function maxReturnQuantity(item: ReturnItemForm): number {
   const batch = selectedBatch(item)
   // Batch balances are stored in the product's base unit, while the return form
   // is entered in the Goods Receipt unit. Convert only at the API boundary.
-  return batch ? Math.min(Number(batch.quantity_remaining) / item.conversionFactor, item.receivedQuantity) : 0
+  return batch ? maxPurchaseReturnReceiptQuantity(Number(batch.quantity_remaining), item.receivedQuantity, item.conversionFactor) : 0
 }
 
 function onBatchChange(item: ReturnItemForm): void {
@@ -279,7 +280,7 @@ async function submitReturn(): Promise<void> {
         goods_receipt_item_id: item.goodsReceiptItemId,
         batch_id: Number(item.batchId),
         // The backend return ledger and stock movements use base quantities.
-        quantity: Number((item.quantity * item.conversionFactor).toFixed(3)),
+        quantity: toPurchaseReturnBaseQuantity(Number(item.quantity), item.conversionFactor),
         notes: item.notes.trim(),
       })),
     })
