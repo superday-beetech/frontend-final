@@ -375,7 +375,7 @@ onMounted(loadReceipts)
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[850px] text-left text-sm">
           <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
-            <tr><th class="px-5 py-3">Produk</th><th class="px-4 py-3">Batch sumber</th><th class="px-4 py-3 text-right">Diterima</th><th class="w-32 px-4 py-3">Qty retur ({{ item.unitName }})</th><th class="px-4 py-3 text-right">Harga satuan</th><th class="min-w-40 px-4 py-3">Catatan</th></tr>
+            <tr><th class="px-5 py-3">Produk</th><th class="px-4 py-3">Batch sumber</th><th class="px-4 py-3 text-right">Diterima</th><th class="w-32 px-4 py-3">Qty retur (satuan GR)</th><th class="px-4 py-3 text-right">Harga satuan</th><th class="min-w-40 px-4 py-3">Catatan</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="item in items" :key="item.goodsReceiptItemId" class="align-top">
