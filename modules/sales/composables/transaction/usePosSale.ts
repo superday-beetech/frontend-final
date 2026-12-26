@@ -840,7 +840,7 @@ export function usePosSale(options: PosSaleOptions) {
     return { status: 'queued', queueId: id }
   }
 
-  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
+  async function runOfflineSalesSync(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
     if (isSyncingOfflineSales.value) {
       return { synced: 0, pending: offlineQueueCount.value, failed: offlineQueueFailedCount.value, errors: [] }
     }
@@ -936,6 +936,30 @@ export function usePosSale(options: PosSaleOptions) {
       offlineSyncProgress.value = { ...offlineSyncProgress.value, activeId: null }
       await refreshOfflineQueue()
     }
+  }
+
+  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
+    // Web Locks serializes the outbox worker across tabs in the same browser origin.
+    // Server idempotency remains the final protection if Web Locks is unavailable.
+    if (typeof navigator !== 'undefined' && 'locks' in navigator && navigator.locks?.request) {
+      return navigator.locks.request(
+        'acn-pos-offline-sales-sync',
+        { mode: 'exclusive', ifAvailable: true },
+        async (lock) => {
+          if (!lock) {
+            return {
+              synced: 0,
+              pending: offlineQueueCount.value,
+              failed: offlineQueueFailedCount.value,
+              errors: [],
+            }
+          }
+          return runOfflineSalesSync()
+        }
+      )
+    }
+
+    return runOfflineSalesSync()
   }
 
   async function checkoutCurrentSale(): Promise<{
