@@ -211,8 +211,7 @@ export const printerConfigurationService = {
   getProfileForPurpose(purpose: PrintPurpose): PrinterProfile | null {
     const cached = this.readCache()
     const activeScopeKey = getOfflineOrganizationScopeKey()
-    let localIdentity: Partial<PrinterDeviceIdentity> | null = null
-    try { localIdentity = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as Partial<PrinterDeviceIdentity> | null } catch { /* No trusted local identity. */ }
+    const localIdentity = deviceIdentityService.getCachedDeviceIdentity()
     if (!cached || !activeScopeKey || cached.scopeKey !== activeScopeKey
       || !localIdentity?.deviceKey || cached.deviceKey !== localIdentity.deviceKey) return null
     const id = cached.configuration.routes[purpose]
