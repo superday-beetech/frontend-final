@@ -840,7 +840,7 @@ export function usePosSale(options: PosSaleOptions) {
     return { status: 'queued', queueId: id }
   }
 
-  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
+  async function performOfflineSync(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
     if (isSyncingOfflineSales.value) {
       return { synced: 0, pending: offlineQueueCount.value, failed: offlineQueueFailedCount.value, errors: [] }
     }
@@ -936,6 +936,21 @@ export function usePosSale(options: PosSaleOptions) {
       offlineSyncProgress.value = { ...offlineSyncProgress.value, activeId: null }
       await refreshOfflineQueue()
     }
+  }
+
+  async function syncOfflineSales(): Promise<{ synced: number; pending: number; failed: number; errors: string[] }> {
+    const context = queueContext()
+    const lock = await posOfflineSyncService.withSyncLock(context, performOfflineSync)
+    if (!lock.acquired) {
+      await refreshOfflineQueue()
+      return {
+        synced: 0,
+        pending: offlineQueueCount.value,
+        failed: offlineQueueFailedCount.value,
+        errors: ['Sinkronisasi antrean sedang berjalan di tab POS lain.'],
+      }
+    }
+    return lock.value
   }
 
   async function checkoutCurrentSale(): Promise<{

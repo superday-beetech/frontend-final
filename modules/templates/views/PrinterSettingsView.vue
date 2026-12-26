@@ -4,6 +4,8 @@ import { Printer, RefreshCw, Plus, Save, Trash2, AlertCircle } from '@lucide/vue
 import { RouterLink } from 'vue-router'
 import { useToast } from '@/shared/composables/useToast'
 import { printerConfigurationService, type PrinterProfile, type PrintAdapter, type PrintPurpose, type PrinterConfiguration, type PrinterDeviceIdentity } from '../services/printerConfigurationService'
+import { printerAdapterRegistry } from '@/shared/platform/printer-adapter-registry'
+import { usePlatformConfiguration } from '@/shared/platform/platform-configuration'
 
 const toast = useToast()
 const config = reactive<PrinterConfiguration>({ profiles: [], routes: { receipt: '', label: '', invoice: '', report: '', document: '' } })
@@ -33,7 +35,20 @@ onMounted(async () => {
   try { await reloadDeviceConfiguration() }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memuat konfigurasi printer terminal.') }
 })
-const adapter = ref<PrintAdapter>('browser')
+const platformConfiguration = usePlatformConfiguration()
+const adapterOptions = computed(() => {
+  if (!platformConfiguration.initialized.value) return []
+  return printerAdapterRegistry.list().filter((driver) =>
+    platformConfiguration.resolve(undefined, ['printer.adapter.' + driver.id]) !== null,
+  )
+})
+const adapter = ref<PrintAdapter>('')
+watch(adapterOptions, (options) => {
+  if (!options.some((driver) => driver.id === adapter.value)) {
+    const preferred = platformConfiguration.policy.value.defaultPrinterAdapterId
+    adapter.value = options.find((driver) => driver.id === preferred)?.id ?? options[0]?.id ?? ''
+  }
+}, { immediate: true })
 const detected = ref<string[]>([])
 const selectedDevices = ref<string[]>([])
 const detecting = ref(false)
@@ -53,15 +68,21 @@ function createProfileId(): string {
     return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
   })
 }
+function isAdapterAvailable(profile: PrinterProfile): boolean {
+  return platformConfiguration.resolve(undefined, ['printer.adapter.' + profile.adapter]) !== null
+}
 function profilesForPurpose(purpose: PrintPurpose): PrinterProfile[] {
-  if (purpose === 'receipt' || purpose === 'label') return config.profiles.filter(profile => profile.protocol === 'html')
-  if (purpose === 'report' || purpose === 'invoice') return config.profiles.filter(profile => profile.adapter === 'browser' || profile.protocol === 'pdf')
-  return config.profiles
+  const protocol = purpose === 'receipt' || purpose === 'label' ? 'html' : purpose === 'invoice' || purpose === 'report' ? 'pdf' : null
+  return config.profiles.filter((profile) => {
+    const driver = printerAdapterRegistry.get(profile.adapter)
+    return Boolean(driver && isAdapterAvailable(profile) && (!protocol || driver.protocols.includes(protocol)))
+  })
 }
 const selectedCount = computed(() => config.profiles.length)
 const testingProfileId = ref('')
 const testingPurpose = ref('')
 async function testProfile(profile: PrinterProfile): Promise<void> {
+  if (!isAdapterAvailable(profile)) { toast.warning('Adapter printer tidak diizinkan atau tidak tersedia pada runtime ini.'); return }
   testingProfileId.value = profile.id
   try { await printerConfigurationService.testProfile(profile, 'Uji profil printer'); toast.success('Perintah test print dikirim. Periksa hasil cetak pada perangkat.') }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print gagal.') }
@@ -71,8 +92,12 @@ async function testPurpose(purpose: PrintPurpose, label: string): Promise<void> 
   testingPurpose.value = purpose
   const profileId = config.routes[purpose]
   const profile = config.profiles.find(item => item.id === profileId) ?? null
-  const testProfile = purpose === 'report' && profile?.adapter === 'browser' ? { ...profile, protocol: 'pdf' as const } : profile
-  try { await printerConfigurationService.testProfile(testProfile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print Browser dibuka sebagai fallback.') }
+  if (profile && !isAdapterAvailable(profile)) {
+    toast.warning('Pemetaan memakai adapter yang tidak tersedia atau tidak diizinkan pada runtime ini.')
+    testingPurpose.value = ''
+    return
+  }
+  try { await printerConfigurationService.testProfile(profile, label); toast.success(profile ? 'Perintah test print pemetaan dikirim. Periksa printer tujuan.' : 'Dialog test print adapter default dibuka.') }
   catch (error) { toast.error(error instanceof Error ? error.message : 'Test print pemetaan gagal.') }
   finally { testingPurpose.value = '' }
 }
@@ -84,15 +109,17 @@ function createProfile(deviceName: string, notify = true): boolean {
     if (notify && deviceName.trim()) toast.warning('Printer tersebut sudah memiliki profil pada terminal ini.')
     return false
   }
+  const driver = printerAdapterRegistry.get(adapter.value)
+  if (!driver) { toast.warning('Adapter printer tidak tersedia pada runtime ini.'); return false }
+  const protocol = driver.protocols.includes('html') ? 'html' : 'pdf'
   const profile: PrinterProfile = {
     id: createProfileId(), name: deviceName, adapter: adapter.value, deviceName,
-    connection: 'system', protocol: 'html', paperWidthMm: 80, paperHeightMm: 0,
+    connection: 'system', protocol, paperWidthMm: 80, paperHeightMm: 0,
     marginMm: 0, isDefault: config.profiles.length === 0,
   }
   config.profiles.push(profile)
   if (profile.isDefault) {
-    if (profile.adapter === 'browser') Object.keys(config.routes).forEach(key => { config.routes[key as PrintPurpose] = profile.id })
-    else if (profile.protocol === 'html') {
+    if (profile.protocol === 'html') {
       config.routes.receipt = profile.id
       config.routes.label = profile.id
     } else {
@@ -134,13 +161,24 @@ function removeProfile(id: string): void {
 async function save(): Promise<void> {
   if (loadingDevice.value || saving.value) return
   if (!identity.deviceKey || !identity.deviceName.trim()) { toast.warning('Identitas dan nama perangkat wajib tersedia.'); return }
+  const unavailablePurposes = purposes
+    .filter((purpose) => {
+      const profileId = config.routes[purpose.value]
+      const profile = config.profiles.find((item) => item.id === profileId)
+      return Boolean(profile && !isAdapterAvailable(profile))
+    })
+    .map((purpose) => purpose.label)
+  if (unavailablePurposes.length) {
+    toast.warning('Pemetaan berikut menggunakan adapter yang tidak tersedia atau tidak diizinkan: ' + unavailablePurposes.join(', '))
+    return
+  }
   const incompatiblePurposes: PrintPurpose[] = (['receipt', 'label'] as const).filter(purpose => {
     const profile = config.profiles.find(item => item.id === config.routes[purpose])
     return Boolean(profile && profile.protocol !== 'html')
   })
   for (const purpose of ['report', 'invoice'] as const) {
     const profile = config.profiles.find(item => item.id === config.routes[purpose])
-    if (profile && profile.adapter !== 'browser' && profile.protocol !== 'pdf') incompatiblePurposes.push(purpose)
+    if (profile && !printerAdapterRegistry.get(profile.adapter)?.protocols.includes('pdf')) incompatiblePurposes.push(purpose)
   }
   if (incompatiblePurposes.length) {
     incompatiblePurposes.forEach(purpose => { config.routes[purpose] = '' })
@@ -169,7 +207,8 @@ async function save(): Promise<void> {
     saving.value = false
   }
 }
-function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser', electron: 'Electron', qz: 'QZ Tray' })[value] }
+function adapterLabel(value: PrintAdapter): string { return printerAdapterRegistry.get(value)?.label ?? value }
+function adapterDescription(value: PrintAdapter): string { return printerAdapterRegistry.get(value)?.description ?? 'Adapter belum menyediakan deskripsi.' }
 </script>
 
 <template>
@@ -205,15 +244,15 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <h2 class="font-semibold text-slate-900 dark:text-white">Deteksi perangkat printer</h2>
-      <p class="mt-1 text-sm text-slate-500">Pilih jalur koneksi yang tersedia pada perangkat ini. Browser tidak membutuhkan bridge; Electron membutuhkan preload bridge; QZ membutuhkan QZ Tray aktif.</p>
+      <p class="mt-1 text-sm text-slate-500">Pilih adapter yang telah terdaftar dan didukung oleh runtime perangkat ini. Adapter baru dapat ditambahkan tanpa mengubah halaman ini.</p>
       <div class="mt-4 grid gap-3 md:grid-cols-[220px_1fr_auto]">
         <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Metode / runtime
           <select v-model="adapter" :disabled="detecting || saving" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800">
-            <option value="browser">Browser Print</option><option value="electron">Electron Desktop</option><option value="qz">QZ Tray</option>
+            <option v-for="driver in adapterOptions" :key="driver.id" :value="driver.id">{{ driver.label }}</option>
           </select>
         </label>
-        <div class="flex items-end"><div class="w-full rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>{{ adapterLabel(adapter) }}</b><p class="mt-1">{{ adapter === 'browser' ? 'Menggunakan dialog cetak browser dan printer default sistem.' : adapter === 'electron' ? 'Mendeteksi printer melalui Electron preload API.' : 'Mendeteksi printer yang terdaftar pada sistem operasi melalui QZ Tray.' }}</p></div></div>
-        <button type="button" class="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="detecting || loadingDevice || saving" @click="detect"><RefreshCw class="h-4 w-4" :class="detecting ? 'animate-spin' : ''" /> {{ detecting ? 'Mendeteksi…' : 'Deteksi printer' }}</button>
+        <div class="flex items-end"><div class="w-full rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><b>{{ adapterLabel(adapter) }}</b><p class="mt-1">{{ adapterDescription(adapter) }}</p></div></div>
+        <button type="button" class="inline-flex h-10 items-center justify-center gap-2 self-end rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600" :disabled="detecting || loadingDevice || saving || !adapter" @click="detect"><RefreshCw class="h-4 w-4" :class="detecting ? 'animate-spin' : ''" /> {{ detecting ? 'Mendeteksi…' : 'Deteksi printer' }}</button>
       </div>
       <div v-if="detected.length" class="mt-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -236,9 +275,9 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
 
     <section class="space-y-3">
       <div class="flex items-center justify-between"><div><h2 class="font-semibold text-slate-900 dark:text-white">Profil printer terpasang</h2><p class="text-xs text-slate-500">{{ selectedCount }} profil terdaftar</p></div></div>
-      <div v-if="!config.profiles.length" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada profil. Pilih Browser, Electron, atau QZ Tray lalu jalankan deteksi.</div>
+      <div v-if="!config.profiles.length" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada profil. Pilih adapter yang tersedia lalu jalankan deteksi.</div>
       <article v-for="profile in config.profiles" :key="profile.id" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p><span v-if="profile.adapter === adapter" class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium" :class="detected.includes(profile.deviceName) ? 'bg-emerald-50 text-emerald-700' : detected.length ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'">{{ detected.includes(profile.deviceName) ? 'Terdeteksi' : detected.length ? 'Tidak terdeteksi pada pemindaian terakhir' : 'Status belum diperiksa' }}</span></div></div><div class="flex items-center gap-2"><button type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300" :disabled="!!testingProfileId || !!testingPurpose || loadingDevice || saving" @click="testProfile(profile)"><Printer class="h-4 w-4" />{{ testingProfileId === profile.id ? 'Mengirim…' : 'Test print' }}</button><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50" title="Hapus profil" :disabled="saving" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div></div>
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3"><div class="flex items-center gap-3"><div class="rounded-lg bg-blue-50 p-2 text-blue-700"><Printer class="h-5 w-5" /></div><div><h3 class="font-semibold text-slate-900 dark:text-white">{{ profile.name }}</h3><p class="text-xs text-slate-500">{{ adapterLabel(profile.adapter) }} · {{ profile.deviceName }}</p><span v-if="profile.adapter === adapter" class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium" :class="detected.includes(profile.deviceName) ? 'bg-emerald-50 text-emerald-700' : detected.length ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'">{{ detected.includes(profile.deviceName) ? 'Terdeteksi' : detected.length ? 'Tidak terdeteksi pada pemindaian terakhir' : 'Status belum diperiksa' }}</span></div></div><div class="flex items-center gap-2"><button type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300" :disabled="!!testingProfileId || !!testingPurpose || loadingDevice || saving || !isAdapterAvailable(profile)" @click="testProfile(profile)"><Printer class="h-4 w-4" />{{ testingProfileId === profile.id ? 'Mengirim…' : 'Test print' }}</button><button type="button" class="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50" title="Hapus profil" :disabled="saving" @click="removeProfile(profile.id)"><Trash2 class="h-4 w-4" /></button></div></div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label class="text-xs text-slate-500">Nama profil<input v-model="profile.name" :disabled="saving" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white" /></label>
           <label class="text-xs text-slate-500">Jenis koneksi<select v-model="profile.connection" :disabled="saving" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="system">Driver sistem</option><option value="usb">USB</option><option value="bluetooth">Bluetooth</option><option value="network">LAN / Wi-Fi</option></select></label>
@@ -247,14 +286,14 @@ function adapterLabel(value: PrintAdapter): string { return ({ browser: 'Browser
           <label class="text-xs text-slate-500">Tinggi media (mm, 0 = kontinu)<input v-model.number="profile.paperHeightMm" :disabled="saving" type="number" min="0" max="2000" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
         </div>
         <label class="mt-3 block max-w-xs text-xs text-slate-500">Margin (mm)<input v-model.number="profile.marginMm" :disabled="saving" type="number" min="0" max="30" step="0.5" class="mt-1 h-9 w-full rounded-lg border border-slate-300 px-2 text-sm dark:border-slate-600 dark:bg-slate-800" /></label>
-        <p class="mt-2 text-xs text-slate-500">Jenis koneksi adalah metadata profil. USB, Bluetooth, dan LAN/Wi-Fi harus sudah dipair atau dipasang sebagai printer sistem agar dapat dipakai melalui QZ Tray / Electron.</p>
+        <p class="mt-2 text-xs text-slate-500">Jenis koneksi adalah metadata profil. USB, Bluetooth, dan LAN/Wi-Fi harus sudah dipair atau disediakan oleh driver sistem maupun adapter perangkat yang aktif.</p>
       </article>
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-3"><h2 class="font-semibold text-slate-900 dark:text-white">Pemetaan kebutuhan cetak</h2><p class="text-sm text-slate-500">Tentukan profil printer untuk masing-masing proses. Template tidak menyimpan pilihan perangkat.</p></div>
       <div class="divide-y divide-slate-100 dark:divide-slate-700">
-        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" :disabled="saving" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan browser default</option><option v-for="profile in profilesForPurpose(purpose.value)" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }} · {{ profile.protocol.toUpperCase() }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose || !!testingProfileId || loadingDevice || saving" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
+        <div v-for="purpose in purposes" :key="purpose.value" class="grid gap-2 py-3 sm:grid-cols-[1fr_minmax(220px,280px)_auto] sm:items-center"><div><p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ purpose.label }}</p><p class="text-xs text-slate-500">{{ purpose.description }}</p></div><select v-model="config.routes[purpose.value]" :disabled="saving" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-600 dark:bg-slate-800"><option value="">Gunakan adapter default</option><option v-for="profile in profilesForPurpose(purpose.value)" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ adapterLabel(profile.adapter) }} · {{ profile.protocol.toUpperCase() }}</option></select><button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800" :disabled="!!testingPurpose || !!testingProfileId || loadingDevice || saving" @click="testPurpose(purpose.value, purpose.label)"><Printer class="h-4 w-4" />{{ testingPurpose === purpose.value ? 'Mengirim…' : 'Test print' }}</button></div>
       </div>
     </section>
     <div class="flex justify-end"><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700" :disabled="loadingDevice || saving" @click="save"><Save class="h-4 w-4" /> Simpan pengaturan printer</button></div>

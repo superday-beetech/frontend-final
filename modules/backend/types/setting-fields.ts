@@ -57,6 +57,13 @@ export const SETTING_FIELDS: Record<string, ClassSettingFields> = {
     posStyle: { input: 'radio', label: 'Tampilan kasir (POS)', options: options.posStyle },
     appSkin: { input: 'radio', label: 'Skin aplikasi', options: options.appSkin },
   },
+  Platform: {
+    runtimePolicy: {
+      input: 'json',
+      label: 'Kebijakan runtime dan capability',
+      rows: 12,
+    },
+  },
 }
 
 export function getSettingField(className: string, property: string, dataType: SettingType): SettingField {

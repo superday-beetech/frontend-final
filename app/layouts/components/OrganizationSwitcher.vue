@@ -8,12 +8,15 @@ import { useSettingsStore } from '@/shared/stores/settings.store'
 import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
 import { syncOrganizationContextKey } from '@/app/router/guards'
 import { useToast } from '@/shared/composables/useToast'
+import { usePlatformConfiguration } from '@/shared/platform/platform-configuration'
 
 const router = useRouter()
 const organizationStore = useOrganizationStore()
 const navigationStore = useNavigationStore()
 const settingsStore = useSettingsStore()
 const toast = useToast()
+// Keep the tenant policy watcher mounted at the application shell level.
+usePlatformConfiguration()
 
 const isOpen = ref(false)
 const activeOrganizationId = computed(() => organizationStore.activeOrganization?.id ?? null)
