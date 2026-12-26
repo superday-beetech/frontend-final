@@ -1,4 +1,5 @@
 import localforage from 'localforage'
+import { requirePlatformCapability } from '@/shared/platform/platform-access.service'
 import type { CreateSalePayload, PostSalePayload, ProductSearchResult } from '../types/sales'
 
 export type OfflineSaleStatus = 'pending' | 'syncing' | 'failed'
@@ -40,22 +41,30 @@ function contextMatches(item: OfflineSaleQueueItem, context: { organizationId: n
     && item.userId === context.userId
 }
 
+async function ensureOfflineStorage(): Promise<void> {
+  await requirePlatformCapability('browser.offline-storage')
+}
+
 export const posOfflineSyncService = {
   async enqueue(item: OfflineSaleQueueItem): Promise<void> {
+    await ensureOfflineStorage()
     assertContext(item)
     await store.setItem(item.id, item)
   },
 
   async update(item: OfflineSaleQueueItem): Promise<void> {
+    await ensureOfflineStorage()
     assertContext(item)
     await store.setItem(item.id, item)
   },
 
   async remove(id: string): Promise<void> {
+    await ensureOfflineStorage()
     await store.removeItem(id)
   },
 
   async list(context: { organizationId: number; organizationUnitId: number; userId: number }): Promise<OfflineSaleQueueItem[]> {
+    await ensureOfflineStorage()
     assertContext(context)
     const items: OfflineSaleQueueItem[] = []
     await store.iterate<OfflineSaleQueueItem, void>((value) => {
@@ -65,6 +74,7 @@ export const posOfflineSyncService = {
   },
 
   async cacheProductSearch(scope: string, keyword: string, results: ProductSearchResult[]): Promise<void> {
+    await ensureOfflineStorage()
     const normalized = keyword.trim().toLocaleLowerCase()
     if (!scope || !normalized || !Array.isArray(results)) return
     await store.setItem(`product-search:${scope}:${normalized}`, {
@@ -74,6 +84,7 @@ export const posOfflineSyncService = {
   },
 
   async getCachedProductSearch(scope: string, keyword: string): Promise<ProductSearchResult[] | null> {
+    await ensureOfflineStorage()
     const normalized = keyword.trim().toLocaleLowerCase()
     if (!scope || !normalized) return null
     const cached = await store.getItem<{ savedAt: string; results: ProductSearchResult[] }>(`product-search:${scope}:${normalized}`)
@@ -91,6 +102,7 @@ export const posOfflineSyncService = {
     additionalCharges: unknown[]
     payment?: PostSalePayload
   }): Promise<void> {
+    await ensureOfflineStorage()
     if (!scope) return
     if (!snapshot.cart.length) {
       await store.removeItem(`working-cart:${scope}`)
@@ -113,6 +125,7 @@ export const posOfflineSyncService = {
     additionalCharges: unknown[]
     payment?: PostSalePayload
   } | null> {
+    await ensureOfflineStorage()
     if (!scope) return null
     const record = await store.getItem<{ snapshot: {
       cart: unknown[]
@@ -129,6 +142,7 @@ export const posOfflineSyncService = {
   },
 
   async clearWorkingCart(scope: string): Promise<void> {
+    await ensureOfflineStorage()
     if (scope) await store.removeItem(`working-cart:${scope}`)
   },
 
