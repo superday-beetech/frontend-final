@@ -66,6 +66,14 @@ Runtime yang belum terdaftar tidak akan dianggap tersedia meskipun ID-nya tercan
 - Modul bisnis tidak boleh melakukan fallback diam-diam ke adapter yang lebih lemah atau capability yang dinonaktifkan. Jika runtime tidak mendukung operasi, tampilkan error yang dapat ditindaklanjuti.
 - Operasi stok, resep, penjualan, pembayaran, dan jurnal tetap ditentukan backend; runtime capability tidak menggantikan RBAC maupun kebijakan bisnis.
 
+## POS offline dan konkurensi
+
+- Antrean checkout disimpan di IndexedDB melalui localForage; setiap item mempertahankan UUID antrean, Idempotency-Key, dan reservation key yang sama saat retry.
+- Sinkronisasi pada origin browser yang sama memakai Web Locks dengan scope organisasi, unit, dan kasir. Jika browser tidak mendukung Web Locks, sinkronisasi ditolak agar tidak memakai lock localStorage yang rentan race condition.
+- Item berstatus syncing yang tertinggal setelah tab/browser crash dapat dipulihkan setelah masa lease 120 detik. Lock browser mencegah tab lain memproses item yang sama selama sinkronisasi aktif.
+- Backend checkout menggunakan transaksi database dan record idempotensi pada sale_sync_requests; key yang sama dan payload yang sama mengembalikan sale_id yang telah tersimpan. Key yang sama dengan payload berbeda ditolak sebagai konflik.
+- Web Locks hanya melindungi tab pada origin/perangkat yang sama. Jaminan lintas terminal berasal dari idempotensi backend, bukan dari lock browser. Tetap lakukan uji multi-terminal dengan database dan beban operasional nyata sebelum mengaktifkan antrean offline di produksi.
+
 ## Status implementasi
 
 Registry runtime/driver, pembacaan kebijakan global dan tenant, pembaruan otomatis saat organisasi/unit berubah, serta pemeriksaan capability pada layanan cetak dan ekspor Inventory telah diintegrasikan. Validasi akhir tetap memerlukan CI pada commit terbaru, uji browser lintas terminal, dan uji perangkat printer nyata. Jangan menganggap dukungan Tauri/Electron aktif sebelum adapter runtime dan bridge perangkat masing-masing benar-benar dipasang dan diuji.
