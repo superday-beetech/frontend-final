@@ -10,6 +10,7 @@ import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
+import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
 
 defineOptions({ name: 'SalesOrderCreateView' })
 const router = useRouter()
@@ -53,7 +54,7 @@ async function loadProducts(): Promise<void> {
 
 async function save(): Promise<void> {
   errorMessage.value = ''
-  if (!customers.value || !locationId.value || lines.value.some((line) => !line.productId || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0) || !Number.isFinite(discount.value) || discount.value < 0 || !Number.isFinite(tax.value) || tax.value < 0) {
+  if (!customers.value || !locationId.value || lines.value.some((line) => !line.productId || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0) || !Number.isFinite(discount.value) || discount.value < 0 || discount.value > subtotal.value || !Number.isFinite(tax.value) || tax.value < 0) {
     errorMessage.value = 'Lengkapi pelanggan, lokasi, item, dan nilai transaksi yang valid.'
     return
   }
@@ -82,54 +83,72 @@ onMounted(loadProducts)
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-    <header class="flex items-start justify-between gap-3">
-      <div><p class="text-sm font-medium text-primary-600">Sales / Sales Orders</p><h1 class="text-2xl font-semibold text-gray-900 dark:text-white">Buat Sales Order</h1><p class="mt-1 text-sm text-gray-500">Pembuatan pesanan tidak mengurangi stok. Stok baru direservasi setelah persetujuan.</p></div>
-      <BaseButton variant="secondary" @click="router.back()">Kembali</BaseButton>
-    </header>
+  <section class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+    <SalesPageHeader title="Buat Sales Order" subtitle="Susun pesanan pelanggan dengan detail produk, kuantitas, harga, dan jadwal pengiriman." :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Buat pesanan' }]">
+      <template #actions><BaseButton variant="secondary" :disabled="saving" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton></template>
+    </SalesPageHeader>
 
-    <div v-if="errorMessage" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{{ errorMessage }}</div>
+    <div v-if="errorMessage" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ errorMessage }}</div>
 
     <form class="space-y-5" @submit.prevent="save">
-      <section class="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-2">
-        <div class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-3 text-sm text-primary-800 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-200"><p class="font-semibold">Nomor Sales Order otomatis</p><p class="mt-1 text-xs opacity-80">Nomor resmi dibuat oleh server saat draft berhasil disimpan agar unik dan tidak dapat dimanipulasi.</p></div>
-        <div class="sm:col-span-2"><CustomerAutocomplete v-model="customers" label="Pelanggan" :required="true" /></div>
-        <div class="sm:col-span-2"><InventoryLocationSelect v-model="locationId" :required="true" empty-label="Pilih lokasi stok" /></div>
-        <MobileDateCanvasInput v-model="orderDate" label="Tanggal pesanan" title="Pilih tanggal pesanan" :required="true" />
-        <MobileDateCanvasInput v-model="deliveryDate" label="Tanggal pengiriman diminta" title="Pilih tanggal pengiriman" placeholder="Tidak ditentukan" :min="orderDate" />
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+        <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Informasi pesanan</h2><p class="mt-1 text-xs text-slate-500">Nomor pesanan dibuat otomatis oleh server setelah draft berhasil disimpan.</p></div>
+        <div class="grid gap-5 p-5 md:grid-cols-2">
+          <div class="md:col-span-2"><CustomerAutocomplete v-model="customers" label="Pelanggan" :required="true" /></div>
+          <div class="md:col-span-2"><InventoryLocationSelect v-model="locationId" :required="true" empty-label="Pilih lokasi stok" /></div>
+          <MobileDateCanvasInput v-model="orderDate" label="Tanggal pesanan" title="Pilih tanggal pesanan" :required="true" />
+          <MobileDateCanvasInput v-model="deliveryDate" label="Tanggal pengiriman diminta" title="Pilih tanggal pengiriman" placeholder="Tidak ditentukan" :min="orderDate" />
+        </div>
       </section>
 
-      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700"><div><h2 class="font-semibold text-gray-900 dark:text-white">Item pesanan</h2><p class="text-xs text-gray-500">Harga dapat disesuaikan sebelum pesanan diajukan.</p></div><BaseButton variant="secondary" size="sm" @click="addLine">Tambah item</BaseButton></div>
-        <div class="space-y-3 p-4">
-          <div v-for="(line, index) in lines" :key="line.key" class="grid gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-800 sm:grid-cols-[minmax(0,1fr)_110px_160px_auto]">
-            <label class="space-y-1 text-xs font-medium text-gray-500">Produk {{ index + 1 }}
-              <BaseSelect :model-value="line.productId" :options="productOptions" :required="true" :disabled="loadingProducts" :placeholder="loadingProducts ? 'Memuat produk...' : 'Pilih produk'" @update:model-value="onProductChange(line, $event)" />
-            </label>
-            <label class="space-y-1 text-xs font-medium text-gray-500">Kuantitas
-              <BaseInput :model-value="line.quantity" type="number" size="md" required min="0.001" step="0.001" @update:model-value="line.quantity = Number($event)" />
-            </label>
-            <label class="space-y-1 text-xs font-medium text-gray-500">Harga satuan
-              <BaseInput :model-value="line.unitPrice" type="number" size="md" required min="0" step="0.01" @update:model-value="line.unitPrice = Number($event)" />
-            </label>
-            <div class="flex items-end"><button type="button" class="rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-30 dark:hover:bg-red-950/30" :disabled="lines.length === 1" @click="removeLine(line.key)">Hapus</button></div>
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+          <div><h2 class="font-semibold text-slate-900 dark:text-white">Rincian item</h2><p class="mt-1 text-xs text-slate-500">Pilih produk dan tentukan kuantitas serta harga jual untuk setiap baris.</p></div>
+          <BaseButton type="button" variant="secondary" size="sm" :disabled="loadingProducts" @click="addLine">＋ Tambah item</BaseButton>
+        </div>
+        <div class="space-y-3 p-4 sm:p-5">
+          <div v-for="(line, index) in lines" :key="line.key" class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+            <div class="mb-3 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Item {{ String(index + 1).padStart(2, '0') }}</span><button type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-rose-950/30" :disabled="lines.length === 1 || saving" @click="removeLine(line.key)">Hapus item</button></div>
+            <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_150px_190px]">
+              <label class="space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">Produk
+                <BaseSelect :model-value="line.productId" :options="productOptions" :required="true" :disabled="loadingProducts || saving" :placeholder="loadingProducts ? 'Memuat katalog…' : 'Pilih produk'" @update:model-value="onProductChange(line, $event)" />
+              </label>
+              <label class="space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">Kuantitas
+                <BaseInput :model-value="line.quantity" type="number" size="md" required min="0.001" step="0.001" :disabled="saving" @update:model-value="line.quantity = Number($event)" />
+              </label>
+              <label class="space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">Harga satuan (Rp)
+                <BaseInput :model-value="line.unitPrice" type="number" size="md" required min="0" step="0.01" :disabled="saving" @update:model-value="line.unitPrice = Number($event)" />
+              </label>
+            </div>
+            <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-sm dark:border-slate-800"><span class="text-slate-500">Subtotal item</span><span class="font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatMoney(line.quantity * line.unitPrice) }}</span></div>
           </div>
-          <p v-if="products.length === 0 && !loadingProducts" class="text-sm text-amber-600">Tidak ada produk aktif yang tersedia.</p>
+          <div v-if="loadingProducts" class="rounded-lg bg-slate-50 px-4 py-6 text-center text-sm text-slate-500 dark:bg-slate-950">Memuat katalog produk…</div>
+          <div v-else-if="products.length === 0" class="rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-4 py-6 text-center text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-300">Belum ada produk aktif yang dapat dipilih. Periksa Master Produk sebelum membuat pesanan.</div>
         </div>
       </section>
 
-      <section class="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-[1fr_320px]">
-        <label class="space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-200">Catatan
-          <BaseTextarea v-model="notes" :rows="3" placeholder="Catatan pesanan..." />
-        </label>
-        <div class="space-y-3">
-          <div class="flex justify-between text-sm"><span class="text-gray-500">Subtotal</span><span class="font-medium">{{ formatMoney(subtotal) }}</span></div>
-          <label class="flex items-center justify-between gap-3 text-sm"><span class="text-gray-500">Diskon</span><BaseInput :model-value="discount" type="number" size="sm" min="0" :max="subtotal" @update:model-value="discount = Number($event)" /></label>
-          <label class="flex items-center justify-between gap-3 text-sm"><span class="text-gray-500">Pajak</span><BaseInput :model-value="tax" type="number" size="sm" min="0" @update:model-value="tax = Number($event)" /></label>
-          <div class="flex justify-between border-t border-gray-200 pt-3 text-base font-semibold dark:border-gray-700"><span>Total</span><span>{{ formatMoney(total) }}</span></div>
+      <section class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+          <h2 class="font-semibold text-slate-900 dark:text-white">Catatan pesanan</h2>
+          <p class="mt-1 text-xs text-slate-500">Informasi tambahan untuk tim penjualan dan pemenuhan.</p>
+          <BaseTextarea v-model="notes" class="mt-4" :rows="5" placeholder="Tambahkan instruksi atau catatan…" :disabled="saving" />
+        </div>
+        <div class="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+          <h2 class="font-semibold text-slate-900 dark:text-white">Ringkasan nilai</h2>
+          <div class="mt-4 space-y-3">
+            <div class="flex items-center justify-between text-sm"><span class="text-slate-500">Subtotal</span><span class="font-medium tabular-nums">{{ formatMoney(subtotal) }}</span></div>
+            <label class="flex items-center justify-between gap-3 text-sm"><span class="text-slate-500">Diskon (Rp)</span><BaseInput :model-value="discount" class="max-w-36" type="number" size="sm" min="0" :max="subtotal" :disabled="saving" @update:model-value="discount = Number($event)" /></label>
+            <label class="flex items-center justify-between gap-3 text-sm"><span class="text-slate-500">Pajak (Rp)</span><BaseInput :model-value="tax" class="max-w-36" type="number" size="sm" min="0" :disabled="saving" @update:model-value="tax = Number($event)" /></label>
+            <div class="border-t border-slate-200 pt-4 dark:border-slate-800"><div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold text-slate-700 dark:text-slate-200">Total pesanan</span><span class="text-lg font-bold tabular-nums text-primary-700 dark:text-primary-300">{{ formatMoney(total) }}</span></div></div>
+          </div>
+          <div class="mt-4 rounded-lg bg-blue-50 px-3 py-3 text-xs leading-5 text-blue-800 dark:bg-blue-950/30 dark:text-blue-200"><strong>Informasi stok:</strong> menyimpan pesanan sebagai draft tidak mengurangi stok. Reservasi dilakukan setelah pesanan disetujui.</div>
         </div>
       </section>
-      <footer class="flex justify-end gap-3"><BaseButton type="button" variant="secondary" @click="router.back()">Batal</BaseButton><BaseButton type="submit" :loading="saving" :disabled="loadingProducts || products.length === 0">Simpan sebagai Draft</BaseButton></footer>
+
+      <footer class="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
+        <BaseButton type="button" variant="secondary" :disabled="saving" @click="router.push('/sales/orders')">Batal</BaseButton>
+        <BaseButton type="submit" :loading="saving" :disabled="loadingProducts || products.length === 0 || saving">Simpan sebagai Draft</BaseButton>
+      </footer>
     </form>
   </section>
 </template>
