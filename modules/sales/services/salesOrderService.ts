@@ -5,7 +5,6 @@ const BASE_URL = '/sales/sales-order-api'
 export type SalesOrderStatus = 'draft' | 'approved' | 'rejected' | 'partially_fulfilled' | 'fulfilled' | 'cancelled'
 export interface SalesOrderItemPayload { product_id: number; unit_id: number; quantity: number; unit_price: number; discount_amount?: number; notes?: string | null }
 export interface CreateSalesOrderPayload {
-  order_number: string
   customer_id: number
   location_id: number
   order_date?: string
