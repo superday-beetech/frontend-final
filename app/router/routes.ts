@@ -139,6 +139,15 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/sales/orders/new',
+        name: 'SalesOrderCreate',
+        component: resolveView('sales/SalesOrderCreateView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Buat Sales Order',
+        },
+      },
+      {
         path: '/sales/orders',
         name: 'SalesOrders',
         component: resolveView('sales/SalesOrdersView'),
