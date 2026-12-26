@@ -23,7 +23,7 @@ export interface SalesInvoice {
   total_amount: number
   paid_amount: number
   order_number?: string
-  items?: Array<{ id: number; product_id: number; quantity: number; unit_price: number; discount_amount?: number; subtotal: number }>
+  items?: Array<{ id: number; product_id: number; quantity: number; unit_price: number; discount_amount: number; subtotal: number }>
   payments?: Array<{ id: number; payment_number: string; payment_date: string; allocated_amount: number; payment_method: string }>
 }
 export interface SalesInvoiceListResponse {
