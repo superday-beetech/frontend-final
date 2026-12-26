@@ -55,7 +55,7 @@ async function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'canc
   if (action !== 'approve') {
     reason = window.prompt(action === 'reject' ? 'Alasan penolakan:' : 'Alasan pembatalan:')?.trim() ?? ''
     if (!reason) return
-  } else if (!window.confirm(\`Setujui \${order.order_number} dan reservasi stoknya?\`)) return
+  } else if (!window.confirm(`Setujui ${order.order_number} dan reservasi stoknya?`)) return
   busyId.value = order.id
   try {
     if (action === 'approve') await salesOrderService.approve(order.id)
@@ -115,7 +115,7 @@ onMounted(load)
                 <button v-if="order.status === 'draft'" type="button" class="rounded-md bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="busyId === order.id" @click="runAction(order, 'approve')">Setujui & Reservasi</button>
                 <button v-if="order.status === 'draft'" type="button" class="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 disabled:opacity-50 dark:border-amber-800 dark:text-amber-300" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</button>
                 <button v-if="['draft','approved','partially_fulfilled'].includes(order.status)" type="button" class="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-900 dark:text-red-300" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</button>
-                <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:text-gray-300" @click="router.push(\`/sales/orders/\${order.id}\`)">Detail</button>
+                <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:text-gray-300" @click="router.push(`/sales/orders/${order.id}`)">Detail</button>
               </div></td>
             </tr>
             <tr v-if="!loading && rows.length === 0"><td colspan="5" class="px-4 py-12 text-center text-sm text-gray-500">Belum ada Sales Order untuk filter ini.</td></tr>
