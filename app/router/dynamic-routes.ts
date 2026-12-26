@@ -7,7 +7,7 @@ const dynamicRouteNames = new Set<string>()
 
 export function registerDynamicRoutes(router: Router, menus: DynamicMenu[]): void {
   for (const menu of menus) {
-    if (menu.path && !router.hasRoute(menu.name)) {
+    // Placeholder parent nodes (URL '#') organize the menu tree but are not pages.\n    if (menu.path && menu.path !== '/#' && !menu.path.endsWith('/#') && !router.hasRoute(menu.name)) {
       const pathAlreadyRegistered = router.getRoutes().some((route) => route.path === menu.path)
 
       if (!pathAlreadyRegistered) {
