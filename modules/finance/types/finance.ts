@@ -38,6 +38,8 @@ export interface CustomerPaymentPayload {
   cashier_shift_id?: number | null;
   distribution_order_id?: number | null;
   sale_id?: number | null;
+  sales_invoice_id?: number | null;
+  idempotency_key?: string;
   payment_date: string;
   amount: number;
   payment_method: string;
