@@ -187,6 +187,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Fulfillment' },
       },
       {
+        path: '/sales/fulfillment/deliveries',
+        name: 'SalesShipmentHistory',
+        component: resolveView('sales/SalesShipmentView'),
+        meta: { requiresAuth: true, title: 'Riwayat Pengiriman' },
+      },
+      {
         path: '/sales/invoices',
         name: 'SalesInvoices',
         component: resolveView('sales/SalesInvoicesView'),
