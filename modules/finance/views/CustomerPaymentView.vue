@@ -3,6 +3,9 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 import { Plus } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -214,126 +217,57 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="customer" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-      <div>
-        <h4 class="mb-1">Pembayaran Pelanggan</h4>
-        <p class="text-slate-500 mb-0">Kelola penerimaan pembayaran dari pelanggan.</p>
-      </div>
+  <section class="space-y-5">
+    <PageHeader title="Pembayaran Pelanggan" subtitle="Catat dan telusuri penerimaan pelanggan, termasuk pembayaran invoice, transaksi penjualan, pesanan distribusi, dan uang muka." :breadcrumbs="[{ label: 'Finance', to: '/finance' }, { label: 'Pembayaran Pelanggan' }]">
+      <template #actions>
+        <FinanceExportActions kind="customer" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" />
+        <BaseButton v-if="authStore.hasPermission('finance.customer_payments.create')" @click="openCreateModal"><Plus class="h-4 w-4" />Tambah pembayaran</BaseButton>
+      </template>
+    </PageHeader>
 
-      <button
-        v-if="authStore.hasPermission('finance.customer_payments.create')"
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        @click="openCreateModal"
-      >
-        <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
-        Tambah Pembayaran
-      </button>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900"><p class="text-xs font-medium text-slate-500">Total pembayaran terfilter</p><p class="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(totalPayment) }}</p><p class="mt-1 text-xs text-slate-500">Berdasarkan filter aktif</p></div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900"><p class="text-xs font-medium text-slate-500">Jumlah transaksi</p><p class="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{{ filteredPayments.length.toLocaleString('id-ID') }}</p><p class="mt-1 text-xs text-slate-500">Penerimaan yang ditemukan</p></div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900"><p class="text-xs font-medium text-slate-500">Rata-rata pembayaran</p><p class="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(filteredPayments.length ? totalPayment / filteredPayments.length : 0) }}</p><p class="mt-1 text-xs text-slate-500">Per transaksi pada hasil filter</p></div>
     </div>
 
-    <div class="grid grid-cols-12 gap-3 mb-4">
-      <div class="col-span-12 md:col-span-6 xl:col-span-4">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="text-slate-500 mb-2">Total Pembayaran</div>
-            <h4 class="mb-0">{{ formatCurrency(totalPayment) }}</h4>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+      <div class="border-b border-slate-200 p-4 dark:border-slate-800 sm:p-5">
+        <div class="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div class="min-w-0 flex-1"><h2 class="font-semibold text-slate-900 dark:text-white">Riwayat pembayaran</h2><p class="mt-1 text-xs text-slate-500">Cari nomor pembayaran, nama pelanggan, metode, atau referensi dokumen.</p><BaseInput v-model="search" class="mt-3 max-w-xl" type="search" placeholder="Cari pembayaran…" /></div>
+          <div class="grid gap-3 sm:grid-cols-2 xl:w-[440px]">
+            <BaseInput v-model="filters.date_from" label="Dari tanggal" type="date" />
+            <BaseInput v-model="filters.date_to" label="Sampai tanggal" type="date" :min="filters.date_from || undefined" />
+            <div class="flex gap-2 sm:col-span-2 sm:justify-end"><BaseButton variant="secondary" :disabled="loading" @click="loadPayments">Terapkan tanggal</BaseButton><BaseButton variant="ghost" :disabled="loading || (!filters.date_from && !filters.date_to)" @click="filters.date_from = ''; filters.date_to = ''; loadPayments()">Reset tanggal</BaseButton></div>
           </div>
         </div>
+        <div class="mt-4 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Filter nomor pembayaran" placeholder="Pilih nomor pembayaran tertentu…" /></div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>{{ selectedIds.length ? selectedIds.length + ' pembayaran dipilih' : 'Semua pembayaran ditampilkan' }}</span><span>{{ filteredPayments.length }} hasil</span></div>
       </div>
 
-      <div class="col-span-12 md:col-span-6 xl:col-span-4">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
-          <div class="p-5">
-            <div class="text-slate-500 mb-2">Jumlah Transaksi</div>
-            <h4 class="mb-0">{{ filteredPayments.length }}</h4>
-          </div>
-        </div>
+      <div class="hidden overflow-x-auto lg:block">
+        <table class="w-full min-w-[950px] text-left text-sm">
+          <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3">Nomor pembayaran</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pelanggan</th><th class="px-5 py-3">Dokumen sumber / alokasi</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Jumlah</th></tr></thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="loading"><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Memuat pembayaran…</td></tr>
+            <tr v-else-if="filteredPayments.length === 0"><td colspan="6" class="px-5 py-12 text-center"><p class="font-medium text-slate-700 dark:text-slate-200">Pembayaran tidak ditemukan</p><p class="mt-1 text-xs text-slate-500">Ubah filter atau catat pembayaran pelanggan baru.</p></td></tr>
+            <tr v-for="payment in paginatedPayments" :key="payment.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+              <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">{{ payment.payment_number }}</td><td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ formatDate(payment.payment_date) }}</td><td class="px-5 py-4">{{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}</td>
+              <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ payment.sales_invoice_id ? `Sales Invoice #${payment.sales_invoice_id}` : payment.sale_id ? `Penjualan POS #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}</td>
+              <td class="px-5 py-4">{{ formatPaymentMethod(payment.payment_method) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(payment.amount) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="p-5">
-        <div class="grid grid-cols-12 items-center mb-3">
-          <div class="col-span-12 md:col-span-6">
-            <h5 class="mb-0">Riwayat Pembayaran</h5>
-          </div>
-
-          <div class="col-span-12 md:col-span-6 mt-3 md:mt-0">
-            <input
-              v-model="search"
-              type="search"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              placeholder="Cari nomor, pelanggan, atau metode..."
-            />
-          </div>
-        </div>
-
-        <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label class="text-sm text-slate-600 dark:text-slate-300">Dari tanggal<input v-model="filters.date_from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
-          <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal<input v-model="filters.date_to" type="date" :min="filters.date_from || undefined" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
-        </div>
-        <div class="mb-3 flex justify-end gap-2">
-          <button type="button" class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadPayments">Terapkan tanggal</button>
-          <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" :disabled="loading" @click="filters.date_from = ''; filters.date_to = ''; loadPayments()">Reset tanggal</button>
-        </div>
-        <div class="mb-3 max-w-xl"><BaseMultiSelect v-model="selectedIds" :options="paymentOptions" label="Saring pembayaran terpilih" placeholder="Pilih nomor pembayaran..." /></div>
-        <div class="mb-2 text-xs text-slate-500">{{ selectedIds.length ? selectedIds.length + " pembayaran dipilih" : "Semua pembayaran ditampilkan" }}</div>
-        <div class="w-full overflow-x-auto">
-          <table
-            class="w-full border-collapse text-sm [&_tbody_tr:hover]:bg-slate-50 dark:[&_tbody_tr:hover]:bg-slate-800/50 align-middle mb-0"
-          >
-            <thead>
-              <tr>
-                <th>Nomor Pembayaran</th>
-                <th>Tanggal</th>
-                <th>Pelanggan</th>
-                <th>Dokumen sumber / alokasi</th>
-                <th>Metode</th>
-                <th class="text-right">Jumlah</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="6" class="text-center py-4">Memuat data pembayaran...</td>
-              </tr>
-
-              <tr v-else-if="filteredPayments.length === 0">
-                <td colspan="6" class="text-center text-slate-500 py-4">Belum ada data pembayaran pelanggan.</td>
-              </tr>
-
-              <tr v-for="payment in paginatedPayments" :key="payment.id">
-                <td class="font-semibold">
-                  {{ payment.payment_number }}
-                </td>
-                <td>{{ formatDate(payment.payment_date) }}</td>
-                <td>
-                  {{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}
-                </td>
-                <td>
-                  {{ payment.sales_invoice_id ? `Sales Invoice #${payment.sales_invoice_id}` : payment.sale_id ? `Penjualan POS #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}
-                </td>
-                <td>{{ formatPaymentMethod(payment.payment_method) }}</td>
-                <td class="text-right font-semibold">
-                  {{ formatCurrency(payment.amount) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <TablePaginationBar
-          :current-page="currentPage"
-          :total-pages="totalPages"
-          :total-items="filteredPayments.length"
-          :per-page="perPage"
-          :loading="loading"
-          item-label="pembayaran"
-          @update:page="currentPage = $event"
-          @update:per-page="setPerPage"
-        />
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
+        <article v-for="payment in paginatedPayments" :key="payment.id" class="space-y-2 p-4">
+          <div class="flex items-start justify-between gap-3"><div><p class="font-semibold text-slate-900 dark:text-white">{{ payment.payment_number }}</p><p class="mt-1 text-xs text-slate-500">{{ formatDate(payment.payment_date) }} · {{ formatPaymentMethod(payment.payment_method) }}</p></div><strong class="text-sm tabular-nums">{{ formatCurrency(payment.amount) }}</strong></div>
+          <p class="text-sm text-slate-700 dark:text-slate-300">{{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}</p>
+          <p class="text-xs text-slate-500">{{ payment.sales_invoice_id ? `Sales Invoice #${payment.sales_invoice_id}` : payment.sale_id ? `Penjualan POS #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}</p>
+        </article>
+        <div v-if="!loading && filteredPayments.length===0" class="px-4 py-10 text-center text-sm text-slate-500">Pembayaran tidak ditemukan.</div>
       </div>
-    </div>
-  </div>
+      <div class="border-t border-slate-200 p-4 dark:border-slate-800 sm:px-5"><TablePaginationBar :current-page="currentPage" :total-pages="totalPages" :total-items="filteredPayments.length" :per-page="perPage" :loading="loading" item-label="pembayaran" @update:page="currentPage = $event" @update:per-page="setPerPage" /></div>
+    </section>
+  </section>
 </template>
