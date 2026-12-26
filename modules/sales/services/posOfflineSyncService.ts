@@ -45,7 +45,35 @@ async function ensureOfflineStorage(): Promise<void> {
   await requirePlatformCapability('browser.offline-storage')
 }
 
+const activeSyncLocks = new Set<string>()
+
+function syncLockName(context: { organizationId: number; organizationUnitId: number; userId: number }): string {
+  assertContext(context)
+  return `acn:pos:offline-sync:${context.organizationId}:${context.organizationUnitId}:${context.userId}`
+}
+
 export const posOfflineSyncService = {
+  async withSyncLock<T>(context: { organizationId: number; organizationUnitId: number; userId: number }, task: () => Promise<T>): Promise<{ acquired: true; value: T } | { acquired: false }> {
+    await ensureOfflineStorage()
+    const name = syncLockName(context)
+
+    // Web Locks serialize tabs/windows sharing the same browser origin. If the
+    // API is unavailable, refuse concurrent sync rather than using an unsafe
+    // localStorage check-and-set lock.
+    if (typeof navigator === 'undefined' || !navigator.locks?.request) {
+      throw new Error('Browser tidak mendukung penguncian sinkronisasi POS. Perbarui browser sebelum menyinkronkan antrean.')
+    }
+
+    return navigator.locks.request(name, { mode: 'exclusive', ifAvailable: true }, async (lock) => {
+      if (!lock || activeSyncLocks.has(name)) return { acquired: false as const }
+      activeSyncLocks.add(name)
+      try {
+        return { acquired: true as const, value: await task() }
+      } finally {
+        activeSyncLocks.delete(name)
+      }
+    })
+  },
   async enqueue(item: OfflineSaleQueueItem): Promise<void> {
     await ensureOfflineStorage()
     assertContext(item)
