@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 
 defineOptions({ name: 'SalesOrdersView' })
 
+const router = useRouter()
 const rows = ref<SalesOrder[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
@@ -80,9 +82,7 @@ onMounted(load)
         <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Sales Orders</h1>
         <p class="mt-1 text-sm text-gray-500">Pesanan tidak langsung, persetujuan, dan reservasi stok.</p>
       </div>
-      <button type="button" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800" @click="load">
-        Muat ulang
-      </button>
+      <div class="flex gap-2"><button type="button" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:border-gray-600 dark:text-gray-200" @click="load">Muat ulang</button><button type="button" class="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700" @click="router.push('/sales/orders/new')">Buat Sales Order</button></div>
     </header>
 
     <div class="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-[1fr_220px_auto]">
