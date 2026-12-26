@@ -14,6 +14,7 @@ export interface SalesInvoice {
   sales_fulfillment_id: number
   invoice_number: string
   customer_id: number
+  customer_name?: string | null
   invoice_date: string
   due_date: string | null
   status: 'unpaid' | 'partial' | 'paid'
@@ -23,7 +24,7 @@ export interface SalesInvoice {
   total_amount: number
   paid_amount: number
   order_number?: string
-  items?: Array<{ id: number; product_id: number; quantity: number; unit_price: number; discount_amount: number; subtotal: number }>
+  items?: Array<{ id: number; product_id: number; product_name?: string | null; sku?: string | null; quantity: number; unit_price: number; discount_amount: number; subtotal: number }>
   payments?: Array<{ id: number; payment_number: string; payment_date: string; allocated_amount: number; payment_method: string }>
 }
 export interface SalesInvoiceListResponse {
