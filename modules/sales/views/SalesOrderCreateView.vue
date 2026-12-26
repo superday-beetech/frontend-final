@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import CustomerAutocomplete from '../components/pos/customer/posCustomerAutocomplete.vue'
+import CustomerAutocomplete from '../components/shared/SalesCustomerAutocomplete.vue'
 import InventoryLocationSelect from '@/modules/inventory/components/InventoryLocationSelect.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { salesOrderService, type CreateSalesOrderPayload } from '../services/salesOrderService'
