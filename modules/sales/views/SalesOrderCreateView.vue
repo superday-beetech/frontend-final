@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CustomerAutocomplete from '../components/pos/customer/posCustomerAutocomplete.vue'
 import InventoryLocationSelect from '@/modules/inventory/components/InventoryLocationSelect.vue'
-import customerService from '@/modules/master/services/customerService'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { salesOrderService, type CreateSalesOrderPayload } from '../services/salesOrderService'
 
@@ -15,7 +14,7 @@ const errorMessage = ref('')
 const customers = ref<number | null>(null)
 const locationId = ref<number | null>(null)
 const orderNumber = ref('')
-const orderDate = ref(new Date().toISOString().slice(0, 10))
+const orderDate = ref(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`)
 const deliveryDate = ref('')
 const notes = ref('')
 const discount = ref(0)
