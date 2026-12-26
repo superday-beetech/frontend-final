@@ -60,6 +60,7 @@ async function load(): Promise<void> {
   }
 }
 function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'cancel'): void {
+  errorMessage.value = ''
   pendingOrder.value = order
   pendingAction.value = action
   actionReason.value = ''
@@ -176,6 +177,7 @@ onMounted(() => {
 
     <BaseModal :open="actionDialogOpen" :title="pendingAction === 'approve' ? 'Setujui Sales Order' : pendingAction === 'reject' ? 'Tolak Sales Order' : 'Batalkan Sales Order'" :description="pendingOrder ? pendingOrder.order_number : ''" max-width="md" centered :busy="busyId !== null" @close="actionDialogOpen = false">
       <div class="space-y-4">
+        <div v-if="errorMessage" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ errorMessage }}</div>
         <div v-if="pendingAction === 'approve'" class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
           <p class="font-semibold">Konfirmasi persetujuan</p><p class="mt-1 leading-6">Pesanan akan disetujui dan sistem akan mencoba melakukan reservasi stok sesuai item pesanan. Persetujuan tidak sama dengan pengeluaran barang.</p>
         </div>
