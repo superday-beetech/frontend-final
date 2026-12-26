@@ -12,6 +12,8 @@ defineOptions({ name: 'SalesInvoicesView' })
 const rows = ref<SalesInvoice[]>([])
 const loading = ref(false)
 const saving = ref(false)
+const paymentKey = ref('')
+const paymentSignature = ref('')
 const error = ref('')
 const page = ref(1)
 const perPage = ref(20)
@@ -39,6 +41,8 @@ async function load(): Promise<void> {
 }
 function openPayment(invoice: SalesInvoice): void {
   selected.value = invoice
+  paymentKey.value = ''
+  paymentSignature.value = ''
   amount.value = outstanding(invoice).toFixed(2)
   paymentDate.value = new Date().toISOString().slice(0, 10)
   paymentMethod.value = 'transfer'
@@ -52,19 +56,26 @@ async function submitPayment(): Promise<void> {
     error.value = 'Nominal pembayaran harus positif dan tidak melebihi sisa piutang.'
     return
   }
+  const signature = JSON.stringify({ invoiceId: invoice.id, amount: value, paymentDate: paymentDate.value, paymentMethod: paymentMethod.value, referenceNumber: referenceNumber.value })
+  if (signature !== paymentSignature.value) {
+    paymentSignature.value = signature
+    paymentKey.value = crypto.randomUUID()
+  }
   saving.value = true
   error.value = ''
   try {
     await financeService.createCustomerPayment({
       customer_id: invoice.customer_id,
       sales_invoice_id: invoice.id,
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: paymentKey.value,
       payment_date: paymentDate.value,
       amount: value,
       payment_method: paymentMethod.value,
       reference_number: referenceNumber.value || null,
     })
     modalOpen.value = false
+    paymentKey.value = ''
+    paymentSignature.value = ''
     await load()
   } catch (e: any) {
     error.value = e?.response?.data?.message ?? (e instanceof Error ? e.message : 'Pembayaran gagal disimpan.')
