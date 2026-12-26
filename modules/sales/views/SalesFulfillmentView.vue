@@ -71,7 +71,10 @@ async function postFulfillment(): Promise<void> {
     error.value = 'Kuantitas pemenuhan harus positif dan tidak boleh melebihi sisa pesanan.'
     return
   }
-  const signature = JSON.stringify(items.map((line) => ({ sales_order_item_id: line.sales_order_item_id, quantity: line.quantity })).sort((a, b) => a.sales_order_item_id - b.sales_order_item_id))
+  const signature = JSON.stringify({
+    items: items.map((line) => ({ sales_order_item_id: line.sales_order_item_id, quantity: line.quantity })).sort((a, b) => a.sales_order_item_id - b.sales_order_item_id),
+    due_date: dueDate.value || null,
+  })
   if (signature !== fulfillmentSignature.value) {
     fulfillmentSignature.value = signature
     fulfillmentKey.value = crypto.randomUUID()
