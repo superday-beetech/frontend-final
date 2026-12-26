@@ -12,9 +12,9 @@ const error = ref('')
 const orderCount = ref(0)
 const pendingOrders = ref(0)
 const fulfillmentCount = ref(0)
-const invoiceRows = ref<Array<{ total_amount: number; paid_amount: number; status: string }>>([])
-const outstanding = computed(() => invoiceRows.value.reduce((sum, row) => sum + Math.max(0, Number(row.total_amount) - Number(row.paid_amount)), 0))
-const revenue = computed(() => invoiceRows.value.reduce((sum, row) => sum + Number(row.total_amount || 0), 0))
+const invoiceSummary = ref({ invoiced_total: 0, paid_total: 0, outstanding_total: 0, open_count: 0 })
+const outstanding = computed(() => Number(invoiceSummary.value.outstanding_total || 0))
+const revenue = computed(() => Number(invoiceSummary.value.invoiced_total || 0))
 const money = (v: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(v || 0)
 async function load(): Promise<void> {
   loading.value = true
@@ -23,12 +23,12 @@ async function load(): Promise<void> {
     const [orders, fulfillments, invoices] = await Promise.all([
       salesOrderService.list({ page: 1, per_page: 1 }),
       salesFulfillmentService.list({ page: 1, per_page: 1 }),
-      salesInvoiceService.list({ page: 1, per_page: 100 }),
+      salesInvoiceService.list({ page: 1, per_page: 1 }),
     ])
     orderCount.value = orders.pagination?.total ?? 0
     pendingOrders.value = (await salesOrderService.list({ page: 1, per_page: 100, status: 'draft' })).pagination?.total ?? 0
     fulfillmentCount.value = fulfillments.pagination?.total ?? 0
-    invoiceRows.value = invoices.items ?? []
+    invoiceSummary.value = invoices.summary ?? { invoiced_total: 0, paid_total: 0, outstanding_total: 0, open_count: 0 }
   } catch (e) { error.value = e instanceof Error ? e.message : 'Dashboard Sales gagal dimuat.' }
   finally { loading.value = false }
 }
@@ -43,8 +43,8 @@ onMounted(load)
       <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/orders')"><p class="text-sm text-slate-500">Total Sales Orders</p><p class="mt-2 text-2xl font-semibold">{{ orderCount }}</p><p class="mt-1 text-xs text-slate-500">Seluruh pesanan</p></button>
       <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/orders/approvals')"><p class="text-sm text-slate-500">Menunggu persetujuan</p><p class="mt-2 text-2xl font-semibold">{{ pendingOrders }}</p><p class="mt-1 text-xs text-slate-500">Draft yang perlu diproses</p></button>
       <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/fulfillment')"><p class="text-sm text-slate-500">Dokumen fulfillment</p><p class="mt-2 text-2xl font-semibold">{{ fulfillmentCount }}</p><p class="mt-1 text-xs text-slate-500">Pemenuhan tercatat</p></button>
-      <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/invoices')"><p class="text-sm text-slate-500">Piutang invoice</p><p class="mt-2 text-xl font-semibold">{{ money(outstanding) }}</p><p class="mt-1 text-xs text-slate-500">Invoice termuat: {{ invoiceRows.length }}</p></button>
-      <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/invoices')"><p class="text-sm text-slate-500">Nilai invoice</p><p class="mt-2 text-xl font-semibold">{{ money(revenue) }}</p><p class="mt-1 text-xs text-slate-500">Akumulasi invoice yang dimuat</p></button>
+      <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/invoices')"><p class="text-sm text-slate-500">Piutang invoice</p><p class="mt-2 text-xl font-semibold">{{ money(outstanding) }}</p><p class="mt-1 text-xs text-slate-500">Invoice terbuka: {{ invoiceSummary.open_count }}</p></button>
+      <button type="button" class="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-primary-300 dark:border-slate-700 dark:bg-slate-900" @click="router.push('/sales/invoices')"><p class="text-sm text-slate-500">Nilai invoice</p><p class="mt-2 text-xl font-semibold">{{ money(revenue) }}</p><p class="mt-1 text-xs text-slate-500">Akumulasi seluruh invoice aktif unit</p></button>
     </div>
     <section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-slate-900 dark:text-white">Alur operasional Sales</h2><p class="mt-1 text-sm text-slate-500">POS tetap terpisah sebagai penjualan langsung.</p></div><BaseButton @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></div><div class="mt-5 grid gap-2 text-center text-sm sm:grid-cols-5"><div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><strong>Sales Order</strong><p class="mt-1 text-xs text-slate-500">Draft & approval</p></div><div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><strong>Reservasi</strong><p class="mt-1 text-xs text-slate-500">Kunci stok tersedia</p></div><div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><strong>Fulfillment</strong><p class="mt-1 text-xs text-slate-500">Barang keluar</p></div><div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><strong>Invoice</strong><p class="mt-1 text-xs text-slate-500">Piutang & jurnal</p></div><div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><strong>Payment</strong><p class="mt-1 text-xs text-slate-500">Pelunasan piutang</p></div></div><div class="mt-4 flex flex-wrap gap-2"><BaseButton variant="secondary" @click="router.push('/sales/orders')">Daftar Pesanan</BaseButton><BaseButton variant="secondary" @click="router.push('/sales/fulfillment')">Fulfillment</BaseButton><BaseButton variant="secondary" @click="router.push('/sales/invoices')">Sales Invoices</BaseButton><BaseButton variant="secondary" @click="router.push('/sales/pos')">POS</BaseButton></div></section>
   </section>
