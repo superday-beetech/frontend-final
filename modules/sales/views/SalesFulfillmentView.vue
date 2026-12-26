@@ -131,6 +131,7 @@ onMounted(load)
 
     <BaseModal :open="modalOpen" title="Proses fulfillment" :description="selected?.order_number ?? ''" max-width="xl" :busy="saving" @close="modalOpen = false">
       <div class="space-y-4">
+        <div v-if="error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
         <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"><strong>Periksa kuantitas aktual.</strong> Isi jumlah barang yang benar-benar dipenuhi. Pemenuhan parsial diperbolehkan; sisa pesanan tetap terbuka.</div>
         <BaseInput v-model="dueDate" label="Jatuh tempo invoice (opsional)" type="date" />
         <div class="space-y-3">
