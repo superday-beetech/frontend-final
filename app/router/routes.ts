@@ -199,6 +199,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Sales Invoices' },
       },
       {
+        path: '/sales/customer-payments',
+        name: 'SalesCustomerPayments',
+        component: resolveView('finance/views/CustomerPaymentView'),
+        meta: { requiresAuth: true, title: 'Customer Payments' },
+      },
+      {
         path: '/inventory/stock-adjustment',
         name: 'InventoryStockAdjustment',
         component: resolveView('inventory/views/StockAdjustmentView'),
