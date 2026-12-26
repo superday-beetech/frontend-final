@@ -40,9 +40,9 @@ export const salesOrderService = {
   list(params: { page?: number; per_page?: number; search?: string; status?: SalesOrderStatus | '' } = {}) {
     return apiGet<SalesOrderListResponse>(BASE_URL, { params })
   },
-  detail(id: number) { return apiGet<SalesOrder>(\`\${BASE_URL}/show/\${id}\`) },
-  create(payload: CreateSalesOrderPayload) { return apiPost<SalesOrder>(\`\${BASE_URL}/create\`, payload) },
-  approve(id: number) { return apiPost<SalesOrder>(\`\${BASE_URL}/\${id}/approve\`, {}) },
-  reject(id: number, reason: string) { return apiPost<SalesOrder>(\`\${BASE_URL}/\${id}/reject\`, { reason }) },
-  cancel(id: number, reason = '') { return apiPost<SalesOrder>(\`\${BASE_URL}/\${id}/cancel\`, { reason }) },
+  detail(id: number) { return apiGet<SalesOrder>(`${BASE_URL}/show/${id}`) },
+  create(payload: CreateSalesOrderPayload) { return apiPost<SalesOrder>(`${BASE_URL}/create`, payload) },
+  approve(id: number) { return apiPost<SalesOrder>(`${BASE_URL}/${id}/approve`, {}) },
+  reject(id: number, reason: string) { return apiPost<SalesOrder>(`${BASE_URL}/${id}/reject`, { reason }) },
+  cancel(id: number, reason = '') { return apiPost<SalesOrder>(`${BASE_URL}/${id}/cancel`, { reason }) },
 }
