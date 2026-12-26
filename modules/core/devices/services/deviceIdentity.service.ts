@@ -26,6 +26,15 @@ function isValidIdentity(value: unknown): value is PrinterDeviceIdentity {
 }
 
 export const deviceIdentityService = {
+  getCachedDeviceIdentity(): PrinterDeviceIdentity | null {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null')
+      return isValidIdentity(saved) ? saved : null
+    } catch {
+      return null
+    }
+  },
+
   async getDeviceIdentity(): Promise<PrinterDeviceIdentity> {
     if (typeof indexedDB !== 'undefined') {
       try {
