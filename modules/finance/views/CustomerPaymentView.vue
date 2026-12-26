@@ -218,7 +218,7 @@ onMounted(async () => {
 
 <template>
   <section class="space-y-5">
-    <PageHeader title="Pembayaran Pelanggan" subtitle="Catat dan telusuri penerimaan pelanggan, termasuk pembayaran invoice, transaksi penjualan, pesanan distribusi, dan uang muka." :breadcrumbs="[{ label: 'Finance', to: '/finance' }, { label: 'Pembayaran Pelanggan' }]">
+    <PageHeader title="Pembayaran Pelanggan" subtitle="Catat dan telusuri penerimaan pelanggan, termasuk pembayaran invoice, transaksi penjualan, pesanan distribusi, dan uang muka." :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Customer Payments' }]">
       <template #actions>
         <FinanceExportActions kind="customer" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" />
         <BaseButton v-if="authStore.hasPermission('finance.customer_payments.create')" @click="openCreateModal"><Plus class="h-4 w-4" />Tambah pembayaran</BaseButton>
