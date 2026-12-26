@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder } from '../services/salesOrderService'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
+import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
 
 defineOptions({ name: 'SalesOrderDetailView' })
 const route = useRoute()
@@ -23,27 +25,54 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-    <header class="flex items-start justify-between gap-3"><div><p class="text-sm font-medium text-primary-600">Sales / Sales Orders</p><h1 class="text-2xl font-semibold text-gray-900 dark:text-white">Detail Pesanan</h1></div><BaseButton variant="secondary" @click="router.push('/sales/orders')">Kembali</BaseButton></header>
-    <div v-if="error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error }}</div>
-    <div v-if="loading" class="rounded-xl border p-8 text-center text-sm text-slate-500">Memuat detail...</div>
+  <section class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+    <SalesPageHeader title="Detail Sales Order" :subtitle="order ? `Rincian dan perkembangan pesanan ${order.order_number}` : 'Memuat informasi pesanan…'" :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Detail' }]">
+      <template #actions><BaseButton variant="secondary" :disabled="loading" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
+    </SalesPageHeader>
+    <div v-if="error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
+    <div v-if="loading && !order" class="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Memuat detail pesanan…</div>
     <template v-if="order">
-      <section class="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-3">
-        <div><p class="text-xs text-slate-500">Nomor pesanan</p><p class="mt-1 font-semibold text-slate-900 dark:text-white">{{ order.order_number }}</p></div>
-        <div><p class="text-xs text-slate-500">Pelanggan</p><p class="mt-1 font-semibold">#{{ order.customer_id }}</p></div>
-        <div><p class="text-xs text-slate-500">Status</p><p class="mt-1 font-semibold">{{ order.status }}</p></div>
-        <div><p class="text-xs text-slate-500">Tanggal pesanan</p><p class="mt-1">{{ order.order_date }}</p></div>
-        <div><p class="text-xs text-slate-500">Tanggal pengiriman diminta</p><p class="mt-1">{{ order.requested_delivery_date || '—' }}</p></div>
-        <div><p class="text-xs text-slate-500">Lokasi stok</p><p class="mt-1">#{{ order.location_id }}</p></div>
-        <div><p class="text-xs text-slate-500">Total pesanan</p><p class="mt-1 font-semibold">{{ money(order.total_amount) }}</p></div>
-        <div><p class="text-xs text-slate-500">Nilai terpenuhi</p><p class="mt-1 font-semibold">{{ money(order.fulfilled_amount) }}</p></div>
-        <div><p class="text-xs text-slate-500">Catatan</p><p class="mt-1">{{ order.notes || '—' }}</p></div>
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div><p class="text-xs font-medium uppercase tracking-wider text-slate-400">Sales Order</p><h2 class="mt-1 text-xl font-semibold text-slate-900 dark:text-white">{{ order.order_number }}</h2><p class="mt-1 text-sm text-slate-500">Dibuat pada {{ order.order_date }}</p></div>
+          <SalesStatusBadge :status="order.status" />
+        </div>
+        <div class="mt-6 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-4">
+          <div><p class="text-xs text-slate-500">Pelanggan</p><p class="mt-1 font-medium text-slate-900 dark:text-white">Pelanggan #{{ order.customer_id }}</p></div>
+          <div><p class="text-xs text-slate-500">Lokasi stok</p><p class="mt-1 font-medium text-slate-900 dark:text-white">Lokasi #{{ order.location_id }}</p></div>
+          <div><p class="text-xs text-slate-500">Tanggal pengiriman diminta</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.requested_delivery_date || 'Belum ditentukan' }}</p></div>
+          <div><p class="text-xs text-slate-500">Jumlah baris item</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.items?.length ?? 0 }} item</p></div>
+        </div>
+        <div class="mt-6 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/60"><p class="text-xs text-slate-500">Nilai pesanan</p><p class="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.total_amount) }}</p></div>
+          <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/60"><p class="text-xs text-slate-500">Nilai terpenuhi</p><p class="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.fulfilled_amount) }}</p></div>
+          <div class="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/60"><p class="text-xs text-slate-500">Sisa nilai</p><p class="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(Math.max(0, Number(order.total_amount) - Number(order.fulfilled_amount))) }}</p></div>
+        </div>
+        <div class="mt-5"><div class="mb-2 flex justify-between text-xs"><span class="font-medium text-slate-600 dark:text-slate-300">Progres pemenuhan</span><span class="tabular-nums text-slate-500">{{ order.total_amount > 0 ? Math.min(100, Math.round(Number(order.fulfilled_amount) / Number(order.total_amount) * 100)) : 0 }}%</span></div><div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full bg-primary-600 transition-all" :style="{ width: `${order.total_amount > 0 ? Math.min(100, Math.max(0, Number(order.fulfilled_amount) / Number(order.total_amount) * 100)) : 0}%` }" /></div></div>
+        <div v-if="order.notes" class="mt-5 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800"><p class="text-xs font-medium text-slate-500">Catatan pesanan</p><p class="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{{ order.notes }}</p></div>
       </section>
-      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div class="border-b border-slate-200 px-4 py-3 font-semibold dark:border-slate-700">Rincian item</div>
-        <div class="overflow-x-auto"><table class="w-full min-w-[650px] text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800"><tr><th class="px-4 py-3 text-left">Produk</th><th class="px-4 py-3 text-right">Pesanan</th><th class="px-4 py-3 text-right">Terpenuhi</th><th class="px-4 py-3 text-right">Sisa</th><th class="px-4 py-3 text-right">Harga</th><th class="px-4 py-3 text-right">Subtotal</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800"><tr v-for="item in order.items ?? []" :key="item.id"><td class="px-4 py-3">#{{ item.product_id }}</td><td class="px-4 py-3 text-right">{{ item.quantity }}</td><td class="px-4 py-3 text-right">{{ item.fulfilled_quantity }}</td><td class="px-4 py-3 text-right">{{ Number(item.quantity)-Number(item.fulfilled_quantity) }}</td><td class="px-4 py-3 text-right">{{ money(item.unit_price) }}</td><td class="px-4 py-3 text-right">{{ money(item.subtotal) }}</td></tr></tbody></table></div>
+
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+        <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Rincian item pesanan</h2><p class="mt-1 text-xs text-slate-500">Kuantitas pesanan dibandingkan dengan kuantitas yang telah dipenuhi.</p></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-sm">
+          <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3 text-left">Produk</th><th class="px-5 py-3 text-right">Pesanan</th><th class="px-5 py-3 text-right">Terpenuhi</th><th class="px-5 py-3 text-right">Sisa</th><th class="px-5 py-3 text-right">Harga satuan</th><th class="px-5 py-3 text-right">Subtotal</th></tr></thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="item in order.items ?? []" :key="item.id"><td class="px-5 py-4 font-medium text-slate-800 dark:text-slate-200">Produk #{{ item.product_id }}<p class="mt-0.5 text-xs text-slate-400">Item #{{ item.id }}</p></td><td class="px-5 py-4 text-right tabular-nums">{{ item.quantity }}</td><td class="px-5 py-4 text-right tabular-nums">{{ item.fulfilled_quantity }}</td><td class="px-5 py-4 text-right font-medium tabular-nums">{{ Math.max(0, Number(item.quantity) - Number(item.fulfilled_quantity)) }}</td><td class="px-5 py-4 text-right tabular-nums">{{ money(item.unit_price) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums">{{ money(item.subtotal) }}</td></tr>
+            <tr v-if="!order.items?.length"><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Tidak ada rincian item pada pesanan ini.</td></tr>
+          </tbody>
+        </table></div>
       </section>
-      <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><h2 class="font-semibold">Riwayat persetujuan</h2><div v-for="event in order.approvals ?? []" :key="event.id" class="flex justify-between gap-3 border-b border-slate-100 py-2 text-sm last:border-0 dark:border-slate-800"><span>{{ event.action }} · {{ event.notes || '—' }}</span><span class="text-xs text-slate-500">{{ event.created_at }}</span></div><p v-if="!order.approvals?.length" class="py-3 text-sm text-slate-500">Belum ada riwayat tindakan.</p></section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <h2 class="font-semibold text-slate-900 dark:text-white">Jejak persetujuan</h2><p class="mt-1 text-xs text-slate-500">Catatan keputusan dan perubahan status pesanan.</p>
+        <div v-if="order.approvals?.length" class="mt-5 space-y-4">
+          <div v-for="(event, index) in order.approvals" :key="event.id" class="relative flex gap-3">
+            <div class="flex w-6 shrink-0 justify-center"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-primary-500 ring-4 ring-primary-50 dark:ring-primary-950" /><span v-if="index < order.approvals.length - 1" class="absolute bottom-0 left-[11px] top-5 w-px bg-slate-200 dark:bg-slate-800" /></div>
+            <div class="min-w-0 flex-1 pb-3"><div class="flex flex-wrap items-center justify-between gap-2"><p class="text-sm font-semibold capitalize text-slate-800 dark:text-slate-200">{{ event.action }}</p><time class="text-xs text-slate-400">{{ event.created_at }}</time></div><p class="mt-1 text-xs text-slate-500">Operator #{{ event.actor_id }}</p><p v-if="event.notes" class="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">{{ event.notes }}</p></div>
+          </div>
+        </div>
+        <p v-else class="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500 dark:bg-slate-950/60">Belum ada riwayat persetujuan.</p>
+      </section>
       <div v-if="['approved','partially_fulfilled'].includes(order.status)" class="flex justify-end"><BaseButton @click="router.push('/sales/fulfillment')">Lanjut ke Fulfillment</BaseButton></div>
     </template>
   </section>
