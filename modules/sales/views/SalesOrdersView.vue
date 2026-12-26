@@ -116,7 +116,7 @@ onMounted(() => {
     </SalesPageHeader>
 
     <div class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
-      <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan…" size="md" @keyup.enter="applySearch" />
+      <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan, pelanggan, atau catatan…" size="md" @keyup.enter="applySearch" />
       <BaseSelect v-model="status" :options="statusOptions" label="Status pesanan" placeholder="Semua status" :clearable="false" @update:model-value="applySearch" />
       <BaseButton class="self-end" :disabled="loading" @click="applySearch">Terapkan</BaseButton>
       <BaseButton class="self-end" variant="ghost" :disabled="loading && !search && !status" @click="search = ''; status = ''; applySearch()">Reset</BaseButton>
