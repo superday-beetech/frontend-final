@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 defineOptions({ name: 'SalesOrdersView' })
@@ -29,8 +30,7 @@ const statuses: Array<{ value: SalesOrderStatus | ''; label: string }> = [
   { value: 'rejected', label: 'Ditolak' },
   { value: 'cancelled', label: 'Dibatalkan' },
 ]
-const canPrevious = computed(() => page.value > 1)
-const canNext = computed(() => page.value < lastPage.value)
+const statusOptions = statuses.map((item) => ({ label: item.label, value: item.value }))
 
 function statusLabel(value: string): string {
   return statuses.find((item) => item.value === value)?.label ?? value
@@ -90,9 +90,7 @@ onMounted(load)
 
     <div class="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-[1fr_220px_auto]">
       <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan..." size="md" @keyup.enter="applySearch" />
-      <select v-model="status" class="rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm dark:border-gray-600" @change="applySearch">
-        <option v-for="item in statuses" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
+      <BaseSelect v-model="status" :options="statusOptions" label="Status pesanan" placeholder="Semua status" :clearable="false" @update:model-value="applySearch" />
       <BaseButton variant="secondary" @click="applySearch">Terapkan</BaseButton>
     </div>
 
