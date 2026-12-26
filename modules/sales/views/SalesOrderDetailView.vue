@@ -38,8 +38,8 @@ onMounted(load)
           <SalesStatusBadge :status="order.status" />
         </div>
         <div class="mt-6 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-4">
-          <div><p class="text-xs text-slate-500">Pelanggan</p><p class="mt-1 font-medium text-slate-900 dark:text-white">Pelanggan #{{ order.customer_id }}</p></div>
-          <div><p class="text-xs text-slate-500">Lokasi stok</p><p class="mt-1 font-medium text-slate-900 dark:text-white">Lokasi #{{ order.location_id }}</p></div>
+          <div><p class="text-xs text-slate-500">Pelanggan</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.customer_name || ('Pelanggan #' + order.customer_id) }}</p></div>
+          <div><p class="text-xs text-slate-500">Lokasi stok</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.location_name || ('Lokasi #' + order.location_id) }}</p></div>
           <div><p class="text-xs text-slate-500">Tanggal pengiriman diminta</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.requested_delivery_date || 'Belum ditentukan' }}</p></div>
           <div><p class="text-xs text-slate-500">Jumlah baris item</p><p class="mt-1 font-medium text-slate-900 dark:text-white">{{ order.items?.length ?? 0 }} item</p></div>
         </div>
@@ -57,7 +57,7 @@ onMounted(load)
         <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-sm">
           <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3 text-left">Produk</th><th class="px-5 py-3 text-right">Pesanan</th><th class="px-5 py-3 text-right">Terpenuhi</th><th class="px-5 py-3 text-right">Sisa</th><th class="px-5 py-3 text-right">Harga satuan</th><th class="px-5 py-3 text-right">Subtotal</th></tr></thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="item in order.items ?? []" :key="item.id"><td class="px-5 py-4 font-medium text-slate-800 dark:text-slate-200">Produk #{{ item.product_id }}<p class="mt-0.5 text-xs text-slate-400">Item #{{ item.id }}</p></td><td class="px-5 py-4 text-right tabular-nums">{{ item.quantity }}</td><td class="px-5 py-4 text-right tabular-nums">{{ item.fulfilled_quantity }}</td><td class="px-5 py-4 text-right font-medium tabular-nums">{{ Math.max(0, Number(item.quantity) - Number(item.fulfilled_quantity)) }}</td><td class="px-5 py-4 text-right tabular-nums">{{ money(item.unit_price) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums">{{ money(item.subtotal) }}</td></tr>
+            <tr v-for="item in order.items ?? []" :key="item.id"><td class="px-5 py-4 font-medium text-slate-800 dark:text-slate-200">{{ item.product_name || ('Produk #' + item.product_id) }}<p class="mt-0.5 text-xs text-slate-400">{{ item.sku || ('Item #' + item.id) }}</p></td><td class="px-5 py-4 text-right tabular-nums">{{ item.quantity }}</td><td class="px-5 py-4 text-right tabular-nums">{{ item.fulfilled_quantity }}</td><td class="px-5 py-4 text-right font-medium tabular-nums">{{ Math.max(0, Number(item.quantity) - Number(item.fulfilled_quantity)) }}</td><td class="px-5 py-4 text-right tabular-nums">{{ money(item.unit_price) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums">{{ money(item.subtotal) }}</td></tr>
             <tr v-if="!order.items?.length"><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Tidak ada rincian item pada pesanan ini.</td></tr>
           </tbody>
         </table></div>
