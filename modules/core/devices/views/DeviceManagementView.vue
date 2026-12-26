@@ -6,6 +6,7 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { deviceIdentityService, type PrinterDeviceIdentity } from '@/modules/core/devices/services/deviceIdentity.service'
+import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import { deviceManagementApi, type ManagedDevice, type ManagedDeviceEvent, type ManagedDeviceStatus } from '../api/device-management.api'
 
 const toast = useToast()
