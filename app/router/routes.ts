@@ -132,6 +132,17 @@ export const staticRoutes: RouteRecordRaw[] = [
       // Route halaman Sales non-POS didaftarkan dari `menus` melalui navigation API.
       // POS tetap menjadi route statis karena memakai PosLayout khusus; item menunya
       // tetap berasal dari database dan hanya menentukan visibilitas/akses navigasi.
+      // Detail Sales Order adalah subhalaman operasional (bukan item sidebar).
+      // Halaman daftar tetap didaftarkan secara dinamis dari tabel menus.
+      {
+        path: '/sales/orders/:id',
+        name: 'SalesOrderDetail',
+        component: resolveView('sales/SalesOrderDetailView'),
+        meta: {
+          requiresAuth: true,
+          title: 'Detail Sales Order',
+        },
+      },
       {
         path: '/inventory/stock-adjustment',
         name: 'InventoryStockAdjustment',
