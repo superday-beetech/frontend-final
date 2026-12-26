@@ -13,7 +13,6 @@ const loadingProducts = ref(false)
 const errorMessage = ref('')
 const customers = ref<number | null>(null)
 const locationId = ref<number | null>(null)
-const orderNumber = ref('')
 const orderDate = ref(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`)
 const deliveryDate = ref('')
 const notes = ref('')
@@ -47,14 +46,13 @@ async function loadProducts(): Promise<void> {
 
 async function save(): Promise<void> {
   errorMessage.value = ''
-  if (!orderNumber.value.trim() || !customers.value || !locationId.value || lines.value.some((line) => !line.productId || line.quantity <= 0 || line.unitPrice < 0)) {
-    errorMessage.value = 'Lengkapi nomor pesanan, pelanggan, lokasi, dan seluruh item.'
+  if (!customers.value || !locationId.value || lines.value.some((line) => !line.productId || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unitPrice) || line.unitPrice < 0) || !Number.isFinite(discount.value) || discount.value < 0 || !Number.isFinite(tax.value) || tax.value < 0) {
+    errorMessage.value = 'Lengkapi pelanggan, lokasi, item, dan nilai transaksi yang valid.'
     return
   }
   saving.value = true
   try {
     const payload: CreateSalesOrderPayload = {
-      order_number: orderNumber.value.trim(),
       customer_id: customers.value,
       location_id: locationId.value,
       order_date: orderDate.value,
@@ -87,9 +85,7 @@ onMounted(loadProducts)
 
     <form class="space-y-5" @submit.prevent="save">
       <section class="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-2">
-        <label class="space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-200">Nomor pesanan
-          <input v-model="orderNumber" required maxlength="50" class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2.5 font-normal dark:border-gray-600" placeholder="SO-CABMAJ-20261227-000001">
-        </label>
+        <div class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-3 text-sm text-primary-800 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-200"><p class="font-semibold">Nomor Sales Order otomatis</p><p class="mt-1 text-xs opacity-80">Nomor resmi dibuat oleh server saat draft berhasil disimpan agar unik dan tidak dapat dimanipulasi.</p></div>
         <div class="sm:col-span-2"><CustomerAutocomplete v-model="customers" label="Pelanggan" :required="true" /></div>
         <div class="sm:col-span-2"><InventoryLocationSelect v-model="locationId" :required="true" empty-label="Pilih lokasi stok" /></div>
         <label class="space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-200">Tanggal pesanan
