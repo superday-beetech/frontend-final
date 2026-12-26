@@ -27,6 +27,7 @@ interface CustomerPaymentRow {
   customer_id: number
   distribution_order_id?: number | null
   sale_id?: number | null
+  sales_invoice_id?: number | null
   payment_date: string
   amount: number
   payment_method: string
@@ -312,7 +313,7 @@ onMounted(async () => {
                   {{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}
                 </td>
                 <td>
-                  {{ payment.sale_id ? `Penjualan #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}
+                  {{ payment.sales_invoice_id ? `Sales Invoice #${payment.sales_invoice_id}` : payment.sale_id ? `Penjualan POS #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}
                 </td>
                 <td>{{ formatPaymentMethod(payment.payment_method) }}</td>
                 <td class="text-right font-semibold">
