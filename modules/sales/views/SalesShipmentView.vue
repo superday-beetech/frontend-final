@@ -71,7 +71,7 @@ onMounted(load)
 
 <template>
   <section class="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6">
-    <SalesPageHeader title="Riwayat Pengiriman" subtitle="Kelola perjalanan barang dan konfirmasi penerimaan. Dokumen pengiriman meneruskan fulfillment tanpa memposting ulang stok atau jurnal penjualan." :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Fulfillment', to: '/sales/fulfillment' }, { label: 'Pengiriman' }]">
+    <SalesPageHeader title="Riwayat Pengiriman" subtitle="Kelola perjalanan barang dan konfirmasi penerimaan. Dokumen pengiriman meneruskan fulfillment tanpa memposting ulang stok atau jurnal penjualan." :breadcrumbs="[{ label: 'Sales' }, { label: 'Fulfillment', to: '/sales/fulfillment' }, { label: 'Pengiriman' }]">
       <template #actions><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
     </SalesPageHeader>
     <div v-if="error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
