@@ -8,12 +8,14 @@ import { useSettingsStore } from '@/shared/stores/settings.store'
 import { registerDynamicRoutes, resetDynamicRoutes } from '@/app/router/dynamic-routes'
 import { syncOrganizationContextKey } from '@/app/router/guards'
 import { useToast } from '@/shared/composables/useToast'
+import { usePlatformConfiguration } from '@/shared/platform/platform-configuration'
 
 const router = useRouter()
 const organizationStore = useOrganizationStore()
 const navigationStore = useNavigationStore()
 const settingsStore = useSettingsStore()
 const toast = useToast()
+const platformConfiguration = usePlatformConfiguration()
 
 const isOpen = ref(false)
 const activeOrganizationId = computed(() => organizationStore.activeOrganization?.id ?? null)
@@ -62,6 +64,17 @@ async function switchOrganization(organizationId: number): Promise<void> {
     toast.warning(
       'Organisasi berhasil diganti, tetapi pengaturan belum termuat.',
       error instanceof Error ? error.message : 'Pengaturan akan dicoba kembali saat navigasi berikutnya.'
+    )
+  }
+
+  try {
+    // Runtime policy tenant harus mengikuti organisasi/unit yang baru aktif.
+    // Force refresh juga membatalkan hak pakai dari respons konteks sebelumnya.
+    await platformConfiguration.refresh(true)
+  } catch (error) {
+    toast.warning(
+      'Kebijakan platform belum berhasil dimuat untuk organisasi ini.',
+      error instanceof Error ? error.message : 'Fitur perangkat akan tetap dibatasi sampai kebijakan berhasil dimuat.'
     )
   }
 
