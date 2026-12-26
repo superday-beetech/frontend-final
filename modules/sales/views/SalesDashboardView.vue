@@ -76,7 +76,7 @@ onMounted(load)
           { title: 'Persetujuan', description: 'Validasi pesanan dan reservasi stok', route: '/sales/orders/approvals' },
           { title: 'Fulfillment', description: 'Penuhi barang sesuai kuantitas', route: '/sales/fulfillment' },
           { title: 'Sales Invoice', description: 'Bentuk tagihan dari pemenuhan', route: '/sales/invoices' },
-          { title: 'Pembayaran', description: 'Terima dan alokasikan pembayaran', route: '/finance/customer-payments' },
+          { title: 'Pembayaran', description: 'Terima dan alokasikan pembayaran', route: '/sales/customer-payments' },
         ]" :key="step.title" class="relative">
           <button type="button" class="group h-full w-full rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-primary-300 hover:bg-primary-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-primary-700 dark:hover:bg-primary-950/20" @click="router.push(step.route)">
             <div class="flex items-center justify-between">
@@ -110,7 +110,7 @@ onMounted(load)
         <div class="mt-4 flex flex-wrap gap-2">
           <BaseButton variant="secondary" @click="router.push('/sales/fulfillment')">Proses fulfillment</BaseButton>
           <BaseButton variant="secondary" @click="router.push('/sales/fulfillment/deliveries')">Riwayat pengiriman</BaseButton>
-          <BaseButton variant="secondary" @click="router.push('/finance/customer-payments')">Pembayaran pelanggan</BaseButton>
+          <BaseButton variant="secondary" @click="router.push('/sales/customer-payments')">Pembayaran pelanggan</BaseButton>
         </div>
       </div>
     </section>
