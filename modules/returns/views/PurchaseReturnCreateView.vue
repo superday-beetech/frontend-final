@@ -16,6 +16,8 @@ interface GoodsReceiptItem {
   product_name: string
   sku?: string | null
   quantity_received: number
+  conversion_factor: number
+  unit_name?: string | null
   unit_cost: number
 }
 
@@ -48,6 +50,8 @@ interface ReturnItemForm {
   productName: string
   sku: string
   receivedQuantity: number
+  conversionFactor: number
+  unitName: string
   unitCost: number
   batchId: number | ''
   quantity: number
@@ -182,6 +186,8 @@ async function loadReceiptDetail(): Promise<void> {
         productName: receiptItem.product_name,
         sku: receiptItem.sku || '',
         receivedQuantity: Number(receiptItem.quantity_received),
+        conversionFactor: Number(receiptItem.conversion_factor) > 0 ? Number(receiptItem.conversion_factor) : 1,
+        unitName: receiptItem.unit_name || 'satuan penerimaan',
         unitCost: Number(receiptItem.unit_cost),
         batchId: '' as number | '',
         quantity: 0,
@@ -209,7 +215,9 @@ function selectedBatch(item: ReturnItemForm): ProductBatch | undefined {
 
 function maxReturnQuantity(item: ReturnItemForm): number {
   const batch = selectedBatch(item)
-  return batch ? Math.min(Number(batch.quantity_remaining), item.receivedQuantity) : 0
+  // Batch balances are stored in the product's base unit, while the return form
+  // is entered in the Goods Receipt unit. Convert only at the API boundary.
+  return batch ? Math.min(Number(batch.quantity_remaining) / item.conversionFactor, item.receivedQuantity) : 0
 }
 
 function onBatchChange(item: ReturnItemForm): void {
@@ -270,7 +278,8 @@ async function submitReturn(): Promise<void> {
       items: selectedItems.map(item => ({
         goods_receipt_item_id: item.goodsReceiptItemId,
         batch_id: Number(item.batchId),
-        quantity: Number(item.quantity),
+        // The backend return ledger and stock movements use base quantities.
+        quantity: Number((item.quantity * item.conversionFactor).toFixed(3)),
         notes: item.notes.trim(),
       })),
     })
@@ -366,19 +375,19 @@ onMounted(loadReceipts)
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[850px] text-left text-sm">
           <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
-            <tr><th class="px-5 py-3">Produk</th><th class="px-4 py-3">Batch sumber</th><th class="px-4 py-3 text-right">Diterima</th><th class="w-32 px-4 py-3">Qty retur</th><th class="px-4 py-3 text-right">Harga satuan</th><th class="min-w-40 px-4 py-3">Catatan</th></tr>
+            <tr><th class="px-5 py-3">Produk</th><th class="px-4 py-3">Batch sumber</th><th class="px-4 py-3 text-right">Diterima</th><th class="w-32 px-4 py-3">Qty retur ({{ item.unitName }})</th><th class="px-4 py-3 text-right">Harga satuan</th><th class="min-w-40 px-4 py-3">Catatan</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="item in items" :key="item.goodsReceiptItemId" class="align-top">
               <td class="px-5 py-4"><p class="font-semibold text-slate-800 dark:text-slate-100">{{ item.productName }}</p><p v-if="item.sku" class="mt-1 text-xs text-slate-500">{{ item.sku }}</p></td>
               <td class="min-w-56 px-4 py-3">
-                <BaseSelect v-model="item.batchId" :options="item.batches.map(batch => ({ label: batch.batch_number + ' · Sisa ' + batch.quantity_remaining, value: batch.id, description: batch.expired_at ? 'Kedaluwarsa ' + batch.expired_at : undefined }))" placeholder="Pilih batch" :disabled="submitting || !!createdReturnId || !item.batches.length" @update:model-value="onBatchChange(item)" />
+                <BaseSelect v-model="item.batchId" :options="item.batches.map(batch => ({ label: batch.batch_number + ' · Sisa ' + (Number(batch.quantity_remaining) / item.conversionFactor).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' ' + item.unitName, value: batch.id, description: batch.expired_at ? 'Kedaluwarsa ' + batch.expired_at : undefined }))" placeholder="Pilih batch" :disabled="submitting || !!createdReturnId || !item.batches.length" @update:model-value="onBatchChange(item)" />
                 <p v-if="!item.batches.length" class="mt-1 text-xs text-rose-600">Tidak ada batch tersedia.</p>
               </td>
               <td class="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">{{ item.receivedQuantity }}</td>
               <td class="px-4 py-3">
                 <BaseInput v-model.number="item.quantity" type="number" min="0" step="0.001" :max="maxReturnQuantity(item)" :disabled="submitting || !!createdReturnId || !item.batchId" />
-                <p class="mt-1 text-xs text-slate-500">Maks. {{ maxReturnQuantity(item) }}</p>
+                <p class="mt-1 text-xs text-slate-500">Maks. {{ maxReturnQuantity(item) }} {{ item.unitName }}</p>
               </td>
               <td class="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">{{ formatCurrency(item.unitCost) }}</td>
               <td class="px-4 py-3"><BaseInput v-model="item.notes" placeholder="Opsional" :disabled="submitting || !!createdReturnId" /></td>
