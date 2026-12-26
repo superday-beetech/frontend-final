@@ -51,6 +51,11 @@ async function openDetail(invoice: SalesInvoice): Promise<void> {
   } catch (e) { error.value = e instanceof Error ? e.message : 'Detail invoice gagal dimuat.' }
   finally { detailLoading.value = false }
 }
+function payDetailInvoice(): void {
+  if (!detailInvoice.value) return
+  detailOpen.value = false
+  openPayment(detailInvoice.value)
+}
 function openPayment(invoice: SalesInvoice): void {
   selected.value = invoice
   paymentKey.value = ''
@@ -118,7 +123,7 @@ onMounted(load)
         <div><h3 class="mb-2 font-semibold">Rincian barang</h3><div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"><table class="w-full min-w-[600px] text-sm"><thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800"><tr><th class="px-3 py-2 text-left">Produk</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Diskon</th><th class="px-3 py-2 text-right">Subtotal</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800"><tr v-for="line in detailInvoice.items ?? []" :key="line.id"><td class="px-3 py-2">#{{ line.product_id }}</td><td class="px-3 py-2 text-right">{{ line.quantity }}</td><td class="px-3 py-2 text-right">{{ money(line.unit_price) }}</td><td class="px-3 py-2 text-right">{{ money(line.discount_amount) }}</td><td class="px-3 py-2 text-right">{{ money(line.subtotal) }}</td></tr></tbody></table></div></div>
         <div><h3 class="mb-2 font-semibold">Riwayat pembayaran</h3><div v-if="detailInvoice.payments?.length" class="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700"><div v-for="payment in detailInvoice.payments" :key="payment.id" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"><div><p class="font-medium">{{ payment.payment_number }}</p><p class="text-xs text-slate-500">{{ payment.payment_date }} · {{ payment.payment_method }}</p></div><strong>{{ money(payment.allocated_amount) }}</strong></div></div><p v-else class="text-sm text-slate-500">Belum ada pembayaran yang dialokasikan.</p></div>
       </div>
-      <template #footer><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton><BaseButton v-if="detailInvoice && outstanding(detailInvoice)>0" @click="detailOpen=false; openPayment(detailInvoice)">Terima pembayaran</BaseButton></template>
+      <template #footer><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton><BaseButton v-if="detailInvoice && outstanding(detailInvoice)>0" @click="payDetailInvoice">Terima pembayaran</BaseButton></template>
     </BaseModal>
     <BaseModal :open="modalOpen" title="Terima Pembayaran Invoice" :description="selected?.invoice_number ?? ''" max-width="md" :busy="saving" @close="modalOpen=false">
       <div v-if="selected" class="space-y-4">
