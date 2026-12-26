@@ -8,6 +8,7 @@ import { salesOrderService, type CreateSalesOrderPayload } from '../services/sal
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import MobileDateCanvasInput from '@/shared/components/ui/mobile/MobileDateCanvasInput.vue'
 
 defineOptions({ name: 'SalesOrderCreateView' })
@@ -30,10 +31,12 @@ let nextKey = 2
 const subtotal = computed(() => lines.value.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0))
 const total = computed(() => Math.max(0, subtotal.value - discount.value + tax.value))
 function productFor(id: number | null): Product | undefined { return products.value.find((product) => Number(product.id) === Number(id)) }
-function onProductChange(line: DraftLine): void {
+function onProductChange(line: DraftLine, value: string | number | null): void {
+  line.productId = value === null ? null : Number(value)
   const product = productFor(line.productId)
   line.unitPrice = Number(product?.selling_price ?? 0)
 }
+const productOptions = computed(() => products.value.map((product) => ({ label: `${product.sku} · ${product.name}`, value: Number(product.id) })))
 function addLine(): void { lines.value.push({ key: nextKey++, productId: null, quantity: 1, unitPrice: 0 }) }
 function removeLine(key: number): void { if (lines.value.length > 1) lines.value = lines.value.filter((line) => line.key !== key) }
 function formatMoney(value: number): string { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value) }
@@ -101,10 +104,7 @@ onMounted(loadProducts)
         <div class="space-y-3 p-4">
           <div v-for="(line, index) in lines" :key="line.key" class="grid gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-800 sm:grid-cols-[minmax(0,1fr)_110px_160px_auto]">
             <label class="space-y-1 text-xs font-medium text-gray-500">Produk {{ index + 1 }}
-              <select v-model.number="line.productId" required class="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2.5 text-sm font-normal text-gray-800 dark:border-gray-600 dark:text-gray-100" :disabled="loadingProducts" @change="onProductChange(line)">
-                <option :value="null" disabled>{{ loadingProducts ? 'Memuat produk...' : 'Pilih produk' }}</option>
-                <option v-for="product in products" :key="product.id" :value="product.id">{{ product.sku }} · {{ product.name }}</option>
-              </select>
+              <BaseSelect :model-value="line.productId" :options="productOptions" :required="true" :disabled="loadingProducts" :placeholder="loadingProducts ? 'Memuat produk...' : 'Pilih produk'" @update:model-value="onProductChange(line, $event)" />
             </label>
             <label class="space-y-1 text-xs font-medium text-gray-500">Kuantitas
               <BaseInput :model-value="line.quantity" type="number" size="md" required min="0.001" step="0.001" @update:model-value="line.quantity = Number($event)" />
