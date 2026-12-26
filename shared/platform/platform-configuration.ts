@@ -1,5 +1,6 @@
-import { computed, ref, type ComputedRef } from 'vue'
+import { computed, ref, watch, type ComputedRef } from 'vue'
 import { usePlatformSetting } from '@/shared/composables/usePlatformSetting'
+import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { platformAdapterRegistry } from './adapter-registry'
 import { mergePlatformPolicies } from './policy'
 import { loadOrganizationPlatformPolicy } from './platform-policy.service'
@@ -18,6 +19,7 @@ const tenantLoading = ref(false)
 const tenantInitialized = ref(false)
 let tenantRequest: Promise<void> | null = null
 let tenantGeneration = 0
+let tenantContextKey: string | null = null
 
 export interface UsePlatformConfigurationResult {
   policy: ComputedRef<PlatformRuntimePolicy>
@@ -30,6 +32,7 @@ export interface UsePlatformConfigurationResult {
 
 export function usePlatformConfiguration(): UsePlatformConfigurationResult {
   const setting = usePlatformSetting<PlatformRuntimePolicy>('Platform.runtimePolicy', DEFAULT_POLICY)
+  const organizationStore = useOrganizationStore()
 
   const policy = computed<PlatformRuntimePolicy>(() => {
     const value = setting.value.value
@@ -79,8 +82,20 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
 
   const overrides = computed(() => tenantOverrides.value)
 
+  // Follow the authoritative active organization/unit context. This covers
+  // context changes initiated outside the organization switcher as well.
+  watch(
+    () => [organizationStore.activeOrganization?.id ?? null, organizationStore.activeUnit?.id ?? null] as const,
+    ([organizationId, unitId]) => {
+      const nextKey = organizationId === null ? 'none' : `${organizationId}:${unitId ?? 'none'}`
+      if (tenantContextKey === nextKey && tenantInitialized.value) return
+      tenantContextKey = nextKey
+      void refresh(true).catch(() => undefined)
+    },
+    { immediate: true },
+  )
+
   // Resolve fails closed until both platform and tenant policy have loaded.
-  void refresh().catch(() => undefined)
 
   return {
     policy,
