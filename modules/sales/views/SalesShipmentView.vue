@@ -5,6 +5,8 @@ import { salesShipmentService, type SalesShipment } from '../services/salesShipm
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
@@ -13,6 +15,11 @@ defineOptions({ name: 'SalesShipmentView' })
 const fulfillments = ref<SalesFulfillment[]>([])
 const shipments = ref<SalesShipment[]>([])
 const loading = ref(false)
+const page = ref(1)
+const perPage = ref(20)
+const total = ref(0)
+const lastPage = ref(1)
+const statusFilter = ref('')
 const saving = ref(false)
 const error = ref('')
 const selected = ref<SalesFulfillment | SalesShipment | null>(null)
@@ -35,12 +42,17 @@ function reset(): void {
 async function load(): Promise<void> {
   loading.value = true; error.value = ''
   try {
-    const [f, d] = await Promise.all([salesFulfillmentService.list({ page: 1, per_page: 100 }), salesShipmentService.list({ page: 1, per_page: 100 })])
+    const [f, d] = await Promise.all([salesFulfillmentService.list({ page: 1, per_page: 100 }), salesShipmentService.list({ page: page.value, per_page: perPage.value, status: statusFilter.value || undefined })])
     fulfillments.value = f.items ?? []
     shipments.value = d.items ?? []
+    total.value = d.pagination?.total ?? shipments.value.length
+    lastPage.value = Math.max(1, d.pagination?.last_page ?? 1)
   } catch (e) { error.value = e instanceof Error ? e.message : 'Gagal memuat data pengiriman.' }
   finally { loading.value = false }
 }
+function applyStatusFilter(): void { page.value = 1; void load() }
+function changePage(value: number): void { page.value = value; void load() }
+function changePerPage(value: number): void { perPage.value = value; page.value = 1; void load() }
 function openCreate(item: SalesFulfillment): void { selected.value = item; action.value = 'create'; reset(); modalOpen.value = true }
 function openAction(item: SalesShipment, next: 'ship' | 'deliver' | 'cancel'): void { selected.value = item; action.value = next; reset(); carrier.value = item.carrier_name ?? ''; tracking.value = item.tracking_number ?? ''; modalOpen.value = true }
 async function submit(): Promise<void> {
@@ -89,7 +101,8 @@ onMounted(load)
     </section>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
-      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Dokumen Distribution / Delivery</h2><p class="mt-1 text-xs text-slate-500">{{ shipments.length }} dokumen pada daftar yang dimuat.</p></div>
+      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Dokumen Distribution / Delivery</h2><p class="mt-1 text-xs text-slate-500">{{ total }} dokumen pengiriman ditemukan.</p></div>
+      <div class="grid gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:grid-cols-[220px_auto] sm:items-end"><BaseSelect v-model="statusFilter" label="Status pengiriman" :options="[{ label: 'Semua status', value: '' }, { label: 'Draft', value: 'draft' }, { label: 'Dalam perjalanan', value: 'in_transit' }, { label: 'Diterima', value: 'delivered' }, { label: 'Dibatalkan', value: 'cancelled' }]" :clearable="false" /><div><BaseButton variant="secondary" :disabled="loading" @click="applyStatusFilter">Terapkan filter</BaseButton></div></div>
       <div class="hidden overflow-x-auto lg:block"><table class="w-full min-w-[1000px] text-left text-sm">
         <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3">Nomor pengiriman</th><th class="px-5 py-3">Fulfillment / SO</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Ekspedisi / resi</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Tindakan</th></tr></thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -108,6 +121,7 @@ onMounted(load)
         </article>
         <div v-if="!loading && shipments.length===0" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada dokumen pengiriman.</div>
       </div>
+      <div class="border-t border-slate-200 p-4 dark:border-slate-800 sm:px-5"><TablePaginationBar :current-page="page" :total-pages="lastPage" :total-items="total" :per-page="perPage" :loading="loading" item-label="pengiriman" @update:page="changePage" @update:per-page="changePerPage" /></div>
     </section>
 
     <BaseModal :open="modalOpen" :title="title" :description="action==='create' ? (selected as any)?.fulfillment_number : (selected as any)?.delivery_number" max-width="lg" :busy="saving" @close="modalOpen=false">
