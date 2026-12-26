@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { env } from '@/core/config/env'
 import { normalizeError } from '@/core/api/errors'
+import { deviceIdentityService } from '@/modules/core/devices/services/deviceIdentity.service'
 
 declare module 'axios' {
   interface AxiosError {
@@ -80,8 +81,7 @@ export const http = axios.create({
 
 http.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   try {
-    const { printerConfigurationService } = await import('@/modules/templates/services/printerConfigurationService')
-    const identity = await printerConfigurationService.getDeviceIdentity()
+    const identity = await deviceIdentityService.getDeviceIdentity()
     config.headers.set('X-ACN-Device-Key', identity.deviceKey)
     const deviceToken = localStorage.getItem('acn.device.token.v1')
     if (deviceToken && /^[a-f0-9]{64}$/i.test(deviceToken)) config.headers.set('X-ACN-Device-Token', deviceToken)
