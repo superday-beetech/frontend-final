@@ -6,9 +6,7 @@ export type SalesOrderStatus = 'draft' | 'approved' | 'rejected' | 'partially_fu
 export interface SalesOrderItemPayload { product_id: number; unit_id: number; quantity: number; unit_price: number; discount_amount?: number; notes?: string | null }
 export interface CreateSalesOrderPayload {
   customer_id: number
-  customer_name?: string | null
   location_id: number
-  location_name?: string | null
   order_date?: string
   requested_delivery_date?: string | null
   discount_amount?: number
@@ -20,7 +18,9 @@ export interface SalesOrder {
   id: number
   order_number: string
   customer_id: number
+  customer_name?: string | null
   location_id: number
+  location_name?: string | null
   order_date: string
   requested_delivery_date: string | null
   status: SalesOrderStatus
