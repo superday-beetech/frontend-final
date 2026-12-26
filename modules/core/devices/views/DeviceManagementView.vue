@@ -217,6 +217,7 @@ async function registerDevice() {
   try {
     const result = await deviceManagementApi.register({
       device_key: identity.value.deviceKey,
+      device_token: localStorage.getItem('acn.device.token.v1') ?? undefined,
       device_name: identity.value.deviceName,
       device_type: /iPad|Tablet/i.test(navigator.userAgent) ? 'tablet' : /Android|iPhone|iPod/i.test(navigator.userAgent) ? 'mobile' : identity.value.deviceType,
       platform: navigator.platform,
