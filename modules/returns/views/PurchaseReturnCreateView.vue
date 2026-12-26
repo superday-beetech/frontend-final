@@ -172,6 +172,11 @@ async function loadReceiptDetail(): Promise<void> {
     if (receipt.status !== 'posted') throw new Error('Hanya Goods Receipt berstatus posted yang dapat diretur.')
 
     const mappedItems = await Promise.all(receipt.items.map(async receiptItem => {
+      const conversionFactor = Number(receiptItem.conversion_factor)
+      if (!Number.isFinite(conversionFactor) || conversionFactor <= 0) {
+        throw new Error(`Faktor konversi produk ${receiptItem.product_name} tidak valid pada Goods Receipt.`)
+      }
+
       const batchResponse = await api.get('/inventory/inventory-api/batches', {
         params: { page: 1, per_page: 100, product_id: receiptItem.product_id, status: 'available' },
       })
@@ -187,7 +192,7 @@ async function loadReceiptDetail(): Promise<void> {
         productName: receiptItem.product_name,
         sku: receiptItem.sku || '',
         receivedQuantity: Number(receiptItem.quantity_received),
-        conversionFactor: Number(receiptItem.conversion_factor) > 0 ? Number(receiptItem.conversion_factor) : 1,
+        conversionFactor,
         unitName: receiptItem.unit_name || 'satuan penerimaan',
         unitCost: Number(receiptItem.unit_cost),
         batchId: '' as number | '',
