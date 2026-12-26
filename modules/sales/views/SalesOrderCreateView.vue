@@ -84,7 +84,7 @@ onMounted(loadProducts)
 
 <template>
   <section class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
-    <SalesPageHeader title="Buat Sales Order" subtitle="Susun pesanan pelanggan dengan detail produk, kuantitas, harga, dan jadwal pengiriman." :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Buat pesanan' }]">
+    <SalesPageHeader title="Buat Sales Order" subtitle="Susun pesanan pelanggan dengan detail produk, kuantitas, harga, dan jadwal pengiriman." :breadcrumbs="[{ label: 'Sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Buat pesanan' }]">
       <template #actions><BaseButton variant="secondary" :disabled="saving" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton></template>
     </SalesPageHeader>
 
