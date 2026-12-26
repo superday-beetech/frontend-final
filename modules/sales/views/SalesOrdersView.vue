@@ -8,6 +8,8 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
+import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
 
 defineOptions({ name: 'SalesOrdersView' })
 
@@ -104,100 +106,87 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-5 p-4 sm:p-6">
-    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p class="text-sm font-medium text-primary-600">Sales</p>
-        <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ pageTitle }}</h1>
-        <p class="mt-1 text-sm text-gray-500">Kelola pesanan pelanggan, persetujuan, dan riwayat transaksi Sales Order.</p>
-      </div>
-      <div class="flex gap-2"><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton><BaseButton @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></div>
-    </header>
+  <section class="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6">
+    <SalesPageHeader
+      :title="pageTitle"
+      subtitle="Kelola pesanan pelanggan dari draft, persetujuan, sampai pemenuhan. Persetujuan akan memicu reservasi stok sesuai kebijakan persediaan."
+      :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Sales Orders' }, { label: pageTitle }]"
+    >
+      <template #actions>
+        <BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton>
+        <BaseButton @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton>
+      </template>
+    </SalesPageHeader>
 
-    <div class="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-[1fr_220px_auto]">
-      <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan..." size="md" @keyup.enter="applySearch" />
+    <div class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
+      <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan…" size="md" @keyup.enter="applySearch" />
       <BaseSelect v-model="status" :options="statusOptions" label="Status pesanan" placeholder="Semua status" :clearable="false" @update:model-value="applySearch" />
-      <BaseButton variant="secondary" @click="applySearch">Terapkan</BaseButton>
+      <BaseButton class="self-end" :disabled="loading" @click="applySearch">Terapkan</BaseButton>
+      <BaseButton class="self-end" variant="ghost" :disabled="loading && !search && !status" @click="search = ''; status = ''; applySearch()">Reset</BaseButton>
     </div>
 
-    <div v-if="errorMessage" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{{ errorMessage }}</div>
+    <div v-if="errorMessage" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ errorMessage }}</div>
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-      <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-        <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ total }} pesanan</span>
-        <BaseButton variant="ghost" size="sm" :disabled="loading" @click="load">Muat ulang</BaseButton>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 dark:border-slate-800 sm:px-5">
+        <div><h2 class="text-sm font-semibold text-slate-900 dark:text-white">Daftar pesanan</h2><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ total.toLocaleString('id-ID') }} pesanan ditemukan</p></div>
+        <span v-if="loading" class="text-xs text-slate-400">Memuat data…</span>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[850px] text-left text-sm">
-          <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-            <tr><th class="px-4 py-3">Nomor / Tanggal</th><th class="px-4 py-3">Pelanggan</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Tindakan</th></tr>
+
+      <div class="hidden overflow-x-auto md:block">
+        <table class="w-full min-w-[900px] text-left text-sm">
+          <thead class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
+            <tr><th class="px-5 py-3">Nomor pesanan</th><th class="px-5 py-3">Pelanggan</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3 text-right">Total</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Tindakan</th></tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-            <tr v-for="order in rows" :key="order.id" class="hover:bg-gray-50/70 dark:hover:bg-gray-800/40">
-              <td class="px-4 py-3"><div class="font-semibold text-gray-900 dark:text-white">{{ order.order_number }}</div><div class="mt-1 text-xs text-gray-500">{{ order.order_date }}</div></td>
-              <td class="px-4 py-3 text-gray-600 dark:text-gray-300">#{{ order.customer_id }}</td>
-              <td class="px-4 py-3 text-right font-medium tabular-nums text-gray-900 dark:text-white">{{ money(order.total_amount) }}</td>
-              <td class="px-4 py-3"><span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ statusLabel(order.status) }}</span></td>
-              <td class="px-4 py-3"><div class="flex justify-end gap-2">
-                <BaseButton v-if="order.status === 'draft'" size="sm" :loading="busyId === order.id" @click="runAction(order, 'approve')">Setujui & Reservasi</BaseButton>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-for="order in rows" :key="order.id" class="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+              <td class="px-5 py-4"><button type="button" class="font-semibold text-primary-700 hover:underline dark:text-primary-300" @click="router.push(`/sales/orders/${order.id}`)">{{ order.order_number }}</button><p class="mt-1 text-xs text-slate-400">SO · #{{ order.id }}</p></td>
+              <td class="px-5 py-4 text-slate-700 dark:text-slate-300">Pelanggan #{{ order.customer_id }}</td>
+              <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ order.order_date }}</td>
+              <td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.total_amount) }}</td>
+              <td class="px-5 py-4"><SalesStatusBadge :status="order.status" /></td>
+              <td class="px-5 py-4"><div class="flex justify-end gap-1.5">
+                <BaseButton v-if="order.status === 'draft'" size="sm" :loading="busyId === order.id" @click="runAction(order, 'approve')">Setujui</BaseButton>
                 <BaseButton v-if="order.status === 'draft'" variant="secondary" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</BaseButton>
                 <BaseButton v-if="['draft','approved','partially_fulfilled'].includes(order.status)" variant="danger" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</BaseButton>
                 <BaseButton variant="ghost" size="sm" @click="router.push(`/sales/orders/${order.id}`)">Detail</BaseButton>
               </div></td>
             </tr>
-            <tr v-if="!loading && rows.length === 0"><td colspan="5" class="px-4 py-12 text-center text-sm text-gray-500">Belum ada Sales Order untuk filter ini.</td></tr>
-            <tr v-if="loading"><td colspan="5" class="px-4 py-12 text-center text-sm text-gray-500">Memuat Sales Order...</td></tr>
+            <tr v-if="!loading && rows.length === 0"><td colspan="6" class="px-5 py-16 text-center"><p class="font-medium text-slate-700 dark:text-slate-200">Belum ada pesanan</p><p class="mt-1 text-sm text-slate-500">Ubah filter atau buat Sales Order baru.</p><BaseButton class="mt-4" size="sm" @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></td></tr>
+            <tr v-if="loading && rows.length === 0"><td colspan="6" class="px-5 py-16 text-center text-sm text-slate-500">Memuat daftar pesanan…</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="p-4">
-        <TablePaginationBar
-          :current-page="page"
-          :total-pages="lastPage"
-          :total-items="total"
-          :per-page="perPage"
-          :loading="loading"
-          item-label="pesanan"
-          @update:page="goToPage"
-          @update:per-page="(value) => { perPage = value; page = 1; void load() }"
-        />
+
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
+        <article v-for="order in rows" :key="order.id" class="space-y-3 p-4">
+          <div class="flex items-start justify-between gap-3"><div class="min-w-0"><button type="button" class="truncate text-left font-semibold text-primary-700 dark:text-primary-300" @click="router.push(`/sales/orders/${order.id}`)">{{ order.order_number }}</button><p class="mt-1 text-xs text-slate-500">{{ order.order_date }} · Pelanggan #{{ order.customer_id }}</p></div><SalesStatusBadge :status="order.status" size="sm" /></div>
+          <p class="text-base font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.total_amount) }}</p>
+          <div class="flex flex-wrap gap-2">
+            <BaseButton v-if="order.status === 'draft'" size="sm" :loading="busyId === order.id" @click="runAction(order, 'approve')">Setujui</BaseButton>
+            <BaseButton v-if="order.status === 'draft'" variant="secondary" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</BaseButton>
+            <BaseButton v-if="['draft','approved','partially_fulfilled'].includes(order.status)" variant="danger" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="router.push(`/sales/orders/${order.id}`)">Lihat detail</BaseButton>
+          </div>
+        </article>
+        <div v-if="!loading && rows.length === 0" class="px-4 py-12 text-center text-sm text-slate-500">Tidak ada pesanan untuk filter ini.</div>
       </div>
-    </div>
-    <BaseModal
-      :open="actionDialogOpen"
-      :title="pendingAction === 'approve' ? 'Setujui Sales Order' : pendingAction === 'reject' ? 'Tolak Sales Order' : 'Batalkan Sales Order'"
-      :description="pendingOrder ? pendingOrder.order_number : ''"
-      max-width="md"
-      centered
-      :busy="busyId !== null"
-      @close="actionDialogOpen = false"
-    >
-      <div class="space-y-3">
-        <p v-if="pendingAction === 'approve'" class="text-sm text-slate-600 dark:text-slate-300">
-          Pesanan akan disetujui dan sistem akan melakukan reservasi stok sesuai item pesanan.
-        </p>
-        <p v-else class="text-sm text-slate-600 dark:text-slate-300">
-          Berikan alasan agar keputusan penolakan atau pembatalan tercatat dalam riwayat transaksi.
-        </p>
-        <BaseTextarea
-          v-if="pendingAction !== 'approve'"
-          v-model="actionReason"
-          label="Alasan"
-          :rows="3"
-          :required="true"
-          placeholder="Tuliskan alasan..."
-        />
+
+      <div class="border-t border-slate-200 p-4 dark:border-slate-800 sm:px-5">
+        <TablePaginationBar :current-page="page" :total-pages="lastPage" :total-items="total" :per-page="perPage" :loading="loading" item-label="pesanan" @update:page="goToPage" @update:per-page="(value) => { perPage = value; page = 1; void load() }" />
+      </div>
+    </section>
+
+    <BaseModal :open="actionDialogOpen" :title="pendingAction === 'approve' ? 'Setujui Sales Order' : pendingAction === 'reject' ? 'Tolak Sales Order' : 'Batalkan Sales Order'" :description="pendingOrder ? pendingOrder.order_number : ''" max-width="md" centered :busy="busyId !== null" @close="actionDialogOpen = false">
+      <div class="space-y-4">
+        <div v-if="pendingAction === 'approve'" class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+          <p class="font-semibold">Konfirmasi persetujuan</p><p class="mt-1 leading-6">Pesanan akan disetujui dan sistem akan mencoba melakukan reservasi stok sesuai item pesanan. Persetujuan tidak sama dengan pengeluaran barang.</p>
+        </div>
+        <div v-else><p class="text-sm leading-6 text-slate-600 dark:text-slate-300">Alasan wajib dicatat agar keputusan dapat ditelusuri dalam riwayat pesanan.</p><BaseTextarea v-model="actionReason" class="mt-3" label="Alasan" :rows="3" :required="true" placeholder="Tuliskan alasan yang jelas…" /></div>
       </div>
       <template #footer>
         <BaseButton variant="secondary" :disabled="busyId !== null" @click="actionDialogOpen = false">Kembali</BaseButton>
-        <BaseButton
-          :variant="pendingAction === 'reject' || pendingAction === 'cancel' ? 'danger' : 'primary'"
-          :loading="busyId !== null"
-          :disabled="pendingAction !== 'approve' && !actionReason.trim()"
-          @click="confirmOrderAction"
-        >
-          {{ pendingAction === 'approve' ? 'Setujui & Reservasi' : pendingAction === 'reject' ? 'Tolak Pesanan' : 'Batalkan Pesanan' }}
-        </BaseButton>
+        <BaseButton :variant="pendingAction === 'reject' || pendingAction === 'cancel' ? 'danger' : 'primary'" :loading="busyId !== null" :disabled="pendingAction !== 'approve' && !actionReason.trim()" @click="confirmOrderAction">{{ pendingAction === 'approve' ? 'Setujui & reservasi' : pendingAction === 'reject' ? 'Tolak pesanan' : 'Batalkan pesanan' }}</BaseButton>
       </template>
     </BaseModal>
   </section>
