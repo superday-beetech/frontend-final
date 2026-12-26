@@ -36,7 +36,7 @@ onMounted(()=>void load());onBeforeUnmount(()=>{seq++;if(timer)clearTimeout(time
 </script>
 <template>
   <section class="space-y-5">
-    <SalesPageHeader title="Sales Return" subtitle="Kelola pengembalian barang pelanggan berdasarkan dokumen pengiriman yang telah diposting. Barang layak restock dikembalikan ke persediaan saat retur diposting." :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Returns' }]">
+    <SalesPageHeader title="Sales Return" subtitle="Kelola pengembalian barang pelanggan berdasarkan dokumen pengiriman yang telah diposting. Barang layak restock dikembalikan ke persediaan saat retur diposting." :breadcrumbs="[{ label: 'Sales' }, { label: 'Returns' }]">
       <template #actions><BaseButton variant="secondary" :loading="loading" @click="load"><RefreshCw class="size-4" /> Muat ulang</BaseButton><BaseButton @click="create"><Plus class="size-4" /> Buat Sales Return</BaseButton></template>
     </SalesPageHeader>
 
