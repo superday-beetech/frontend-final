@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
