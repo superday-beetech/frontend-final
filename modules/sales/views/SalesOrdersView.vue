@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
@@ -92,8 +92,13 @@ async function confirmOrderAction(): Promise<void> {
 function applySearch(): void { page.value = 1; void load() }
 function goToPage(next: number): void { page.value = next; void load() }
 
+watch(() => route.path, (path) => {
+  status.value = path.endsWith('/approvals') ? 'draft' : ''
+  page.value = 1
+  void load()
+})
 onMounted(() => {
-  if (route.path.endsWith('/approvals')) status.value = 'draft'
+  status.value = route.path.endsWith('/approvals') ? 'draft' : ''
   void load()
 })
 </script>
