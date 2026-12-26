@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
@@ -13,6 +13,7 @@ defineOptions({ name: 'SalesOrdersView' })
 
 const router = useRouter()
 const route = useRoute()
+const pageTitle = computed(() => route.path.endsWith('/approvals') ? 'Persetujuan Pesanan' : route.path.endsWith('/history') ? 'Riwayat Pesanan' : 'Daftar Pesanan')
 const rows = ref<SalesOrder[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
@@ -102,8 +103,8 @@ onMounted(() => {
     <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p class="text-sm font-medium text-primary-600">Sales</p>
-        <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Sales Orders</h1>
-        <p class="mt-1 text-sm text-gray-500">Pesanan tidak langsung, persetujuan, dan reservasi stok.</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ pageTitle }}</h1>
+        <p class="mt-1 text-sm text-gray-500">Kelola pesanan pelanggan, persetujuan, dan riwayat transaksi Sales Order.</p>
       </div>
       <div class="flex gap-2"><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton><BaseButton @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></div>
     </header>
