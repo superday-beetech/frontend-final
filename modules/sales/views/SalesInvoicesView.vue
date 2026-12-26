@@ -21,6 +21,9 @@ const total = ref(0)
 const lastPage = ref(1)
 const selected = ref<SalesInvoice | null>(null)
 const modalOpen = ref(false)
+const detailOpen = ref(false)
+const detailLoading = ref(false)
+const detailInvoice = ref<SalesInvoice | null>(null)
 const amount = ref('')
 const paymentDate = ref(new Date().toISOString().slice(0, 10))
 const paymentMethod = ref('transfer')
@@ -38,6 +41,15 @@ async function load(): Promise<void> {
     lastPage.value = Math.max(1, result.pagination?.last_page ?? 1)
   } catch (e) { error.value = e instanceof Error ? e.message : 'Gagal memuat Sales Invoice.' }
   finally { loading.value = false }
+}
+async function openDetail(invoice: SalesInvoice): Promise<void> {
+  detailLoading.value = true
+  error.value = ''
+  try {
+    detailInvoice.value = await salesInvoiceService.detail(invoice.id)
+    detailOpen.value = true
+  } catch (e) { error.value = e instanceof Error ? e.message : 'Detail invoice gagal dimuat.' }
+  finally { detailLoading.value = false }
 }
 function openPayment(invoice: SalesInvoice): void {
   selected.value = invoice
@@ -94,12 +106,20 @@ onMounted(load)
     <div v-if="error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800"><tr><th class="px-4 py-3">Invoice / Tanggal</th><th class="px-4 py-3">Sales Order</th><th class="px-4 py-3">Pelanggan</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-right">Terbayar</th><th class="px-4 py-3 text-right">Sisa</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr></thead><tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        <tr v-for="invoice in rows" :key="invoice.id"><td class="px-4 py-3"><div class="font-semibold text-gray-900 dark:text-white">{{ invoice.invoice_number }}</div><div class="text-xs text-gray-500">{{ invoice.invoice_date }}<span v-if="invoice.due_date"> · Jatuh tempo {{ invoice.due_date }}</span></div></td><td class="px-4 py-3">{{ invoice.order_number ?? ('#' + invoice.sales_order_id) }}</td><td class="px-4 py-3">#{{ invoice.customer_id }}</td><td class="px-4 py-3 text-right font-medium">{{ money(invoice.total_amount) }}</td><td class="px-4 py-3 text-right">{{ money(invoice.paid_amount) }}</td><td class="px-4 py-3 text-right font-semibold">{{ money(outstanding(invoice)) }}</td><td class="px-4 py-3">{{ invoice.status === 'paid' ? 'Lunas' : invoice.status === 'partial' ? 'Dibayar sebagian' : 'Belum dibayar' }}</td><td class="px-4 py-3 text-right"><BaseButton v-if="outstanding(invoice)>0" size="sm" @click="openPayment(invoice)">Terima pembayaran</BaseButton></td></tr>
+        <tr v-for="invoice in rows" :key="invoice.id"><td class="px-4 py-3"><div class="font-semibold text-gray-900 dark:text-white">{{ invoice.invoice_number }}</div><div class="text-xs text-gray-500">{{ invoice.invoice_date }}<span v-if="invoice.due_date"> · Jatuh tempo {{ invoice.due_date }}</span></div></td><td class="px-4 py-3">{{ invoice.order_number ?? ('#' + invoice.sales_order_id) }}</td><td class="px-4 py-3">#{{ invoice.customer_id }}</td><td class="px-4 py-3 text-right font-medium">{{ money(invoice.total_amount) }}</td><td class="px-4 py-3 text-right">{{ money(invoice.paid_amount) }}</td><td class="px-4 py-3 text-right font-semibold">{{ money(outstanding(invoice)) }}</td><td class="px-4 py-3">{{ invoice.status === 'paid' ? 'Lunas' : invoice.status === 'partial' ? 'Dibayar sebagian' : 'Belum dibayar' }}</td><td class="px-4 py-3 text-right"><div class="flex justify-end gap-2"><BaseButton size="sm" variant="secondary" :disabled="detailLoading" @click="openDetail(invoice)">Detail</BaseButton><BaseButton v-if="outstanding(invoice)>0" size="sm" @click="openPayment(invoice)">Terima pembayaran</BaseButton></div></td></tr>
         <tr v-if="!loading && rows.length===0"><td colspan="8" class="px-4 py-10 text-center text-slate-500">Belum ada Sales Invoice. Invoice dibuat otomatis setelah fulfillment diposting.</td></tr>
         <tr v-if="loading"><td colspan="8" class="px-4 py-10 text-center text-slate-500">Memuat invoice...</td></tr>
       </tbody></table></div>
       <div class="p-4"><TablePaginationBar :current-page="page" :total-pages="lastPage" :total-items="total" :per-page="perPage" :loading="loading" item-label="invoice" @update:page="changePage" @update:per-page="(value) => { perPage=value; page=1; void load() }" /></div>
     </div>
+    <BaseModal :open="detailOpen" title="Detail Sales Invoice" :description="detailInvoice?.invoice_number ?? ''" max-width="xl" @close="detailOpen=false">
+      <div v-if="detailInvoice" class="space-y-4">
+        <div class="grid gap-3 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800 sm:grid-cols-3"><div><span class="text-slate-500">Pelanggan</span><p class="font-medium">#{{ detailInvoice.customer_id }}</p></div><div><span class="text-slate-500">Tanggal invoice</span><p class="font-medium">{{ detailInvoice.invoice_date }}</p></div><div><span class="text-slate-500">Jatuh tempo</span><p class="font-medium">{{ detailInvoice.due_date || '—' }}</p></div><div><span class="text-slate-500">Total</span><p class="font-semibold">{{ money(detailInvoice.total_amount) }}</p></div><div><span class="text-slate-500">Terbayar</span><p class="font-medium">{{ money(detailInvoice.paid_amount) }}</p></div><div><span class="text-slate-500">Sisa</span><p class="font-semibold">{{ money(outstanding(detailInvoice)) }}</p></div></div>
+        <div><h3 class="mb-2 font-semibold">Rincian barang</h3><div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"><table class="w-full min-w-[600px] text-sm"><thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800"><tr><th class="px-3 py-2 text-left">Produk</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga</th><th class="px-3 py-2 text-right">Diskon</th><th class="px-3 py-2 text-right">Subtotal</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800"><tr v-for="line in detailInvoice.items ?? []" :key="line.id"><td class="px-3 py-2">#{{ line.product_id }}</td><td class="px-3 py-2 text-right">{{ line.quantity }}</td><td class="px-3 py-2 text-right">{{ money(line.unit_price) }}</td><td class="px-3 py-2 text-right">{{ money(line.discount_amount) }}</td><td class="px-3 py-2 text-right">{{ money(line.subtotal) }}</td></tr></tbody></table></div></div>
+        <div><h3 class="mb-2 font-semibold">Riwayat pembayaran</h3><div v-if="detailInvoice.payments?.length" class="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-700"><div v-for="payment in detailInvoice.payments" :key="payment.id" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"><div><p class="font-medium">{{ payment.payment_number }}</p><p class="text-xs text-slate-500">{{ payment.payment_date }} · {{ payment.payment_method }}</p></div><strong>{{ money(payment.allocated_amount) }}</strong></div></div><p v-else class="text-sm text-slate-500">Belum ada pembayaran yang dialokasikan.</p></div>
+      </div>
+      <template #footer><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton><BaseButton v-if="detailInvoice && outstanding(detailInvoice)>0" @click="detailOpen=false; openPayment(detailInvoice)">Terima pembayaran</BaseButton></template>
+    </BaseModal>
     <BaseModal :open="modalOpen" title="Terima Pembayaran Invoice" :description="selected?.invoice_number ?? ''" max-width="md" :busy="saving" @close="modalOpen=false">
       <div v-if="selected" class="space-y-4">
         <div class="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800"><div class="flex justify-between"><span class="text-slate-500">Total invoice</span><strong>{{ money(selected.total_amount) }}</strong></div><div class="mt-1 flex justify-between"><span class="text-slate-500">Sudah dibayar</span><strong>{{ money(selected.paid_amount) }}</strong></div><div class="mt-1 flex justify-between"><span class="text-slate-500">Sisa piutang</span><strong>{{ money(outstanding(selected)) }}</strong></div></div>
