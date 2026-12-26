@@ -20,6 +20,7 @@ const loading = ref(false)
 const saving = ref(false)
 const fulfillmentKey = ref('')
 const fulfillmentSignature = ref('')
+const dueDate = ref('')
 const error = ref('')
 const page = ref(1)
 const perPage = ref(20)
@@ -51,6 +52,7 @@ async function openOrder(order: SalesOrder): Promise<void> {
     selected.value = detail
     fulfillmentKey.value = ''
     fulfillmentSignature.value = ''
+    dueDate.value = ''
     lines.value = (detail.items ?? []).map((item) => ({
       sales_order_item_id: item.id,
       product_id: item.product_id,
@@ -79,6 +81,7 @@ async function postFulfillment(): Promise<void> {
   try {
     await salesFulfillmentService.create(selected.value.id, {
       idempotency_key: fulfillmentKey.value,
+      due_date: dueDate.value || null,
       items: items.map((line) => ({ sales_order_item_id: line.sales_order_item_id, quantity: line.quantity })),
     })
     modalOpen.value = false
@@ -118,6 +121,7 @@ onMounted(load)
     <BaseModal :open="modalOpen" title="Proses Fulfillment" :description="selected?.order_number ?? ''" max-width="xl" :busy="saving" @close="modalOpen = false">
       <div class="space-y-3">
         <p class="text-sm text-slate-500">Masukkan kuantitas yang benar-benar dipenuhi. Nilai akan menjadi dasar invoice untuk pengiriman ini.</p>
+        <BaseInput v-model="dueDate" label="Jatuh tempo invoice (opsional)" type="date" />
         <div v-for="line in lines" :key="line.sales_order_item_id" class="grid grid-cols-[1fr_130px] items-center gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <div><div class="font-medium text-slate-800 dark:text-white">Produk #{{ line.product_id }}</div><div class="text-xs text-slate-500">Pesanan {{ line.ordered }} · Sudah dipenuhi {{ line.fulfilled }} · Sisa {{ line.ordered-line.fulfilled }}</div><div class="text-xs text-slate-500">{{ money(line.unit_price) }}/unit</div></div>
           <BaseInput v-model.number="line.quantity" type="number" label="Dipenuhi" :min="0" :max="line.ordered-line.fulfilled" step="0.001" />
