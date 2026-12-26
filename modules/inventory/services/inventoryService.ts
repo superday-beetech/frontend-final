@@ -1,5 +1,6 @@
 import { http as api } from '@/core/api/client'
 import type { ApiResponse } from '@/core/api/types'
+import { requirePlatformCapability } from '@/shared/platform/platform-access.service'
 import type {
   InventoryListParams,
   PaginatedData,
@@ -31,6 +32,7 @@ type StockOpnameExportParams = Pick<InventoryListParams, 'search' | 'status' | '
 type MovementExportParams = Pick<InventoryListParams, 'search' | 'movement_type' | 'date_from' | 'date_to' | 'status' | 'location_id'>
 
 async function downloadMovementExport(endpoint: string, params: MovementExportParams = {}): Promise<Blob> {
+  await requirePlatformCapability('browser.file-download')
   const response = await api.get<Blob>(`${BASE_URL}/${endpoint}`, {
     params,
     responseType: 'blob',
