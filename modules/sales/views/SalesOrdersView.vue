@@ -5,6 +5,8 @@ import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../se
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 defineOptions({ name: 'SalesOrdersView' })
@@ -20,6 +22,10 @@ const perPage = ref(20)
 const total = ref(0)
 const lastPage = ref(1)
 const busyId = ref<number | null>(null)
+const actionDialogOpen = ref(false)
+const pendingOrder = ref<SalesOrder | null>(null)
+const pendingAction = ref<'approve' | 'reject' | 'cancel'>('approve')
+const actionReason = ref('')
 
 const statuses: Array<{ value: SalesOrderStatus | ''; label: string }> = [
   { value: '', label: 'Semua status' },
@@ -52,18 +58,27 @@ async function load(): Promise<void> {
     loading.value = false
   }
 }
-async function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'cancel'): Promise<void> {
-  if (busyId.value !== null) return
-  let reason = ''
-  if (action !== 'approve') {
-    reason = window.prompt(action === 'reject' ? 'Alasan penolakan:' : 'Alasan pembatalan:')?.trim() ?? ''
-    if (!reason) return
-  } else if (!window.confirm(`Setujui ${order.order_number} dan reservasi stoknya?`)) return
+function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'cancel'): void {
+  pendingOrder.value = order
+  pendingAction.value = action
+  actionReason.value = ''
+  actionDialogOpen.value = true
+}
+
+async function confirmOrderAction(): Promise<void> {
+  const order = pendingOrder.value
+  if (!order || busyId.value !== null) return
+  if (pendingAction.value !== 'approve' && !actionReason.value.trim()) {
+    errorMessage.value = 'Alasan penolakan atau pembatalan wajib diisi.'
+    return
+  }
   busyId.value = order.id
+  errorMessage.value = ''
   try {
-    if (action === 'approve') await salesOrderService.approve(order.id)
-    else if (action === 'reject') await salesOrderService.reject(order.id, reason)
-    else await salesOrderService.cancel(order.id, reason)
+    if (pendingAction.value === 'approve') await salesOrderService.approve(order.id)
+    else if (pendingAction.value === 'reject') await salesOrderService.reject(order.id, actionReason.value.trim())
+    else await salesOrderService.cancel(order.id, actionReason.value.trim())
+    actionDialogOpen.value = false
     await load()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Aksi Sales Order gagal.'
@@ -71,6 +86,7 @@ async function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'canc
     busyId.value = null
   }
 }
+
 function applySearch(): void { page.value = 1; void load() }
 function goToPage(next: number): void { page.value = next; void load() }
 
@@ -137,5 +153,42 @@ onMounted(load)
         />
       </div>
     </div>
+    <BaseModal
+      :open="actionDialogOpen"
+      :title="pendingAction === 'approve' ? 'Setujui Sales Order' : pendingAction === 'reject' ? 'Tolak Sales Order' : 'Batalkan Sales Order'"
+      :description="pendingOrder ? pendingOrder.order_number : ''"
+      max-width="md"
+      centered
+      :busy="busyId !== null"
+      @close="actionDialogOpen = false"
+    >
+      <div class="space-y-3">
+        <p v-if="pendingAction === 'approve'" class="text-sm text-slate-600 dark:text-slate-300">
+          Pesanan akan disetujui dan sistem akan melakukan reservasi stok sesuai item pesanan.
+        </p>
+        <p v-else class="text-sm text-slate-600 dark:text-slate-300">
+          Berikan alasan agar keputusan penolakan atau pembatalan tercatat dalam riwayat transaksi.
+        </p>
+        <BaseTextarea
+          v-if="pendingAction !== 'approve'"
+          v-model="actionReason"
+          label="Alasan"
+          :rows="3"
+          :required="true"
+          placeholder="Tuliskan alasan..."
+        />
+      </div>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="busyId !== null" @click="actionDialogOpen = false">Kembali</BaseButton>
+        <BaseButton
+          :variant="pendingAction === 'reject' || pendingAction === 'cancel' ? 'danger' : 'primary'"
+          :loading="busyId !== null"
+          :disabled="pendingAction !== 'approve' && !actionReason.trim()"
+          @click="confirmOrderAction"
+        >
+          {{ pendingAction === 'approve' ? 'Setujui & Reservasi' : pendingAction === 'reject' ? 'Tolak Pesanan' : 'Batalkan Pesanan' }}
+        </BaseButton>
+      </template>
+    </BaseModal>
   </section>
 </template>
