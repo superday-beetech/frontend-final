@@ -64,6 +64,7 @@ function payDetailInvoice(): void {
   openPayment(detailInvoice.value)
 }
 function openPayment(invoice: SalesInvoice): void {
+  error.value = ''
   selected.value = invoice
   paymentKey.value = ''
   paymentSignature.value = ''
@@ -172,11 +173,12 @@ onMounted(load)
 
     <BaseModal :open="modalOpen" title="Terima pembayaran" :description="selected?.invoice_number ?? ''" max-width="md" :busy="saving" @close="modalOpen=false">
       <div v-if="selected" class="space-y-4">
+        <div v-if="error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
         <div class="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-950/60"><div class="flex justify-between"><span class="text-slate-500">Total invoice</span><strong>{{ money(selected.total_amount) }}</strong></div><div class="mt-2 flex justify-between"><span class="text-slate-500">Sudah dibayar</span><strong>{{ money(selected.paid_amount) }}</strong></div><div class="mt-2 flex justify-between border-t border-slate-200 pt-2 dark:border-slate-800"><span class="font-medium text-slate-700 dark:text-slate-200">Sisa piutang</span><strong>{{ money(outstanding(selected)) }}</strong></div></div>
-        <BaseInput v-model="amount" label="Nominal diterima (Rp)" type="number" min="0.01" :max="outstanding(selected)" step="0.01" required />
-        <BaseInput v-model="paymentDate" label="Tanggal pembayaran" type="date" required />
-        <BaseSelect v-model="paymentMethod" :options="methods" label="Metode pembayaran" :clearable="false" />
-        <BaseInput v-model="referenceNumber" label="Nomor referensi" placeholder="Nomor transfer / bukti pembayaran" />
+        <BaseInput v-model="amount" label="Nominal diterima (Rp)" :disabled="saving" type="number" min="0.01" :max="outstanding(selected)" step="0.01" required />
+        <BaseInput v-model="paymentDate" label="Tanggal pembayaran" :disabled="saving" type="date" required />
+        <BaseSelect v-model="paymentMethod" :options="methods" label="Metode pembayaran" :disabled="saving" :clearable="false" />
+        <BaseInput v-model="referenceNumber" label="Nomor referensi" :disabled="saving" placeholder="Nomor transfer / bukti pembayaran" />
         <p class="rounded-lg bg-blue-50 px-3 py-2.5 text-xs leading-5 text-blue-800 dark:bg-blue-950/30 dark:text-blue-200">Pembayaran akan langsung dialokasikan ke invoice ini dan dicatat pada kas serta jurnal keuangan.</p>
       </div>
       <template #footer><BaseButton variant="secondary" :disabled="saving" @click="modalOpen=false">Batal</BaseButton><BaseButton :loading="saving" :disabled="!paymentDate || !amount || Number(amount) <= 0 || Number(amount) > (selected ? outstanding(selected) : 0)" @click="submitPayment">Simpan pembayaran</BaseButton></template>
