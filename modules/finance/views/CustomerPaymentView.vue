@@ -120,7 +120,7 @@ async function loadCustomers(): Promise<void> {
 
 async function loadDistributionOrders(): Promise<void> {
   try {
-    const response = await api.get('/pharmacy/distribution-api')
+    const response = await api.get('/distribution/distribution-api')
     const body = unwrapResponse(response)
     const rows = Array.isArray(body) ? body : (body?.items ?? body?.orders ?? [])
 
