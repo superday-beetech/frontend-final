@@ -64,7 +64,7 @@ export function usePlatformConfiguration(): UsePlatformConfigurationResult {
     const request = (async () => {
       try {
         await setting.refresh()
-        const resolvedOverrides = await loadOrganizationPlatformPolicy()
+        const resolvedOverrides = await loadOrganizationPlatformPolicy(force)
         if (generation === tenantGeneration) {
           tenantOverrides.value = resolvedOverrides
           tenantInitialized.value = true
