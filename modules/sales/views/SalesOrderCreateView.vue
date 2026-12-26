@@ -68,7 +68,7 @@ async function save(): Promise<void> {
         return { product_id: product.id, unit_id: product.unit_id, quantity: line.quantity, unit_price: line.unitPrice }
       }),
     }
-    const order = await salesOrderService.create(payload)
+    await salesOrderService.create(payload)
     router.replace('/sales/orders')
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Sales Order gagal disimpan.'
