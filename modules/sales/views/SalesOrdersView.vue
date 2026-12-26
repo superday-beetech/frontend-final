@@ -113,10 +113,10 @@ onMounted(load)
               <td class="px-4 py-3 text-right font-medium tabular-nums text-gray-900 dark:text-white">{{ money(order.total_amount) }}</td>
               <td class="px-4 py-3"><span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ statusLabel(order.status) }}</span></td>
               <td class="px-4 py-3"><div class="flex justify-end gap-2">
-                <button v-if="order.status === 'draft'" type="button" class="rounded-md bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="busyId === order.id" @click="runAction(order, 'approve')">Setujui & Reservasi</button>
-                <button v-if="order.status === 'draft'" type="button" class="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 disabled:opacity-50 dark:border-amber-800 dark:text-amber-300" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</button>
-                <button v-if="['draft','approved','partially_fulfilled'].includes(order.status)" type="button" class="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-900 dark:text-red-300" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</button>
-                <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:text-gray-300" @click="router.push(`/sales/orders/${order.id}`)">Detail</button>
+                <BaseButton v-if="order.status === 'draft'" size="sm" :loading="busyId === order.id" @click="runAction(order, 'approve')">Setujui & Reservasi</BaseButton>
+                <BaseButton v-if="order.status === 'draft'" variant="secondary" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</BaseButton>
+                <BaseButton v-if="['draft','approved','partially_fulfilled'].includes(order.status)" variant="danger" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="router.push(`/sales/orders/${order.id}`)">Detail</BaseButton>
               </div></td>
             </tr>
             <tr v-if="!loading && rows.length === 0"><td colspan="5" class="px-4 py-12 text-center text-sm text-gray-500">Belum ada Sales Order untuk filter ini.</td></tr>
