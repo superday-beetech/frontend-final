@@ -111,6 +111,7 @@ onMounted(load)
     </section>
 
     <BaseModal :open="modalOpen" :title="title" :description="action==='create' ? (selected as any)?.fulfillment_number : (selected as any)?.delivery_number" max-width="lg" :busy="saving" @close="modalOpen=false">
+      <div v-if="error" role="alert" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
       <div v-if="action==='create'" class="grid gap-4 sm:grid-cols-2">
         <BaseInput v-model="deliveryDate" label="Tanggal pengiriman" type="date" required />
         <BaseInput v-model="recipient" label="Nama penerima" required />
