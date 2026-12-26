@@ -22,7 +22,7 @@ Jangan menyimpan nama printer fisik, port, token perangkat, atau identitas termi
 
 Contoh awal untuk global: enabledRuntimeIds berisi web, sedangkan disabledCapabilities dan requiredCapabilities berupa array kosong. Jangan mengaktifkan ID runtime yang adapter-nya belum terpasang.
 
-Setelah konteks organisasi atau unit diganti, pemanggil konfigurasi harus menjalankan refresh(true) agar kebijakan tenant dimuat ulang dan respons lama yang masih berjalan tidak menimpa konteks terbaru. Resolver menolak penggunaan capability sebelum kebijakan global dan tenant selesai dimuat.
+Perubahan organisasi/unit dipantau oleh platform configuration watcher di application shell. Saat konteks berubah, kebijakan tenant dimuat ulang dan respons lama tidak boleh menimpa konteks terbaru. Untuk operasi service-layer, gunakan requirePlatformCapability() dari shared/platform/platform-access.service.ts; fungsi ini memastikan settings dan konteks tenant telah siap sebelum memutuskan capability.
 
 ## Registry printer
 
@@ -59,6 +59,13 @@ Runtime yang belum terdaftar tidak akan dianggap tersedia meskipun ID-nya tercan
 - Jangan mengirim organization_id/unit_id dari frontend sebagai otoritas scope. Backend menentukan konteks tenant.
 - Jangan membuat modul bisnis memeriksa isTauri, isElectron, user-agent, atau nama vendor. Gunakan registry dan capability resolver.
 
+## Integrasi lintas modul
+
+- Printer service menjadi gerbang capability terpusat untuk semua pemanggil cetak, termasuk POS, label Inventory, dan dokumen Pharmacy. Operasi cetak memerlukan `printer.adapter.<id>` yang diiklankan runtime dan diizinkan kebijakan.
+- Ekspor Inventory memerlukan `browser.file-download` sebelum meminta file dari API.
+- Modul bisnis tidak boleh melakukan fallback diam-diam ke adapter yang lebih lemah atau capability yang dinonaktifkan. Jika runtime tidak mendukung operasi, tampilkan error yang dapat ditindaklanjuti.
+- Operasi stok, resep, penjualan, pembayaran, dan jurnal tetap ditentukan backend; runtime capability tidak menggantikan RBAC maupun kebijakan bisnis.
+
 ## Status implementasi
 
-Fondasi registry dan pembacaan kebijakan global telah ditambahkan. Pengelolaan visual kebijakan platform, validasi schema sisi backend, serta pemetaan override organisasi/unit harus diintegrasikan dengan halaman Settings yang sudah ada sebelum pengaturan ini dinyatakan siap digunakan administrator.
+Registry runtime/driver, pembacaan kebijakan global dan tenant, pembaruan otomatis saat organisasi/unit berubah, serta pemeriksaan capability pada layanan cetak dan ekspor Inventory telah diintegrasikan. Validasi akhir tetap memerlukan CI pada commit terbaru, uji browser lintas terminal, dan uji perangkat printer nyata. Jangan menganggap dukungan Tauri/Electron aktif sebelum adapter runtime dan bridge perangkat masing-masing benar-benar dipasang dan diuji.
