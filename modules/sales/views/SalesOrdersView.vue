@@ -2,6 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 defineOptions({ name: 'SalesOrdersView' })
 
@@ -12,7 +15,7 @@ const errorMessage = ref('')
 const search = ref('')
 const status = ref<SalesOrderStatus | ''>('')
 const page = ref(1)
-const perPage = 20
+const perPage = ref(20)
 const total = ref(0)
 const lastPage = ref(1)
 const busyId = ref<number | null>(null)
@@ -39,7 +42,7 @@ async function load(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   try {
-    const result = await salesOrderService.list({ page: page.value, per_page: perPage, search: search.value || undefined, status: status.value })
+    const result = await salesOrderService.list({ page: page.value, per_page: perPage.value, search: search.value || undefined, status: status.value })
     rows.value = result.items ?? []
     total.value = result.pagination?.total ?? rows.value.length
     lastPage.value = Math.max(1, result.pagination?.last_page ?? 1)
@@ -82,15 +85,15 @@ onMounted(load)
         <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Sales Orders</h1>
         <p class="mt-1 text-sm text-gray-500">Pesanan tidak langsung, persetujuan, dan reservasi stok.</p>
       </div>
-      <div class="flex gap-2"><button type="button" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:border-gray-600 dark:text-gray-200" @click="load">Muat ulang</button><button type="button" class="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700" @click="router.push('/sales/orders/new')">Buat Sales Order</button></div>
+      <div class="flex gap-2"><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton><BaseButton @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></div>
     </header>
 
     <div class="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-[1fr_220px_auto]">
-      <input v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan..." class="min-w-0 rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-gray-600" @keyup.enter="applySearch">
+      <BaseInput v-model="search" type="search" placeholder="Cari nomor pesanan atau catatan..." size="md" @keyup.enter="applySearch" />
       <select v-model="status" class="rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm dark:border-gray-600" @change="applySearch">
         <option v-for="item in statuses" :key="item.value" :value="item.value">{{ item.label }}</option>
       </select>
-      <button type="button" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800" @click="applySearch">Terapkan</button>
+      <BaseButton variant="secondary" @click="applySearch">Terapkan</BaseButton>
     </div>
 
     <div v-if="errorMessage" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{{ errorMessage }}</div>
@@ -98,7 +101,7 @@ onMounted(load)
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
         <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ total }} pesanan</span>
-        <button type="button" class="text-sm font-medium text-primary-600 hover:text-primary-700" :disabled="loading" @click="load">Muat ulang</button>
+        <BaseButton variant="ghost" size="sm" :disabled="loading" @click="load">Muat ulang</BaseButton>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[850px] text-left text-sm">
@@ -123,10 +126,18 @@ onMounted(load)
           </tbody>
         </table>
       </div>
-      <footer class="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm dark:border-gray-700">
-        <span class="text-gray-500">Halaman {{ page }} dari {{ lastPage }}</span>
-        <div class="flex gap-2"><button class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-600" :disabled="!canPrevious || loading" @click="goToPage(page - 1)">Sebelumnya</button><button class="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-600" :disabled="!canNext || loading" @click="goToPage(page + 1)">Berikutnya</button></div>
-      </footer>
+      <div class="p-4">
+        <TablePaginationBar
+          :current-page="page"
+          :total-pages="lastPage"
+          :total-items="total"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pesanan"
+          @update:page="goToPage"
+          @update:per-page="(value) => { perPage = value; page = 1; void load() }"
+        />
+      </div>
     </div>
   </section>
 </template>
