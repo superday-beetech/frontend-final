@@ -157,6 +157,24 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/sales/orders/:id(\\d+)',
+        name: 'SalesOrderDetail',
+        component: resolveView('sales/SalesOrderDetailView'),
+        meta: { requiresAuth: true, title: 'Detail Sales Order' },
+      },
+      {
+        path: '/sales/fulfillment',
+        name: 'SalesFulfillment',
+        component: resolveView('sales/SalesFulfillmentView'),
+        meta: { requiresAuth: true, title: 'Fulfillment' },
+      },
+      {
+        path: '/sales/invoices',
+        name: 'SalesInvoices',
+        component: resolveView('sales/SalesInvoicesView'),
+        meta: { requiresAuth: true, title: 'Sales Invoices' },
+      },
+      {
         path: '/inventory/stock-adjustment',
         name: 'InventoryStockAdjustment',
         component: resolveView('inventory/views/StockAdjustmentView'),
