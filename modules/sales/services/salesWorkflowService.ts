@@ -29,6 +29,7 @@ export interface SalesInvoice {
 export interface SalesInvoiceListResponse {
   items: SalesInvoice[]
   pagination: { page: number; per_page: number; total: number; last_page: number }
+  summary: { invoiced_total: number; paid_total: number; outstanding_total: number; open_count: number }
 }
 
 export const salesFulfillmentService = {
