@@ -107,7 +107,7 @@ onMounted(() => {
     <SalesPageHeader
       :title="pageTitle"
       subtitle="Kelola pesanan pelanggan dari draft, persetujuan, sampai pemenuhan. Persetujuan akan memicu reservasi stok sesuai kebijakan persediaan."
-      :breadcrumbs="[{ label: 'Sales', to: '/sales' }, { label: 'Sales Orders' }, { label: pageTitle }]"
+      :breadcrumbs="[{ label: 'Sales' }, { label: 'Sales Orders' }, { label: pageTitle }]"
     >
       <template #actions>
         <BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton>
