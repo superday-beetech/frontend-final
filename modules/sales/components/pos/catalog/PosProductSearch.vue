@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import PosCameraBarcodeScanner from './PosCameraBarcodeScanner.vue'
 import PosIcon from '../shared/PosIcon.vue'
 import { formatCurrency, formatNumber } from '../../../utils/format'
 import type { ProductSearchResult } from '../../../types/sales'
@@ -12,6 +13,13 @@ const emit = defineEmits<{
 }>()
 const listRef = ref<HTMLElement | null>(null)
 const activeIndex = ref(-1)
+const showCameraScanner = ref(false)
+
+async function handleCameraDetected(value: string): Promise<void> {
+  emit('update:keyword', value)
+  await nextTick()
+  emit('enter')
+}
 watch(
   () => props.results,
   () => {
@@ -60,7 +68,7 @@ function handleEscape(): void {
           id="pos-search-input"
           :value="keyword"
           type="text"
-          class="pos-input pl-10 pr-12 w-full bg-slate-50 focus:bg-white transition-colors"
+          class="pos-input pl-10 pr-24 w-full bg-slate-50 focus:bg-white transition-colors"
           autocomplete="off"
           placeholder="Scan barcode, ketik SKU atau Nama item..."
           :disabled="disabled"
@@ -73,6 +81,16 @@ function handleEscape(): void {
 
         <!-- Tombol Enter / Spinner di Kanan -->
         <div class="absolute right-2 flex items-center gap-1">
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Scan barcode dengan kamera"
+            title="Scan barcode dengan kamera"
+            :disabled="disabled"
+            @click="showCameraScanner = true"
+          >
+            <PosIcon name="camera" />
+          </button>
           <span v-if="loading" class="pos-spinner pos-spinner-sm text-primary-600" aria-hidden="true"></span>
           <span v-else class="text-[10px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5 pointer-events-none">F1</span>
         </div>
@@ -110,4 +128,10 @@ function handleEscape(): void {
     <!-- Hint Kecil -->
     <small class="text-[10px] text-slate-400 mt-1.5 block">Tekan Enter untuk mencari, ↓ ↑ untuk navigasi.</small>
   </section>
+
+  <PosCameraBarcodeScanner
+    :open="showCameraScanner"
+    @close="showCameraScanner = false"
+    @detected="handleCameraDetected"
+  />
 </template>
