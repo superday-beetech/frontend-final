@@ -130,6 +130,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/sales/dashboard',
+        name: 'SalesDashboard',
+        component: resolveView('sales/SalesDashboardView'),
+        meta: { requiresAuth: true, title: 'Sales Dashboard' },
+      },
+      {
         path: '/sales/history',
         name: 'SalesHistory',
         component: resolveView('sales/HistoryView'),
@@ -146,6 +152,18 @@ export const staticRoutes: RouteRecordRaw[] = [
           requiresAuth: true,
           title: 'Buat Sales Order',
         },
+      },
+      {
+        path: '/sales/orders/approvals',
+        name: 'SalesOrderApprovals',
+        component: resolveView('sales/SalesOrdersView'),
+        meta: { requiresAuth: true, title: 'Persetujuan Pesanan' },
+      },
+      {
+        path: '/sales/orders/history',
+        name: 'SalesOrderHistory',
+        component: resolveView('sales/SalesOrdersView'),
+        meta: { requiresAuth: true, title: 'Riwayat Pesanan' },
       },
       {
         path: '/sales/orders',
