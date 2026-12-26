@@ -129,81 +129,9 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Jenis Unit Organisasi',
         },
       },
-      {
-        path: '/sales/dashboard',
-        name: 'SalesDashboard',
-        component: resolveView('sales/SalesDashboardView'),
-        meta: { requiresAuth: true, title: 'Sales Dashboard' },
-      },
-      {
-        path: '/sales/history',
-        name: 'SalesHistory',
-        component: resolveView('sales/HistoryView'),
-        meta: {
-          requiresAuth: true,
-          title: 'Riwayat Penjualan',
-        },
-      },
-      {
-        path: '/sales/orders/new',
-        name: 'SalesOrderCreate',
-        component: resolveView('sales/SalesOrderCreateView'),
-        meta: {
-          requiresAuth: true,
-          title: 'Buat Sales Order',
-        },
-      },
-      {
-        path: '/sales/orders/approvals',
-        name: 'SalesOrderApprovals',
-        component: resolveView('sales/SalesOrdersView'),
-        meta: { requiresAuth: true, title: 'Persetujuan Pesanan' },
-      },
-      {
-        path: '/sales/orders/history',
-        name: 'SalesOrderHistory',
-        component: resolveView('sales/SalesOrdersView'),
-        meta: { requiresAuth: true, title: 'Riwayat Pesanan' },
-      },
-      {
-        path: '/sales/orders',
-        name: 'SalesOrders',
-        component: resolveView('sales/SalesOrdersView'),
-        meta: {
-          requiresAuth: true,
-          title: 'Sales Orders',
-        },
-      },
-      {
-        path: '/sales/orders/:id(\\d+)',
-        name: 'SalesOrderDetail',
-        component: resolveView('sales/SalesOrderDetailView'),
-        meta: { requiresAuth: true, title: 'Detail Sales Order' },
-      },
-      {
-        path: '/sales/fulfillment',
-        name: 'SalesFulfillment',
-        component: resolveView('sales/SalesFulfillmentView'),
-        meta: { requiresAuth: true, title: 'Fulfillment' },
-      },
-      {
-        path: '/sales/fulfillment/deliveries',
-        name: 'SalesShipmentHistory',
-        component: resolveView('sales/SalesShipmentView'),
-        meta: { requiresAuth: true, title: 'Riwayat Pengiriman' },
-      },
-      {
-        path: '/sales/invoices',
-        name: 'SalesInvoices',
-        component: resolveView('sales/SalesInvoicesView'),
-        meta: { requiresAuth: true, title: 'Sales Invoices' },
-      },
-      {
-        path: '/sales/customer-payments',
-        name: 'SalesCustomerPayments',
-        component: resolveView('finance/views/CustomerPaymentView'),
-        meta: { requiresAuth: true, title: 'Customer Payments' },
-      },
+      // Route halaman Sales non-POS didaftarkan dari `menus` melalui navigation API.
+      // POS tetap menjadi route statis karena memakai PosLayout khusus; item menunya
+      // tetap berasal dari database dan hanya menentukan visibilitas/akses navigasi.
       {
         path: '/inventory/stock-adjustment',
         name: 'InventoryStockAdjustment',
