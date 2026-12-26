@@ -138,7 +138,7 @@ onMounted(() => {
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="order in rows" :key="order.id" class="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
               <td class="px-5 py-4"><button type="button" class="font-semibold text-primary-700 hover:underline dark:text-primary-300" @click="router.push(`/sales/orders/${order.id}`)">{{ order.order_number }}</button><p class="mt-1 text-xs text-slate-400">SO · #{{ order.id }}</p></td>
-              <td class="px-5 py-4 text-slate-700 dark:text-slate-300">Pelanggan #{{ order.customer_id }}</td>
+              <td class="px-5 py-4 text-slate-700 dark:text-slate-300">{{ order.customer_name || ('Pelanggan #' + order.customer_id) }}</td>
               <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ order.order_date }}</td>
               <td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.total_amount) }}</td>
               <td class="px-5 py-4"><SalesStatusBadge :status="order.status" /></td>
