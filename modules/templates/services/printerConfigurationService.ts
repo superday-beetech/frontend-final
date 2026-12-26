@@ -323,7 +323,12 @@ export const printerConfigurationService = {
       id: 'default-fallback', name: 'Default printer', adapter: getDefaultPrinterAdapterId(), deviceName: 'Default printer',
       connection: 'system', protocol: 'pdf' as const, paperWidthMm: 80, paperHeightMm: 0, marginMm: 0, isDefault: true,
     }
-    await requirePlatformCapability('printer.adapter.' + selected.adapter)
+    try {
+      await requirePlatformCapability('printer.adapter.' + selected.adapter)
+    } catch (error) {
+      fallbackWindow.close()
+      throw error
+    }
     const driver = printerAdapterRegistry.get(selected.adapter)
     if (!driver || !driver.protocols.includes('pdf')) {
       throw new Error('Adapter printer ' + selected.adapter + ' tidak tersedia atau tidak mendukung PDF pada runtime ini.')
