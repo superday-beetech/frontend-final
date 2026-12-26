@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder, type SalesOrderStatus } from '../services/salesOrderService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -12,6 +12,7 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 defineOptions({ name: 'SalesOrdersView' })
 
 const router = useRouter()
+const route = useRoute()
 const rows = ref<SalesOrder[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
@@ -90,7 +91,10 @@ async function confirmOrderAction(): Promise<void> {
 function applySearch(): void { page.value = 1; void load() }
 function goToPage(next: number): void { page.value = next; void load() }
 
-onMounted(load)
+onMounted(() => {
+  if (route.path.endsWith('/approvals')) status.value = 'draft'
+  void load()
+})
 </script>
 
 <template>
