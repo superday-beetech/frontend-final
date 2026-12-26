@@ -8,6 +8,7 @@ import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 defineOptions({ name: 'SalesFulfillmentView' })
+const router = useRouter()
 interface FulfillmentLine { sales_order_item_id: number; product_id: number; ordered: number; fulfilled: number; quantity: number; unit_price: number }
 const orders = ref<SalesOrder[]>([])
 const rows = ref<Array<{ id: number; fulfillment_number: string; sales_order_id: number; status: string; fulfilled_at: string }>>([])
@@ -83,7 +84,7 @@ onMounted(load)
   <section class="space-y-5 p-4 sm:p-6">
     <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div><p class="text-sm font-medium text-primary-600">Sales</p><h1 class="text-2xl font-semibold text-gray-900 dark:text-white">Fulfillment</h1><p class="mt-1 text-sm text-gray-500">Penuhi barang berdasarkan stok yang sudah direservasi. Posting akan mengurangi stok dan membentuk Sales Invoice.</p></div>
-      <BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton>
+      <div class="flex gap-2"><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton><BaseButton variant="secondary" @click="router.push('/sales/fulfillment/deliveries')">Riwayat Pengiriman</BaseButton></div>
     </header>
     <div v-if="error" role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
     <section class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
