@@ -14,6 +14,7 @@ import financeService from "../services/financeService";
 import type { SupplierPaymentPayload } from "../types/finance";
 
 import SupplierPaymentFormModal from "./SupplierPaymentFormModal.vue";
+import SupplierPaymentVoidModal from "./SupplierPaymentVoidModal.vue";
 
 const toast = useToast();
 const confirmDialog = useConfirm();
@@ -93,18 +94,24 @@ const formatDate = (value: string) => {
   });
 };
 
+let paymentsRequestSequence = 0
+
 const loadPayments = async () => {
-  loading.value = true;
+  const requestId = ++paymentsRequestSequence
+  loading.value = true
 
   try {
     const params: Record<string, string> = {}
     if (filters.date_from) params.date_from = filters.date_from
     if (filters.date_to) params.date_to = filters.date_to
-    payments.value = await financeService.getAllSupplierPayments(params);
+    const result = await financeService.getAllSupplierPayments(params)
+    if (requestId !== paymentsRequestSequence) return
+    payments.value = result
   } catch (error: any) {
-    toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error");
+    if (requestId !== paymentsRequestSequence) return
+    toast.error(error.response?.data?.message ?? "Gagal memuat pembayaran supplier.", "error")
   } finally {
-    loading.value = false;
+    if (requestId === paymentsRequestSequence) loading.value = false
   }
 };
 
@@ -147,24 +154,42 @@ const savePayment = async (payload: SupplierPaymentPayload): Promise<boolean> =>
 
 const voidPayment = async (item: SupplierPayment): Promise<void> => {
   if (saving.value || item.status === 'void') return
-  const reason = window.prompt(`Alasan pembatalan pembayaran ${item.payment_number}:`)
-  if (!reason?.trim()) return
-  const accepted = await confirmDialog.confirmAction(
-    'Batalkan Pembayaran Supplier',
-    `Pembayaran ${item.payment_number} akan dibalik dengan jurnal pembalik dan kas masuk. Lanjutkan?`,
-    'danger'
-  )
-  if (!accepted) return
-  saving.value = true
-  try {
-    const response = await financeService.voidSupplierPayment(item.id, reason.trim())
-    toast.success(response.data?.message ?? 'Pembayaran supplier berhasil dibatalkan.')
-    await loadPayments()
-  } catch (error: any) {
-    toast.error(error.response?.data?.message ?? 'Gagal membatalkan pembayaran supplier.')
-  } finally {
-    saving.value = false
-  }
+
+  modalStore.open({
+    title: 'Batalkan Pembayaran Supplier',
+    component: SupplierPaymentVoidModal,
+    size: 'md',
+    centered: true,
+    props: { paymentNumber: item.payment_number },
+    onSelect: async (value: unknown) => {
+      const reason = typeof value === 'string' ? value.trim() : ''
+      if (!reason || saving.value) {
+        if (!reason) modalStore.close()
+        return
+      }
+
+      const accepted = await confirmDialog.confirmAction(
+        'Konfirmasi Pembalikan Pembayaran',
+        `Pembayaran ${item.payment_number} akan dibalik dengan jurnal pembalik dan transaksi kas/bank masuk. Tindakan ini tidak menghapus riwayat asli. Lanjutkan?`,
+        'danger'
+      )
+      if (!accepted) return
+
+      saving.value = true
+      modalStore.setBusy(true)
+      try {
+        const response = await financeService.voidSupplierPayment(item.id, reason)
+        toast.success(response.data?.message ?? 'Pembayaran supplier berhasil dibatalkan.')
+        await loadPayments()
+        modalStore.close()
+      } catch (error: any) {
+        toast.error(error.response?.data?.message ?? 'Gagal membatalkan pembayaran supplier.')
+      } finally {
+        saving.value = false
+        modalStore.setBusy(false)
+      }
+    },
+  })
 }
 
 const openCreateModal = async () => {
