@@ -42,9 +42,6 @@ const statuses: Array<{ value: SalesOrderStatus | ''; label: string }> = [
 ]
 const statusOptions = statuses.map((item) => ({ label: item.label, value: item.value }))
 
-function statusLabel(value: string): string {
-  return statuses.find((item) => item.value === value)?.label ?? value
-}
 function money(value: number | string): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value) || 0)
 }
