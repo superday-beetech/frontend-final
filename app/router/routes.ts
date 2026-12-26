@@ -89,25 +89,6 @@ export const staticRoutes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, title: 'Perangkat & Jaringan' },
       },
       {
-        path: '/rbac/permissions',
-        name: 'RbacPermissions',
-        component: resolveView('rbac/views/PermissionsView'),
-        meta: {
-          requiresAuth: true,
-          title: 'Master Permission',
-        },
-      },
-      {
-        path: '/route-registry',
-        alias: ['/system/route-registry'],
-        name: 'RouteRegistryManagement',
-        component: resolveView('route-registry/views/RouteRegistryView'),
-        meta: {
-          requiresAuth: true,
-          title: 'Route Registry',
-        },
-      },
-      {
         path: '/settings/printers',
         name: 'PrinterSettings',
         component: resolveView('templates/PrinterSettingsView'),
@@ -205,18 +186,18 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
-        path: '/inventory/recall',
-        name: 'InventoryProductRecall',
-        component: resolveView('inventory/views/ProductRecallView'),
+        path: '/pharmacy/recall',
+        name: 'PharmacyProductRecall',
+        component: resolveView('pharmacy/recall/views/ProductRecallView'),
         meta: {
           requiresAuth: true,
           title: 'Product Recall',
         },
       },
       {
-        path: '/procurement/replenishment',
-        name: 'ProcurementReplenishment',
-        component: resolveView('procurement/views/ReplenishmentView'),
+        path: '/pharmacy/replenishment',
+        name: 'PharmacyReplenishment',
+        component: resolveView('pharmacy/replenishment/views/ReplenishmentView'),
         meta: {
           requiresAuth: true,
           title: 'Defekta & Pengadaan',
