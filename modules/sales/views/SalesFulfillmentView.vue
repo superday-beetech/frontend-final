@@ -18,6 +18,8 @@ const lines = ref<FulfillmentLine[]>([])
 const modalOpen = ref(false)
 const loading = ref(false)
 const saving = ref(false)
+const fulfillmentKey = ref('')
+const fulfillmentSignature = ref('')
 const error = ref('')
 const page = ref(1)
 const perPage = ref(20)
@@ -47,6 +49,8 @@ async function openOrder(order: SalesOrder): Promise<void> {
   try {
     const detail = await salesOrderService.detail(order.id)
     selected.value = detail
+    fulfillmentKey.value = ''
+    fulfillmentSignature.value = ''
     lines.value = (detail.items ?? []).map((item) => ({
       sales_order_item_id: item.id,
       product_id: item.product_id,
@@ -65,14 +69,21 @@ async function postFulfillment(): Promise<void> {
     error.value = 'Kuantitas pemenuhan harus positif dan tidak boleh melebihi sisa pesanan.'
     return
   }
+  const signature = JSON.stringify(items.map((line) => ({ sales_order_item_id: line.sales_order_item_id, quantity: line.quantity })).sort((a, b) => a.sales_order_item_id - b.sales_order_item_id))
+  if (signature !== fulfillmentSignature.value) {
+    fulfillmentSignature.value = signature
+    fulfillmentKey.value = crypto.randomUUID()
+  }
   saving.value = true
   error.value = ''
   try {
     await salesFulfillmentService.create(selected.value.id, {
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: fulfillmentKey.value,
       items: items.map((line) => ({ sales_order_item_id: line.sales_order_item_id, quantity: line.quantity })),
     })
     modalOpen.value = false
+    fulfillmentKey.value = ''
+    fulfillmentSignature.value = ''
     await load()
   } catch (e) { error.value = e instanceof Error ? e.message : 'Posting fulfillment gagal.' }
   finally { saving.value = false }
