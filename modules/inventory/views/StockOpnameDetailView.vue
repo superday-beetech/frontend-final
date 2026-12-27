@@ -8,6 +8,8 @@ import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { inventoryService } from '../services/inventoryService'
 import type { StockOpnameDetail, StockOpnameItem, SaveStockOpnameCountsPayload } from '../types/inventory'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +24,25 @@ const detail = ref<StockOpnameDetail | null>(null)
 
 const isBusy = computed(() => saving.value || posting.value)
 const isDraft = computed(() => detail.value?.opname.status === 'draft')
+const printOpnameDocument = computed<PrintDocument>(() => ({
+  title: 'Berita Acara Stock Opname',
+  number: detail.value?.opname.opname_number ?? '—',
+  date: detail.value?.opname.opname_date ?? '—',
+  status: detail.value?.opname.status ?? '—',
+  metadata: [{ label: 'Lokasi', value: detail.value?.opname.location_name ?? detail.value?.opname.location_code ?? '—' }],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'product', label: 'Produk' },
+    { key: 'batch', label: 'Batch / Serial' }, { key: 'system', label: 'Sistem', align: 'right' },
+    { key: 'counted', label: 'Fisik', align: 'right' }, { key: 'difference', label: 'Selisih', align: 'right' },
+  ],
+  rows: (detail.value?.items ?? []).map((item, index) => ({
+    no: index + 1, product: item.product_name ?? item.sku ?? ('Produk #' + item.product_id),
+    batch: item.serial_number ?? item.batch_number ?? (item.batch_id ? 'Batch #' + item.batch_id : 'Tanpa batch'),
+    system: item.system_quantity, counted: item.counted_quantity ?? 'Belum dihitung', difference: item.difference_quantity ?? '—',
+  })),
+  notes: detail.value?.opname.notes,
+}))
+
 
 const allCounted = computed(() => {
   const items = detail.value?.items ?? []
