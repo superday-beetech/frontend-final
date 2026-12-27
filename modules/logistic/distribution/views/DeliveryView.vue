@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ShoppingCart, Eye, TruckOff } from "@lucide/vue";
+import { ShoppingCart, Eye, Truck } from "@lucide/vue";
 import { useRouter } from "vue-router";
 
 import { useToast } from "@/shared/composables/useToast";
@@ -308,7 +308,7 @@ onMounted(loadDeliveries);
 
               <tr v-if="filteredDeliveries.length === 0">
                 <td colspan="7" class="text-center text-slate-500 py-5">
-                  <TruckOff class="mx-auto mb-2 h-9 w-9 text-slate-400" />
+                  <Truck class="mx-auto mb-2 h-9 w-9 text-slate-400" />
                   Tidak ada dokumen pengiriman.
                 </td>
               </tr>
