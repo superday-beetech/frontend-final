@@ -35,6 +35,9 @@ const loading = ref(false)
 const exporting = ref(false)
 const selectedProductIds = ref<number[]>([])
 const openActionId = ref<number | null>(null)
+const actionTriggerRef = ref<HTMLElement | null>(null)
+const actionPanelRef = ref<HTMLElement | null>(null)
+const actionMenuStyle = ref<Record<string, string>>({})
 
 const search = ref('')
 const currentPage = ref(1)
@@ -65,6 +68,46 @@ const perPageOptions = [
   { label: '50', value: 50 },
   { label: '100', value: 100 },
 ]
+
+
+function updateActionMenuPosition(): void {
+  const rect = actionTriggerRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const width = 176
+  const padding = 8
+  const height = Math.min(220, window.innerHeight - padding * 2)
+  const below = window.innerHeight - rect.bottom - padding
+  const above = rect.top - padding
+  const placeAbove = below < Math.min(height, 150) && above > below
+  const left = Math.min(Math.max(padding, rect.right - width), window.innerWidth - width - padding)
+  actionMenuStyle.value = {
+    position: 'fixed',
+    left: left + 'px',
+    width: width + 'px',
+    zIndex: '10070',
+    maxHeight: height + 'px',
+    ...(placeAbove ? { bottom: window.innerHeight - rect.top + 4 + 'px' } : { top: rect.bottom + 4 + 'px' }),
+  }
+}
+function toggleProductAction(event: MouseEvent, productId: number): void {
+  if (openActionId.value === productId) {
+    openActionId.value = null
+    actionTriggerRef.value = null
+    return
+  }
+  actionTriggerRef.value = event.currentTarget as HTMLElement
+  openActionId.value = productId
+  void nextTick().then(updateActionMenuPosition)
+}
+function handleProductActionOutside(event: PointerEvent): void {
+  const target = event.target as Node
+  if (actionTriggerRef.value?.contains(target) || actionPanelRef.value?.contains(target)) return
+  openActionId.value = null
+  actionTriggerRef.value = null
+}
+function handleProductActionReposition(): void {
+  if (openActionId.value !== null) updateActionMenuPosition()
+}
 
 // ── Helper ──
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
@@ -291,9 +334,24 @@ watch(perPage, () => {
 
 onUnmounted(() => {
   if (searchTimeout) clearTimeout(searchTimeout)
+  document.removeEventListener('pointerdown', handleProductActionOutside, true)
+  document.removeEventListener('keydown', handleProductActionKeydown)
+  window.removeEventListener('resize', handleProductActionReposition)
+  window.removeEventListener('scroll', handleProductActionReposition, true)
 })
 
+function handleProductActionKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    openActionId.value = null
+    actionTriggerRef.value = null
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('pointerdown', handleProductActionOutside, true)
+  document.addEventListener('keydown', handleProductActionKeydown)
+  window.addEventListener('resize', handleProductActionReposition)
+  window.addEventListener('scroll', handleProductActionReposition, true)
   await masterOptions.load()
   await loadProducts(1)
 })
@@ -468,14 +526,16 @@ function deleteFromAction(product: Product) {
                 <!-- Aksi (BaseButton) -->
                 <td class="px-4 py-3 text-center">
                   <div class="relative inline-flex">
-                    <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menu aksi produk" :aria-expanded="openActionId === product.id" @click.stop="openActionId = openActionId === product.id ? null : product.id">
+                    <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menu aksi produk" :aria-expanded="openActionId === product.id" @click.stop="toggleProductAction($event, product.id)">
                       <MoreHorizontal class="h-5 w-5" />
                     </button>
-                    <div v-if="openActionId === product.id" class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg dark:border-slate-700 dark:bg-slate-900" @click.stop>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailFromAction(product)"><Eye class="h-4 w-4" />Detail</button>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openEditFromAction(product)"><Pencil class="h-4 w-4" />Edit</button>
-                      <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="deleteFromAction(product)"><Trash2 class="h-4 w-4" />Hapus</button>
-                    </div>
+                    <Teleport to="body">
+                      <div v-if="openActionId === product.id" ref="actionPanelRef" :style="actionMenuStyle" class="max-h-[min(60vh,220px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 text-left shadow-2xl dark:border-slate-700 dark:bg-slate-900" @click="openActionId = null">
+                        <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailFromAction(product)"><Eye class="h-4 w-4" />Detail</button>
+                        <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="openEditFromAction(product)"><Pencil class="h-4 w-4" />Edit</button>
+                        <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30" @click="deleteFromAction(product)"><Trash2 class="h-4 w-4" />Hapus</button>
+                      </div>
+                    </Teleport>
                   </div>
                 </td>
               </tr>
