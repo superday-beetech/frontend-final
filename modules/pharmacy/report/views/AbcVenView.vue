@@ -4,6 +4,8 @@ import { RefreshCw, Save, Search, ShieldCheck } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import reportService, { type AbcVenFilters, type AbcVenItem, type AbcVenReport } from '../services/reportService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 defineOptions({ name: 'PharmacyAbcVenView' })
 
@@ -20,6 +22,32 @@ const drafts = reactive<Record<number, { ven_class: string; notes: string }>>({}
 
 const items = computed(() => report.value?.items ?? [])
 const summary = computed(() => report.value?.summary)
+const printAbcVenDocument = computed<PrintDocument>(() => ({
+  title: 'Analisis ABC-VEN Persediaan Farmasi',
+  number: 'ABC-VEN-' + dateFrom.value + '-' + dateTo.value,
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Periode awal', value: dateFrom.value },
+    { label: 'Periode akhir', value: dateTo.value },
+    { label: 'Jumlah produk', value: summary.value?.product_count ?? 0 },
+    { label: 'Nilai pemakaian', value: formatCurrency(summary.value?.total_consumption_value ?? 0) },
+  ],
+  columns: [
+    { key: 'sku', label: 'SKU' }, { key: 'product', label: 'Produk' },
+    { key: 'abc', label: 'Kelas ABC' }, { key: 'ven', label: 'Kelas VEN' },
+    { key: 'quantity', label: 'Pemakaian', align: 'right' },
+    { key: 'value', label: 'Nilai pemakaian', align: 'right' },
+    { key: 'share', label: 'Porsi %', align: 'right' },
+  ],
+  rows: items.value.map(item => ({
+    sku: item.sku, product: item.product_name, abc: item.abc_class,
+    ven: venLabel(item.ven_class), quantity: formatNumber(item.consumed_quantity),
+    value: formatCurrency(item.consumption_value), share: formatNumber(item.consumption_share_pct),
+  })),
+  footer: 'Analisis ABC-VEN membantu prioritas pengendalian persediaan. Klasifikasi VEN mengikuti data yang ditetapkan pengguna berwenang.',
+}))
+
 
 function dateValue(date: Date): string {
   const offset = date.getTimezoneOffset()
@@ -126,7 +154,7 @@ onMounted(() => {
           Prioritas pengendalian persediaan berdasarkan nilai pemakaian dan tingkat kepentingan klinis.
         </p>
       </div>
-      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton :document="printAbcVenDocument" purpose="report" label="Cetak laporan" /><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
         <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         Perbarui analisis
       </button>
