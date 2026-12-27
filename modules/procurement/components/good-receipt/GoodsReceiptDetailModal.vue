@@ -21,7 +21,8 @@ import type { PurchaseInvoice } from '../../types/purchaseInvoice'
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderProcurementDocument } from '@/modules/procurement/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -111,7 +112,7 @@ watch(
 )
 
 const receiptItems = computed(() => receipt.value?.items ?? [])
-const printDocument = computed<PrintDocument>(() => ({
+const printDocument = computed<PrintDocumentData>(() => ({
   title: 'Goods Receipt',
   number: receipt.value?.receipt_number ?? '—',
   date: receipt.value?.received_date ?? '—',
@@ -703,7 +704,7 @@ onMounted(() => {
 
     <!-- Detail -->
     <template v-else>
-      <div class="flex justify-end"><PrintDocumentButton :document="printDocument" purpose="document" label="Cetak GR" /></div>
+      <div class="flex justify-end"><PrintDocumentButton renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak GR" /></div>
       <GoodsReceiptHeader :receipt-number="receipt.receipt_number" :status="receipt.status" />
 
       <GoodsReceiptSummary :items="receiptItems" />
