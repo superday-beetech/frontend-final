@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { Plus, Search, Eye, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal, Trash2, RotateCcw } from '@lucide/vue'
+import { Plus, Search, Eye, FileText, RefreshCw, MoreHorizontal, Trash2, RotateCcw } from '@lucide/vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useModal } from '@/shared/composables/useModal'
