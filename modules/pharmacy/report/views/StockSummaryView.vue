@@ -5,6 +5,8 @@ import type { StockSummaryFilter, StockSummaryItem, StockSummaryReport } from '.
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const loading = ref(false)
 const exporting = ref(false)
@@ -21,6 +23,37 @@ const perPage = ref(20)
 
 const pagination = computed(() => report.value?.pagination)
 const summary = computed(() => report.value?.summary)
+const printStockSummaryDocument = computed<PrintDocument>(() => ({
+  title: 'Laporan Ringkasan Stok Farmasi',
+  number: 'PHARMACY-SUMMARY-' + (dateFrom.value || 'ALL') + '-' + (dateTo.value || 'ALL'),
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Periode awal', value: dateFrom.value || '—' },
+    { label: 'Periode akhir', value: dateTo.value || '—' },
+    { label: 'Jumlah produk', value: summary.value?.product_count ?? 0 },
+  ],
+  columns: [
+    { key: 'sku', label: 'SKU' }, { key: 'product', label: 'Produk' },
+    { key: 'opening', label: 'Stok awal', align: 'right' }, { key: 'in', label: 'Masuk', align: 'right' },
+    { key: 'out', label: 'Keluar', align: 'right' }, { key: 'closing', label: 'Stok akhir', align: 'right' },
+    { key: 'value', label: 'Nilai stok', align: 'right' },
+  ],
+  rows: items.value.map(item => ({
+    sku: item.sku, product: item.product_name, opening: formatNumber(item.opening_stock),
+    in: formatNumber(item.total_in), out: formatNumber(item.total_out),
+    closing: formatNumber(item.closing_stock), value: formatCurrency(item.stock_value),
+  })),
+  totals: [
+    { label: 'Stok awal', value: formatNumber(summary.value?.opening_stock ?? 0) },
+    { label: 'Total masuk', value: formatNumber(summary.value?.total_in ?? 0) },
+    { label: 'Total keluar', value: formatNumber(summary.value?.total_out ?? 0) },
+    { label: 'Stok akhir', value: formatNumber(summary.value?.closing_stock ?? 0) },
+    { label: 'Nilai persediaan', value: formatCurrency(summary.value?.stock_value ?? 0) },
+  ],
+  footer: 'Laporan stok farmasi berdasarkan periode yang dipilih. Baris mengikuti hasil halaman laporan yang sedang dimuat.',
+}))
+
 
 function getToday(): string {
   const now = new Date()
@@ -242,7 +275,7 @@ onMounted(() => {
         <p class="text-slate-500 mb-0">Laporan posisi dan mutasi stok per produk berdasarkan periode.</p>
       </div>
 
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :document="printStockSummaryDocument" purpose="report" label="Cetak format printer" />
         <button
           class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
           :disabled="loading || exporting"
