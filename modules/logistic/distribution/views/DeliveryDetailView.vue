@@ -12,6 +12,8 @@ import deliveryService from '../services/deliveryService'
 import type { DistributionOrderDetail } from '@/modules/sales/distribution/types/distribution'
 import type { Delivery, DeliveryAllocationPayload, DeliveryItem, DeliveryDetailResponse } from '../types/delivery'
 import { getApiErrorMessage } from '@/core/api/errors'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const route = useRoute()
@@ -69,6 +71,29 @@ const delivery = computed<DeliveryWithItems | null>(() => {
   }
 })
 
+
+const printDeliveryDocument = computed<PrintDocument>(() => ({
+  title: 'Surat Jalan / Bukti Pengiriman',
+  number: delivery.value?.delivery_number ?? '—',
+  date: delivery.value?.delivery_date ?? '—',
+  status: delivery.value ? deliveryStatusLabel(delivery.value.status) : '—',
+  partyLabel: 'Penerima',
+  partyName: delivery.value?.recipient_name ?? order.value?.customer_name ?? '—',
+  partyDetails: [delivery.value?.recipient_phone ?? '', delivery.value?.shipping_address ?? ''].filter(Boolean),
+  metadata: [{ label: 'Nomor pesanan', value: order.value?.order_number ?? '—' }],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Produk' }, { key: 'batch', label: 'Batch' },
+    { key: 'quantity', label: 'Qty dikirim', align: 'right' },
+  ],
+  rows: (delivery.value?.items ?? []).map((item, index) => ({
+    no: index + 1, sku: item.sku ?? '—', product: item.product_name ?? '—',
+    batch: item.batch_number ?? ('Batch #' + item.batch_id), quantity: formatNumber(item.quantity_dispatched),
+  })),
+  totals: [{ label: 'Total kuantitas dikirim', value: formatNumber((delivery.value?.items ?? []).reduce((sum, item) => sum + Number(item.quantity_dispatched || 0), 0)) }],
+  notes: delivery.value?.notes,
+  footer: 'Surat jalan untuk verifikasi serah terima barang. Tanda tangan penerima wajib dilengkapi pada dokumen fisik.',
+}))
 const previousDeliveries = computed(() => {
   return (orderDetail.value as any)?.deliveries ?? []
 })
