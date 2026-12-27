@@ -25,7 +25,8 @@ import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import { useConfirm } from '@/shared/composables/useConfirm.ts'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderProcurementDocument } from '@/modules/procurement/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 interface SupplierOption {
   id: number
@@ -48,7 +49,7 @@ const receipts = ref<ReceiptInvoiceCandidate[]>([])
 const selectedInvoice = ref<PurchaseInvoice | null>(null)
 const detailInvoice = ref<PurchaseInvoice | null>(null)
 const showDetailForm = ref(false)
-const printInvoiceDocument = computed<PrintDocument>(() => ({
+const printInvoiceDocument = computed<PrintDocumentData>(() => ({
   title: 'Purchase Invoice',
   number: detailInvoice.value?.invoice_number ?? '—',
   date: detailInvoice.value?.invoice_date ?? '—',
@@ -1272,7 +1273,7 @@ onMounted(async () => {
     @close="showDetailForm = false"
   >
     <div v-if="detailInvoice" class="space-y-4">
-      <div class="flex justify-end"><PrintDocumentButton :document="printInvoiceDocument" purpose="invoice" label="Cetak invoice" /></div>
+      <div class="flex justify-end"><PrintDocumentButton renderer="renderProcurementDocument" :document="printInvoiceDocument" purpose="invoice" label="Cetak invoice" /></div>
       <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60 sm:grid-cols-2">
         <div><div class="text-xs text-slate-500">Nomor invoice</div><div class="mt-1 font-semibold">{{ detailInvoice.invoice_number }}</div></div>
         <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ detailInvoice.supplier_name || '-' }}</div></div>
