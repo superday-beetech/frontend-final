@@ -9,7 +9,8 @@ import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
 import type { AccountMapping, ChartAccount, GeneralLedgerResult, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderAccountingDocument } from '@/modules/accounting/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 type Tab = 'journals' | 'trial-balance' | 'general-ledger' | 'settings'
 
@@ -50,7 +51,7 @@ const dateTo = ref(today)
 const search = ref('')
 const mappingSelections = reactive<Record<string, number>>({})
 const selectedJournal = ref<JournalDetail | null>(null)
-const printJournalDocument = computed<PrintDocument>(() => ({
+const printJournalDocument = computed<PrintDocumentData>(() => ({
   title: 'Bukti Jurnal Umum',
   number: selectedJournal.value?.journal_number ?? '—',
   date: selectedJournal.value?.journal_date ?? '—',
@@ -555,7 +556,7 @@ onMounted(() => { void loadData() })
 
     <BaseModal :open="journalModalOpen" title="Detail Jurnal" description="Rincian debit dan kredit dari transaksi sumber." max-width="lg" :centered="true" @close="journalModalOpen = false">
       <template v-if="selectedJournal">
-        <div class="mb-3 flex justify-end"><PrintDocumentButton :document="printJournalDocument" purpose="document" label="Cetak bukti jurnal" /></div>
+        <div class="mb-3 flex justify-end"><PrintDocumentButton renderer="renderAccountingDocument" :document="printJournalDocument" purpose="document" label="Cetak bukti jurnal" /></div>
         <div class="mb-4 grid grid-cols-2 gap-3 text-sm">
           <div><div class="text-xs text-slate-500">Nomor jurnal</div><div class="mt-1 font-semibold">{{ selectedJournal.journal_number }}</div></div>
           <div><div class="text-xs text-slate-500">Tanggal</div><div class="mt-1 font-medium">{{ formatDate(selectedJournal.journal_date) }}</div></div>
