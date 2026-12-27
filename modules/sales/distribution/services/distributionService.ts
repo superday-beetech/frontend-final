@@ -18,24 +18,6 @@ interface ApiResponse<T> {
 
 export const distributionService = {
   /**
-   * Preview nomor pesanan berikutnya dari backend.
-   *
-   * GET /distribution/distribution-api/preview-number
-   */
-  async previewOrderNumber(): Promise<string> {
-    const response = await api.get<ApiResponse<{ order_number: string }>>(
-      `${BASE_URL}/preview-number`,
-    );
-
-    const orderNumber = String(response.data.data?.order_number || '').trim();
-
-    if (!orderNumber) {
-      throw new Error('Preview nomor pesanan tidak valid dari server.');
-    }
-
-    return orderNumber;
-  },
-  /**
    * Mengambil daftar pesanan distribusi.
    *
    * GET /distribution/distribution-api
