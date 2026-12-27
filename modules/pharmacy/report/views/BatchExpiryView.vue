@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import reportService, { type BatchExpiryFilter, type BatchExpiryItem, type BatchExpiryReport } from '../services/reportService'
-import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
@@ -94,27 +93,6 @@ async function download(type: 'csv' | 'excel' | 'pdf'): Promise<void> {
     toast.success('Laporan batch berhasil diunduh.')
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal mengekspor laporan batch.')
-  } finally {
-    exporting.value = false
-  }
-}
-
-async function printReport(): Promise<void> {
-  if (loading.value || exporting.value) return
-  const popup = window.open('', '_blank')
-  if (!popup) {
-    toast.error('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan.')
-    return
-  }
-  popup.document.write('<!doctype html><html><body style="font-family:Arial;padding:24px">Menyiapkan PDF laporan batch...</body></html>')
-  popup.document.close()
-  exporting.value = true
-  try {
-    const blob = await reportService.downloadBatchExpiryPdf(exportFilters())
-    await printerConfigurationService.printPdfForPurpose('report', blob, popup)
-  } catch (error: any) {
-    popup.close()
-    toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF.')
   } finally {
     exporting.value = false
   }
