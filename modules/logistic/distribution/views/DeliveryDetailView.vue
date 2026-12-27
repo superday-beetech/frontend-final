@@ -9,8 +9,8 @@ import { useToast } from '@/shared/composables/useToast'
 import distributionService from '@/modules/sales/distribution/services/distributionService'
 import deliveryService from '../services/deliveryService'
 
-import type { Delivery, DeliveryAllocationPayload, DeliveryItem } from '@/modules/sales/distribution/types/distribution'
 import type { DistributionOrderDetail } from '@/modules/sales/distribution/types/distribution'
+import type { Delivery, DeliveryAllocationPayload, DeliveryItem, DeliveryDetailResponse } from '../types/delivery'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
@@ -18,12 +18,6 @@ const route = useRoute()
 const router = useRouter()
 
 interface DeliveryWithItems extends Delivery {
-  items: DeliveryItem[]
-}
-
-interface DeliveryDetailResponse {
-  delivery: Delivery
-  order_items: DistributionOrderDetail['items']
   items: DeliveryItem[]
 }
 
