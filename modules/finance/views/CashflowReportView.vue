@@ -8,7 +8,8 @@ import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderFinanceDocument } from '@/modules/finance/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 interface CashTransactionRow {
   id: number
@@ -38,7 +39,7 @@ const totalCashOut = computed(() => transactions.value
   .reduce((sum, row) => sum + Number(row.amount || 0), 0))
 
 const netCash = computed(() => totalCashIn.value - totalCashOut.value)
-const printCashflowDocument = computed<PrintDocument>(() => ({
+const printCashflowDocument = computed<PrintDocumentData>(() => ({
   title: 'Laporan Arus Kas',
   number: 'CASHFLOW-' + (filters.date_from || 'ALL') + '-' + (filters.date_to || 'ALL'),
   date: new Date().toLocaleDateString('id-ID'),
@@ -128,7 +129,7 @@ onBeforeUnmount(() => {
         <p class="mb-0 text-sm text-slate-500">Ringkasan berdasarkan transaksi kas yang tercatat pada unit aktif.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
+        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton renderer="renderFinanceDocument" :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
         <button
           type="button"
           class="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
