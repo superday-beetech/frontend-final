@@ -8,11 +8,10 @@ import { useModal } from "@/shared/composables/useModal";
 import DeliveryDetailView from "./DeliveryDetailView.vue";
 import DistributionOrderDetailView from "@/modules/sales/distribution/views/DistributionOrderDetailView.vue";
 
-import distributionService from "@/modules/sales/distribution/services/distributionService";
 import deliveryService from "../services/deliveryService";
 
-import type { DistributionOrder } from "@/modules/sales/distribution/types/distribution";
 import type { Delivery } from "../types/delivery";
+import TablePaginationBar from "@/shared/components/ui/data/TablePaginationBar.vue";
 
 const toast = useToast();
 
@@ -28,7 +27,10 @@ const { open: openModal, close: closeModal } = useModal();
 const loading = ref(false);
 
 const deliveries = ref<DeliveryRow[]>([]);
-const orders = ref<DistributionOrder[]>([]);
+const page = ref(1);
+const perPage = ref(20);
+const total = ref(0);
+const lastPage = ref(1);
 
 const search = ref("");
 const statusFilter = ref("");
@@ -57,7 +59,7 @@ const filteredDeliveries = computed(() => {
 });
 
 const summary = computed(() => ({
-  total: deliveries.value.length,
+  total: total.value,
   draft: deliveries.value.filter((item) => item.status === "draft").length,
   posted: deliveries.value.filter((item) => item.status === "posted").length,
   cancelled: deliveries.value.filter((item) => item.status === "cancelled").length,
@@ -101,33 +103,37 @@ async function loadDeliveries() {
   loading.value = true;
 
   try {
-    const [deliveryResponse, orderResponse] = await Promise.all([
-      deliveryService.getDeliveries({
-        page: 1,
-        per_page: 100,
-      }),
-      distributionService.getOrders(),
-    ]);
-
-    orders.value = orderResponse;
-
-    const orderMap = new Map(orders.value.map((order) => [Number(order.id), order]));
-
-    deliveries.value = deliveryResponse.items.map((delivery) => {
-      const relatedOrder = orderMap.get(Number(delivery.distribution_order_id));
-
-      return {
-        ...delivery,
-        order_number: (delivery as DeliveryRow).order_number ?? relatedOrder?.order_number,
-        customer_name: (delivery as DeliveryRow).customer_name ?? relatedOrder?.customer_name,
-        customer_id: (delivery as DeliveryRow).customer_id ?? relatedOrder?.customer_id,
-      };
+    const deliveryResponse = await deliveryService.getDeliveries({
+      page: page.value,
+      per_page: perPage.value,
+      search: search.value.trim() || undefined,
+      status: statusFilter.value || undefined,
     });
+
+    deliveries.value = deliveryResponse.items as DeliveryRow[];
+    total.value = deliveryResponse.pagination?.total ?? deliveries.value.length;
+    lastPage.value = deliveryResponse.pagination?.total_pages ?? 1;
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || "Gagal memuat daftar pengiriman.");
   } finally {
     loading.value = false;
   }
+}
+
+function applyFilters() {
+  page.value = 1;
+  void loadDeliveries();
+}
+
+function changePage(value: number) {
+  page.value = value;
+  void loadDeliveries();
+}
+
+function changePerPage(value: number) {
+  perPage.value = value;
+  page.value = 1;
+  void loadDeliveries();
 }
 
 async function openDetail(delivery: DeliveryRow) {
@@ -232,11 +238,11 @@ onMounted(loadDeliveries);
         <!-- Filters -->
         <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div class="col-span-12 md:col-span-8">
-            <input v-model="search" type="search" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none" placeholder="Cari nomor delivery, nomor pesanan, atau penerima..." />
+            <input v-model="search" type="search" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none" placeholder="Cari nomor delivery, nomor pesanan, atau penerima..." @keydown.enter="applyFilters" />
           </div>
 
           <div class="col-span-12 md:col-span-4">
-            <select v-model="statusFilter" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none">
+            <select v-model="statusFilter" @change="applyFilters" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none">
               <option value="">Semua Status</option>
               <option value="draft">Draft</option>
               <option value="posted">Sudah Diposting</option>
@@ -316,6 +322,18 @@ onMounted(loadDeliveries);
             </tbody>
           </table>
         </div>
+      </div>
+      <div class="border-t border-slate-100 p-4 dark:border-slate-800">
+        <TablePaginationBar
+          :current-page="page"
+          :total-pages="lastPage"
+          :total-items="total"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pengiriman"
+          @update:page="changePage"
+          @update:per-page="changePerPage"
+        />
       </div>
     </div>
   </div>
