@@ -77,7 +77,7 @@ onUnmounted(() => {
         v-if="isOpen"
         ref="panelRef"
         :style="panelStyle"
-        class="fixed left-3 right-3 top-15 sm:left-auto sm:right-auto sm:top-auto sm:mt-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-[10060] dark:border-slate-700 dark:bg-slate-900"
+        class="fixed left-3 right-3 top-15 sm:left-auto sm:right-auto sm:top-auto sm:mt-0 max-h-[min(70vh,520px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-[10060] dark:border-slate-700 dark:bg-slate-900"
       >
         <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div>
