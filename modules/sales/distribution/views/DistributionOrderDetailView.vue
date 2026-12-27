@@ -12,7 +12,8 @@ import { formatCurrency } from '@/modules/sales/utils/format'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderSalesDocument } from '@/modules/sales/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const router = useRouter()
@@ -29,7 +30,7 @@ const detail = ref<DistributionOrderDetail | null>(null)
 const orderId = computed(() => Number(props.orderId))
 const deliveries = computed<DeliveryWithItems[]>(() => (detail.value?.deliveries ?? []) as DeliveryWithItems[])
 const orderItems = computed(() => detail.value?.items ?? [])
-const printDocument = computed<PrintDocument>(() => ({
+const printDocument = computed<PrintDocumentData>(() => ({
   title: 'Distribution Order',
   number: detail.value?.order.order_number ?? '—',
   date: detail.value?.order.order_date ?? '—',
@@ -159,7 +160,7 @@ onMounted(loadDetail)
         </div>
 
         <div class="flex gap-2">
-          <PrintDocumentButton :document="printDocument" purpose="document" label="Cetak pesanan" />
+          <PrintDocumentButton renderer="renderSalesDocument" :document="printDocument" purpose="document" label="Cetak pesanan" />
           <BaseButton variant="secondary" @click="emit('close')">
             <ArrowLeft class="w-4 h-4 mr-1.5" />
             Kembali
