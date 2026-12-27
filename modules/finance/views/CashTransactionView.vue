@@ -295,7 +295,8 @@ onMounted(() => {
                 <th>Jenis</th>
                 <th>Referensi</th>
                 <th>Deskripsi</th>
-                <th class="text-right">Jumlah</th>\n                <th>Dokumen</th>
+                <th class="text-right">Jumlah</th>
+                <th>Dokumen</th>
               </tr>
             </thead>
 
