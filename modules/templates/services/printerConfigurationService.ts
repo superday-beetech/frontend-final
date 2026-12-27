@@ -363,6 +363,7 @@ registerBuiltinPrinterAdapter({
   detect: async () => (await printerService.listPrinters()).map((item) => item.name),
   printHtml: async (profile, html, copies) =>
     printerService.printHtml(profile.deviceName, html, profile.paperWidthMm, profile.paperHeightMm, copies),
+  printRaw: async (profile, data, copies) => printerService.printRaw(profile.deviceName, data, copies),
   printPdf: async (profile, blob, fallbackWindow, copies) => {
     await printerService.printPdf(profile.deviceName, blob, profile.paperWidthMm, profile.paperHeightMm, profile.marginMm, copies)
     fallbackWindow.close()
