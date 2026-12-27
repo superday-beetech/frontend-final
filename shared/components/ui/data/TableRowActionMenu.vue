@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { MoreHorizontal } from '@lucide/vue'
+import type { TableRowAction } from './tableRowAction'
 
-export interface TableRowAction {
-  key: string
-  label: string
-  disabled?: boolean
-  danger?: boolean
-  separator?: boolean
-}
 
 const props = defineProps<{
   actions: TableRowAction[]
