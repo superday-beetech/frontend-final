@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { salesInvoiceService, type SalesInvoice } from '../services/salesWorkflowService'
 import financeService from '@/modules/finance/services/financeService'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -10,6 +10,8 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
 import SalesMetricCard from '../components/shared/SalesMetricCard.vue'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 defineOptions({ name: 'SalesInvoicesView' })
 const rows = ref<SalesInvoice[]>([])
@@ -37,6 +39,40 @@ const referenceNumber = ref('')
 const methods = [{ label: 'Transfer bank', value: 'transfer' }, { label: 'Tunai', value: 'cash' }, { label: 'Debit', value: 'debit' }, { label: 'Kartu kredit', value: 'credit' }]
 const money = (v: number | string) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(v) || 0)
 const outstanding = (invoice: SalesInvoice) => Math.max(0, Number(invoice.total_amount) - Number(invoice.paid_amount))
+const printSalesInvoice = computed<PrintDocument>(() => ({
+  title: 'Sales Invoice',
+  number: detailInvoice.value?.invoice_number ?? '—',
+  date: detailInvoice.value?.invoice_date ?? '—',
+  status: detailInvoice.value?.status ?? '—',
+  partyLabel: 'Pelanggan',
+  partyName: detailInvoice.value?.customer_name ?? ('Pelanggan #' + (detailInvoice.value?.customer_id ?? '—')),
+  metadata: [
+    { label: 'Sales Order', value: detailInvoice.value?.order_number ?? detailInvoice.value?.sales_order_id ?? '—' },
+    { label: 'Jatuh tempo', value: detailInvoice.value?.due_date ?? '—' },
+    { label: 'Sudah dibayar', value: money(detailInvoice.value?.paid_amount ?? 0) },
+    { label: 'Sisa piutang', value: money(detailInvoice.value ? outstanding(detailInvoice.value) : 0) },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Produk' }, { key: 'quantity', label: 'Qty', align: 'right' },
+    { key: 'price', label: 'Harga', align: 'right' }, { key: 'discount', label: 'Diskon', align: 'right' },
+    { key: 'subtotal', label: 'Subtotal', align: 'right' },
+  ],
+  rows: (detailInvoice.value?.items ?? []).map((line, index) => ({
+    no: index + 1, sku: line.sku ?? '—', product: line.product_name ?? ('Produk #' + line.product_id),
+    quantity: line.quantity, price: money(line.unit_price), discount: money(line.discount_amount), subtotal: money(line.subtotal),
+  })),
+  totals: [
+    { label: 'Subtotal', value: money(detailInvoice.value?.subtotal ?? 0) },
+    { label: 'Diskon', value: money(detailInvoice.value?.discount_amount ?? 0) },
+    { label: 'Pajak', value: money(detailInvoice.value?.tax_amount ?? 0) },
+    { label: 'Total invoice', value: money(detailInvoice.value?.total_amount ?? 0) },
+    { label: 'Sudah dibayar', value: money(detailInvoice.value?.paid_amount ?? 0) },
+    { label: 'Sisa piutang', value: money(detailInvoice.value ? outstanding(detailInvoice.value) : 0) },
+  ],
+  footer: 'Invoice penjualan dari ACN ERP. Status pembayaran mengikuti alokasi pembayaran yang tercatat pada sistem.',
+}))
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = ''
@@ -168,7 +204,7 @@ onMounted(load)
         <div><h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Rincian barang</h3><div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table class="w-full min-w-[600px] text-sm"><thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-950/60"><tr><th class="px-3 py-2.5 text-left">Produk</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Harga</th><th class="px-3 py-2.5 text-right">Diskon</th><th class="px-3 py-2.5 text-right">Subtotal</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800"><tr v-for="line in detailInvoice.items ?? []" :key="line.id"><td class="px-3 py-3">{{ line.product_name || ('Produk #' + line.product_id) }}</td><td class="px-3 py-3 text-right">{{ line.quantity }}</td><td class="px-3 py-3 text-right">{{ money(line.unit_price) }}</td><td class="px-3 py-3 text-right">{{ money(line.discount_amount) }}</td><td class="px-3 py-3 text-right font-medium">{{ money(line.subtotal) }}</td></tr></tbody></table></div></div>
         <div><h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Riwayat pembayaran</h3><div v-if="detailInvoice.payments?.length" class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800"><div v-for="payment in detailInvoice.payments" :key="payment.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"><div><p class="font-medium">{{ payment.payment_number }}</p><p class="text-xs text-slate-500">{{ payment.payment_date }} · {{ payment.payment_method }}</p></div><strong class="tabular-nums">{{ money(payment.allocated_amount) }}</strong></div></div><p v-else class="rounded-lg bg-slate-50 px-4 py-5 text-center text-sm text-slate-500 dark:bg-slate-950/60">Belum ada pembayaran yang dialokasikan.</p></div>
       </div>
-      <template #footer><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton><BaseButton v-if="detailInvoice && outstanding(detailInvoice)>0" @click="payDetailInvoice">Terima pembayaran</BaseButton></template>
+      <template #footer><PrintDocumentButton v-if="detailInvoice" :document="printSalesInvoice" purpose="invoice" label="Cetak invoice" /><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton><BaseButton v-if="detailInvoice && outstanding(detailInvoice)>0" @click="payDetailInvoice">Terima pembayaran</BaseButton></template>
     </BaseModal>
 
     <BaseModal :open="modalOpen" title="Terima pembayaran" :description="selected?.invoice_number ?? ''" max-width="md" :busy="saving" @close="modalOpen=false">
