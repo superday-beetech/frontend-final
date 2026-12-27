@@ -13,7 +13,8 @@ import type { DistributionOrderDetail } from '@/modules/sales/distribution/types
 import type { Delivery, DeliveryAllocationPayload, DeliveryItem, DeliveryDetailResponse } from '../types/delivery'
 import { getApiErrorMessage } from '@/core/api/errors'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderLogisticDocument } from '@/modules/logistic/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const route = useRoute()
@@ -72,7 +73,7 @@ const delivery = computed<DeliveryWithItems | null>(() => {
 })
 
 
-const printDeliveryDocument = computed<PrintDocument>(() => ({
+const printDeliveryDocument = computed<PrintDocumentData>(() => ({
   title: 'Surat Jalan / Bukti Pengiriman',
   number: delivery.value?.delivery_number ?? '—',
   date: delivery.value?.delivery_date ?? '—',
@@ -460,7 +461,7 @@ onMounted(loadDetail)
       </div>
 
       <div class="flex items-center gap-2">
-        <PrintDocumentButton v-if="delivery" :document="printDeliveryDocument" purpose="document" label="Cetak surat jalan" />
+        <PrintDocumentButton renderer="renderLogisticDocument" v-if="delivery" :document="printDeliveryDocument" purpose="document" label="Cetak surat jalan" />
         <button
           type="button"
           class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
