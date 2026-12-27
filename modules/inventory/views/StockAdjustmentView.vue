@@ -436,7 +436,7 @@ onMounted(loadData)
           <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Detail {{ selectedDetail.adjustment.adjustment_number }}</h2>
           <p class="mt-1 text-xs text-slate-500">{{ selectedDetail.adjustment.location_name }} · {{ selectedDetail.adjustment.adjustment_date }} · {{ selectedDetail.adjustment.status }}</p>
         </div>
-        <div class="flex items-center gap-2"><PrintDocumentButton renderer="renderInventoryDocument" :document="printAdjustmentDocument" purpose="document" label="Cetak bukti" /><button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button></div>
+        <div class="flex items-center gap-2"><PrintDocumentButton :renderer="renderInventoryDocument" :document="printAdjustmentDocument" purpose="document" label="Cetak bukti" /><button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button></div>
       </div>
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
