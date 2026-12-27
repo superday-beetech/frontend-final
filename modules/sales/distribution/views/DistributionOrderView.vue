@@ -13,6 +13,7 @@ import { useModal } from '@/shared/composables/useModal'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 import DistributionOrderDetailView from './DistributionOrderDetailView.vue'
 import DistributionOrderFormView from './DistributionOrderFormView.vue'
@@ -24,6 +25,10 @@ const orders = ref<DistributionOrder[]>([])
 const loading = ref(false)
 const search = ref('')
 const statusFilter = ref('')
+const page = ref(1)
+const perPage = ref(20)
+const total = ref(0)
+const lastPage = ref(1)
 
 const statusOptions = [
   { value: '', label: 'Semua Status' },
@@ -33,20 +38,9 @@ const statusOptions = [
   { value: 'cancelled', label: 'Dibatalkan' },
 ]
 
-const filteredOrders = computed(() => {
-  const keyword = search.value.trim().toLowerCase()
-  return orders.value.filter((order) => {
-    const matchesSearch =
-      !keyword ||
-      order.order_number.toLowerCase().includes(keyword) ||
-      String(order.customer_id).includes(keyword) ||
-      (order.customer_name ?? '').toLowerCase().includes(keyword)
-    const matchesStatus = !statusFilter.value || order.status === statusFilter.value
-    return matchesSearch && matchesStatus
-  })
-})
+const filteredOrders = computed(() => orders.value)
 
-const totalOrders = computed(() => orders.value.length)
+const totalOrders = computed(() => total.value)
 const draftCount = computed(() => orders.value.filter((item) => item.status === 'draft').length)
 const partialCount = computed(() => orders.value.filter((item) => item.status === 'partially_delivered').length)
 const completedCount = computed(() => orders.value.filter((item) => item.status === 'completed').length)
@@ -74,12 +68,36 @@ function statusClass(status: string): string {
 async function loadOrders() {
   loading.value = true
   try {
-    orders.value = await distributionService.getOrders()
+    const response = await distributionService.getOrders({
+      search: search.value.trim() || undefined,
+      status: statusFilter.value || undefined,
+      page: page.value,
+      per_page: perPage.value,
+    })
+    orders.value = response.items ?? []
+    total.value = response.pagination?.total ?? orders.value.length
+    lastPage.value = response.pagination?.total_pages ?? 1
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal memuat pesanan distribusi.')
   } finally {
     loading.value = false
   }
+}
+
+function applyFilters() {
+  page.value = 1
+  void loadOrders()
+}
+
+function changePage(value: number) {
+  page.value = value
+  void loadOrders()
+}
+
+function changePerPage(value: number) {
+  perPage.value = value
+  page.value = 1
+  void loadOrders()
 }
 
 async function openDetail(id: number | string) {
@@ -100,6 +118,7 @@ async function createOrder() {
     scrollable: true,
     onSelect: async () => {
       closeModal()
+      page.value = 1
       await loadOrders()
     },
   })
@@ -182,10 +201,10 @@ onMounted(loadOrders)
 
         <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <div class="w-full sm:w-64">
-            <BaseInputClearable v-model="search" placeholder="Cari pesanan / pelanggan..." :icon="Search" />
+            <BaseInputClearable v-model="search" placeholder="Cari pesanan / pelanggan..." :icon="Search" @keydown.enter="applyFilters" />
           </div>
           <div class="w-full sm:w-48">
-            <BaseSelect v-model="statusFilter" :options="statusOptions" :searchable="false" />
+            <BaseSelect v-model="statusFilter" :options="statusOptions" :searchable="false" @update:model-value="applyFilters" />
           </div>
           <BaseButton variant="secondary" :disabled="loading" @click="loadOrders">
             <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
@@ -247,6 +266,18 @@ onMounted(loadOrders)
             </tr>
           </tbody>
         </table>
+      </div>
+      <div class="border-t border-slate-100 p-4 dark:border-slate-800">
+        <TablePaginationBar
+          :current-page="page"
+          :total-pages="lastPage"
+          :total-items="total"
+          :per-page="perPage"
+          :loading="loading"
+          item-label="pesanan"
+          @update:page="changePage"
+          @update:per-page="changePerPage"
+        />
       </div>
     </div>
   </div>
