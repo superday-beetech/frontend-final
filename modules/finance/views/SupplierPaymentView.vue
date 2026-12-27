@@ -15,6 +15,8 @@ import type { SupplierPaymentPayload } from "../types/finance";
 
 import SupplierPaymentFormModal from "./SupplierPaymentFormModal.vue";
 import SupplierPaymentVoidModal from "./SupplierPaymentVoidModal.vue";
+import PrintDocumentButton from "@/modules/templates/components/PrintDocumentButton.vue";
+import type { PrintDocument } from "@/modules/templates/services/printDocumentService";
 
 const toast = useToast();
 const confirmDialog = useConfirm();
@@ -40,6 +42,27 @@ interface SupplierPayment {
   status?: 'posted' | 'void';
 }
 
+
+function supplierPaymentDocument(payment: SupplierPayment): PrintDocument {
+  return {
+    title: 'Bukti Pembayaran Supplier',
+    number: payment.payment_number,
+    date: payment.payment_date,
+    status: payment.status === 'void' ? 'Dibatalkan' : 'Posted',
+    partyLabel: 'Supplier',
+    partyName: supplierName(payment.supplier_id),
+    metadata: [
+      { label: 'Invoice terkait', value: payment.invoice_numbers ?? '—' },
+      { label: 'PO terkait', value: payment.purchase_order_id ?? '—' },
+      { label: 'Metode pembayaran', value: payment.payment_method },
+      { label: 'Referensi', value: payment.reference_number ?? '—' },
+    ],
+    columns: [{ key: 'description', label: 'Keterangan' }, { key: 'amount', label: 'Jumlah', align: 'right' }],
+    rows: [{ description: 'Pembayaran supplier', amount: formatCurrency(payment.amount) }],
+    totals: [{ label: 'Total dibayarkan', value: formatCurrency(payment.amount) }],
+    notes: payment.notes,
+  }
+}
 const modalStore = useModal();
 
 const payments = ref<SupplierPayment[]>([]);
@@ -361,7 +384,7 @@ onMounted(async () => {
                   >
                     Batalkan
                   </button>
-                  <span v-else class="text-xs text-slate-400">—</span>
+                  <PrintDocumentButton :document="supplierPaymentDocument(item)" purpose="document" label="Cetak" />
                 </td>
               </tr>
             </tbody>
