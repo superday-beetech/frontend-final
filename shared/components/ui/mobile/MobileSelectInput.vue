@@ -229,29 +229,29 @@ onUnmounted(() => {
     </button>
 
     <!-- Backdrop Overlay Khusus Mobile (< 640px) -->
-    <transition
-      enter-active-class="transition-opacity duration-200 ease-out"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-150 ease-in"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <Teleport to="body">
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition-opacity duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
         <div v-if="isOpen" @click="closeDropdown" class="fixed inset-0 z-[10040] bg-slate-950/50 backdrop-blur-xs sm:hidden" />
-      </Teleport>
-    </transition>
+      </transition>
+    </Teleport>
 
     <!-- Panel Opsi: Bottom Sheet di Mobile, Floating Dropdown Popover di Web -->
-    <transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="translate-y-full sm:translate-y-1 sm:scale-95 opacity-0"
-      enter-to-class="translate-y-0 sm:scale-100 opacity-100"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="translate-y-0 sm:scale-100 opacity-100"
-      leave-to-class="translate-y-full sm:translate-y-1 sm:scale-95 opacity-0"
-    >
-      <Teleport to="body">
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="translate-y-full sm:translate-y-1 sm:scale-95 opacity-0"
+        enter-to-class="translate-y-0 sm:scale-100 opacity-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="translate-y-0 sm:scale-100 opacity-100"
+        leave-to-class="translate-y-full sm:translate-y-1 sm:scale-95 opacity-0"
+      >
       <div
         v-if="isOpen"
         ref="panelRef"
@@ -335,7 +335,7 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
-      </Teleport>
-    </transition>
+      </transition>
+    </Teleport>
   </div>
 </template>
