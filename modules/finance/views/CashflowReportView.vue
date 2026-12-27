@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
         <p class="mb-0 text-sm text-slate-500">Ringkasan berdasarkan transaksi kas yang tercatat pada unit aktif.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton renderer="renderFinanceDocument" :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
+        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton :renderer="renderFinanceDocument" :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
         <button
           type="button"
           class="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
