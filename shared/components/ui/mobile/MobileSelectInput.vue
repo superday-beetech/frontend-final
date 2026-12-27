@@ -95,6 +95,7 @@ const updatePanelPosition = () => {
     position: 'fixed',
     left: left + 'px',
     width: width + 'px',
+    maxHeight: maxHeight + 'px',
     zIndex: '10050',
     ...(placeAbove ? { bottom: window.innerHeight - rect.top + gap + 'px' } : { top: rect.bottom + gap + 'px' }),
   }
