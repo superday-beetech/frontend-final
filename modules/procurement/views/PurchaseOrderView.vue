@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Plus, Search, Eye, Pencil, Trash2, CheckCircle2, FileText, RefreshCw, MoreHorizontal } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -30,6 +31,7 @@ import { formatDate } from '@/core/utils/formatter.ts'
 import { formatCurrency } from '@/modules/sales/utils/format.ts'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 
+const router = useRouter()
 const authStore = useAuthStore()
 function hasPoPermission(permission: string | string[]): boolean {
   return authStore.isSuperadmin || authStore.hasPermission(permission)
@@ -365,6 +367,11 @@ async function openDetail(order: PurchaseOrder): Promise<void> {
     console.error(error)
     toast.error(getApiErrorMessage(error, 'Gagal mengambil detail Purchase Order.'))
   }
+}
+
+function handleNavigateDetail(order: PurchaseOrder): void {
+  closeActionMenus()
+  void router.push({ name: 'PurchaseOrderDetail', params: { id: order.id } })
 }
 
 function handleOpenDetail(order: PurchaseOrder): void {
@@ -1009,7 +1016,7 @@ onBeforeUnmount(() => {
                   </summary>
                   <Teleport to="body">
                   <div v-if="activeActionMenu?.dataset.rowId === String(order.id)" :style="actionMenuStyle" data-row-action-panel class="max-h-[min(65vh,420px)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:bg-slate-900" @click="closeActionMenus()">
-                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleOpenDetail(order)">
+                    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="handleNavigateDetail(order)">
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
                     </button>
