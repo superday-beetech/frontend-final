@@ -377,7 +377,7 @@ onMounted(loadData)
                     {{ item.notes || '-' }}
                   </span>
                 </td>
-                <td><PrintDocumentButton renderer="renderInventoryDocument" :document="movementDocument(item)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton :renderer="renderInventoryDocument" :document="movementDocument(item)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
