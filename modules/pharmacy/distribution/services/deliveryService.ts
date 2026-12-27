@@ -10,7 +10,7 @@ import type {
   PostDeliveryResult,
 } from "../types/distribution";
 
-const BASE_URL = "/pharmacy/delivery-api";
+const BASE_URL = "/logistic/delivery-api";
 
 interface ApiResponse<T> {
   status: boolean;
@@ -52,7 +52,7 @@ export const deliveryService = {
   /**
    * Daftar dokumen pengiriman.
    *
-   * GET /pharmacy/delivery-api
+   * GET /logistic/delivery-api
    */
   async getDeliveries(
     filters: DeliveryFilters = {},
@@ -76,7 +76,7 @@ export const deliveryService = {
   /**
    * Detail dokumen pengiriman beserta item pesanan dan alokasi batch.
    *
-   * GET /pharmacy/delivery-api/show/{id}
+   * GET /logistic/delivery-api/show/{id}
    */
   async getDeliveryDetail(
     id: number,
@@ -91,7 +91,7 @@ export const deliveryService = {
   /**
    * Membuat dokumen pengiriman berstatus draft.
    *
-   * POST /pharmacy/delivery-api/create
+   * POST /logistic/delivery-api/create
    */
   async createDelivery(
     payload: CreateDeliveryPayload,
@@ -106,7 +106,7 @@ export const deliveryService = {
   /**
    * Posting pengiriman dan mengurangi stok batch.
    *
-   * POST /pharmacy/delivery-api/post/{id}
+   * POST /logistic/delivery-api/post/{id}
    */
   async postDelivery(
     id: number,
