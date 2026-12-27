@@ -217,6 +217,20 @@ export const printerConfigurationService = {
     const id = cached.configuration.routes[purpose]
     return cached.configuration.profiles.find(profile => profile.id === id) ?? null
   },
+  async getProfileForPurposeAsync(purpose: PrintPurpose): Promise<PrinterProfile | null> {
+    const loaded = await this.loadDevice()
+    const id = loaded.configuration.routes[purpose]
+    return loaded.configuration.profiles.find(item => item.id === id) ?? null
+  },
+  async printRawForPurpose(purpose: PrintPurpose, data: string | Uint8Array, copies = 1): Promise<void> {
+    const loaded = await this.loadDevice()
+    const profileId = loaded.configuration.routes[purpose]
+    const profile = loaded.configuration.profiles.find(item => item.id === profileId)
+    if (!profile || profile.protocol !== 'raw') {
+      throw new Error('Profil RAW untuk tujuan cetak ini belum dipilih. Atur rute dokumen ke printer RAW/ESC-P terlebih dahulu.')
+    }
+    await this.printRaw(profile, data, copies)
+  },
   async printHtmlForPurpose(purpose: PrintPurpose, html: string, copies = 1): Promise<void> {
     let loaded: LoadedPrinterDevice | null = null
     try {
@@ -236,7 +250,15 @@ export const printerConfigurationService = {
     if (!driver || !driver.protocols.includes('html')) {
       throw new Error('Profil printer tujuan tidak mendukung HTML/driver print. Pilih profil Browser atau QZ Tray yang mendukung HTML.')
     }
-    await driver.printHtml(selected, html, Math.max(1, Math.min(20, Math.floor(copies))))
+    const pageSize = selected.paperHeightMm > 0
+      ? selected.paperWidthMm + 'mm ' + selected.paperHeightMm + 'mm'
+      : selected.paperWidthMm + 'mm auto'
+    const printCss = '<style>@page{size:' + pageSize + ';margin:' + selected.marginMm + 'mm}' +
+      (selected.paperHeightMm === 0 && selected.paperWidthMm >= 180
+        ? 'body{font-family:"Courier New",monospace;font-size:9pt}header{border-bottom:1px solid #111}table{font-family:"Courier New",monospace;font-size:8pt}th,td{padding:3px 4px}tr{break-inside:avoid}'
+        : '') + '</style>'
+    const printableHtml = html.replace('</head>', printCss + '</head>')
+    await driver.printHtml(selected, printableHtml, Math.max(1, Math.min(20, Math.floor(copies))))
   },
   async printPdfForPurpose(purpose: PrintPurpose, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
     let profile: PrinterProfile | null = null
