@@ -335,7 +335,7 @@ export const printerConfigurationService = {
   },
   async testProfile(profile: PrinterProfile | null, purposeLabel: string): Promise<void> {
     if (profile?.protocol === 'raw') {
-      await this.printRaw(profile, '\\x1B@ACN TEST PRINT\\r\\nDOT MATRIX / RAW MODE\\r\\n0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ\\r\\n\\x0C', 1)
+      await this.printRaw(profile, '\x1B@ACN TEST PRINT\r\nDOT MATRIX / RAW MODE\r\n0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ\r\n\x0C', 1)
       return
     }
     if (profile?.protocol === 'pdf') {
