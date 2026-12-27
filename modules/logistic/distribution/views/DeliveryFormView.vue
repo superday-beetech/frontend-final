@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ArrowLeft, FileX, Save } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 
 import distributionService from '@/modules/sales/distribution/services/distributionService'
@@ -35,25 +36,7 @@ function getTodayDate(): string {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
 }
 
-function generateDeliveryNumber(date: string): string {
-  const now = new Date()
-  const [year, month, day] = date.split('-')
-
-  const datePart = `${year}${month}${day}`
-
-  const timePart = [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
-  ].join('')
-
-  const randomPart = String(Math.floor(1000 + Math.random() * 9000))
-
-  return `DLV-${datePart}-${timePart}-${randomPart}`
-}
-
 const form = reactive({
-  delivery_number: '',
   delivery_date: getTodayDate(),
   recipient_name: '',
   recipient_phone: '',
@@ -73,7 +56,7 @@ const canCreateDelivery = computed(() => {
 async function loadOrder() {
   if (!Number.isInteger(orderId.value) || orderId.value <= 0) {
     toast.error('ID pesanan tidak valid.')
-    emit('close')
+    goBack()
     return
   }
 
@@ -107,11 +90,6 @@ async function submit() {
     return
   }
 
-  if (!form.delivery_number.trim()) {
-    toast.warning('Nomor pengiriman wajib diisi.')
-    return
-  }
-
   if (!form.delivery_date) {
     toast.warning('Tanggal pengiriman wajib diisi.')
     return
@@ -121,7 +99,6 @@ async function submit() {
 
   try {
     const newDeliveryId = await deliveryService.createDelivery({
-      delivery_number: form.delivery_number.trim(),
       distribution_order_id: Number(order.value.id),
       delivery_date: form.delivery_date,
       recipient_name: form.recipient_name.trim() || null,
@@ -140,13 +117,6 @@ async function submit() {
     saving.value = false
   }
 }
-watch(
-  () => form.delivery_date,
-  (date) => {
-    form.delivery_number = date ? generateDeliveryNumber(date) : ''
-  },
-  { immediate: true }
-)
 onMounted(loadOrder)
 </script>
 
@@ -163,7 +133,7 @@ onMounted(loadOrder)
         class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         @click="goBack"
       >
-        <i class="ti ti-arrow-left me-1"></i>
+        <ArrowLeft class="h-4 w-4" />
         Kembali
       </button>
     </div>
@@ -275,21 +245,10 @@ onMounted(loadOrder)
         <div class="p-5 sm:p-6">
           <form @submit.prevent="submit">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-              <div class="col-span-12 md:col-span-6">
-                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                  Nomor Pengiriman
-                  <span class="text-rose-600">*</span>
-                </label>
-
-                <input
-                  v-model="form.delivery_number"
-                  type="text"
-                  class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm shadow-slate-100 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:shadow-none"
-                  placeholder="Contoh: DO-2026-001"
-                  maxlength="100"
-                  required
-                  :disabled="!canCreateDelivery || saving"
-                />
+              <div class="col-span-12">
+                <div class="rounded-xl border border-primary-200 bg-primary-50/70 px-4 py-3 text-sm text-primary-800 dark:border-primary-900/60 dark:bg-primary-950/30 dark:text-primary-200">
+                  Nomor pengiriman dibuat otomatis oleh server saat dokumen disimpan.
+                </div>
               </div>
 
               <div class="col-span-12 md:col-span-6">
@@ -377,7 +336,7 @@ onMounted(loadOrder)
               >
                 <span
                   v-if="saving"
-                  class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"
+                  class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent "
                 ></span>
 
                 <i v-else class="ti ti-device-floppy me-1"></i>
@@ -392,7 +351,7 @@ onMounted(loadOrder)
 
     <div v-else class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
       <div class="p-5 text-center py-5">
-        <i class="ti ti-file-off fs-1 text-slate-500"></i>
+        <FileX class="mx-auto h-9 w-9 text-slate-500" />
         <h6 class="mt-3">Data pesanan tidak tersedia</h6>
 
         <button
