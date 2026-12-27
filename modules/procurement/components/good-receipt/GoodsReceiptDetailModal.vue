@@ -20,6 +20,8 @@ import type { PurchaseInvoice } from '../../types/purchaseInvoice'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -109,6 +111,33 @@ watch(
 )
 
 const receiptItems = computed(() => receipt.value?.items ?? [])
+const printDocument = computed<PrintDocument>(() => ({
+  title: 'Goods Receipt',
+  number: receipt.value?.receipt_number ?? '—',
+  date: receipt.value?.received_date ?? '—',
+  status: receipt.value?.status ?? '—',
+  partyLabel: 'Supplier',
+  partyName: receipt.value?.supplier_name ?? '—',
+  metadata: [
+    { label: 'Nomor PO', value: receipt.value?.order_number ?? '—' },
+    { label: 'Nomor surat supplier', value: receipt.value?.supplier_delivery_number ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Barang' },
+    { key: 'quantity', label: 'Diterima', align: 'right' },
+    { key: 'unit', label: 'Satuan' },
+    { key: 'cost', label: 'Harga satuan', align: 'right' },
+  ],
+  rows: receiptItems.value.map((item, index) => ({
+    no: index + 1, sku: item.sku ?? '—', product: item.product_name ?? '—',
+    quantity: item.quantity_received, unit: item.unit_abbreviation ?? item.unit_name ?? '—',
+    cost: formatMoney(item.unit_cost),
+  })),
+  notes: receipt.value?.notes,
+}))
+
 const isDraft = computed(() => receipt.value?.status === 'draft')
 const selectedPaymentInvoices = computed(() => {
   const selected = new Set(selectedPaymentInvoiceIds.value)
