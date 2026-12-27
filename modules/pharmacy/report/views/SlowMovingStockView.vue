@@ -112,6 +112,7 @@ onMounted(loadData)
         <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         Perbarui
       </button>
+      </div>
     </div>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
