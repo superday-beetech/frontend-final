@@ -11,9 +11,37 @@ import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { getApiErrorMessage } from '@/core/api/errors'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 
+
+function movementDocument(item: StockMovement): PrintDocument {
+  return {
+    title: 'Bukti Mutasi Persediaan',
+    number: 'MOV-' + item.id,
+    date: item.movement_date,
+    status: item.movement_type,
+    metadata: [
+      { label: 'Produk', value: item.product_name + ' · ' + item.sku },
+      { label: 'Lokasi', value: item.location_name ?? item.location_code ?? item.location_id ?? '—' },
+      { label: 'Referensi', value: item.reference_type + ' #' + item.reference_id },
+      { label: 'Batch / Serial', value: item.serial_number ?? item.lot_code ?? item.batch_number ?? 'Tanpa batch' },
+    ],
+    columns: [
+      { key: 'direction', label: 'Arah' }, { key: 'quantity', label: 'Kuantitas', align: 'right' },
+      { key: 'cost', label: 'Biaya/unit', align: 'right' }, { key: 'value', label: 'Nilai', align: 'right' },
+    ],
+    rows: [{
+      direction: Number(item.quantity_in) > 0 ? 'Masuk' : 'Keluar',
+      quantity: formatNumber(Number(item.quantity_in) > 0 ? item.quantity_in : item.quantity_out),
+      cost: formatCurrency(item.unit_cost),
+      value: formatCurrency(Number(item.quantity_in || item.quantity_out || 0) * Number(item.unit_cost || 0)),
+    }],
+    notes: item.notes,
+  }
+}
 const rows = ref<StockMovement[]>([])
 const loading = ref(false)
 const exporting = ref(false)
