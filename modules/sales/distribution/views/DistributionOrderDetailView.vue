@@ -11,6 +11,8 @@ import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const router = useRouter()
@@ -27,6 +29,35 @@ const detail = ref<DistributionOrderDetail | null>(null)
 const orderId = computed(() => Number(props.orderId))
 const deliveries = computed<DeliveryWithItems[]>(() => (detail.value?.deliveries ?? []) as DeliveryWithItems[])
 const orderItems = computed(() => detail.value?.items ?? [])
+const printDocument = computed<PrintDocument>(() => ({
+  title: 'Distribution Order',
+  number: detail.value?.order.order_number ?? '—',
+  date: detail.value?.order.order_date ?? '—',
+  status: detail.value?.order.status ?? '—',
+  partyLabel: 'Pelanggan',
+  partyName: detail.value?.order.customer_name ?? '—',
+  metadata: [{ label: 'Tanggal pengiriman diminta', value: detail.value?.order.requested_delivery_date ?? '—' }],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Produk' },
+    { key: 'quantity', label: 'Qty', align: 'right' },
+    { key: 'price', label: 'Harga', align: 'right' },
+    { key: 'subtotal', label: 'Subtotal', align: 'right' },
+  ],
+  rows: orderItems.value.map((item, index) => ({
+    no: index + 1, sku: item.sku ?? '—', product: item.product_name ?? '—',
+    quantity: item.quantity, price: formatCurrency(item.unit_price), subtotal: formatCurrency(item.subtotal),
+  })),
+  totals: [
+    { label: 'Subtotal', value: formatCurrency(detail.value?.order.subtotal ?? 0) },
+    { label: 'Diskon', value: formatCurrency(detail.value?.order.discount_amount ?? 0) },
+    { label: 'Pajak', value: formatCurrency(detail.value?.order.tax_amount ?? 0) },
+    { label: 'Total pesanan', value: formatCurrency(detail.value?.order.total_amount ?? 0) },
+  ],
+  notes: detail.value?.order.notes,
+}))
+
 
 // ... (Computed: totalOrderedQuantity, totalDeliveredQuantity, remainingQuantity, canCreateDelivery tetap sama) ...
 const totalOrderedQuantity = computed(() => orderItems.value.reduce((t, i) => t + Number(i.quantity || 0), 0))
