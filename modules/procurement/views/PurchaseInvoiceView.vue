@@ -1272,6 +1272,7 @@ onMounted(async () => {
     @close="showDetailForm = false"
   >
     <div v-if="detailInvoice" class="space-y-4">
+      <div class="flex justify-end"><PrintDocumentButton :document="printInvoiceDocument" purpose="invoice" label="Cetak invoice" /></div>
       <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/60 sm:grid-cols-2">
         <div><div class="text-xs text-slate-500">Nomor invoice</div><div class="mt-1 font-semibold">{{ detailInvoice.invoice_number }}</div></div>
         <div><div class="text-xs text-slate-500">Supplier</div><div class="mt-1 font-semibold">{{ detailInvoice.supplier_name || '-' }}</div></div>
