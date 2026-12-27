@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell, CheckCheck, AlertCircle, PackageCheck, Clock, X, AlertTriangle, LoaderCircle, ChevronDown } from '@lucide/vue'
 import { useNotificationCenter } from '@/shared/composables/useNotificationCenter'
@@ -22,6 +22,9 @@ const {
 
 const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 const loadError = ref(false)
 
 const unreadLabel = computed(() => (unreadCount.value > 99 ? '99+' : String(unreadCount.value)))
@@ -44,9 +47,9 @@ function severityClass(severity: AppNotification['severity']): string {
 }
 
 function handleClickOutside(event: MouseEvent) {
-  if (dropdownRef.value && !dropdownRef.value.contains(event.target as Node)) {
-    isOpen.value = false
-  }
+  const target = event.target as Node
+  if (dropdownRef.value?.contains(target) || triggerRef.value?.contains(target) || panelRef.value?.contains(target)) return
+  isOpen.value = false
 }
 
 async function loadNotifications() {
@@ -58,9 +61,27 @@ async function loadNotifications() {
   }
 }
 
+function updatePanelPosition() {
+  if (window.innerWidth < 640) {
+    panelStyle.value = {}
+    return
+  }
+  const rect = triggerRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const width = Math.min(384, window.innerWidth - 16)
+  const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8)
+  const top = Math.min(rect.bottom + 10, window.innerHeight - 240)
+  panelStyle.value = { position: 'fixed', left: left + 'px', top: Math.max(8, top) + 'px', width: width + 'px', zIndex: '10060' }
+}
+function handleReposition() { if (isOpen.value) updatePanelPosition() }
+
 async function toggleOpen() {
   isOpen.value = !isOpen.value
-  if (isOpen.value) await loadNotifications()
+  if (isOpen.value) {
+    await loadNotifications()
+    await nextTick()
+    updatePanelPosition()
+  }
 }
 
 async function onMarkAllRead() {
@@ -97,13 +118,17 @@ function onWindowFocus() {
 }
 
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('pointerdown', handleClickOutside, true)
+  window.addEventListener('resize', handleReposition)
+  window.addEventListener('scroll', handleReposition, true)
   window.addEventListener('focus', onWindowFocus)
   void refreshCount().catch(() => undefined)
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('pointerdown', handleClickOutside, true)
+  window.removeEventListener('resize', handleReposition)
+  window.removeEventListener('scroll', handleReposition, true)
   window.removeEventListener('focus', onWindowFocus)
 })
 </script>
@@ -111,6 +136,7 @@ onUnmounted(() => {
 <template>
   <div ref="dropdownRef" class="relative">
     <button
+      ref="triggerRef"
       type="button"
       @click="toggleOpen"
       aria-label="Notifikasi"
@@ -126,9 +152,12 @@ onUnmounted(() => {
       </span>
     </button>
 
+    <Teleport to="body">
     <section
       v-if="isOpen"
-      class="fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2.5 sm:w-80 md:w-96"
+      ref="panelRef"
+      :style="panelStyle"
+      class="fixed left-3 right-3 top-16 z-[10060] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:left-auto sm:right-auto sm:top-auto sm:mt-0 sm:w-80 md:w-96"
       aria-label="Pusat notifikasi"
     >
       <header class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
@@ -221,5 +250,6 @@ onUnmounted(() => {
         </button>
       </footer>
     </section>
+    </Teleport>
   </div>
 </template>
