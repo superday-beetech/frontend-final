@@ -42,7 +42,6 @@ const receiptProgress = computed(() => orderedQty.value > 0 ? Math.min(100, rece
 const activeStep = computed(() => order.value?.workflow_steps?.find(step => step.status === 'waiting') ?? null)
 const can = (permission: string | string[]) => auth.isSuperadmin || auth.hasPermission(permission)
 const canApprove = computed(() => Boolean(order.value?.status === 'pending' && can(activeStep.value?.required_permission || 'procurement.purchase-api.approve')))
-const canReceive = computed(() => Boolean(order.value && ['approved', 'ordered', 'partial'].includes(order.value.status) && order.value.items.some(item => Number(item.quantity_remaining ?? (Number(item.quantity) - Number(item.quantity_received) - Number(item.quantity_reserved))) > 0)))
 
 async function load(): Promise<void> {
   const id = Number(route.params.id)
@@ -136,7 +135,7 @@ onMounted(load)
   <main class="min-w-0 space-y-6 pb-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50" aria-label="Kembali" @click="router.push('/procurement/purchase-orders')">
+        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50" aria-label="Kembali" @click="router.back()">
           <ArrowLeft class="h-5 w-5" />
         </button>
         <div>
