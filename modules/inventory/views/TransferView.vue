@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban, Printer } from '@lucide/vue'
+import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { formatNumber } from '@/core/utils/formatter'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
+import TableRowActionMenu, { type TableRowAction } from '@/shared/components/ui/data/TableRowActionMenu.vue'
 import { printTransportService } from '@/modules/templates/services/printTransportService'
 import type { PrintDocumentData } from '@/modules/templates/types/print'
 import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
@@ -88,6 +89,17 @@ function formatDate(value: string): string {
     month: 'short',
     year: 'numeric',
   }).format(date)
+}
+
+function transferActions(transfer: InventoryTransfer): TableRowAction[] {
+  const actions: TableRowAction[] = []
+  if (transfer.status === 'draft') actions.push({ key: 'post', label: postingId.value === transfer.id ? 'Memproses…' : 'Posting', disabled: postingId.value !== null || saving.value })
+  actions.push({ key: 'print', label: printingTransferId.value === Number(transfer.id) ? 'Menyiapkan…' : 'Cetak bukti', disabled: transfer.status === 'draft' || printingTransferId.value !== null })
+  return actions
+}
+function handleTransferAction(transfer: InventoryTransfer, action: string): void {
+  if (action === 'post') void postTransfer(transfer)
+  else if (action === 'print') void printTransfer(transfer)
 }
 
 async function loadLocations(): Promise<void> {
@@ -642,26 +654,7 @@ onMounted(loadData)
               </td>
 
               <td class="whitespace-nowrap px-5 py-3.5 text-right">
-                <button
-                  v-if="transfer.status === 'draft'"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  :disabled="postingId !== null || saving"
-                  @click="postTransfer(transfer)"
-                >
-                  <CheckCircle2 class="h-3.5 w-3.5" />
-                  {{ postingId === transfer.id ? 'Memproses...' : 'Posting' }}
-                </button>
-                <button
-                  type="button"
-                  class="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                  :disabled="transfer.status === 'draft' || printingTransferId !== null"
-                  :title="transfer.status === 'draft' ? 'Posting transfer terlebih dahulu agar rincian mutasi tersedia.' : 'Cetak bukti transfer'"
-                  @click="printTransfer(transfer)"
-                >
-                  <Printer class="h-3.5 w-3.5" />
-                  {{ printingTransferId === Number(transfer.id) ? 'Menyiapkan…' : 'Cetak' }}
-                </button>
+                <div class="flex justify-end"><TableRowActionMenu :actions="transferActions(transfer)" @select="action => handleTransferAction(transfer, action)" /></div>
               </td>
             </tr>
           </tbody>
