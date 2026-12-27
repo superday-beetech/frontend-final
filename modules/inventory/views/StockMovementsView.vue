@@ -319,7 +319,8 @@ onMounted(loadData)
                 <th class="text-right">Masuk</th>
                 <th class="text-right">Keluar</th>
                 <th class="text-right">Biaya / Unit</th>
-                <th>Catatan</th>\n                <th>Dokumen</th>
+                <th>Catatan</th>
+                <th>Dokumen</th>
               </tr>
             </thead>
 
