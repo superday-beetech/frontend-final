@@ -64,6 +64,7 @@ onUnmounted(() => {
       <LayoutGrid class="w-4.5 h-4.5" />
     </button>
 
+    <Teleport to="body">
     <Transition
       enter-active-class="transition duration-150 ease-out"
       enter-from-class="opacity-0 translate-y-1 scale-98"
@@ -72,7 +73,6 @@ onUnmounted(() => {
       leave-from-class="opacity-100 translate-y-0 scale-100"
       leave-to-class="opacity-0 translate-y-1 scale-98"
     >
-      <Teleport to="body">
       <div
         v-if="isOpen"
         ref="panelRef"
@@ -112,7 +112,7 @@ onUnmounted(() => {
           </RouterLink>
         </div>
       </div>
-      </Teleport>
     </Transition>
+    </Teleport>
   </div>
 </template>
