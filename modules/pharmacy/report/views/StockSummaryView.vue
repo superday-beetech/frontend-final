@@ -8,6 +8,7 @@ import { printerConfigurationService } from '@/modules/templates/services/printe
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
 import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
 import type { PrintDocumentData } from '@/modules/templates/types/print'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 
 const loading = ref(false)
 const exporting = ref(false)
@@ -277,32 +278,7 @@ onMounted(() => {
       </div>
 
       <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :renderer="renderPharmacyDocument" :document="printStockSummaryDocument" purpose="report" label="Cetak format printer" />
-        <button
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
-          :disabled="loading || exporting"
-          @click="printReport"
-        >
-          <i class="ti ti-printer me-1"></i>
-          Cetak / PDF
-        </button>
-
-        <button
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 btn-outline-success"
-          :disabled="loading || exporting"
-          @click="exportCsv"
-        >
-          <i class="ti ti-file-type-csv me-1"></i>
-          CSV
-        </button>
-
-        <button
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 btn-outline-success"
-          :disabled="loading || exporting"
-          @click="exportExcel"
-        >
-          <i class="ti ti-file-spreadsheet me-1"></i>
-          Excel
-        </button>
+                <ExportDropdown :disabled="loading" :loading="exporting" @select="format => format === 'pdf' ? printReport() : format === 'csv' ? exportCsv() : exportExcel()" />
       </div>
     </div>
 
