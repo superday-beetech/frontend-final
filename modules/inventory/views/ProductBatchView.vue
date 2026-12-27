@@ -460,7 +460,6 @@ onMounted(() => {
           </button>
         </div>
       </footer>
-    </div>
 
     <Teleport to="body">
       <div
