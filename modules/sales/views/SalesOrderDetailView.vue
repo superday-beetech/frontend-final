@@ -64,7 +64,7 @@ onMounted(load)
 <template>
   <section class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     <SalesPageHeader title="Detail Sales Order" :subtitle="order ? `Rincian dan perkembangan pesanan ${order.order_number}` : 'Memuat informasi pesanan…'" :breadcrumbs="[{ label: 'Sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Detail' }]">
-      <template #actions><PrintDocumentButton renderer="renderSalesDocument" v-if="order" :document="printDocument" purpose="document" label="Cetak SO" /><BaseButton variant="secondary" :disabled="loading" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
+      <template #actions><PrintDocumentButton :renderer="renderSalesDocument" v-if="order" :document="printDocument" purpose="document" label="Cetak SO" /><BaseButton variant="secondary" :disabled="loading" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
     </SalesPageHeader>
     <div v-if="error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
     <div v-if="loading && !order" class="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Memuat detail pesanan…</div>
