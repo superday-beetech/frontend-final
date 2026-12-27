@@ -19,6 +19,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 
 import type { OptionItem } from '@/shared/composables/useOption'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
@@ -382,11 +383,9 @@ function deleteFromAction(product: Product) {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="printProducts">Cetak / PDF</button>
+        <ExportDropdown :disabled="loading" :loading="exporting" @select="format => format === 'pdf' ? printProducts() : exportProducts(format)" />
         <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-medium text-blue-700 disabled:opacity-50" @click="printSelectedLabels('product')"><Printer class="h-4 w-4" />Label Barang ({{ selectedProductIds.length }})</button>
         <button type="button" :disabled="!selectedProductIds.length" class="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 text-sm font-medium text-violet-700 disabled:opacity-50" @click="printSelectedLabels('shelf')"><Printer class="h-4 w-4" />Label Rak ({{ selectedProductIds.length }})</button>
-        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('csv')">CSV</button>
-        <button type="button" :disabled="loading || exporting" class="flex h-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="exportProducts('excel')">Excel</button>
         <!-- Tombol Reload di Header -->
         <button
           @click="reloadData"
