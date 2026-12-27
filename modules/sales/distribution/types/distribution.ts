@@ -1,8 +1,8 @@
+import type { Delivery } from '@/modules/logistic/distribution/types/delivery'
+
 export type NumericValue = number | string
 
 export type DistributionOrderStatus = 'draft' | 'partially_delivered' | 'completed' | 'cancelled'
-
-export type DeliveryStatus = 'draft' | 'posted' | 'cancelled'
 
 export interface DistributionOrder {
   id: NumericValue
@@ -36,35 +36,6 @@ export interface DistributionItem {
   notes: string | null
 }
 
-export interface Delivery {
-  id: NumericValue
-  delivery_number: string
-  distribution_order_id: NumericValue
-  delivery_date: string
-  status: DeliveryStatus | string
-  recipient_name: string | null
-  recipient_phone: string | null
-  shipping_address: string | null
-  notes: string | null
-  created_by: NumericValue
-  updated_by: NumericValue | null
-  created_at?: string
-  updated_at?: string
-}
-
-export interface DeliveryItem {
-  id: NumericValue
-  delivery_id: NumericValue
-  distribution_item_id: NumericValue
-  batch_id: NumericValue
-  batch_number?: string
-  sku?: string
-  product_id?: NumericValue
-  product_name?: string
-  quantity_dispatched: NumericValue
-  unit_price: NumericValue
-}
-
 export interface DistributionOrderDetail {
   order: DistributionOrder
   items: DistributionItem[]
@@ -89,32 +60,6 @@ export interface DistributionOrderItemPayload {
   unit_price: number
   discount_amount?: number
   notes?: string | null
-}
-
-export interface CreateDeliveryPayload {
-  delivery_number?: string
-  distribution_order_id: number
-  delivery_date: string
-  recipient_name?: string | null
-  recipient_phone?: string | null
-  shipping_address?: string | null
-  notes?: string | null
-}
-
-export interface DeliveryAllocation {
-  batch_id: number
-  quantity: number
-}
-
-export interface DeliveryAllocationPayload {
-  [distributionItemId: number]: DeliveryAllocation[]
-}
-
-export interface PostDeliveryResult {
-  delivery_id: number
-  status: DeliveryStatus
-  order_status: DistributionOrderStatus
-  total_dispatched: NumericValue
 }
 
 export interface DistributionListResponse {
