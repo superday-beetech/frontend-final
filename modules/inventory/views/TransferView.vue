@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban } from '@lucide/vue'
+import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban, Printer } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
+import { printDocumentService, type PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 
@@ -18,6 +19,7 @@ const loading = ref(false)
 const loadingBatches = ref(false)
 const saving = ref(false)
 const postingId = ref<number | null>(null)
+const printingTransferId = ref<number | null>(null)
 
 const showForm = ref(false)
 const showLocationForm = ref(false)
@@ -263,6 +265,51 @@ async function createDraftFromPayload(
     toast.error(getApiErrorMessage(error, 'Gagal menyimpan transfer.'))
   } finally {
     saving.value = false
+  }
+}
+
+
+async function printTransfer(transfer: InventoryTransfer): Promise<void> {
+  if (transfer.status === 'draft' || printingTransferId.value !== null) return
+  printingTransferId.value = Number(transfer.id)
+  try {
+    const result = await inventoryService.getMovements({
+      reference_type: 'inventory_transfer',
+      reference_id: transfer.id,
+      per_page: 1000,
+    })
+    const outbound = result.items.filter(item => Number(item.quantity_out) > 0)
+    if (outbound.length === 0) throw new Error('Rincian mutasi transfer belum tersedia. Dokumen tidak dapat dicetak tanpa rincian item.')
+    const document: PrintDocument = {
+      title: 'Bukti Transfer Stok',
+      number: transfer.transfer_number,
+      date: transfer.transfer_date,
+      status: statusLabel(transfer.status),
+      metadata: [
+        { label: 'Lokasi asal', value: transfer.from_location_name ?? transfer.from_location_code ?? transfer.from_location_id },
+        { label: 'Lokasi tujuan', value: transfer.to_location_name ?? transfer.to_location_code ?? transfer.to_location_id },
+      ],
+      columns: [
+        { key: 'no', label: 'No', align: 'center' }, { key: 'sku', label: 'SKU' },
+        { key: 'product', label: 'Produk' }, { key: 'batch', label: 'Batch / Serial' },
+        { key: 'quantity', label: 'Qty dipindahkan', align: 'right' },
+        { key: 'cost', label: 'Biaya/unit', align: 'right' },
+        { key: 'value', label: 'Nilai', align: 'right' },
+      ],
+      rows: outbound.map((item, index) => ({
+        no: index + 1, sku: item.sku, product: item.product_name,
+        batch: item.serial_number ?? item.lot_code ?? item.batch_number ?? 'Tanpa batch',
+        quantity: formatNumber(item.quantity_out), cost: new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(item.unit_cost || 0)),
+        value: new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(item.quantity_out || 0) * Number(item.unit_cost || 0)),
+      })),
+      notes: transfer.notes,
+      footer: 'Bukti transfer stok antar lokasi. Periksa kuantitas dan identitas batch/serial saat penerimaan.',
+    }
+    await printDocumentService.print('document', document)
+  } catch (error) {
+    toast.error(getApiErrorMessage(error, 'Bukti transfer gagal dicetak.'))
+  } finally {
+    printingTransferId.value = null
   }
 }
 
@@ -602,7 +649,16 @@ onMounted(loadData)
                   <CheckCircle2 class="h-3.5 w-3.5" />
                   {{ postingId === transfer.id ? 'Memproses...' : 'Posting' }}
                 </button>
-                <span v-else class="text-xs text-slate-400">-</span>
+                <button
+                  type="button"
+                  class="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  :disabled="transfer.status === 'draft' || printingTransferId !== null"
+                  :title="transfer.status === 'draft' ? 'Posting transfer terlebih dahulu agar rincian mutasi tersedia.' : 'Cetak bukti transfer'"
+                  @click="printTransfer(transfer)"
+                >
+                  <Printer class="h-3.5 w-3.5" />
+                  {{ printingTransferId === Number(transfer.id) ? 'Menyiapkan…' : 'Cetak' }}
+                </button>
               </td>
             </tr>
           </tbody>
