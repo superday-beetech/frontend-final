@@ -8,6 +8,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import TableRowActionMenu, { type TableRowAction } from '@/shared/components/ui/data/TableRowActionMenu.vue'
 import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
 
@@ -59,6 +60,21 @@ async function load(): Promise<void> {
     loading.value = false
   }
 }
+function orderActions(order: SalesOrder): TableRowAction[] {
+  const actions: TableRowAction[] = [{ key: 'detail', label: 'Lihat detail' }]
+  if (order.status === 'draft') {
+    actions.push({ key: 'approve', label: 'Setujui' }, { key: 'reject', label: 'Tolak', danger: true })
+  }
+  if (['draft', 'approved', 'partially_fulfilled'].includes(order.status)) {
+    actions.push({ key: 'cancel', label: 'Batalkan', danger: true })
+  }
+  return actions
+}
+function handleOrderRowAction(order: SalesOrder, action: string): void {
+  if (action === 'detail') router.push(`/sales/orders/${order.id}`)
+  else if (action === 'approve' || action === 'reject' || action === 'cancel') runAction(order, action)
+}
+
 function runAction(order: SalesOrder, action: 'approve' | 'reject' | 'cancel'): void {
   errorMessage.value = ''
   pendingOrder.value = order
@@ -143,12 +159,7 @@ onMounted(() => {
               <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ order.order_date }}</td>
               <td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ money(order.total_amount) }}</td>
               <td class="px-5 py-4"><SalesStatusBadge :status="order.status" /></td>
-              <td class="px-5 py-4"><div class="flex justify-end gap-1.5">
-                <BaseButton v-if="order.status === 'draft'" size="sm" :loading="busyId === order.id" @click="runAction(order, 'approve')">Setujui</BaseButton>
-                <BaseButton v-if="order.status === 'draft'" variant="secondary" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'reject')">Tolak</BaseButton>
-                <BaseButton v-if="['draft','approved','partially_fulfilled'].includes(order.status)" variant="danger" size="sm" :disabled="busyId === order.id" @click="runAction(order, 'cancel')">Batalkan</BaseButton>
-                <BaseButton variant="ghost" size="sm" @click="router.push(`/sales/orders/${order.id}`)">Detail</BaseButton>
-              </div></td>
+              <td class="px-5 py-4"><div class="flex justify-end"><TableRowActionMenu :actions="orderActions(order)" :disabled="busyId === order.id" @select="action => handleOrderRowAction(order, action)" /></div></td>
             </tr>
             <tr v-if="!loading && rows.length === 0"><td colspan="6" class="px-5 py-16 text-center"><p class="font-medium text-slate-700 dark:text-slate-200">Belum ada pesanan</p><p class="mt-1 text-sm text-slate-500">Ubah filter atau buat Sales Order baru.</p><BaseButton class="mt-4" size="sm" @click="router.push('/sales/orders/new')">Buat Sales Order</BaseButton></td></tr>
             <tr v-if="loading && rows.length === 0"><td colspan="6" class="px-5 py-16 text-center text-sm text-slate-500">Memuat daftar pesanan…</td></tr>
