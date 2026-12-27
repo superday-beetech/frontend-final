@@ -8,6 +8,8 @@ import { useAuthStore } from '@/modules/auth'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
 import type { AccountMapping, ChartAccount, GeneralLedgerResult, JournalDetail, JournalEntry, TrialBalanceRow } from '../types/accounting'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 type Tab = 'journals' | 'trial-balance' | 'general-ledger' | 'settings'
 
@@ -48,6 +50,31 @@ const dateTo = ref(today)
 const search = ref('')
 const mappingSelections = reactive<Record<string, number>>({})
 const selectedJournal = ref<JournalDetail | null>(null)
+const printJournalDocument = computed<PrintDocument>(() => ({
+  title: 'Bukti Jurnal Umum',
+  number: selectedJournal.value?.journal_number ?? '—',
+  date: selectedJournal.value?.journal_date ?? '—',
+  status: 'Posted',
+  metadata: [
+    { label: 'Sumber', value: selectedJournal.value?.source_type ?? '—' },
+    { label: 'Nomor sumber', value: selectedJournal.value?.source_number ?? '—' },
+    { label: 'Kode jurnal', value: selectedJournal.value?.journal_code ?? '—' },
+  ],
+  columns: [
+    { key: 'account', label: 'Akun' }, { key: 'description', label: 'Keterangan' },
+    { key: 'debit', label: 'Debit', align: 'right' }, { key: 'credit', label: 'Kredit', align: 'right' },
+  ],
+  rows: (selectedJournal.value?.lines ?? []).map(line => ({
+    account: line.account_code + ' · ' + line.account_name, description: line.description ?? '—',
+    debit: formatCurrency(line.debit), credit: formatCurrency(line.credit),
+  })),
+  totals: [
+    { label: 'Total debit', value: formatCurrency(selectedJournal.value?.total_debit ?? 0) },
+    { label: 'Total kredit', value: formatCurrency(selectedJournal.value?.total_credit ?? 0) },
+  ],
+  notes: selectedJournal.value?.description,
+}))
+
 const journalModalOpen = ref(false)
 const accountModalOpen = ref(false)
 const customPaymentMethod = ref('')
