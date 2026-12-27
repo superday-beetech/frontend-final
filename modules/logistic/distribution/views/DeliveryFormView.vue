@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-import distributionService from '../services/distributionService'
+import distributionService from '@/modules/sales/distribution/services/distributionService'
 import deliveryService from '../services/deliveryService'
 
 import type { DistributionOrderDetail } from '../types/distribution'
