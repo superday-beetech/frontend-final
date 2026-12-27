@@ -14,6 +14,7 @@ import { getApiErrorMessage } from '@/core/api/errors'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
 import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
 import type { PrintDocumentData } from '@/modules/templates/types/print'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 
 const toast = useToast()
 
@@ -215,81 +216,8 @@ onMounted(loadData)
       </div>
 
       <div class="flex flex-wrap gap-2 mt-3 mt-md-0">
+        <ExportDropdown :disabled="loading" :loading="exporting" @select="format => format === 'pdf' ? printMovements() : exportMovements(format)" />
         <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
-          :disabled="loading || exporting"
-          @click="printMovements"
-        >
-          Cetak / PDF
-        </button>
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
-          :disabled="loading || exporting"
-          @click="exportMovements('csv')"
-        >
-          CSV
-        </button>
-        <button
-          type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
-          :disabled="loading || exporting"
-          @click="exportMovements('excel')"
-        >
-          Excel
-        </button>
-        <button
-          class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-          :disabled="loading || exporting"
-          @click="loadData"
-        >
-          <RefreshCw class="size-4" />
-          Refresh
-        </button>
-      </div>
-    </div>
-
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="p-5">
-        <div class="grid grid-cols-12 g-3 items-end mb-3">
-          <div class="col-span-12 md:col-span-4">
-            <BaseInput
-              v-model="search"
-              label="Cari mutasi"
-              type="search"
-              placeholder="SKU, produk, lot, serial, atau catatan..."
-              @keyup.enter="searchData"
-            />
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
-            <BaseSelect
-              v-model="movementType"
-              label="Jenis mutasi"
-              :options="movementTypeOptions"
-            />
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
-            <BaseDatePicker v-model="dateFrom" label="Dari tanggal" />
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
-            <BaseDatePicker v-model="dateTo" label="Sampai tanggal" />
-          </div>
-
-          <div class="col-span-12 md:col-span-2">
-            <BaseSelect
-              :model-value="perPage"
-              label="Per halaman"
-              :options="perPageOptions"
-              @update:model-value="changePerPage($event ?? 10)"
-            />
-          </div>
-
-          <div class="col-span-12 flex gap-2">
-            <button
               class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
               :disabled="loading"
               @click="searchData"
