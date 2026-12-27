@@ -9,7 +9,8 @@ import financeService from '../services/financeService'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderFinanceDocument } from '@/modules/finance/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 
@@ -26,7 +27,7 @@ interface CashTransaction {
 }
 
 
-function cashTransactionDocument(item: CashTransaction): PrintDocument {
+function cashTransactionDocument(item: CashTransaction): PrintDocumentData {
   const incoming = isCashIn(item.transaction_type)
   return {
     title: incoming ? 'Bukti Kas Masuk' : 'Bukti Kas Keluar',
@@ -338,7 +339,7 @@ onMounted(() => {
                   {{ isCashIn(item.transaction_type) ? '+' : isCashOut(item.transaction_type) ? '-' : '' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
-                <td><PrintDocumentButton :document="cashTransactionDocument(item)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton renderer="renderFinanceDocument" :document="cashTransactionDocument(item)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
