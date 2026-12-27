@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RefreshCw, Search, FileSpreadsheet, FileText, RotateCcw, ClipboardList, Boxes } from '@lucide/vue'
+import { RefreshCw, Search, RotateCcw, ClipboardList, Boxes } from '@lucide/vue'
 
 import InventoryStockTable from '../components/InventoryStockTable.vue'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 import InventoryStockCard from '../components/InventoryStockCard.vue'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import { inventoryService } from '../services/inventoryService'
@@ -193,25 +194,11 @@ onMounted(() => {
           <ClipboardList class="h-4 w-4" />
           Penyesuaian stok
         </RouterLink>
-        <details class="group relative">
-          <summary class="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
-            <FileSpreadsheet class="h-4 w-4" />
-            Ekspor
-            <span class="text-xs text-slate-400 transition group-open:rotate-180">⌄</span>
-          </summary>
-          <div class="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-            <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading || exporting" @click="exportStockOverview('excel')">
-              <FileSpreadsheet class="h-4 w-4 text-emerald-600" /> Excel (.xlsx)
-            </button>
-            <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading || exporting" @click="exportStockOverview('csv')">
-              <FileText class="h-4 w-4 text-sky-600" /> CSV
-            </button>
-            <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
-            <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading || exporting" @click="printStockOverview">
-              <FileText class="h-4 w-4 text-rose-600" /> Cetak / PDF
-            </button>
-          </div>
-        </details>
+        <ExportDropdown
+          :disabled="loading"
+          :loading="exporting"
+          @select="format => format === 'pdf' ? printStockOverview() : exportStockOverview(format)"
+        />
         <button type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="loading || exporting" @click="loadData">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
           Perbarui
