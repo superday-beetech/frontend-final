@@ -4,7 +4,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
 
-import distributionService from '../services/distributionService'
+import distributionService from '@/modules/sales/distribution/services/distributionService'
 import deliveryService from '../services/deliveryService'
 
 import type { Delivery, DeliveryAllocationPayload, DeliveryItem, DistributionOrderDetail } from '../types/distribution'
