@@ -9,6 +9,7 @@ import { inventoryService } from '../services/inventoryService'
 import type { StockOpname, InventoryPagination, CreateStockOpnamePayload, InventoryLocation } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import InventoryOpnameForm from '../components/InventoryOpnameForm.vue'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 
 const router = useRouter()
 const toast = useToast()
@@ -263,35 +264,7 @@ onMounted(loadData)
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="loading || exporting"
-          @click="printOpnames"
-        >
-          <FileText class="h-4 w-4" />
-          PDF
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="loading || exporting"
-          @click="exportOpnames('csv')"
-        >
-          <FileSpreadsheet class="h-4 w-4" />
-          CSV
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="loading || exporting"
-          @click="exportOpnames('excel')"
-        >
-          <FileSpreadsheet class="h-4 w-4" />
-          Excel
-        </button>
+        <ExportDropdown :disabled="loading" :loading="exporting" @select="format => format === 'pdf' ? printOpnames() : exportOpnames(format)" />
 
         <button
           type="button"
