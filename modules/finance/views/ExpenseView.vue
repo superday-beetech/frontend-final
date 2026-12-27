@@ -251,7 +251,8 @@ onMounted(() => {
                 <th>Kategori</th>
                 <th>Deskripsi</th>
                 <th>Metode</th>
-                <th class="text-right">Jumlah</th>\n                <th>Dokumen</th>
+                <th class="text-right">Jumlah</th>
+                <th>Dokumen</th>
               </tr>
             </thead>
 
