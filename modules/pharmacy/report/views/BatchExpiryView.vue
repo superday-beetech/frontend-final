@@ -141,7 +141,7 @@ onMounted(() => loadReport())
         <h4 class="mb-1">Laporan Batch & Kedaluwarsa</h4>
         <p class="mb-0 text-sm text-slate-500">Pantau batch, sisa stok, dan tanggal kedaluwarsa pada unit aktif.</p>
       </div>
-      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton renderer="renderPharmacyDocument" :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
+      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :renderer="renderPharmacyDocument" :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
         <button class="btn btn-outline-secondary" :disabled="loading || exporting" @click="printReport"><i class="ti ti-printer me-1"></i>Cetak / PDF</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('csv')">CSV</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('excel')">Excel</button>
