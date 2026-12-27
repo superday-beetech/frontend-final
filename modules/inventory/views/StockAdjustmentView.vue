@@ -5,6 +5,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
+import TableRowActionMenu, { type TableRowAction } from '@/shared/components/ui/data/TableRowActionMenu.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { inventoryService } from '../services/inventoryService'
 import type {
@@ -495,15 +496,8 @@ onMounted(loadData)
               <td class="px-4 py-3 text-right tabular-nums">{{ formatCurrency(item.total_loss_value) }}</td>
               <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs" :class="item.status === 'posted' ? 'bg-emerald-50 text-emerald-700' : item.status === 'cancelled' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'">{{ item.status }}</span></td>
               <td class="px-4 py-3 text-right">
-                <div v-if="item.status === 'draft'" class="inline-flex gap-1">
-                  <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="postingId !== null || cancellingId !== null" @click="postDraft(item)">
-                    <CheckCircle2 class="h-3.5 w-3.5" /> {{ postingId === Number(item.id) ? 'Posting...' : 'Posting' }}
-                  </button>
-                  <button type="button" class="rounded-lg border px-2 py-1.5 text-xs text-slate-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300" :disabled="postingId !== null || cancellingId !== null" @click="cancelDraft(item)">
-                    {{ cancellingId === Number(item.id) ? 'Membatalkan...' : 'Batal' }}
-                  </button>
-                </div>
-                <span v-else class="text-xs text-slate-400">{{ item.status === 'cancelled' ? 'Dibatalkan' : 'Selesai' }}</span>
+                <TableRowActionMenu :actions="adjustmentActions(item)" @select="action => handleAdjustmentAction(item, action)" />
+                <span v-if="item.status !== 'draft'" class="text-xs text-slate-400">{{ item.status === 'cancelled' ? 'Dibatalkan' : 'Selesai' }}</span>
               </td>
             </tr>
           </tbody>
@@ -511,4 +505,15 @@ onMounted(loadData)
       </div>
     </div>
   </section>
-</template>
+</template>function adjustmentActions(item: InventoryAdjustment): TableRowAction[] {
+  return item.status === 'draft'
+    ? [{ key: 'post', label: postingId.value === Number(item.id) ? 'Posting…' : 'Posting', disabled: postingId.value !== null || cancellingId.value !== null },
+       { key: 'cancel', label: cancellingId.value === Number(item.id) ? 'Membatalkan…' : 'Batalkan', danger: true, disabled: postingId.value !== null || cancellingId.value !== null }]
+    : []
+}
+function handleAdjustmentAction(item: InventoryAdjustment, action: string): void {
+  if (action === 'post') void postDraft(item)
+  else if (action === 'cancel') void cancelDraft(item)
+}
+
+
