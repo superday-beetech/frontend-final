@@ -1,14 +1,17 @@
 
 import { http as api } from "@/core/api/client";
 
+import type { DistributionItem } from "@/modules/sales/distribution/types/distribution";
 import type {
   CreateDeliveryPayload,
   Delivery,
   DeliveryAllocationPayload,
   DeliveryItem,
-  DistributionItem,
   PostDeliveryResult,
-} from "@/modules/sales/distribution/types/distribution";
+  DeliveryFilters,
+  DeliveryListResponse,
+  DeliveryDetailResponse,
+} from "../types/delivery";
 
 const BASE_URL = "/logistic/delivery-api";
 
@@ -16,32 +19,6 @@ interface ApiResponse<T> {
   status: boolean;
   message?: string;
   data: T;
-}
-
-export interface DeliveryFilters {
-  search?: string;
-  status?: string;
-  distribution_order_id?: number;
-  page?: number;
-  per_page?: number;
-}
-
-export interface DeliveryListResponse {
-  items: Delivery[];
-  pagination?: {
-    page: number;
-    per_page: number;
-    total: number;
-    total_pages: number;
-    has_next: boolean;
-    has_prev: boolean;
-  };
-}
-
-export interface DeliveryDetailResponse {
-  delivery: Delivery;
-  order_items: DistributionItem[];
-  items: DeliveryItem[];
 }
 
 interface CreateDeliveryResponse {
