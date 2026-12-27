@@ -5,6 +5,8 @@ import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const props = defineProps<{
   order: PurchaseOrderDetail
@@ -19,6 +21,38 @@ const emit = defineEmits<{
 }>()
 const openingReceiptId = ref<number | null>(null)
 const authStore = useAuthStore()
+const printDocument = computed<PrintDocument>(() => ({
+  title: 'Purchase Order',
+  number: props.order.order_number,
+  date: formatDateTime(props.order.order_date),
+  status: statusLabels[props.order.status] ?? props.order.status,
+  partyLabel: 'Supplier',
+  partyName: props.order.supplier_name ?? '—',
+  partyDetails: [props.order.supplier_phone, props.order.supplier_address].filter((value): value is string => Boolean(value)),
+  metadata: [{ label: 'Estimasi kedatangan', value: props.order.expected_date ? formatDateTime(props.order.expected_date) : '—' }],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Nama barang' },
+    { key: 'quantity', label: 'Qty', align: 'right' },
+    { key: 'unit', label: 'Satuan' },
+    { key: 'unit_cost', label: 'Harga', align: 'right' },
+    { key: 'subtotal', label: 'Subtotal', align: 'right' },
+  ],
+  rows: props.order.items.map((item, index) => ({
+    no: index + 1, sku: item.sku ?? '—', product: item.product_name ?? '—',
+    quantity: formatQuantity(item.quantity), unit: item.unit_abbreviation ?? item.unit_name ?? '—',
+    unit_cost: formatCurrency(item.unit_cost), subtotal: formatCurrency(item.subtotal),
+  })),
+  totals: [
+    { label: 'Subtotal', value: formatCurrency(props.order.subtotal) },
+    { label: 'Diskon', value: formatCurrency(props.order.discount_amount) },
+    { label: 'Pajak', value: formatCurrency(props.order.tax_amount) },
+    { label: 'Total PO', value: formatCurrency(props.order.total_amount) },
+  ],
+  notes: props.order.notes,
+}))
+
 
 async function handleOpenReceipt(receiptId: number): Promise<void> {
   const handler = props.openReceiptHandler
@@ -131,7 +165,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6">\n    <div class="flex justify-end"><PrintDocumentButton :document="printDocument" purpose="document" label="Cetak PO" /></div>
     <!-- HEADER -->
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <div>
