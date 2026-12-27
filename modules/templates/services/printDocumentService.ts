@@ -71,6 +71,64 @@ ${document.notes ? '<section class="notes"><strong>Catatan</strong><div>' + esca
 </body></html>`
 }
 
+
+export function buildDotMatrixText(document: PrintDocument, columns = 80): string {
+  const width = columns >= 120 ? 132 : 80
+  const ascii = (value: unknown): string => String(value ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^\\x20-\\x7E]/g, '?')
+  const line = (value = '') => ascii(value).slice(0, width)
+  const rule = '-'.repeat(width)
+  const wrap = (value: unknown, max = width): string[] => {
+    const words = line(value).split(/\\s+/)
+    const result: string[] = []
+    let current = ''
+    for (const word of words) {
+      if (!word) continue
+      if (word.length > max) {
+        if (current) result.push(current)
+        for (let i = 0; i < word.length; i += max) result.push(word.slice(i, i + max))
+        current = ''
+      } else if (!current) current = word
+      else if ((current + ' ' + word).length <= max) current += ' ' + word
+      else { result.push(current); current = word }
+    }
+    if (current) result.push(current)
+    return result.length ? result : ['']
+  }
+  const output: string[] = []
+  output.push('ACN - ' + line(document.title).toUpperCase())
+  output.push(rule)
+  output.push('Nomor : ' + line(document.number))
+  output.push('Tanggal: ' + line(document.date ?? '-'))
+  output.push('Status : ' + line(document.status ?? '-'))
+  if (document.partyName) {
+    output.push(line((document.partyLabel ?? 'Pihak') + ': ' + document.partyName))
+    for (const detail of document.partyDetails ?? []) output.push(...wrap(detail))
+  }
+  for (const item of document.metadata ?? []) {
+    if (item.value !== null && item.value !== undefined && item.value !== '') {
+      output.push(...wrap(item.label + ': ' + item.value))
+    }
+  }
+  output.push(rule)
+  const labelLine = document.columns.map(column => column.label).join(' | ')
+  output.push(...wrap(labelLine))
+  output.push(rule)
+  for (const row of document.rows) {
+    const values = document.columns.map(column => ascii(row[column.key] ?? '-'))
+    output.push(...wrap(values.join(' | ')))
+  }
+  output.push(rule)
+  for (const total of document.totals ?? []) output.push(...wrap(total.label + ': ' + total.value))
+  if (document.notes) {
+    output.push(rule, 'CATATAN')
+    output.push(...wrap(document.notes))
+  }
+  output.push(rule)
+  output.push(...wrap(document.footer ?? 'Dicetak dari ACN ERP. Cetakan ini merupakan representasi data saat dicetak.'))
+  output.push('\\f')
+  return output.join('\\r\\n')
+}
+
 export const printDocumentService = {
   async print(purpose: PrintPurpose, document: PrintDocument): Promise<void> {
     const html = buildPrintDocumentHtml(document)
