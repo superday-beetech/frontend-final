@@ -8,7 +8,7 @@ import type {
   DeliveryItem,
   DistributionItem,
   PostDeliveryResult,
-} from "../types/distribution";
+} from "@/modules/sales/distribution/types/distribution";
 
 const BASE_URL = "/logistic/delivery-api";
 
