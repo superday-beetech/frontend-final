@@ -5,7 +5,8 @@ import { printerConfigurationService } from '@/modules/templates/services/printe
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 defineOptions({ name: 'BatchExpiryView' })
 
@@ -13,7 +14,7 @@ const toast = useToast()
 const loading = ref(false)
 const exporting = ref(false)
 const report = ref<BatchExpiryReport | null>(null)
-const printBatchExpiryDocument = computed<PrintDocument>(() => ({
+const printBatchExpiryDocument = computed<PrintDocumentData>(() => ({
   title: 'Laporan Batch & Kedaluwarsa Farmasi',
   number: 'BATCH-EXPIRY-' + new Date().toISOString().slice(0, 10),
   date: new Date().toLocaleDateString('id-ID'),
@@ -140,7 +141,7 @@ onMounted(() => loadReport())
         <h4 class="mb-1">Laporan Batch & Kedaluwarsa</h4>
         <p class="mb-0 text-sm text-slate-500">Pantau batch, sisa stok, dan tanggal kedaluwarsa pada unit aktif.</p>
       </div>
-      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
+      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton renderer="renderPharmacyDocument" :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
         <button class="btn btn-outline-secondary" :disabled="loading || exporting" @click="printReport"><i class="ti ti-printer me-1"></i>Cetak / PDF</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('csv')">CSV</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('excel')">Excel</button>
