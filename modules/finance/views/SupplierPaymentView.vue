@@ -16,7 +16,8 @@ import type { SupplierPaymentPayload } from "../types/finance";
 import SupplierPaymentFormModal from "./SupplierPaymentFormModal.vue";
 import SupplierPaymentVoidModal from "./SupplierPaymentVoidModal.vue";
 import PrintDocumentButton from "@/modules/templates/components/PrintDocumentButton.vue";
-import type { PrintDocument } from "@/modules/templates/services/printDocumentService";
+import { renderFinanceDocument } from '@/modules/finance/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast();
 const confirmDialog = useConfirm();
@@ -43,7 +44,7 @@ interface SupplierPayment {
 }
 
 
-function supplierPaymentDocument(payment: SupplierPayment): PrintDocument {
+function supplierPaymentDocument(payment: SupplierPayment): PrintDocumentData {
   return {
     title: 'Bukti Pembayaran Supplier',
     number: payment.payment_number,
@@ -384,7 +385,7 @@ onMounted(async () => {
                   >
                     Batalkan
                   </button>
-                  <PrintDocumentButton :document="supplierPaymentDocument(item)" purpose="document" label="Cetak" />
+                  <PrintDocumentButton renderer="renderFinanceDocument" :document="supplierPaymentDocument(item)" purpose="document" label="Cetak" />
                 </td>
               </tr>
             </tbody>
