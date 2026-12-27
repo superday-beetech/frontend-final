@@ -277,7 +277,7 @@ onMounted(() => {
                 <td class="text-right font-semibold">
                   {{ formatCurrency(expense.amount) }}
                 </td>
-                <td><PrintDocumentButton renderer="renderFinanceDocument" :document="expenseVoucherDocument(expense)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton :renderer="renderFinanceDocument" :document="expenseVoucherDocument(expense)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
