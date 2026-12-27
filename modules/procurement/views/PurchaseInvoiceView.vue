@@ -24,6 +24,8 @@ import type {
 import { formatCurrency, formatNumber } from '@/core/utils/formatter'
 import { useConfirm } from '@/shared/composables/useConfirm.ts'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 interface SupplierOption {
   id: number
@@ -46,6 +48,42 @@ const receipts = ref<ReceiptInvoiceCandidate[]>([])
 const selectedInvoice = ref<PurchaseInvoice | null>(null)
 const detailInvoice = ref<PurchaseInvoice | null>(null)
 const showDetailForm = ref(false)
+const printInvoiceDocument = computed<PrintDocument>(() => ({
+  title: 'Purchase Invoice',
+  number: detailInvoice.value?.invoice_number ?? '—',
+  date: detailInvoice.value?.invoice_date ?? '—',
+  status: detailInvoice.value?.status ?? '—',
+  partyLabel: 'Supplier',
+  partyName: detailInvoice.value?.supplier_name ?? '—',
+  metadata: [
+    { label: 'Nomor invoice supplier', value: detailInvoice.value?.supplier_invoice_number ?? '—' },
+    { label: 'Nomor PO', value: detailInvoice.value?.order_number ?? '—' },
+    { label: 'Jatuh tempo', value: detailInvoice.value?.due_date ?? '—' },
+    { label: 'Verifikasi GR', value: detailInvoice.value?.receipt_verification_status ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'description', label: 'Item / Akun' },
+    { key: 'quantity', label: 'Qty', align: 'right' }, { key: 'price', label: 'Harga', align: 'right' },
+    { key: 'discount', label: 'Diskon', align: 'right' }, { key: 'total', label: 'Total', align: 'right' },
+  ],
+  rows: (detailInvoice.value?.items ?? []).map((line, index) => ({
+    no: index + 1,
+    description: line.line_type === 'expense' ? (line.account_code ? line.account_code + ' · ' : '') + (line.account_name || line.description || 'Beban') : (line.product_name || 'Item pembelian'),
+    quantity: line.quantity, price: formatCurrency(line.unit_price), discount: formatCurrency(line.discount_amount),
+    total: formatCurrency(line.total_amount ?? line.subtotal ?? 0),
+  })),
+  totals: [
+    { label: 'Subtotal', value: formatCurrency(detailInvoice.value?.subtotal ?? 0) },
+    { label: 'Diskon', value: formatCurrency(detailInvoice.value?.discount_amount ?? 0) },
+    { label: 'Pajak', value: formatCurrency(detailInvoice.value?.tax_amount ?? 0) },
+    { label: 'Biaya lain', value: formatCurrency(detailInvoice.value?.other_charges ?? 0) },
+    { label: 'Total invoice', value: formatCurrency(detailInvoice.value?.total_amount ?? 0) },
+    { label: 'Sudah dibayar', value: formatCurrency(detailInvoice.value?.allocated_payment_amount ?? 0) },
+    { label: 'Sisa tagihan', value: formatCurrency(detailInvoice.value?.outstanding_amount ?? 0) },
+  ],
+  notes: detailInvoice.value?.notes,
+}))
+
 const loadingDetail = ref(false)
 const linkingReceipts = ref(false)
 
