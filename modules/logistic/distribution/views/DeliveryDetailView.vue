@@ -423,7 +423,7 @@ async function postDelivery() {
 
 function goBack() {
   if (route.name === 'LogisticDeliveryDetail') {
-    void router.push('/logistic/deliveries')
+    void router.push('/logistic/distribution-deliveries')
     return
   }
   emit('close')
