@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ArrowLeftRight, Plus, RefreshCw, MapPin, Package, ClipboardList, X, CheckCircle2, Clock3, Ban, Printer } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
+import { formatNumber } from '@/core/utils/formatter'
 import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
