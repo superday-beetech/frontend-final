@@ -253,7 +253,7 @@ onMounted(loadDetail)
       </div>
 
       <div class="flex items-center gap-2 self-start">
-        <PrintDocumentButton renderer="renderInventoryDocument" v-if="detail" :document="printOpnameDocument" purpose="document" label="Cetak berita acara" />
+        <PrintDocumentButton :renderer="renderInventoryDocument" v-if="detail" :document="printOpnameDocument" purpose="document" label="Cetak berita acara" />
         <button
           type="button"
           class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
