@@ -21,7 +21,7 @@ export interface PrinterAdapterDriver {
   detect: () => Promise<string[]>
   printHtml: (profile: PrinterDriverProfile, html: string, copies: number) => Promise<void>
   printPdf: (profile: PrinterDriverProfile, blob: Blob, fallbackWindow: Window, copies: number) => Promise<void>
-  printRaw: (profile: PrinterDriverProfile, data: string | Uint8Array, copies: number) => Promise<void>
+  printRaw?: (profile: PrinterDriverProfile, data: string | Uint8Array, copies: number) => Promise<void>
 }
 
 const ID_PATTERN = /^[a-z][a-z0-9._-]{1,63}$/
