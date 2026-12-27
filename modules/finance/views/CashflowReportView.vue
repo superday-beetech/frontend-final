@@ -7,6 +7,8 @@ import financeService from '../services/financeService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 interface CashTransactionRow {
   id: number
@@ -36,6 +38,34 @@ const totalCashOut = computed(() => transactions.value
   .reduce((sum, row) => sum + Number(row.amount || 0), 0))
 
 const netCash = computed(() => totalCashIn.value - totalCashOut.value)
+const printCashflowDocument = computed<PrintDocument>(() => ({
+  title: 'Laporan Arus Kas',
+  number: 'CASHFLOW-' + (filters.date_from || 'ALL') + '-' + (filters.date_to || 'ALL'),
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Dari tanggal', value: filters.date_from || 'Awal data' },
+    { label: 'Sampai tanggal', value: filters.date_to || 'Hari ini' },
+    { label: 'Jumlah transaksi', value: transactions.value.length },
+  ],
+  columns: [
+    { key: 'date', label: 'Tanggal' }, { key: 'number', label: 'No. referensi' },
+    { key: 'description', label: 'Keterangan' }, { key: 'type', label: 'Jenis' },
+    { key: 'amount', label: 'Nominal', align: 'right' },
+  ],
+  rows: transactions.value.map(row => ({
+    date: formatDate(row.transaction_date), number: row.transaction_number,
+    description: row.description ?? row.reference_type ?? '—',
+    type: ['in', 'income', 'cash_in', 'masuk'].includes(String(row.transaction_type).toLowerCase()) ? 'Masuk' : 'Keluar',
+    amount: formatCurrency(row.amount),
+  })),
+  totals: [
+    { label: 'Total kas masuk', value: formatCurrency(totalCashIn.value) },
+    { label: 'Total kas keluar', value: formatCurrency(totalCashOut.value) },
+    { label: 'Arus kas bersih', value: formatCurrency(netCash.value) },
+  ],
+}))
+
 const currentPage = ref(1)
 const perPage = ref(25)
 const totalPages = computed(() => Math.ceil(transactions.value.length / perPage.value))
@@ -98,7 +128,7 @@ onBeforeUnmount(() => {
         <p class="mb-0 text-sm text-slate-500">Ringkasan berdasarkan transaksi kas yang tercatat pada unit aktif.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <FinanceExportActions kind="cash" :filters="filters" />
+        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
         <button
           type="button"
           class="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
