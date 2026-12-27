@@ -251,13 +251,13 @@ onMounted(() => {
                 <th>Kategori</th>
                 <th>Deskripsi</th>
                 <th>Metode</th>
-                <th class="text-right">Jumlah</th>
+                <th class="text-right">Jumlah</th>\n                <th>Dokumen</th>
               </tr>
             </thead>
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="6" class="text-center py-4">Memuat data pengeluaran...</td>
+                <td colspan="7" class="text-center py-4">Memuat data pengeluaran...</td>
               </tr>
 
               <tr v-else-if="filteredExpenses.length === 0">
