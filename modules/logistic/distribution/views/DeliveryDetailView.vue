@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -7,10 +8,13 @@ import { useToast } from '@/shared/composables/useToast'
 import distributionService from '@/modules/sales/distribution/services/distributionService'
 import deliveryService from '../services/deliveryService'
 
-import type { Delivery, DeliveryAllocationPayload, DeliveryItem, DistributionOrderDetail } from '../types/distribution'
+import type { Delivery, DeliveryAllocationPayload, DeliveryItem } from '@/modules/sales/distribution/types/distribution'
+import type { DistributionOrderDetail } from '@/modules/sales/distribution/types/distribution'
 import { getApiErrorMessage } from '@/core/api/errors'
 
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 
 interface DeliveryWithItems extends Delivery {
   items: DeliveryItem[]
@@ -407,6 +411,7 @@ async function postDelivery() {
   try {
     await deliveryService.postDelivery(deliveryId.value, payload)
     toast.success('Pengiriman berhasil diposting.')
+    await loadDetail()
     emit('select', deliveryId.value)
   } catch (e: unknown) {
     toast.error(getApiErrorMessage(e, 'Terjadi kesalahan saat Transaksi Data.'))
@@ -416,6 +421,10 @@ async function postDelivery() {
 }
 
 function goBack() {
+  if (route.name === 'LogisticDeliveryDetail') {
+    void router.push('/logistic/deliveries')
+    return
+  }
   emit('close')
 }
 
