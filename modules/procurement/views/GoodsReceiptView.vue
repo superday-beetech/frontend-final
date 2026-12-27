@@ -18,6 +18,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 import type { OptionItem } from '@/shared/composables/useOption'
 
 const toast = useToast()
@@ -395,18 +396,7 @@ onBeforeUnmount(() => {
       subtitle="Kelola penerimaan barang dari supplier, pantau status, dan lanjutkan proses posting persediaan."
     >
       <template #actions>
-        <BaseButton variant="secondary" :disabled="loading || exporting" :loading="exporting" @click="printReport">
-          <Printer class="h-4 w-4" />
-          Cetak PDF
-        </BaseButton>
-        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('excel')">
-          <FileSpreadsheet class="h-4 w-4" />
-          Excel
-        </BaseButton>
-        <BaseButton variant="secondary" :disabled="loading || exporting" @click="downloadReport('csv')">
-          <FileText class="h-4 w-4" />
-          CSV
-        </BaseButton>
+        <ExportDropdown :disabled="loading" :loading="exporting" @select="format => format === 'pdf' ? printReport() : downloadReport(format)" />
         <BaseButton :disabled="saving || loading || exporting" @click="openCreateModal">
           <Plus class="h-4 w-4" />
           Buat Penerimaan
