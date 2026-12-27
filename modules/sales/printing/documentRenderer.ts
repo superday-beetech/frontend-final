@@ -1,5 +1,4 @@
 import type { PrintDocumentData, PrintOutput } from '@/modules/templates/types/print'
-import type { PrintDocumentData, PrintOutput } from '@/modules/templates/types/print'
 const esc = (value: unknown): string => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] ?? c))
 const value = (v: unknown): string => v === null || v === undefined || v === '' ? '—' : String(v)
 function renderModuleDocument(d: PrintDocumentData, moduleName: string, detailHeading: string, signatories: [string, string]): PrintOutput {
