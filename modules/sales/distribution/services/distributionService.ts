@@ -4,7 +4,6 @@ import { http as api } from "@/core/api/client";
 import type {
   DistributionFilters,
   DistributionListResponse,
-  DistributionOrder,
   DistributionOrderDetail,
   DistributionOrderPayload,
 } from "../types/distribution";
