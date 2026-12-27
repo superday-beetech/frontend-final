@@ -31,7 +31,33 @@ const receipts = ref<GoodsReceipt[]>([])
 const search = ref('')
 const status = ref<GoodsReceiptStatus | ''>('')
 
+const activeActionMenu = ref<HTMLDetailsElement | null>(null)
+const actionMenuStyle = ref<Record<string, string>>({})
+function updateActionMenuPosition(): void {
+  const menu = activeActionMenu.value
+  const trigger = menu?.querySelector<HTMLElement>('summary')
+  if (!trigger) return
+  const rect = trigger.getBoundingClientRect()
+  const width = 176
+  const padding = 8
+  const height = Math.min(420, window.innerHeight * 0.65)
+  const below = window.innerHeight - rect.bottom - padding
+  const above = rect.top - padding
+  const placeAbove = below < Math.min(height, 220) && above > below
+  const left = Math.min(Math.max(padding, rect.right - width), window.innerWidth - width - padding)
+  actionMenuStyle.value = {
+    position: 'fixed',
+    left: left + 'px',
+    width: width + 'px',
+    zIndex: '10070',
+    maxHeight: height + 'px',
+    ...(placeAbove ? { bottom: window.innerHeight - rect.top + 4 + 'px' } : { top: rect.bottom + 4 + 'px' }),
+  }
+}
+function handleActionMenuReposition(): void { if (activeActionMenu.value?.open) updateActionMenuPosition() }
+
 function closeActionMenus(except?: HTMLDetailsElement): void {
+  if (!except) activeActionMenu.value = null;
   document.querySelectorAll<HTMLDetailsElement>('details[data-row-actions][open]').forEach((menu) => {
     if (menu !== except) menu.open = false
   })
@@ -39,12 +65,18 @@ function closeActionMenus(except?: HTMLDetailsElement): void {
 
 function handleActionMenuToggle(event: Event): void {
   const menu = event.currentTarget as HTMLDetailsElement | null
-  if (menu?.open) closeActionMenus(menu)
+  if (menu?.open) {
+    closeActionMenus(menu)
+    activeActionMenu.value = menu
+    updateActionMenuPosition()
+  } else if (activeActionMenu.value === menu) {
+    activeActionMenu.value = null
+  }
 }
 
 function handleActionMenuPointerDown(event: PointerEvent): void {
   const target = event.target
-  if (target instanceof Element && target.closest('details[data-row-actions]')) return
+  if (target instanceof Element && (target.closest('details[data-row-actions]') || target.closest('[data-row-action-panel]'))) return
   closeActionMenus()
 }
 
@@ -344,11 +376,15 @@ async function printReport(): Promise<void> {
 onMounted(() => {
   document.addEventListener('pointerdown', handleActionMenuPointerDown)
   document.addEventListener('keydown', handleActionMenuKeydown)
+  window.addEventListener('resize', handleActionMenuReposition)
+  window.addEventListener('scroll', handleActionMenuReposition, true)
   void loadReceipts(1)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleActionMenuPointerDown)
   document.removeEventListener('keydown', handleActionMenuKeydown)
+  window.removeEventListener('resize', handleActionMenuReposition)
+  window.removeEventListener('scroll', handleActionMenuReposition, true)
 })
 </script>
 
@@ -505,7 +541,7 @@ onBeforeUnmount(() => {
                 </span>
               </td>
               <td class="px-4 py-3.5 text-center">
-                <details data-row-actions class="group relative inline-block text-left" @toggle="handleActionMenuToggle">
+                <details data-row-actions :data-row-id="receipt.id" class="group relative inline-block text-left" @toggle="handleActionMenuToggle">
                   <summary
                     class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
                     :aria-label="'Aksi untuk ' + receipt.receipt_number"
@@ -513,7 +549,8 @@ onBeforeUnmount(() => {
                   >
                     <MoreHorizontal class="h-5 w-5" />
                   </summary>
-                  <div class="absolute right-0 z-20 mt-1 min-w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900">
+                  <Teleport to="body">
+                  <div v-if="activeActionMenu?.dataset.rowId === String(receipt.id)" :style="actionMenuStyle" data-row-action-panel class="max-h-[min(65vh,420px)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:bg-slate-900" @click="closeActionMenus()">
                     <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" @click="openDetailModal(receipt)">
                       <Eye class="h-4 w-4 text-slate-400" />
                       Lihat detail
@@ -539,6 +576,7 @@ onBeforeUnmount(() => {
                       Batalkan posted
                     </button>
                   </div>
+                  </Teleport>
                 </details>
               </td>
             </tr>
