@@ -4,6 +4,8 @@ import reportService, { type StockCardFilter, type StockCardReport } from '../se
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/core/utils/formatter'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 
@@ -27,6 +29,38 @@ const filters = reactive({
 const hasProduct = computed(() => Number(filters.product_id) > 0)
 
 const pagination = computed(() => report.value?.pagination)
+const printStockCardDocument = computed<PrintDocument>(() => ({
+  title: 'Kartu Stok Farmasi',
+  number: 'STOCK-CARD-' + filters.product_id,
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  partyLabel: 'Produk',
+  partyName: report.value?.product.name ?? ('Produk #' + filters.product_id),
+  partyDetails: [report.value?.product.sku ?? '', report.value?.product.unit_name ?? ''].filter(Boolean),
+  metadata: [
+    { label: 'Batch', value: filters.batch_id || 'Semua batch' },
+    { label: 'Dari tanggal', value: filters.date_from || 'Awal data' },
+    { label: 'Sampai tanggal', value: filters.date_to || 'Hari ini' },
+  ],
+  columns: [
+    { key: 'date', label: 'Tanggal' }, { key: 'type', label: 'Jenis mutasi' },
+    { key: 'reference', label: 'Referensi' }, { key: 'batch', label: 'Batch' },
+    { key: 'in', label: 'Masuk', align: 'right' }, { key: 'out', label: 'Keluar', align: 'right' },
+    { key: 'balance', label: 'Saldo', align: 'right' },
+  ],
+  rows: (report.value?.items ?? []).map(item => ({
+    date: formatDate(item.movement_date), type: movementLabel(item.movement_type),
+    reference: item.reference_type + ' #' + item.reference_id, batch: item.batch_number ?? '—',
+    in: formatNumber(item.quantity_in), out: formatNumber(item.quantity_out), balance: formatNumber(item.balance),
+  })),
+  totals: [
+    { label: 'Saldo awal', value: formatNumber(report.value?.summary.opening_stock ?? 0) },
+    { label: 'Total masuk', value: formatNumber(report.value?.summary.total_in ?? 0) },
+    { label: 'Total keluar', value: formatNumber(report.value?.summary.total_out ?? 0) },
+    { label: 'Saldo akhir', value: formatNumber(report.value?.summary.closing_stock ?? 0) },
+  ],
+}))
+
 
 function buildFilters(page = 1): StockCardFilter {
   const params: StockCardFilter = {
@@ -209,6 +243,7 @@ onMounted(() => {
         <h4 class="mb-1">Kartu Stok</h4>
         <p class="text-slate-500 mb-0">Riwayat pergerakan dan saldo stok produk.</p>
       </div>
+      <div class="flex justify-end"><PrintDocumentButton :document="printStockCardDocument" purpose="report" label="Cetak format printer" /></div>
     </div>
 
     <!-- Filter -->
