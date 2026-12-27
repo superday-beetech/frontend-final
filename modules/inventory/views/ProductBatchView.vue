@@ -269,7 +269,7 @@ onMounted(() => {
             Cari
           </button>
         </div>
-      </div>
+    </header>
 
       <div
         v-if="listError"
