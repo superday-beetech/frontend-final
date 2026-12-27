@@ -1,4 +1,4 @@
-export type PrinterProtocol = 'html' | 'pdf'
+export type PrinterProtocol = 'html' | 'pdf' | 'raw'
 
 export interface PrinterDriverProfile {
   id: string
@@ -21,6 +21,7 @@ export interface PrinterAdapterDriver {
   detect: () => Promise<string[]>
   printHtml: (profile: PrinterDriverProfile, html: string, copies: number) => Promise<void>
   printPdf: (profile: PrinterDriverProfile, blob: Blob, fallbackWindow: Window, copies: number) => Promise<void>
+  printRaw: (profile: PrinterDriverProfile, data: string | Uint8Array, copies: number) => Promise<void>
 }
 
 const ID_PATTERN = /^[a-z][a-z0-9._-]{1,63}$/
@@ -32,7 +33,7 @@ export class PrinterAdapterRegistry {
     const id = driver.id.trim().toLowerCase()
     if (!ID_PATTERN.test(id)) throw new Error(`Invalid printer adapter id: ${driver.id}`)
     if (this.drivers.has(id)) throw new Error(`Printer adapter already registered: ${id}`)
-    if (!driver.protocols.length || driver.protocols.some((item) => !['html', 'pdf'].includes(item))) {
+    if (!driver.protocols.length || driver.protocols.some((item) => !['html', 'pdf', 'raw'].includes(item))) {
       throw new Error(`Printer adapter protocols are invalid: ${id}`)
     }
     const normalized = { ...driver, id, protocols: [...new Set(driver.protocols)] }
