@@ -114,7 +114,7 @@ onMounted(() => { void loadReports() })
         <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal
           <input v-model="dateTo" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </label>
-        <PrintDocumentButton renderer="renderAccountingDocument" :document="printAccountingReport" purpose="report" label="Cetak laporan" />
+        <PrintDocumentButton :renderer="renderAccountingDocument" :document="printAccountingReport" purpose="report" label="Cetak laporan" />
         <button type="button" :disabled="loading" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" @click="loadReports">
           <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Terapkan
         </button>
