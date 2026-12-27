@@ -8,7 +8,8 @@ import type { InventoryPagination, StockValuationResult, StockValuationRow, Stoc
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const rows = ref<StockValuationRow[]>([])
@@ -22,7 +23,7 @@ const perPage = ref(25)
 let requestId = 0
 
 
-const printValuationDocument = computed<PrintDocument>(() => ({
+const printValuationDocument = computed<PrintDocumentData>(() => ({
   title: 'Laporan Penilaian Persediaan',
   number: 'VALUATION-' + new Date().toISOString().slice(0, 10),
   date: new Date().toLocaleDateString('id-ID'),
@@ -125,7 +126,7 @@ onMounted(() => { void loadData() })
           Nilai persediaan berdasarkan metode costing produk, saldo lokasi, dan layer biaya yang masih tersisa.
         </p>
       </div>
-      <div class="flex items-center gap-2"><PrintDocumentButton :document="printValuationDocument" purpose="report" label="Cetak laporan" /><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton renderer="renderInventoryDocument" :document="printValuationDocument" purpose="report" label="Cetak laporan" /><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
         <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Muat ulang
       </button></div>
     </header>
