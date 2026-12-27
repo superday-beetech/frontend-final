@@ -48,7 +48,7 @@ function customerPaymentDocument(payment: CustomerPaymentRow): PrintDocument {
     date: payment.payment_date,
     status: 'Tercatat',
     partyLabel: 'Pelanggan',
-    partyName: customerNames.get(payment.customer_id) ?? ('Pelanggan #' + payment.customer_id),
+    partyName: customerNames.value.get(payment.customer_id) ?? ('Pelanggan #' + payment.customer_id),
     metadata: [
       { label: 'Metode pembayaran', value: formatPaymentMethod(payment.payment_method) },
       { label: 'Referensi', value: payment.reference_number ?? '—' },
