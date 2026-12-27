@@ -16,7 +16,8 @@ import ExpenseFormModal from './ExpenseFormModal.vue'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter.ts'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderFinanceDocument } from '@/modules/finance/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const confirmDialog = useConfirm()
@@ -35,7 +36,7 @@ interface ExpenseRow {
 }
 
 
-function expenseVoucherDocument(expense: ExpenseRow): PrintDocument {
+function expenseVoucherDocument(expense: ExpenseRow): PrintDocumentData {
   return {
     title: 'Voucher Pengeluaran',
     number: expense.expense_number,
@@ -276,7 +277,7 @@ onMounted(() => {
                 <td class="text-right font-semibold">
                   {{ formatCurrency(expense.amount) }}
                 </td>
-                <td><PrintDocumentButton :document="expenseVoucherDocument(expense)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton renderer="renderFinanceDocument" :document="expenseVoucherDocument(expense)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
