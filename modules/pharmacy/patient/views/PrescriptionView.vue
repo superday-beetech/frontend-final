@@ -6,7 +6,8 @@ import prescriptionService, { type Prescription, type PrescriptionPayload } from
 import productService, { type Product } from '@/modules/master/services/productService'
 import doctorService, { type Doctor } from '@/modules/master/services/doctorService'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const router = useRouter()
 const loading = ref(false)
@@ -21,7 +22,7 @@ const status = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
 const reviewNotes = ref('')
-const printPrescriptionDocument = computed<PrintDocument>(() => ({
+const printPrescriptionDocument = computed<PrintDocumentData>(() => ({
   title: 'Resep Obat',
   number: selected.value?.prescription_number ?? '—',
   date: selected.value?.prescription_date ?? '—',
@@ -257,7 +258,7 @@ onMounted(load)
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ selected.prescription_number }}</h2><p class="text-sm text-slate-500">{{ selected.patient_name }} · {{ selected.prescription_date }}</p></div>
         <div class="flex items-center gap-2">
-          <PrintDocumentButton :document="printPrescriptionDocument" purpose="document" label="Cetak resep" />
+          <PrintDocumentButton renderer="renderPharmacyDocument" :document="printPrescriptionDocument" purpose="document" label="Cetak resep" />
           <button class="text-sm text-slate-500" @click="selected = null"><X class="h-4 w-4" /></button>
         </div>
       </div>
