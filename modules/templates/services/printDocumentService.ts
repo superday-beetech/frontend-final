@@ -93,7 +93,11 @@ export function buildDotMatrixText(document: PrintDocument, columns = 80, pageHe
     if (current) result.push(current)
     return result.length ? result : ['']
   }
-  const output: string[] = []
+  const output: string[] = ['\x1B@']
+  if (pageHeightMm > 0) {
+    const linesPerPage = Math.max(1, Math.min(255, Math.round((pageHeightMm / 25.4) * 6)))
+    output.push('\x1BC' + String.fromCharCode(linesPerPage))
+  }
   output.push('ACN - ' + line(document.title).toUpperCase())
   output.push(rule)
   output.push('Nomor : ' + line(document.number))
@@ -114,6 +118,8 @@ export function buildDotMatrixText(document: PrintDocument, columns = 80, pageHe
   for (const total of document.totals ?? []) output.push(...wrap(total.label + ': ' + total.value))
   if (document.notes) { output.push(rule, 'CATATAN'); output.push(...wrap(document.notes)) }
   output.push(rule)
+  output.push('Dibuat / Disiapkan: ____________________')
+  output.push('Diperiksa / Diterima: __________________')
   output.push(...wrap(document.footer ?? 'Dicetak dari ACN ERP. Cetakan ini merupakan representasi data saat dicetak.'))
   output.push('\f')
   return output.join('\r\n')
@@ -124,7 +130,7 @@ export const printDocumentService = {
     const profile = await printerConfigurationService.getProfileForPurposeAsync(purpose)
     if (profile?.protocol === 'raw') {
       const columns = profile.paperWidthMm >= 250 ? 132 : 80
-      await printerConfigurationService.printRawForPurpose(purpose, buildDotMatrixText(document, columns), 1)
+      await printerConfigurationService.printRaw(profile, buildDotMatrixText(document, columns, profile.paperHeightMm), 1)
       return
     }
     await printerConfigurationService.printHtmlForPurpose(purpose, buildPrintDocumentHtml(document), 1)
