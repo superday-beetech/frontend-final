@@ -7,7 +7,9 @@ import { useToast } from '@/shared/composables/useToast'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryLocation, InventoryTransfer, ProductBatch, StockOverview } from '../types/inventory'
 import InventoryTransferForm from '../components/InventoryTransferForm.vue'
-import { printDocumentService, type PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { printTransportService } from '@/modules/templates/services/printTransportService'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
+import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
 
 const toast = useToast()
 
@@ -281,7 +283,7 @@ async function printTransfer(transfer: InventoryTransfer): Promise<void> {
     })
     const outbound = result.items.filter(item => Number(item.quantity_out) > 0)
     if (outbound.length === 0) throw new Error('Rincian mutasi transfer belum tersedia. Dokumen tidak dapat dicetak tanpa rincian item.')
-    const document: PrintDocument = {
+    const document: PrintDocumentData = {
       title: 'Bukti Transfer Stok',
       number: transfer.transfer_number,
       date: transfer.transfer_date,
@@ -306,7 +308,7 @@ async function printTransfer(transfer: InventoryTransfer): Promise<void> {
       notes: transfer.notes,
       footer: 'Bukti transfer stok antar lokasi. Periksa kuantitas dan identitas batch/serial saat penerimaan.',
     }
-    await printDocumentService.print('document', document)
+    await printTransportService.print('document', renderInventoryDocument(document))
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Bukti transfer gagal dicetak.'))
   } finally {
