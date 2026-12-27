@@ -76,8 +76,9 @@ export const printerService = {
     const config = qz.configs.create(printerName, {
       copies: Math.max(1, Math.min(20, Math.floor(copies))),
     })
-    const payload = typeof data === 'string' ? data : Array.from(data)
-    await qz.print(config, [{ type: 'raw', format: 'command', flavor: typeof data === 'string' ? 'plain' : 'hex', data: payload }])
+    const isText = typeof data === 'string'
+    const payload = isText ? data : Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('')
+    await qz.print(config, [{ type: 'raw', format: 'command', flavor: isText ? 'plain' : 'hex', data: payload }])
   },
   async printPdf(printerName: string, blob: Blob, widthMm: number, heightMm: number, marginMm = 0, copies = 1): Promise<void> {
     const qz = await this.connect()
