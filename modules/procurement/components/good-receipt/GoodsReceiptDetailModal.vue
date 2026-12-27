@@ -704,7 +704,7 @@ onMounted(() => {
 
     <!-- Detail -->
     <template v-else>
-      <div class="flex justify-end"><PrintDocumentButton renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak GR" /></div>
+      <div class="flex justify-end"><PrintDocumentButton :renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak GR" /></div>
       <GoodsReceiptHeader :receipt-number="receipt.receipt_number" :status="receipt.status" />
 
       <GoodsReceiptSummary :items="receiptItems" />
