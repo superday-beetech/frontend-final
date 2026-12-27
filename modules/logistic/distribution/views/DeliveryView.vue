@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ShoppingCart } from "@lucide/vue";
+import { ShoppingCart, Eye, TruckOff } from "@lucide/vue";
 import { useRouter } from "vue-router";
 
 import { useToast } from "@/shared/composables/useToast";
@@ -88,12 +88,12 @@ function statusLabel(status: string): string {
 
 function statusClass(status: string): string {
   const classes: Record<string, string> = {
-    draft: "bg-light text-secondary",
-    posted: "bg-success-subtle text-success",
-    cancelled: "bg-danger-subtle text-danger",
+    draft: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+    posted: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
+    cancelled: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300",
   };
 
-  return classes[status] ?? "bg-light text-secondary";
+  return classes[status] ?? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
 }
 
 async function loadDeliveries() {
@@ -191,7 +191,7 @@ onMounted(loadDeliveries);
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 h-full">
           <div class="p-5 sm:p-6">
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Draft</p>
-            <h4 class="mb-0 text-secondary">
+            <h4 class="mb-0 text-slate-700 dark:text-slate-300">
               {{ summary.draft }}
             </h4>
           </div>
@@ -300,7 +300,7 @@ onMounted(loadDeliveries);
 
                 <td class="text-center">
                   <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 px-2.5 py-1.5 text-xs bg-slate-100 text-slate-700 hover:bg-slate-200" @click="openDetail(delivery)">
-                    <i class="ti ti-eye me-1"></i>
+                    <Eye class="h-4 w-4" />
                     Detail
                   </button>
                 </td>
@@ -308,7 +308,7 @@ onMounted(loadDeliveries);
 
               <tr v-if="filteredDeliveries.length === 0">
                 <td colspan="7" class="text-center text-slate-500 py-5">
-                  <i class="ti ti-truck-off fs-1 block mb-2"></i>
+                  <TruckOff class="mx-auto mb-2 h-9 w-9 text-slate-400" />
                   Tidak ada dokumen pengiriman.
                 </td>
               </tr>
