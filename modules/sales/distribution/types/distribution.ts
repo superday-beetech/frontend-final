@@ -78,4 +78,6 @@ export interface DistributionFilters {
   search?: string
   status?: string
   customer_id?: number | null
+  page?: number
+  per_page?: number
 }
