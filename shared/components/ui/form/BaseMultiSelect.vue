@@ -116,13 +116,13 @@ onBeforeUnmount(() => {
         :style="panelStyle"
         role="listbox"
         aria-multiselectable="true"
-        class="rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden dark:border-slate-700 dark:bg-slate-900"
+        class="flex flex-col rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden dark:border-slate-700 dark:bg-slate-900"
       >
         <div class="p-2.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2 dark:border-slate-800 dark:bg-slate-950">
           <Search class="w-4 h-4 text-slate-400" />
           <input v-model="searchQuery" type="text" placeholder="Cari..." class="w-full bg-transparent text-xs text-slate-800 focus:outline-none dark:text-slate-100" @click.stop />
         </div>
-        <div class="max-h-full overflow-y-auto divide-y divide-slate-100 smooth-scroll dark:divide-slate-800">
+        <div class="min-h-0 flex-1 overflow-y-auto divide-y divide-slate-100 smooth-scroll dark:divide-slate-800">
           <button
             v-for="opt in filteredOptions"
             :key="opt.id"
