@@ -1,29 +1,62 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue' // 'computed' tidak perlu di sini
+import { ref, onMounted, onUnmounted, nextTick } from 'vue' // 'computed' tidak perlu di sini
 import { LayoutGrid, ArrowUpRight } from '@lucide/vue'
 import { useNavigationStore } from '@/app/navigation'
 import { getLucideIcon } from '@/shared/composables/useLucideIcon'
 
 const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 
 const navigation = useNavigationStore()
 
 function handleClickOutside(e: MouseEvent) {
-  if (dropdownRef.value && !dropdownRef.value.contains(e.target as Node)) {
-    isOpen.value = false
-  }
+  const target = e.target as Node
+  if (dropdownRef.value?.contains(target) || triggerRef.value?.contains(target) || panelRef.value?.contains(target)) return
+  isOpen.value = false
 }
 
-onMounted(() => document.addEventListener('click', handleClickOutside))
-onUnmounted(() => document.removeEventListener('click', handleClickOutside))
+function updatePanelPosition() {
+  if (window.innerWidth < 640) {
+    panelStyle.value = {}
+    return
+  }
+  const rect = triggerRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const width = Math.min(460, window.innerWidth - 16)
+  const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8)
+  const estimatedHeight = Math.min(520, window.innerHeight - 16)
+  const top = Math.min(rect.bottom + 10, window.innerHeight - estimatedHeight - 8)
+  panelStyle.value = { position: 'fixed', left: left + 'px', top: Math.max(8, top) + 'px', width: width + 'px', maxHeight: 'min(70vh, 520px)', zIndex: '10060' }
+}
+function handleReposition() { if (isOpen.value) updatePanelPosition() }
+async function toggleMenu() {
+  isOpen.value = !isOpen.value
+  if (isOpen.value) {
+    await nextTick()
+    updatePanelPosition()
+  }
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', handleClickOutside, true)
+  window.addEventListener('resize', handleReposition)
+  window.addEventListener('scroll', handleReposition, true)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', handleClickOutside, true)
+  window.removeEventListener('resize', handleReposition)
+  window.removeEventListener('scroll', handleReposition, true)
+})
 </script>
 
 <template>
   <div ref="dropdownRef" class="relative">
     <button
       type="button"
-      @click="isOpen = !isOpen"
+      ref="triggerRef"
+      @click="toggleMenu"
       title="Pintasan Aplikasi"
       class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
       :class="{ 'bg-primary-50 text-primary-600': isOpen }"
@@ -39,9 +72,12 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       leave-from-class="opacity-100 translate-y-0 scale-100"
       leave-to-class="opacity-0 translate-y-1 scale-98"
     >
+      <Teleport to="body">
       <div
         v-if="isOpen"
-        class="fixed left-3 right-3 top-15 sm:absolute sm:left-0 sm:right-auto sm:top-auto sm:mt-2.5 sm:w-115 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-50"
+        ref="panelRef"
+        :style="panelStyle"
+        class="fixed left-3 right-3 top-15 sm:left-auto sm:right-auto sm:top-auto sm:mt-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-[10060] dark:border-slate-700 dark:bg-slate-900"
       >
         <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
           <div>
@@ -76,6 +112,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
           </RouterLink>
         </div>
       </div>
+      </Teleport>
     </Transition>
   </div>
 </template>
