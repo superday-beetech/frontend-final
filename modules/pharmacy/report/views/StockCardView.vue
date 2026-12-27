@@ -5,7 +5,8 @@ import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/core/utils/formatter'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 
@@ -29,7 +30,7 @@ const filters = reactive({
 const hasProduct = computed(() => Number(filters.product_id) > 0)
 
 const pagination = computed(() => report.value?.pagination)
-const printStockCardDocument = computed<PrintDocument>(() => ({
+const printStockCardDocument = computed<PrintDocumentData>(() => ({
   title: 'Kartu Stok Farmasi',
   number: 'STOCK-CARD-' + filters.product_id,
   date: new Date().toLocaleDateString('id-ID'),
@@ -243,7 +244,7 @@ onMounted(() => {
         <h4 class="mb-1">Kartu Stok</h4>
         <p class="text-slate-500 mb-0">Riwayat pergerakan dan saldo stok produk.</p>
       </div>
-      <div class="flex justify-end"><PrintDocumentButton :document="printStockCardDocument" purpose="report" label="Cetak format printer" /></div>
+      <div class="flex justify-end"><PrintDocumentButton renderer="renderPharmacyDocument" :document="printStockCardDocument" purpose="report" label="Cetak format printer" /></div>
     </div>
 
     <!-- Filter -->
