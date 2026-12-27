@@ -144,6 +144,20 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/logistic/deliveries/create',
+        name: 'LogisticDeliveryCreate',
+        component: resolveView('logistic/distribution/views/DeliveryFormView'),
+        props: (route) => ({ orderId: Number(route.query.order_id) }),
+        meta: { requiresAuth: true, title: 'Buat Pengiriman' },
+      },
+      {
+        path: '/logistic/deliveries/detail',
+        name: 'LogisticDeliveryDetail',
+        component: resolveView('logistic/distribution/views/DeliveryDetailView'),
+        props: (route) => ({ deliveryId: Number(route.query.id), orderId: Number(route.query.order_id) }),
+        meta: { requiresAuth: true, title: 'Detail Pengiriman' },
+      },
+      {
         path: '/inventory/stock-adjustment',
         name: 'InventoryStockAdjustment',
         component: resolveView('inventory/views/StockAdjustmentView'),
