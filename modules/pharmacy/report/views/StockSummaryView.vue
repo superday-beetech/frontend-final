@@ -276,7 +276,7 @@ onMounted(() => {
         <p class="text-slate-500 mb-0">Laporan posisi dan mutasi stok per produk berdasarkan periode.</p>
       </div>
 
-      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton renderer="renderPharmacyDocument" :document="printStockSummaryDocument" purpose="report" label="Cetak format printer" />
+      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :renderer="renderPharmacyDocument" :document="printStockSummaryDocument" purpose="report" label="Cetak format printer" />
         <button
           class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 text-slate-700 hover:bg-slate-50"
           :disabled="loading || exporting"
