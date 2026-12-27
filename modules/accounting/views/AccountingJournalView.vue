@@ -556,7 +556,7 @@ onMounted(() => { void loadData() })
 
     <BaseModal :open="journalModalOpen" title="Detail Jurnal" description="Rincian debit dan kredit dari transaksi sumber." max-width="lg" :centered="true" @close="journalModalOpen = false">
       <template v-if="selectedJournal">
-        <div class="mb-3 flex justify-end"><PrintDocumentButton renderer="renderAccountingDocument" :document="printJournalDocument" purpose="document" label="Cetak bukti jurnal" /></div>
+        <div class="mb-3 flex justify-end"><PrintDocumentButton :renderer="renderAccountingDocument" :document="printJournalDocument" purpose="document" label="Cetak bukti jurnal" /></div>
         <div class="mb-4 grid grid-cols-2 gap-3 text-sm">
           <div><div class="text-xs text-slate-500">Nomor jurnal</div><div class="mt-1 font-semibold">{{ selectedJournal.journal_number }}</div></div>
           <div><div class="text-xs text-slate-500">Tanggal</div><div class="mt-1 font-medium">{{ formatDate(selectedJournal.journal_date) }}</div></div>
