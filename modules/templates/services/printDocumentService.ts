@@ -93,7 +93,8 @@ export function buildDotMatrixText(document: PrintDocument, columns = 80, pageHe
     if (current) result.push(current)
     return result.length ? result : ['']
   }
-  const output: string[] = ['\x1B@']
+  const output: string[] = ['\x1B@', '\x1B2']
+  if (width >= 120) output.push('\x0F')
   if (pageHeightMm > 0) {
     const linesPerPage = Math.max(1, Math.min(255, Math.round((pageHeightMm / 25.4) * 6)))
     output.push('\x1BC' + String.fromCharCode(linesPerPage))
@@ -121,6 +122,7 @@ export function buildDotMatrixText(document: PrintDocument, columns = 80, pageHe
   output.push('Dibuat / Disiapkan: ____________________')
   output.push('Diperiksa / Diterima: __________________')
   output.push(...wrap(document.footer ?? 'Dicetak dari ACN ERP. Cetakan ini merupakan representasi data saat dicetak.'))
+  if (width >= 120) output.push('\x12')
   output.push('\f')
   return output.join('\r\n')
 }
