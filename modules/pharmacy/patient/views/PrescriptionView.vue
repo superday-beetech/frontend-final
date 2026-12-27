@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { AlertCircle, Check, Eye, Plus, RefreshCw, Search, ShieldCheck, Truck, X } from '@lucide/vue'
 import prescriptionService, { type Prescription, type PrescriptionPayload } from '../services/prescriptionService'
 import productService, { type Product } from '@/modules/master/services/productService'
 import doctorService, { type Doctor } from '@/modules/master/services/doctorService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const router = useRouter()
 const loading = ref(false)
@@ -19,6 +21,32 @@ const status = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
 const reviewNotes = ref('')
+const printPrescriptionDocument = computed<PrintDocument>(() => ({
+  title: 'Resep Obat',
+  number: selected.value?.prescription_number ?? '—',
+  date: selected.value?.prescription_date ?? '—',
+  status: selected.value?.status ?? '—',
+  partyLabel: 'Pasien',
+  partyName: selected.value?.patient_name ?? '—',
+  metadata: [
+    { label: 'Usia', value: selected.value?.patient_age ?? '—' },
+    { label: 'Jenis kelamin', value: selected.value?.patient_gender ?? '—' },
+    { label: 'Dokter', value: selected.value?.doctor_name ?? '—' },
+    { label: 'SIP dokter', value: selected.value?.doctor_sip_number ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'product', label: 'Obat' },
+    { key: 'quantity', label: 'Jumlah', align: 'right' }, { key: 'dose', label: 'Aturan dosis' },
+    { key: 'usage', label: 'Aturan pakai' },
+  ],
+  rows: (selected.value?.items ?? []).map((item, index) => ({
+    no: index + 1, product: item.product_name, quantity: String(item.quantity) + ' ' + (item.unit_name ?? ''),
+    dose: item.dosage_instruction ?? '—', usage: item.usage_instruction ?? '—',
+  })),
+  notes: selected.value?.notes,
+  footer: 'Dokumen resep. Penyerahan obat mengikuti pemeriksaan dan kewenangan tenaga farmasi. Cetakan bukan pengganti resep asli yang diwajibkan ketentuan.',
+}))
+
 
 const form = ref({
   patient_name: '',
@@ -227,7 +255,7 @@ onMounted(load)
 
     <div v-if="selected" class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ selected.prescription_number }}</h2><p class="text-sm text-slate-500">{{ selected.patient_name }} · {{ selected.prescription_date }}</p></div>
+        <div class="flex items-start justify-between gap-3"><div><h2 class="font-semibold text-slate-900 dark:text-white">{{ selected.prescription_number }}</h2><p class="text-sm text-slate-500">{{ selected.patient_name }} · {{ selected.prescription_date }}</p></div>
         <button class="text-sm text-slate-500" @click="selected = null"><X class="h-4 w-4" /></button>
       </div>
       <div class="mt-4 space-y-2">
