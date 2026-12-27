@@ -319,13 +319,13 @@ onMounted(loadData)
                 <th class="text-right">Masuk</th>
                 <th class="text-right">Keluar</th>
                 <th class="text-right">Biaya / Unit</th>
-                <th>Catatan</th>
+                <th>Catatan</th>\n                <th>Dokumen</th>
               </tr>
             </thead>
 
             <tbody>
               <tr v-if="loading">
-                <td colspan="9" class="text-center py-5">
+                <td colspan="10" class="text-center py-5">
                   <div
                     class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-2"
                   ></div>
