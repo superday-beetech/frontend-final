@@ -5,7 +5,8 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderAccountingDocument } from '@/modules/accounting/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 const loading = ref(false)
@@ -30,7 +31,7 @@ function unwrap<T>(response: any): T {
 function currency(value: string | number | null | undefined): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(value ?? 0))
 }
-const printAccountingReport = computed<PrintDocument>(() => ({
+const printAccountingReport = computed<PrintDocumentData>(() => ({
   title: 'Laporan Rekonsiliasi Jurnal & Pajak',
   number: 'ACCOUNTING-' + dateFrom.value + '-' + dateTo.value,
   date: new Date().toLocaleDateString('id-ID'),
@@ -113,7 +114,7 @@ onMounted(() => { void loadReports() })
         <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal
           <input v-model="dateTo" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </label>
-        <PrintDocumentButton :document="printAccountingReport" purpose="report" label="Cetak laporan" />
+        <PrintDocumentButton renderer="renderAccountingDocument" :document="printAccountingReport" purpose="report" label="Cetak laporan" />
         <button type="button" :disabled="loading" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" @click="loadReports">
           <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Terapkan
         </button>
