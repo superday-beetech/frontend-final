@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import reportService, { type BatchExpiryFilter, type BatchExpiryItem, type BatchExpiryReport } from '../services/reportService'
 import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 defineOptions({ name: 'BatchExpiryView' })
 
@@ -11,6 +13,32 @@ const toast = useToast()
 const loading = ref(false)
 const exporting = ref(false)
 const report = ref<BatchExpiryReport | null>(null)
+const printBatchExpiryDocument = computed<PrintDocument>(() => ({
+  title: 'Laporan Batch & Kedaluwarsa Farmasi',
+  number: 'BATCH-EXPIRY-' + new Date().toISOString().slice(0, 10),
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Kata kunci', value: filters.keyword || 'Semua produk' },
+    { label: 'Status kedaluwarsa', value: filters.expiry_status },
+    { label: 'Ambang hari', value: filters.days },
+    { label: 'Hanya stok tersisa', value: filters.stock_only ? 'Ya' : 'Tidak' },
+  ],
+  columns: [
+    { key: 'sku', label: 'SKU' }, { key: 'product', label: 'Produk' },
+    { key: 'batch', label: 'Batch' }, { key: 'expiry', label: 'Kedaluwarsa' },
+    { key: 'remaining', label: 'Sisa stok', align: 'right' },
+    { key: 'cost', label: 'Biaya/unit', align: 'right' },
+    { key: 'status', label: 'Status' },
+  ],
+  rows: (report.value?.items ?? []).map(item => ({
+    sku: item.sku, product: item.product_name, batch: item.batch_number,
+    expiry: formatDate(item.expired_at), remaining: formatNumber(item.quantity_remaining),
+    cost: formatCurrency(item.unit_cost), status: item.expiry_status,
+  })),
+  footer: 'Laporan batch dan kedaluwarsa farmasi. Baris mengikuti halaman dan filter yang sedang ditampilkan.',
+}))
+
 const filters = reactive<BatchExpiryFilter>({
   keyword: '',
   expiry_status: 'all',
@@ -112,7 +140,7 @@ onMounted(() => loadReport())
         <h4 class="mb-1">Laporan Batch & Kedaluwarsa</h4>
         <p class="mb-0 text-sm text-slate-500">Pantau batch, sisa stok, dan tanggal kedaluwarsa pada unit aktif.</p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
         <button class="btn btn-outline-secondary" :disabled="loading || exporting" @click="printReport"><i class="ti ti-printer me-1"></i>Cetak / PDF</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('csv')">CSV</button>
         <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('excel')">Excel</button>
