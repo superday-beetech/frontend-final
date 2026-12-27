@@ -14,7 +14,8 @@ import financeService from '../services/financeService'
 import { formatCurrency } from '../utils/format'
 import FinanceExportActions from './FinanceExportActions.vue'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderFinanceDocument } from '@/modules/finance/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 interface CashTransfer {
   id: number
@@ -31,7 +32,7 @@ interface CashTransfer {
 }
 
 
-function cashTransferDocument(row: CashTransfer): PrintDocument {
+function cashTransferDocument(row: CashTransfer): PrintDocumentData {
   return {
     title: 'Bukti Transfer Kas / Bank',
     number: row.transfer_number,
@@ -277,7 +278,7 @@ onMounted(() => {
               <td class="whitespace-nowrap px-4 py-3 text-right font-medium">{{ formatCurrency(row.amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3 text-right">{{ formatCurrency(row.fee_amount) }}</td>
               <td class="px-4 py-3"><span class="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">{{ row.status }}</span></td>
-              <td class="px-4 py-3">{{ row.reference_number || '-' }}</td><td class="px-4 py-3"><PrintDocumentButton :document="cashTransferDocument(row)" purpose="document" label="Cetak" /></td>
+              <td class="px-4 py-3">{{ row.reference_number || '-' }}</td><td class="px-4 py-3"><PrintDocumentButton renderer="renderFinanceDocument" :document="cashTransferDocument(row)" purpose="document" label="Cetak" /></td>
             </tr>
           </tbody>
         </table>
