@@ -6,7 +6,8 @@ import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderProcurementDocument } from '@/modules/procurement/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const props = defineProps<{
   order: PurchaseOrderDetail
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 }>()
 const openingReceiptId = ref<number | null>(null)
 const authStore = useAuthStore()
-const printDocument = computed<PrintDocument>(() => ({
+const printDocument = computed<PrintDocumentData>(() => ({
   title: 'Purchase Order',
   number: props.order.order_number,
   date: formatDateTime(props.order.order_date),
@@ -165,7 +166,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
 </script>
 
 <template>
-  <div class="space-y-6">\n    <div class="flex justify-end"><PrintDocumentButton :document="printDocument" purpose="document" label="Cetak PO" /></div>
+  <div class="space-y-6">\n    <div class="flex justify-end"><PrintDocumentButton renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak PO" /></div>
     <!-- HEADER -->
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <div>
