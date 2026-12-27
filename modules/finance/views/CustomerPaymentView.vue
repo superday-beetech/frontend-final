@@ -270,9 +270,9 @@ onMounted(async () => {
 
       <div class="hidden overflow-x-auto lg:block">
         <table class="w-full min-w-[950px] text-left text-sm">
-          <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3">Nomor pembayaran</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pelanggan</th><th class="px-5 py-3">Dokumen sumber / alokasi</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Jumlah</th></tr></thead>
+          <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3">Nomor pembayaran</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pelanggan</th><th class="px-5 py-3">Dokumen sumber / alokasi</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Jumlah</th><th class="px-5 py-3">Dokumen</th></tr></thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="loading"><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Memuat pembayaran…</td></tr>
+            <tr v-if="loading"><td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500">Memuat pembayaran…</td></tr>
             <tr v-else-if="filteredPayments.length === 0"><td colspan="6" class="px-5 py-12 text-center"><p class="font-medium text-slate-700 dark:text-slate-200">Pembayaran tidak ditemukan</p><p class="mt-1 text-xs text-slate-500">Ubah filter atau catat pembayaran pelanggan baru.</p></td></tr>
             <tr v-for="payment in paginatedPayments" :key="payment.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
               <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">{{ payment.payment_number }}</td><td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ formatDate(payment.payment_date) }}</td><td class="px-5 py-4">{{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}</td>
