@@ -40,7 +40,7 @@ export function buildPrintDocumentHtml(document: PrintDocument): string {
   const totals = (document.totals ?? []).map((item) =>
     '<div class="total-row"><span>' + escapeHtml(item.label) + '</span><strong>' + escapeHtml(item.value) + '</strong></div>',
   ).join('')
-  return \`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\${escapeHtml(document.title)} · \${escapeHtml(document.number)}</title>
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(document.title)} · ${escapeHtml(document.number)}</title>
 <style>
 @page{margin:14mm}
 *{box-sizing:border-box}body{font:10pt/1.45 Arial,Helvetica,sans-serif;color:#172033;margin:0}
@@ -59,16 +59,16 @@ th{background:#edf1f5;font-weight:700}th,td{padding:7px 8px;border:1px solid #cb
 .signatures div{border-top:1px solid #64748b;padding-top:6px}.footer{margin-top:24px;padding-top:8px;border-top:1px solid #cbd5e1;color:#64748b;font-size:8pt}
 @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}tr{break-inside:avoid}thead{display:table-header-group}}
 </style></head><body>
-<header><div class="brand"><strong>\${escapeHtml(document.organizationName ?? 'ACN')}</strong>\${escapeHtml(document.organizationAddress ?? 'Dokumen operasional')}</div>
-<div style="text-align:right"><h1>\${escapeHtml(document.title)}</h1><div class="docno">\${escapeHtml(document.number)}</div><div style="margin-top:6px"><span class="status">\${escapeHtml(document.status ?? 'Dokumen')}</span></div></div></header>
-<div class="meta"><div class="meta-item"><span>Tanggal</span><strong>\${escapeHtml(document.date ?? '—')}</strong></div>\${metadata}</div>
-\${party}
-<table><thead><tr>\${columns}</tr></thead><tbody>\${rows || '<tr><td colspan="' + document.columns.length + '">Tidak ada rincian item.</td></tr>'}</tbody></table>
-\${totals ? '<section class="summary">' + totals + '</section>' : ''}
-\${document.notes ? '<section class="notes"><strong>Catatan</strong><div>' + escapeHtml(document.notes) + '</div></section>' : ''}
+<header><div class="brand"><strong>${escapeHtml(document.organizationName ?? 'ACN')}</strong>${escapeHtml(document.organizationAddress ?? 'Dokumen operasional')}</div>
+<div style="text-align:right"><h1>${escapeHtml(document.title)}</h1><div class="docno">${escapeHtml(document.number)}</div><div style="margin-top:6px"><span class="status">${escapeHtml(document.status ?? 'Dokumen')}</span></div></div></header>
+<div class="meta"><div class="meta-item"><span>Tanggal</span><strong>${escapeHtml(document.date ?? '—')}</strong></div>${metadata}</div>
+${party}
+<table><thead><tr>${columns}</tr></thead><tbody>${rows || '<tr><td colspan="' + document.columns.length + '">Tidak ada rincian item.</td></tr>'}</tbody></table>
+${totals ? '<section class="summary">' + totals + '</section>' : ''}
+${document.notes ? '<section class="notes"><strong>Catatan</strong><div>' + escapeHtml(document.notes) + '</div></section>' : ''}
 <section class="signatures"><div>Dibuat / Disiapkan</div><div>Diperiksa / Diterima</div></section>
-<div class="footer">\${escapeHtml(document.footer ?? 'Dicetak dari ACN ERP. Cetakan ini merupakan representasi data pada saat dokumen dicetak.')}</div>
-</body></html>\`
+<div class="footer">${escapeHtml(document.footer ?? 'Dicetak dari ACN ERP. Cetakan ini merupakan representasi data pada saat dokumen dicetak.')}</div>
+</body></html>`
 }
 
 export function buildDotMatrixText(document: PrintDocument, columns = 80): string {
