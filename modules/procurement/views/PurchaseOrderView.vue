@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, Eye, Pencil, Trash2, CheckCircle2, FileSpreadsheet, FileText, Printer, RefreshCw, MoreHorizontal } from '@lucide/vue'
+import { Plus, Search, Eye, Pencil, Trash2, CheckCircle2, FileText, RefreshCw, MoreHorizontal } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 import { http as api } from '@/core/api/client'
