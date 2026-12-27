@@ -217,6 +217,27 @@ export const printerConfigurationService = {
     const id = cached.configuration.routes[purpose]
     return cached.configuration.profiles.find(profile => profile.id === id) ?? null
   },
+  async printHtmlForPurpose(purpose: PrintPurpose, html: string, copies = 1): Promise<void> {
+    let loaded: LoadedPrinterDevice | null = null
+    try {
+      loaded = await this.loadDevice()
+    } catch {
+      // A tenant-scoped profile is never read from cache when the active scope cannot be verified.
+    }
+    const profileId = loaded?.configuration.routes[purpose] ?? ''
+    const profile = loaded?.configuration.profiles.find(item => item.id === profileId) ?? null
+    const selected: PrinterProfile = profile ?? {
+      id: 'default-html', name: 'Default printer', adapter: getDefaultPrinterAdapterId(),
+      deviceName: 'Default printer', connection: 'system', protocol: 'html',
+      paperWidthMm: 210, paperHeightMm: 297, marginMm: 10, isDefault: true,
+    }
+    await requirePlatformCapability('printer.adapter.' + selected.adapter)
+    const driver = printerAdapterRegistry.get(selected.adapter)
+    if (!driver || !driver.protocols.includes('html')) {
+      throw new Error('Profil printer tujuan tidak mendukung HTML/driver print. Pilih profil Browser atau QZ Tray yang mendukung HTML.')
+    }
+    await driver.printHtml(selected, html, Math.max(1, Math.min(20, Math.floor(copies))))
+  },
   async printPdfForPurpose(purpose: PrintPurpose, blob: Blob, fallbackWindow: Window, copies = 1): Promise<void> {
     let profile: PrinterProfile | null = null
     try {
