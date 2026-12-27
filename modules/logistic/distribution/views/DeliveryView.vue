@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { ShoppingCart } from "@lucide/vue";
 import { useRouter } from "vue-router";
 
 import { useToast } from "@/shared/composables/useToast";
 import { useModal } from "@/shared/composables/useModal";
 import DeliveryDetailView from "./DeliveryDetailView.vue";
-import DistributionOrderDetailView from "./DistributionOrderDetailView.vue";
+import DistributionOrderDetailView from "@/modules/sales/distribution/views/DistributionOrderDetailView.vue";
 
-import distributionService from "../services/distributionService";
+import distributionService from "@/modules/sales/distribution/services/distributionService";
 import deliveryService from "../services/deliveryService";
 
 import type { Delivery, DistributionOrder } from "../types/distribution";
@@ -154,7 +155,7 @@ async function openOrder(delivery: DeliveryRow) {
 }
 
 function goToOrders() {
-  router.push("/pharmacy/distribution/distribution-order");
+  router.push("/sales/distribution/orders");
 }
 
 onMounted(loadDeliveries);
@@ -170,7 +171,7 @@ onMounted(loadDeliveries);
       </div>
 
       <button type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700" @click="goToOrders">
-        <i class="ti ti-shopping-cart me-1"></i>
+        <ShoppingCart class="h-4 w-4" />
         Daftar Pesanan
       </button>
     </div>
