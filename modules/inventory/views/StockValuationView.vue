@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, Search, RotateCcw, AlertTriangle, CheckCircle2, Wallet, Boxes } from '@lucide/vue'
 import { inventoryService } from '../services/inventoryService'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
@@ -7,6 +7,8 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 import type { InventoryPagination, StockValuationResult, StockValuationRow, StockValuationSummary } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const rows = ref<StockValuationRow[]>([])
@@ -19,6 +21,36 @@ const page = ref(1)
 const perPage = ref(25)
 let requestId = 0
 
+
+const printValuationDocument = computed<PrintDocument>(() => ({
+  title: 'Laporan Penilaian Persediaan',
+  number: 'VALUATION-' + new Date().toISOString().slice(0, 10),
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Filter produk', value: search.value || 'Semua produk' },
+    { label: 'Lokasi', value: locationId.value ?? 'Semua lokasi' },
+    { label: 'Jumlah produk pada halaman', value: rows.value.length },
+  ],
+  columns: [
+    { key: 'sku', label: 'SKU' }, { key: 'product', label: 'Produk' },
+    { key: 'location', label: 'Lokasi' }, { key: 'batch', label: 'Batch / Serial' },
+    { key: 'quantity', label: 'Qty tersedia', align: 'right' },
+    { key: 'cost', label: 'Biaya/unit', align: 'right' }, { key: 'value', label: 'Nilai stok', align: 'right' },
+  ],
+  rows: rows.value.map(row => ({
+    sku: row.sku, product: row.product_name, location: row.location_name,
+    batch: batchLabel(row), quantity: number(row.quantity_available),
+    cost: currency(row.unit_cost), value: currency(row.stock_value),
+  })),
+  totals: [
+    { label: 'Nilai persediaan total', value: currency(summary.value?.stock_value) },
+    { label: 'Qty di tangan', value: number(summary.value?.quantity_on_hand) },
+    { label: 'Metode FIFO', value: currency(summary.value?.fifo_stock_value) },
+    { label: 'Metode Average', value: currency(summary.value?.weighted_average_stock_value) },
+  ],
+  footer: 'Laporan penilaian persediaan. Rincian tabel mengikuti halaman dan filter yang sedang ditampilkan; ringkasan mengikuti agregat hasil backend.',
+}))
 const pagination = ref<InventoryPagination>({
   page: 1, per_page: 25, total: 0, total_pages: 0, has_next: false, has_prev: false,
 })
@@ -93,7 +125,7 @@ onMounted(() => { void loadData() })
           Nilai persediaan berdasarkan metode costing produk, saldo lokasi, dan layer biaya yang masih tersisa.
         </p>
       </div>
-      <button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton :document="printValuationDocument" purpose="report" label="Cetak laporan" /><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
         <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Muat ulang
       </button>
     </header>
