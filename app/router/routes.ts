@@ -129,6 +129,12 @@ export const staticRoutes: RouteRecordRaw[] = [
           title: 'Jenis Unit Organisasi',
         },
       },
+      {
+        path: '/procurement/purchase-orders/:id',
+        name: 'PurchaseOrderDetail',
+        component: resolveView('procurement/views/PurchaseOrderDetailView'),
+        meta: { requiresAuth: true, title: 'Detail Purchase Order' },
+      },
       // Route halaman Sales non-POS didaftarkan dari `menus` melalui navigation API.
       // POS tetap menjadi route statis karena memakai PosLayout khusus; item menunya
       // tetap berasal dari database dan hanya menentukan visibilitas/akses navigasi.
