@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { ChevronDown, MoreHorizontal } from '@lucide/vue'
+import { MoreHorizontal } from '@lucide/vue'
 
 export interface TableRowAction {
   key: string
