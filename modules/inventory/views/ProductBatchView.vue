@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 
 import { inventoryService } from '../services/inventoryService'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'
 import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
@@ -286,88 +287,9 @@ onMounted(() => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="isBusy"
-          @click="printBatches"
-        >
-          <Printer class="h-4 w-4" />
-          <span>Cetak PDF</span>
-        </button>
+        <ExportDropdown :disabled="isBusy" :loading="exporting" @select="format => format === 'pdf' ? printBatches() : exportBatches(format)" />
 
         <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="isBusy"
-          @click="exportBatches('csv')"
-        >
-          <FileText class="h-4 w-4" />
-          CSV
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          :disabled="isBusy"
-          @click="exportBatches('excel')"
-        >
-          <FileSpreadsheet class="h-4 w-4" />
-          Excel
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-slate-950"
-          :disabled="isBusy"
-          @click="loadData"
-        >
-          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
-          Refresh
-        </button>
-      </div>
-    </header>
-
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="border-b border-slate-200 p-4 dark:border-slate-800 sm:p-5">
-        <div
-          class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(260px,1.5fr)_minmax(160px,0.8fr)_120px_auto] xl:items-end"
-        >
-          <InventoryLocationSelect :model-value="locationId" :disabled="isBusy" @update:model-value="changeLocation" />
-
-          <div class="min-w-0">
-            <BaseInput
-              id="batch-search"
-              v-model="search"
-              type="search"
-              autocomplete="off"
-              label="Cari batch atau produk"
-              placeholder="Nomor batch, SKU, atau nama produk..."
-              :disabled="isBusy"
-              @keyup.enter="searchData"
-            />
-          </div>
-
-          <div>
-            <BaseSelect
-              v-model="status"
-              label="Status batch"
-              :options="statusOptions"
-              :disabled="isBusy"
-            />
-          </div>
-
-          <div>
-            <BaseSelect
-              :model-value="perPage"
-              label="Baris"
-              :options="perPageOptions"
-              :disabled="isBusy"
-              @update:model-value="changePerPage(String($event ?? perPage))"
-            />
-          </div>
-
-          <button
             type="button"
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-slate-950"
             :disabled="isBusy"
