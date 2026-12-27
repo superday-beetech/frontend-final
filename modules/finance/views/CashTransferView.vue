@@ -13,6 +13,8 @@ import { formatDate } from '@/core/utils/formatter'
 import financeService from '../services/financeService'
 import { formatCurrency } from '../utils/format'
 import FinanceExportActions from './FinanceExportActions.vue'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 interface CashTransfer {
   id: number
@@ -28,6 +30,26 @@ interface CashTransfer {
   status: string
 }
 
+
+function cashTransferDocument(row: CashTransfer): PrintDocument {
+  return {
+    title: 'Bukti Transfer Kas / Bank',
+    number: row.transfer_number,
+    date: row.transfer_date,
+    status: row.status,
+    metadata: [
+      { label: 'Dari', value: methodLabel(row.from_payment_method) },
+      { label: 'Ke', value: methodLabel(row.to_payment_method) },
+      { label: 'Referensi', value: row.reference_number ?? '—' },
+      { label: 'Biaya transfer', value: formatCurrency(row.fee_amount) },
+      { label: 'Metode biaya', value: row.fee_payment_method ? methodLabel(row.fee_payment_method) : '—' },
+    ],
+    columns: [{ key: 'description', label: 'Keterangan' }, { key: 'amount', label: 'Jumlah', align: 'right' }],
+    rows: [{ description: 'Pemindahan saldo antar kas / bank', amount: formatCurrency(row.amount) }],
+    totals: [{ label: 'Nilai transfer', value: formatCurrency(row.amount) }, { label: 'Biaya transfer', value: formatCurrency(row.fee_amount) }],
+    notes: row.notes,
+  }
+}
 const authStore = useAuthStore()
 const toast = useToast()
 const confirmDialog = useConfirm()
@@ -255,7 +277,7 @@ onMounted(() => {
               <td class="whitespace-nowrap px-4 py-3 text-right font-medium">{{ formatCurrency(row.amount) }}</td>
               <td class="whitespace-nowrap px-4 py-3 text-right">{{ formatCurrency(row.fee_amount) }}</td>
               <td class="px-4 py-3"><span class="rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">{{ row.status }}</span></td>
-              <td class="px-4 py-3">{{ row.reference_number || '-' }}</td>
+              <td class="px-4 py-3">{{ row.reference_number || '-' }}</td><td class="px-4 py-3"><PrintDocumentButton :document="cashTransferDocument(row)" purpose="document" label="Cetak" /></td>
             </tr>
           </tbody>
         </table>
