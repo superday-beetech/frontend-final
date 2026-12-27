@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { salesFulfillmentService, type SalesFulfillment } from '@/modules/sales/services/salesWorkflowService'
-import { salesShipmentService, type SalesShipment } from '@/modules/sales/services/salesShipmentService'
+import { salesShipmentService, type SalesShipment } from '@/modules/logistic/services/salesShipmentService'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
