@@ -100,13 +100,10 @@ function itemDiscountAmount(item: OrderItemForm): number {
 }
 
 // ── Actions ──
-async function refreshPreviewNumber() {
-  try {
-    form.value.order_number = await distributionService.previewOrderNumber()
-  } catch (error: any) {
-    form.value.order_number = ''
-    toast.error(error?.response?.data?.message || error?.message || 'Gagal mengambil nomor pesanan otomatis.')
-  }
+function refreshPreviewNumber() {
+  // Nomor resmi ditetapkan backend dalam transaksi simpan agar tidak bentrok
+  // ketika beberapa operator membuat pesanan pada waktu bersamaan.
+  form.value.order_number = ''
 }
 
 async function toggleNumberMode() {
@@ -117,7 +114,7 @@ async function toggleNumberMode() {
   }
 
   form.value.number_mode = 'automatic'
-  await refreshPreviewNumber()
+  refreshPreviewNumber()
 }
 
 async function loadMasterData() {
@@ -132,7 +129,6 @@ async function loadMasterData() {
     loadingMaster.value = false
   }
 
-  await refreshPreviewNumber()
 }
 
 function addItem() {
@@ -306,7 +302,7 @@ onMounted(loadMasterData)
                   v-model="form.order_number"
                   type="text"
                   :readonly="form.number_mode === 'automatic'"
-                  :placeholder="form.number_mode === 'automatic' ? 'Memuat nomor dari server...' : 'Masukkan nomor pesanan'"
+                  :placeholder="form.number_mode === 'automatic' ? 'Nomor dibuat otomatis saat disimpan' : 'Masukkan nomor pesanan'"
                   class="w-full min-w-0 flex-1 border-0 bg-transparent px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:text-slate-500 dark:text-slate-100"
                   :class="{
                     'bg-slate-50 text-slate-500 dark:bg-slate-800/50 cursor-not-allowed': form.number_mode === 'automatic',
