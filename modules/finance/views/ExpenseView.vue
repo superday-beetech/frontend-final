@@ -15,6 +15,8 @@ import type { ExpensePayload } from '../types/finance'
 import ExpenseFormModal from './ExpenseFormModal.vue'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter.ts'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const confirmDialog = useConfirm()
@@ -32,6 +34,24 @@ interface ExpenseRow {
   notes?: string | null
 }
 
+
+function expenseVoucherDocument(expense: ExpenseRow): PrintDocument {
+  return {
+    title: 'Voucher Pengeluaran',
+    number: expense.expense_number,
+    date: expense.expense_date,
+    status: 'Tercatat',
+    metadata: [
+      { label: 'Kategori', value: formatCategory(expense.category) },
+      { label: 'Metode pembayaran', value: formatPaymentMethod(expense.payment_method) },
+      { label: 'Referensi', value: expense.reference_number ?? '—' },
+    ],
+    columns: [{ key: 'description', label: 'Uraian' }, { key: 'amount', label: 'Jumlah', align: 'right' }],
+    rows: [{ description: expense.description, amount: formatCurrency(expense.amount) }],
+    totals: [{ label: 'Total pengeluaran', value: formatCurrency(expense.amount) }],
+    notes: expense.notes,
+  }
+}
 const modalStore = useModal()
 
 const expenses = ref<ExpenseRow[]>([])
@@ -255,6 +275,7 @@ onMounted(() => {
                 <td class="text-right font-semibold">
                   {{ formatCurrency(expense.amount) }}
                 </td>
+                <td><PrintDocumentButton :document="expenseVoucherDocument(expense)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
