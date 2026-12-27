@@ -17,6 +17,8 @@ import type {
 } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 interface AdjustmentLine {
   key: number
@@ -39,6 +41,33 @@ const products = ref<Product[]>([])
 const locations = ref<InventoryLocation[]>([])
 const rows = ref<InventoryAdjustment[]>([])
 const selectedDetail = ref<InventoryAdjustmentDetail | null>(null)
+const printAdjustmentDocument = computed<PrintDocument>(() => ({
+  title: 'Bukti Stock Adjustment',
+  number: String(selectedDetail.value?.adjustment.adjustment_number ?? '—'),
+  date: selectedDetail.value?.adjustment.adjustment_date ?? '—',
+  status: selectedDetail.value?.adjustment.status ?? '—',
+  metadata: [
+    { label: 'Lokasi', value: selectedDetail.value?.adjustment.location_name ?? selectedDetail.value?.adjustment.location_code ?? '—' },
+    { label: 'Alasan', value: selectedDetail.value?.adjustment.reason ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' }, { key: 'product', label: 'Produk' },
+    { key: 'identity', label: 'Batch / Serial' }, { key: 'direction', label: 'Arah' },
+    { key: 'quantity', label: 'Qty', align: 'right' }, { key: 'cost', label: 'Nilai', align: 'right' },
+  ],
+  rows: (selectedDetail.value?.items ?? []).map((line, index) => ({
+    no: index + 1, product: line.product_name ?? line.sku ?? ('Produk #' + line.product_id),
+    identity: line.serial_number ?? line.lot_code ?? line.batch_number ?? 'Tanpa batch',
+    direction: line.direction === 'in' ? 'Masuk' : 'Keluar', quantity: line.quantity,
+    cost: formatCurrency(line.cost_amount),
+  })),
+  totals: [
+    { label: 'Nilai penambahan', value: formatCurrency(selectedDetail.value?.adjustment.total_gain_value ?? 0) },
+    { label: 'Nilai pengurangan', value: formatCurrency(selectedDetail.value?.adjustment.total_loss_value ?? 0) },
+  ],
+  notes: selectedDetail.value?.adjustment.notes,
+}))
+
 const detailLoading = ref(false)
 const showForm = ref(false)
 
@@ -406,7 +435,7 @@ onMounted(loadData)
           <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Detail {{ selectedDetail.adjustment.adjustment_number }}</h2>
           <p class="mt-1 text-xs text-slate-500">{{ selectedDetail.adjustment.location_name }} · {{ selectedDetail.adjustment.adjustment_date }} · {{ selectedDetail.adjustment.status }}</p>
         </div>
-        <button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button>
+        <div class="flex items-center gap-2"><PrintDocumentButton :document="printAdjustmentDocument" purpose="document" label="Cetak bukti" /><button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button></div>
       </div>
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
