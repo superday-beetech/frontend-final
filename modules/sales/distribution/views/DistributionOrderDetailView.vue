@@ -159,6 +159,7 @@ onMounted(loadDetail)
         </div>
 
         <div class="flex gap-2">
+          <PrintDocumentButton :document="printDocument" purpose="document" label="Cetak pesanan" />
           <BaseButton variant="secondary" @click="emit('close')">
             <ArrowLeft class="w-4 h-4 mr-1.5" />
             Kembali
