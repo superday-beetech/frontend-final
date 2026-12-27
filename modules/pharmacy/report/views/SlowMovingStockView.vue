@@ -4,6 +4,8 @@ import { RefreshCw, Search, PackageX, Clock3, AlertTriangle } from '@lucide/vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter'
 import reportService, { type SlowMovingStockFilter, type SlowMovingStockReport, type SlowMovingStockItem } from '../services/reportService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 defineOptions({ name: 'PharmacySlowMovingStockView' })
 
@@ -18,6 +20,35 @@ const filters = reactive<SlowMovingStockFilter>({
 
 const items = computed(() => report.value?.items ?? [])
 const summary = computed(() => report.value?.summary)
+const printReportDocument = computed<PrintDocument>(() => ({
+  title: 'Laporan Slow & Dead Stock Farmasi',
+  number: 'PHARMACY-STOCK-' + new Date().toISOString().slice(0, 10),
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Umur stok minimum', value: filters.stale_days + ' hari' },
+    { label: 'Filter status', value: filters.status },
+    { label: 'Jumlah produk', value: summary.value?.product_count ?? 0 },
+  ],
+  columns: [
+    { key: 'sku', label: 'SKU' }, { key: 'product', label: 'Produk' },
+    { key: 'status', label: 'Kondisi' }, { key: 'stock', label: 'Stok tersedia', align: 'right' },
+    { key: 'value', label: 'Estimasi nilai', align: 'right' },
+    { key: 'last_issue', label: 'Terakhir keluar' }, { key: 'expiry', label: 'Kedaluwarsa terdekat' },
+  ],
+  rows: items.value.map(item => ({
+    sku: item.sku, product: item.product_name, status: statusLabel(item.movement_status),
+    stock: formatNumber(item.available_stock), value: formatCurrency(item.estimated_stock_value),
+    last_issue: item.last_issue_date ? formatDate(item.last_issue_date) : 'Belum pernah',
+    expiry: item.nearest_expiry ? formatDate(item.nearest_expiry) : '—',
+  })),
+  totals: [
+    { label: 'Total stok tersedia', value: formatNumber(summary.value?.total_available_stock ?? 0) },
+    { label: 'Estimasi nilai stok', value: formatCurrency(summary.value?.estimated_stock_value ?? 0) },
+  ],
+  footer: 'Laporan analisis pergerakan stok farmasi. Gunakan sebagai alat pemantauan, bukan pengganti evaluasi operasional.',
+}))
+
 
 async function loadData(): Promise<void> {
   if (loading.value) return
@@ -77,7 +108,7 @@ onMounted(loadData)
           Identifikasi persediaan yang lama tidak terjual atau dikirim, termasuk nilai stok dan risiko kedaluwarsa.
         </p>
       </div>
-      <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton :document="printReportDocument" purpose="report" label="Cetak laporan" /><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
         <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         Perbarui
       </button>
