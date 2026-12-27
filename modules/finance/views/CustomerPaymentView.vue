@@ -278,7 +278,7 @@ onMounted(async () => {
             <tr v-for="payment in paginatedPayments" :key="payment.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
               <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">{{ payment.payment_number }}</td><td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ formatDate(payment.payment_date) }}</td><td class="px-5 py-4">{{ customerNames.get(payment.customer_id) ?? `Pelanggan #${payment.customer_id}` }}</td>
               <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ payment.sales_invoice_id ? `Sales Invoice #${payment.sales_invoice_id}` : payment.sale_id ? `Penjualan POS #${payment.sale_id}` : payment.distribution_order_id ? (distributionOrderNumbers.get(payment.distribution_order_id) ?? `#${payment.distribution_order_id}`) : 'Uang muka · belum dialokasikan' }}</td>
-              <td class="px-5 py-4">{{ formatPaymentMethod(payment.payment_method) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(payment.amount) }}</td><td class="px-5 py-4"><PrintDocumentButton renderer="renderFinanceDocument" :document="customerPaymentDocument(payment)" purpose="document" label="Cetak" /></td>
+              <td class="px-5 py-4">{{ formatPaymentMethod(payment.payment_method) }}</td><td class="px-5 py-4 text-right font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(payment.amount) }}</td><td class="px-5 py-4"><PrintDocumentButton :renderer="renderFinanceDocument" :document="customerPaymentDocument(payment)" purpose="document" label="Cetak" /></td>
             </tr>
           </tbody>
         </table>
