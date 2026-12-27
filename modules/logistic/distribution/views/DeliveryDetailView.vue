@@ -461,7 +461,7 @@ onMounted(loadDetail)
       </div>
 
       <div class="flex items-center gap-2">
-        <PrintDocumentButton renderer="renderLogisticDocument" v-if="delivery" :document="printDeliveryDocument" purpose="document" label="Cetak surat jalan" />
+        <PrintDocumentButton :renderer="renderLogisticDocument" v-if="delivery" :document="printDeliveryDocument" purpose="document" label="Cetak surat jalan" />
         <button
           type="button"
           class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
