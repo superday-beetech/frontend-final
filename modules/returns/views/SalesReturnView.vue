@@ -8,6 +8,7 @@ import BaseOffcanvas from '@/shared/components/ui/overlay/BaseOffcanvas.vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import SalesReturnCreateView from './SalesReturnCreateView.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
+import TableRowActionMenu, { type TableRowAction } from '@/shared/components/ui/data/TableRowActionMenu.vue'
 import SalesPageHeader from '@/modules/sales/components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '@/modules/sales/components/shared/SalesStatusBadge.vue'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -26,6 +27,15 @@ const formatDate=(v:string)=>v?new Intl.DateTimeFormat('id-ID',{day:'2-digit',mo
 function unwrap(r:any){return r?.data?.data}
 async function load(){const current=++seq;loading.value=true;try{const result=unwrap(await returnsService.listSales());if(current!==seq)return;const data=Array.isArray(result?.items)?result.items:Array.isArray(result)?result:[];const filtered=data.filter((r:SalesReturn)=>(!status.value||r.status===status.value)&&(!search.value.trim()||[r.return_number,r.customer_name,r.delivery_number,String(r.delivery_id)].some(v=>String(v||'').toLowerCase().includes(search.value.trim().toLowerCase()))));total.value=filtered.length;totalPages.value=Math.max(1,Math.ceil(total.value/perPage.value));if(page.value>totalPages.value)page.value=totalPages.value;rows.value=filtered.slice((page.value-1)*perPage.value,page.value*perPage.value)}catch(e){if(current===seq)toast.error(e instanceof Error?e.message:'Gagal memuat Sales Return.')}finally{if(current===seq)loading.value=false}}
 async function detail(id:number){detailLoading.value=true;selected.value=null;try{selected.value=unwrap(await returnsService.showSales(id))}catch(e){toast.error(e instanceof Error?e.message:'Gagal memuat detail Sales Return.')}finally{detailLoading.value=false}}
+function returnActions(row: SalesReturn): TableRowAction[] {
+  const actions: TableRowAction[] = [{ key: 'detail', label: 'Detail' }]
+  if (row.status === 'draft') actions.push({ key: 'post', label: 'Posting retur', danger: false, disabled: postingId.value === row.id })
+  return actions
+}
+function handleReturnAction(row: SalesReturn, action: string): void {
+  if (action === 'detail') void detail(row.id)
+  else if (action === 'post') void post(row)
+}
 async function post(row:SalesReturn){if(postingId.value!==null||row.status!=='draft')return;const ok=await confirm({title:'Posting Sales Return?',message:'Kuantitas yang dinyatakan layak restock akan kembali ke persediaan dan jurnal retur akan dibuat. Pastikan detail sudah benar.',confirmText:'Posting Retur',variant:'warning'});if(!ok)return;postingId.value=row.id;try{await returnsService.postSales(row.id);toast.success('Sales Return berhasil diposting.');await load();if(selected.value?.id===row.id)await detail(row.id)}catch(e){toast.error(e instanceof Error?e.message:'Gagal posting Sales Return.')}finally{postingId.value=null}}
 function create(){createModalOpen.value=true}
 function handleCreated(){createModalOpen.value=false;page.value=1;void load()}
@@ -55,7 +65,7 @@ onMounted(()=>void load());onBeforeUnmount(()=>{seq++;if(timer)clearTimeout(time
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
           <tr v-for="row in rows" :key="row.id" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
             <td class="px-5 py-4"><p class="font-semibold text-slate-900 dark:text-white">{{ row.return_number }}</p><p class="mt-1 text-xs text-slate-500">{{ formatDate(row.return_date) }}</p></td><td class="px-5 py-4">{{ row.delivery_number || ('Delivery #' + row.delivery_id) }}<p class="mt-1 text-xs text-slate-400">Pelanggan {{ row.customer_name || ('#' + row.customer_id) }}</p></td><td class="px-5 py-4 text-right tabular-nums">{{ row.total_items }} item · {{ row.total_quantity }} qty</td><td class="px-5 py-4 text-right font-semibold tabular-nums">{{ formatCurrency(row.total_amount) }}</td><td class="px-5 py-4"><SalesStatusBadge :status="row.status" /></td>
-            <td class="px-5 py-4"><div class="flex justify-end gap-1"><BaseButton variant="ghost" size="sm" icon-only :aria-label="'Detail '+row.return_number" @click="detail(row.id)"><Eye class="size-4"/></BaseButton><BaseButton v-if="row.status==='draft'" variant="secondary" size="sm" :loading="postingId===row.id" @click="post(row)"><RotateCcw class="size-4"/> Posting</BaseButton></div></td>
+            <td class="px-5 py-4"><div class="flex justify-end"><TableRowActionMenu :actions="returnActions(row)" :disabled="postingId === row.id" @select="action => handleReturnAction(row, action)" /></div></td>
           </tr>
           <tr v-if="!loading && rows.length===0"><td colspan="6" class="px-5 py-14 text-center"><p class="font-medium text-slate-700 dark:text-slate-200">Tidak ada Sales Return</p><p class="mt-1 text-sm text-slate-500">Ubah filter atau buat dokumen retur baru.</p></td></tr>
           <tr v-if="loading && rows.length===0"><td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">Memuat data retur…</td></tr>
