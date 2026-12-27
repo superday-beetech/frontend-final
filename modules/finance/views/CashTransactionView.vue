@@ -8,6 +8,8 @@ import { useToast } from '@/shared/composables/useToast'
 import financeService from '../services/financeService'
 import { formatCurrency } from '@/modules/finance/utils/format'
 import { formatDate } from '@/core/utils/formatter'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 
@@ -23,6 +25,24 @@ interface CashTransaction {
   notes?: string | null
 }
 
+
+function cashTransactionDocument(item: CashTransaction): PrintDocument {
+  const incoming = isCashIn(item.transaction_type)
+  return {
+    title: incoming ? 'Bukti Kas Masuk' : 'Bukti Kas Keluar',
+    number: item.transaction_number || ('CASH-' + item.id),
+    date: item.transaction_date,
+    status: 'Tercatat',
+    metadata: [
+      { label: 'Jenis transaksi', value: formatType(item.transaction_type) },
+      { label: 'Referensi sumber', value: formatReference(item.reference_type) + (item.reference_id ? ' #' + item.reference_id : '') },
+    ],
+    columns: [{ key: 'description', label: 'Uraian' }, { key: 'amount', label: 'Jumlah', align: 'right' }],
+    rows: [{ description: item.description ?? item.notes ?? 'Transaksi kas', amount: formatCurrency(item.amount) }],
+    totals: [{ label: incoming ? 'Kas masuk' : 'Kas keluar', value: formatCurrency(item.amount) }],
+    notes: item.notes,
+  }
+}
 const transactions = ref<CashTransaction[]>([])
 const loading = ref(false)
 const search = ref('')
@@ -317,6 +337,7 @@ onMounted(() => {
                   {{ isCashIn(item.transaction_type) ? '+' : isCashOut(item.transaction_type) ? '-' : '' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
+                <td><PrintDocumentButton :document="cashTransactionDocument(item)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
