@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, ShieldCheck, AlertTriangle, FileText } from '@lucide/vue'
 import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import { useToast } from '@/shared/composables/useToast'
 import accountingService from '../services/accountingService'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 const toast = useToast()
 const loading = ref(false)
@@ -28,6 +30,41 @@ function unwrap<T>(response: any): T {
 function currency(value: string | number | null | undefined): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(value ?? 0))
 }
+const printAccountingReport = computed<PrintDocument>(() => ({
+  title: 'Laporan Rekonsiliasi Jurnal & Pajak',
+  number: 'ACCOUNTING-' + dateFrom.value + '-' + dateTo.value,
+  date: new Date().toLocaleDateString('id-ID'),
+  status: 'Laporan',
+  metadata: [
+    { label: 'Periode awal', value: dateFrom.value },
+    { label: 'Periode akhir', value: dateTo.value },
+    { label: 'Status rekonsiliasi', value: reconciliation.value?.summary?.is_reconciled ? 'Seimbang' : 'Perlu diperiksa' },
+    { label: 'Jumlah jurnal', value: reconciliation.value?.summary?.journal_count ?? 0 },
+  ],
+  columns: [
+    { key: 'journal', label: 'Nomor jurnal' }, { key: 'date', label: 'Tanggal' },
+    { key: 'debit_header', label: 'Debit header', align: 'right' },
+    { key: 'debit_lines', label: 'Debit rincian', align: 'right' },
+    { key: 'credit_header', label: 'Kredit header', align: 'right' },
+    { key: 'credit_lines', label: 'Kredit rincian', align: 'right' },
+  ],
+  rows: (reconciliation.value?.exceptions ?? []).map((row: any) => ({
+    journal: row.journal_number, date: row.journal_date,
+    debit_header: currency(row.header_debit), debit_lines: currency(row.line_debit),
+    credit_header: currency(row.header_credit), credit_lines: currency(row.line_credit),
+  })),
+  totals: [
+    { label: 'Debit header', value: currency(reconciliation.value?.summary?.header_debit) },
+    { label: 'Kredit header', value: currency(reconciliation.value?.summary?.header_credit) },
+    { label: 'Debit rincian', value: currency(reconciliation.value?.summary?.line_debit) },
+    { label: 'Kredit rincian', value: currency(reconciliation.value?.summary?.line_credit) },
+    { label: 'Pajak masukan', value: currency(taxReport.value?.input_tax?.debit) },
+    { label: 'Pajak keluaran', value: currency(taxReport.value?.output_tax?.credit) },
+    { label: 'Posisi pajak bersih', value: currency(taxReport.value?.net_tax_position) },
+  ],
+  notes: taxReport.value?.disclaimer ?? reportError.value,
+}))
+
 
 async function loadReports(): Promise<void> {
   if (!dateFrom.value || !dateTo.value || dateFrom.value > dateTo.value) {
@@ -76,6 +113,7 @@ onMounted(() => { void loadReports() })
         <label class="text-sm text-slate-600 dark:text-slate-300">Sampai tanggal
           <input v-model="dateTo" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </label>
+        <PrintDocumentButton :document="printAccountingReport" purpose="report" label="Cetak laporan" />
         <button type="button" :disabled="loading" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" @click="loadReports">
           <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Terapkan
         </button>
