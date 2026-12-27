@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import reportService, { type StockCardFilter, type StockCardReport } from '../services/reportService'
 import { useToast } from '@/shared/composables/useToast'
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/core/utils/formatter'
-import { printerConfigurationService } from '@/modules/templates/services/printerConfigurationService'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
 import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
 import type { PrintDocumentData } from '@/modules/templates/types/print'
@@ -173,31 +172,6 @@ async function downloadFile(type: 'csv' | 'excel' | 'pdf'): Promise<void> {
     toast.success('Laporan berhasil diunduh.')
   } catch (error: any) {
     toast.error(error?.response?.data?.message || error?.message || 'Gagal mengunduh laporan.')
-  } finally {
-    exporting.value = false
-  }
-}
-
-/** Membuka PDF laporan untuk dicetak; popup dibuat sebelum request async. */
-async function printReport(): Promise<void> {
-  if (exporting.value || loading.value || !validateFilters()) return
-
-  const printWindow = window.open('', '_blank')
-  if (!printWindow) {
-    toast.error('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini.')
-    return
-  }
-
-  printWindow.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Menyiapkan laporan</title></head><body style="font-family:Arial,sans-serif;padding:24px">Menyiapkan PDF laporan kartu stok...</body></html>')
-  printWindow.document.close()
-  exporting.value = true
-
-  try {
-    const blob = await reportService.downloadStockCardPdf(buildExportFilters())
-    await printerConfigurationService.printPdfForPurpose('report', blob, printWindow)
-  } catch (error: any) {
-    printWindow.close()
-    toast.error(error?.response?.data?.message || error?.message || 'Gagal menyiapkan PDF untuk dicetak.')
   } finally {
     exporting.value = false
   }
