@@ -71,7 +71,7 @@ ${document.notes ? '<section class="notes"><strong>Catatan</strong><div>' + esca
 </body></html>`
 }
 
-export function buildDotMatrixText(document: PrintDocument, columns = 80): string {
+export function buildDotMatrixText(document: PrintDocument, columns = 80, pageHeightMm = 0): string {
   const width = columns >= 120 ? 132 : 80
   const ascii = (value: unknown): string => String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '?')
   const line = (value = '') => ascii(value).slice(0, width)
