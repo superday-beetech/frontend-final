@@ -11,7 +11,8 @@ import DistributionOrderDetailView from "@/modules/sales/distribution/views/Dist
 import distributionService from "@/modules/sales/distribution/services/distributionService";
 import deliveryService from "../services/deliveryService";
 
-import type { Delivery, DistributionOrder } from "@/modules/sales/distribution/types/distribution";
+import type { DistributionOrder } from "@/modules/sales/distribution/types/distribution";
+import type { Delivery } from "../types/delivery";
 
 const toast = useToast();
 
