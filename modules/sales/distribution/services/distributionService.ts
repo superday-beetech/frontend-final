@@ -3,6 +3,7 @@ import { http as api } from "@/core/api/client";
 
 import type {
   DistributionFilters,
+  DistributionListResponse,
   DistributionOrder,
   DistributionOrderDetail,
   DistributionOrderPayload,
@@ -24,14 +25,16 @@ export const distributionService = {
    */
   async getOrders(
     filters: DistributionFilters = {},
-  ): Promise<DistributionOrder[]> {
-    const response = await api.get<ApiResponse<DistributionOrder[]>>(
+  ): Promise<DistributionListResponse> {
+    const response = await api.get<ApiResponse<DistributionListResponse>>(
       BASE_URL,
       {
         params: {
           search: filters.search || undefined,
           status: filters.status || undefined,
           customer_id: filters.customer_id || undefined,
+          page: filters.page || 1,
+          per_page: filters.per_page || 20,
         },
       },
     );
