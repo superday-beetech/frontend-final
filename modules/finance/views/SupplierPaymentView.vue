@@ -385,7 +385,7 @@ onMounted(async () => {
                   >
                     Batalkan
                   </button>
-                  <PrintDocumentButton renderer="renderFinanceDocument" :document="supplierPaymentDocument(item)" purpose="document" label="Cetak" />
+                  <PrintDocumentButton :renderer="renderFinanceDocument" :document="supplierPaymentDocument(item)" purpose="document" label="Cetak" />
                 </td>
               </tr>
             </tbody>
