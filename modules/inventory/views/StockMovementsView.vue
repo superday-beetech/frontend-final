@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RefreshCw, Search } from '@lucide/vue'
+import { Search } from '@lucide/vue'
 import { inventoryService } from '../services/inventoryService'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
-import { INVENTORY_MOVEMENT_TYPES } from '../constants/inventory'
 import type { InventoryPagination, StockMovement } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { formatNumber } from '@/core/utils/formatter'
@@ -65,8 +61,6 @@ const pagination = ref<InventoryPagination>({
   has_prev: false,
 })
 
-const movementTypeOptions = [{ label: 'Semua jenis', value: '' }, ...INVENTORY_MOVEMENT_TYPES]
-const perPageOptions = [10, 25, 50].map((value) => ({ label: String(value), value }))
 
 async function loadData(): Promise<void> {
   loading.value = true
@@ -179,12 +173,6 @@ function changePage(nextPage: number): void {
   }
 
   page.value = nextPage
-  loadData()
-}
-
-function changePerPage(value: number | string): void {
-  perPage.value = Number(value)
-  page.value = 1
   loadData()
 }
 
