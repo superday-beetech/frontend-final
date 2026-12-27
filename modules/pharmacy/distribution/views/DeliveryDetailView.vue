@@ -258,7 +258,7 @@ function initializePostedAllocations(items: DeliveryItem[]) {
 
 async function loadBatches() {
   try {
-    const response = await api.get('/pharmacy/inventory-api/batches', {
+    const response = await api.get('/inventory/inventory-api/batches', {
       params: {
         per_page: 1000,
       },
