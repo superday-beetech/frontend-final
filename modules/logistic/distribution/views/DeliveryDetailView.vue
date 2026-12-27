@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { ArrowLeft, Trash2, Plus, Check, FileX } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { http as api } from '@/core/api/client'
@@ -180,12 +181,12 @@ function deliveryStatusLabel(status: string): string {
 
 function deliveryStatusClass(status: string): string {
   const classes: Record<string, string> = {
-    draft: 'bg-light text-secondary',
-    posted: 'bg-success-subtle text-success',
-    cancelled: 'bg-danger-subtle text-danger',
+    draft: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    posted: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+    cancelled: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
   }
 
-  return classes[status] ?? 'bg-light text-secondary'
+  return classes[status] ?? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
 }
 
 function getBatchesForProduct(productId: number | string) {
@@ -444,7 +445,7 @@ onMounted(loadDetail)
         class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         @click="goBack"
       >
-        <i class="ti ti-arrow-left me-1"></i>
+        <ArrowLeft class="h-4 w-4" />
         Kembali
       </button>
     </div>
@@ -532,13 +533,13 @@ onMounted(loadDetail)
             <small class="text-slate-500">Pilih batch untuk setiap produk yang akan dikirim.</small>
           </div>
 
-          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-secondary">
+          <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 text-slate-600 dark:text-slate-300">
             Total alokasi: {{ formatNumber(totalAllocated) }}
           </span>
         </div>
 
         <div class="p-5 sm:p-6">
-          <div v-if="delivery.status !== 'draft'" class="rounded-lg border px-4 py-3 text-sm alert-info mb-0">
+          <div v-if="delivery.status !== 'draft'" class="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
             Dokumen ini sudah diproses. Alokasi batch tidak dapat diubah.
           </div>
 
@@ -643,7 +644,7 @@ onMounted(loadDetail)
                     :disabled="posting"
                     @click="removeAllocation(Number(item.id), index)"
                   >
-                    <i class="ti ti-trash"></i>
+                    <Trash2 class="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -655,7 +656,7 @@ onMounted(loadDetail)
                   :disabled="posting"
                   @click="addAllocation(Number(item.id))"
                 >
-                  <i class="ti ti-plus me-1"></i>
+                  <Plus class="h-4 w-4" />
                   Tambah Batch
                 </button>
 
@@ -716,7 +717,7 @@ onMounted(loadDetail)
                 v-if="posting"
                 class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"
               ></span>
-              <i v-else class="ti ti-check me-1"></i>
+              <Check class="h-4 w-4" />
               {{ posting ? 'Memproses...' : 'Posting Pengiriman' }}
             </button>
           </div>
@@ -726,7 +727,7 @@ onMounted(loadDetail)
 
     <div v-else class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
       <div class="p-5 text-center py-5">
-        <i class="ti ti-file-off fs-1 text-slate-500"></i>
+        <FileX class="mx-auto h-9 w-9 text-slate-500" />
         <h6 class="mt-3">Dokumen pengiriman tidak ditemukan</h6>
         <button
           type="button"
