@@ -38,7 +38,7 @@ export interface DistributionItem {
 
 export interface Delivery {
   id: NumericValue
-  delivery_number: string
+  delivery_number?: string
   distribution_order_id: NumericValue
   delivery_date: string
   status: DeliveryStatus | string
