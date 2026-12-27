@@ -155,7 +155,7 @@ onMounted(() => {
           Prioritas pengendalian persediaan berdasarkan nilai pemakaian dan tingkat kepentingan klinis.
         </p>
       </div>
-      <div class="flex items-center gap-2"><PrintDocumentButton renderer="renderPharmacyDocument" :document="printAbcVenDocument" purpose="report" label="Cetak laporan" /><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton :renderer="renderPharmacyDocument" :document="printAbcVenDocument" purpose="report" label="Cetak laporan" /><button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="loading" @click="loadData">
         <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         Perbarui analisis
       </button>
