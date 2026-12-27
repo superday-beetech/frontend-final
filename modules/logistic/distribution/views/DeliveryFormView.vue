@@ -339,7 +339,7 @@ onMounted(loadOrder)
                   class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent "
                 ></span>
 
-                <i v-else class="ti ti-device-floppy me-1"></i>
+                <Save class="h-4 w-4" />
 
                 {{ saving ? 'Menyimpan...' : 'Simpan Dokumen Pengiriman' }}
               </button>
