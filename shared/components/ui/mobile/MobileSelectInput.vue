@@ -69,11 +69,9 @@ watch(isOpen, async (open) => {
     const activeIdx = filteredOptions.value.findIndex((o) => o.value === props.modelValue)
     highlightedIndex.value = activeIdx >= 0 ? activeIdx : 0
 
-    if (props.searchable) {
-      await nextTick()
-      updatePanelPosition()
-      searchInputRef.value?.focus()
-    }
+    await nextTick()
+    updatePanelPosition()
+    if (props.searchable) searchInputRef.value?.focus()
   }
 })
 
