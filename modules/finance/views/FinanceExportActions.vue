@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useAuthStore } from '@/modules/auth'
 import financeService from '../services/financeService'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 import type { FinanceDateFilter } from '../types/finance'
 
 const props = defineProps<{ kind: 'cash' | 'cash-transfer' | 'customer' | 'supplier' | 'expense'; filters?: FinanceDateFilter }>()
@@ -56,9 +57,10 @@ async function exportReport(format: 'csv' | 'excel' | 'pdf'): Promise<void> {
 </script>
 
 <template>
-  <div v-if="authStore.hasPermission('finance.reports.export')" class="flex flex-wrap items-center gap-2">
-    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('csv')">CSV</button>
-    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('excel')">Excel</button>
-    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700" :disabled="exporting" @click="exportReport('pdf')">Cetak / PDF</button>
-  </div>
+  <ExportDropdown
+    v-if="authStore.hasPermission('finance.reports.export')"
+    :disabled="exporting"
+    :loading="exporting"
+    @select="exportReport"
+  />
 </template>
