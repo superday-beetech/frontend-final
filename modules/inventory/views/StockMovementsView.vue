@@ -12,12 +12,13 @@ import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 import { getApiErrorMessage } from '@/core/api/errors'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const toast = useToast()
 
 
-function movementDocument(item: StockMovement): PrintDocument {
+function movementDocument(item: StockMovement): PrintDocumentData {
   return {
     title: 'Bukti Mutasi Persediaan',
     number: 'MOV-' + item.id,
@@ -376,7 +377,7 @@ onMounted(loadData)
                     {{ item.notes || '-' }}
                   </span>
                 </td>
-                <td><PrintDocumentButton :document="movementDocument(item)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton renderer="renderInventoryDocument" :document="movementDocument(item)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
