@@ -87,14 +87,14 @@ async function loadDetail() {
 function createDelivery() {
   if (!detail.value || !canCreateDelivery.value) return
   emit('close')
-  router.push({ path: '/pharmacy/distribution/delivery-form', query: { order_id: String(detail.value.order.id) } })
+  router.push({ path: '/logistic/deliveries/create', query: { order_id: String(detail.value.order.id) } })
 }
 
 function openDelivery(delivery: Delivery) {
   if (!detail.value) return
   emit('close')
   router.push({
-    path: '/pharmacy/distribution/delivery-detail',
+    path: '/logistic/deliveries/detail',
     query: { id: String(delivery.id), order_id: String(detail.value.order.id) },
   })
 }
