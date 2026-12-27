@@ -126,7 +126,7 @@ onMounted(() => { void loadData() })
           Nilai persediaan berdasarkan metode costing produk, saldo lokasi, dan layer biaya yang masih tersisa.
         </p>
       </div>
-      <div class="flex items-center gap-2"><PrintDocumentButton renderer="renderInventoryDocument" :document="printValuationDocument" purpose="report" label="Cetak laporan" /><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
+      <div class="flex items-center gap-2"><PrintDocumentButton :renderer="renderInventoryDocument" :document="printValuationDocument" purpose="report" label="Cetak laporan" /><button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800" @click="loadData">
         <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /> Muat ulang
       </button></div>
     </header>
