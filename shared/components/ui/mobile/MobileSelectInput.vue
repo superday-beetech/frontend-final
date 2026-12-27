@@ -41,6 +41,8 @@ const isOpen = ref(false)
 const searchQuery = ref('')
 const highlightedIndex = ref(0)
 const containerRef = ref<HTMLElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 // Opsi yang sedang terpilih
@@ -69,12 +71,37 @@ watch(isOpen, async (open) => {
 
     if (props.searchable) {
       await nextTick()
+      updatePanelPosition()
       searchInputRef.value?.focus()
     }
   }
 })
 
 // Buka / Tutup
+const updatePanelPosition = () => {
+  if (typeof window === 'undefined' || window.innerWidth < 640) {
+    panelStyle.value = {}
+    return
+  }
+  const rect = containerRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const gap = 6
+  const padding = 8
+  const spaceBelow = window.innerHeight - rect.bottom - padding
+  const spaceAbove = rect.top - padding
+  const placeAbove = spaceBelow < 260 && spaceAbove > spaceBelow
+  const maxHeight = Math.max(140, Math.min(420, (placeAbove ? spaceAbove : spaceBelow) - gap))
+  const width = Math.min(Math.max(rect.width, 240), window.innerWidth - padding * 2)
+  const left = Math.min(Math.max(padding, rect.left), window.innerWidth - width - padding)
+  panelStyle.value = {
+    position: 'fixed',
+    left: left + 'px',
+    width: width + 'px',
+    zIndex: '10050',
+    ...(placeAbove ? { bottom: window.innerHeight - rect.top + gap + 'px' } : { top: rect.bottom + gap + 'px' }),
+  }
+}
+
 const toggleDropdown = () => {
   if (props.disabled) return
   isOpen.value = !isOpen.value
@@ -124,17 +151,23 @@ const handleKeydown = (e: KeyboardEvent) => {
 
 // Tutup saat klik di luar area (mode desktop)
 const handleClickOutside = (e: MouseEvent) => {
-  if (containerRef.value && !containerRef.value.contains(e.target as Node)) {
-    closeDropdown()
-  }
+  const target = e.target as Node
+  if (containerRef.value?.contains(target) || panelRef.value?.contains(target)) return
+  closeDropdown()
 }
 
+const handleReposition = () => { if (isOpen.value) updatePanelPosition() }
+
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('pointerdown', handleClickOutside, true)
+  window.addEventListener('resize', handleReposition)
+  window.addEventListener('scroll', handleReposition, true)
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('pointerdown', handleClickOutside, true)
+  window.removeEventListener('resize', handleReposition)
+  window.removeEventListener('scroll', handleReposition, true)
 })
 </script>
 
@@ -204,7 +237,9 @@ onUnmounted(() => {
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="isOpen" @click="closeDropdown" class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs sm:hidden" />
+      <Teleport to="body">
+        <div v-if="isOpen" @click="closeDropdown" class="fixed inset-0 z-[10040] bg-slate-950/50 backdrop-blur-xs sm:hidden" />
+      </Teleport>
     </transition>
 
     <!-- Panel Opsi: Bottom Sheet di Mobile, Floating Dropdown Popover di Web -->
@@ -216,9 +251,12 @@ onUnmounted(() => {
       leave-from-class="translate-y-0 sm:scale-100 opacity-100"
       leave-to-class="translate-y-full sm:translate-y-1 sm:scale-95 opacity-0"
     >
+      <Teleport to="body">
       <div
         v-if="isOpen"
-        class="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:right-0 sm:mt-1.5 sm:rounded-2xl sm:border overflow-hidden"
+        ref="panelRef"
+        :style="panelStyle"
+        class="fixed inset-x-0 bottom-0 z-[10050] rounded-t-3xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl sm:inset-x-auto sm:bottom-auto sm:mt-0 sm:rounded-2xl sm:border overflow-hidden"
       >
         <!-- Drag Handle & Header Khusus Mobile -->
         <div class="sm:hidden pt-2.5 pb-2 px-4 border-b border-slate-100 dark:border-slate-800">
@@ -297,6 +335,7 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
+      </Teleport>
     </transition>
   </div>
 </template>
