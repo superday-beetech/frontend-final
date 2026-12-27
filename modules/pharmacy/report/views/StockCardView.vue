@@ -244,7 +244,7 @@ onMounted(() => {
         <h4 class="mb-1">Kartu Stok</h4>
         <p class="text-slate-500 mb-0">Riwayat pergerakan dan saldo stok produk.</p>
       </div>
-      <div class="flex justify-end"><PrintDocumentButton renderer="renderPharmacyDocument" :document="printStockCardDocument" purpose="report" label="Cetak format printer" /></div>
+      <div class="flex justify-end"><PrintDocumentButton :renderer="renderPharmacyDocument" :document="printStockCardDocument" purpose="report" label="Cetak format printer" /></div>
     </div>
 
     <!-- Filter -->
