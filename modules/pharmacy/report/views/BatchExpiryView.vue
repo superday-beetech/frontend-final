@@ -7,6 +7,7 @@ import { formatCurrency, formatDate, formatNumber } from '@/core/utils/formatter
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
 import { renderPharmacyDocument } from '@/modules/pharmacy/printing/documentRenderer'
 import type { PrintDocumentData } from '@/modules/templates/types/print'
+import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 
 defineOptions({ name: 'BatchExpiryView' })
 
@@ -142,11 +143,7 @@ onMounted(() => loadReport())
         <p class="mb-0 text-sm text-slate-500">Pantau batch, sisa stok, dan tanggal kedaluwarsa pada unit aktif.</p>
       </div>
       <div class="flex flex-wrap gap-2">\n        <PrintDocumentButton :renderer="renderPharmacyDocument" :document="printBatchExpiryDocument" purpose="report" label="Cetak format printer" />
-        <button class="btn btn-outline-secondary" :disabled="loading || exporting" @click="printReport"><i class="ti ti-printer me-1"></i>Cetak / PDF</button>
-        <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('csv')">CSV</button>
-        <button class="btn btn-outline-success" :disabled="loading || exporting" @click="download('excel')">Excel</button>
-        <button class="btn btn-outline-danger" :disabled="loading || exporting" @click="download('pdf')">PDF</button>
-      </div>
+        <ExportDropdown :disabled="loading" :loading="exporting" @select="download" /></div>
     </div>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
