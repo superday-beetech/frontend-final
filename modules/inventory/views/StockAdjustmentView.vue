@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Plus, RefreshCw, ClipboardList, CheckCircle2, Trash2 } from '@lucide/vue'
+import { Plus, RefreshCw, ClipboardList, Trash2 } from '@lucide/vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseDatePicker from '@/shared/components/ui/form/BaseDatePicker.vue'
@@ -297,6 +297,17 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+function adjustmentActions(item: InventoryAdjustment): TableRowAction[] {
+  return item.status === 'draft'
+    ? [{ key: 'post', label: postingId.value === Number(item.id) ? 'Posting…' : 'Posting', disabled: postingId.value !== null || cancellingId.value !== null },
+       { key: 'cancel', label: cancellingId.value === Number(item.id) ? 'Membatalkan…' : 'Batalkan', danger: true, disabled: postingId.value !== null || cancellingId.value !== null }]
+    : []
+}
+function handleAdjustmentAction(item: InventoryAdjustment, action: string): void {
+  if (action === 'post') void postDraft(item)
+  else if (action === 'cancel') void cancelDraft(item)
+}
+
 async function openDetail(item: InventoryAdjustment): Promise<void> {
   const id = Number(item.id)
   if (!Number.isSafeInteger(id) || id < 1 || detailLoading.value) return
@@ -505,15 +516,4 @@ onMounted(loadData)
       </div>
     </div>
   </section>
-</template>function adjustmentActions(item: InventoryAdjustment): TableRowAction[] {
-  return item.status === 'draft'
-    ? [{ key: 'post', label: postingId.value === Number(item.id) ? 'Posting…' : 'Posting', disabled: postingId.value !== null || cancellingId.value !== null },
-       { key: 'cancel', label: cancellingId.value === Number(item.id) ? 'Membatalkan…' : 'Batalkan', danger: true, disabled: postingId.value !== null || cancellingId.value !== null }]
-    : []
-}
-function handleAdjustmentAction(item: InventoryAdjustment, action: string): void {
-  if (action === 'post') void postDraft(item)
-  else if (action === 'cancel') void cancelDraft(item)
-}
-
-
+</template>
