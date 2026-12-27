@@ -5,10 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  FileSpreadsheet,
-  FileText,
   Package,
-  Printer,
   RefreshCw,
   Search,
   X,
@@ -17,9 +14,6 @@ import {
 import { inventoryService } from '../services/inventoryService'
 import ExportDropdown from '@/shared/components/ui/data/ExportDropdown.vue'
 import type { InventoryPagination, ProductBatch } from '../types/inventory'
-import InventoryLocationSelect from '../components/InventoryLocationSelect.vue'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
-import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { formatDate, formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
@@ -51,12 +45,6 @@ const pagination = ref<InventoryPagination>({
   has_next: false,
   has_prev: false,
 })
-
-const statusOptions = [
-  { label: 'Semua status', value: '' },
-  { label: 'Tersedia', value: 'available' },
-]
-const perPageOptions = [10, 25, 50].map((value) => ({ label: String(value), value }))
 
 const isBusy = computed(() => loading.value || exporting.value)
 
@@ -194,13 +182,6 @@ function closeDetail(): void {
   detailError.value = ''
 }
 
-function changeLocation(value: number | null): void {
-  locationId.value = value
-  page.value = 1
-  closeDetail()
-  void loadData()
-}
-
 function searchData(): void {
   page.value = 1
   closeDetail()
@@ -213,17 +194,6 @@ function changePage(nextPage: number): void {
   }
 
   page.value = nextPage
-  closeDetail()
-  void loadData()
-}
-
-function changePerPage(value: number | string): void {
-  const nextValue = Number(value)
-
-  if (![10, 25, 50].includes(nextValue)) return
-
-  perPage.value = nextValue
-  page.value = 1
   closeDetail()
   void loadData()
 }
