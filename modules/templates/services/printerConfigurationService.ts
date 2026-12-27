@@ -19,7 +19,7 @@ export interface PrinterProfile {
   adapter: PrintAdapter
   deviceName: string
   connection: PrinterConnection
-  protocol: 'html' | 'pdf'
+  protocol: 'html' | 'pdf' | 'raw'
   paperWidthMm: number
   paperHeightMm: number
   marginMm: number
@@ -245,6 +245,12 @@ export const printerConfigurationService = {
     }
     await driver.printPdf(selected, blob, fallbackWindow, copies)
   },
+  async printRaw(profile: PrinterProfile, data: string | Uint8Array, copies = 1): Promise<void> {
+    await requirePlatformCapability('printer.adapter.' + profile.adapter)
+    const driver = printerAdapterRegistry.get(profile.adapter)
+    if (!driver || !driver.protocols.includes('raw') || !driver.printRaw) throw new Error('Adapter printer ' + profile.adapter + ' tidak mendukung cetak RAW pada runtime ini.')
+    await driver.printRaw(profile, data, copies)
+  },
   async printHtml(profile: PrinterProfile, html: string, copies = 1): Promise<void> {
     await requirePlatformCapability('printer.adapter.' + profile.adapter)
     const driver = printerAdapterRegistry.get(profile.adapter)
@@ -359,7 +365,7 @@ registerBuiltinPrinterAdapter({
   id: 'qz',
   label: 'QZ Tray',
   description: 'Mendeteksi printer sistem melalui QZ Tray yang aktif.',
-  protocols: ['html', 'pdf'],
+  protocols: ['html', 'pdf', 'raw'],
   detect: async () => (await printerService.listPrinters()).map((item) => item.name),
   printHtml: async (profile, html, copies) =>
     printerService.printHtml(profile.deviceName, html, profile.paperWidthMm, profile.paperHeightMm, copies),
