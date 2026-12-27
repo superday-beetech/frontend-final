@@ -1,12 +1,9 @@
 
 import { http as api } from "@/core/api/client";
 
-import type { DistributionItem } from "@/modules/sales/distribution/types/distribution";
 import type {
   CreateDeliveryPayload,
-  Delivery,
   DeliveryAllocationPayload,
-  DeliveryItem,
   PostDeliveryResult,
   DeliveryFilters,
   DeliveryListResponse,
