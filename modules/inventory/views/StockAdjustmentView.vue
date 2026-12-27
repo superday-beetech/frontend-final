@@ -18,7 +18,8 @@ import type {
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 interface AdjustmentLine {
   key: number
@@ -41,7 +42,7 @@ const products = ref<Product[]>([])
 const locations = ref<InventoryLocation[]>([])
 const rows = ref<InventoryAdjustment[]>([])
 const selectedDetail = ref<InventoryAdjustmentDetail | null>(null)
-const printAdjustmentDocument = computed<PrintDocument>(() => ({
+const printAdjustmentDocument = computed<PrintDocumentData>(() => ({
   title: 'Bukti Stock Adjustment',
   number: String(selectedDetail.value?.adjustment.adjustment_number ?? '—'),
   date: selectedDetail.value?.adjustment.adjustment_date ?? '—',
@@ -435,7 +436,7 @@ onMounted(loadData)
           <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Detail {{ selectedDetail.adjustment.adjustment_number }}</h2>
           <p class="mt-1 text-xs text-slate-500">{{ selectedDetail.adjustment.location_name }} · {{ selectedDetail.adjustment.adjustment_date }} · {{ selectedDetail.adjustment.status }}</p>
         </div>
-        <div class="flex items-center gap-2"><PrintDocumentButton :document="printAdjustmentDocument" purpose="document" label="Cetak bukti" /><button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button></div>
+        <div class="flex items-center gap-2"><PrintDocumentButton renderer="renderInventoryDocument" :document="printAdjustmentDocument" purpose="document" label="Cetak bukti" /><button type="button" class="rounded-lg border px-3 py-1.5 text-xs dark:border-slate-700" @click="selectedDetail = null">Tutup detail</button></div>
       </div>
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
