@@ -166,7 +166,7 @@ function remaining(item: PurchaseOrderDetail['items'][number]): number {
 </script>
 
 <template>
-  <div class="space-y-6">\n    <div class="flex justify-end"><PrintDocumentButton renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak PO" /></div>
+  <div class="space-y-6">\n    <div class="flex justify-end"><PrintDocumentButton :renderer="renderProcurementDocument" :document="printDocument" purpose="document" label="Cetak PO" /></div>
     <!-- HEADER -->
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <div>
