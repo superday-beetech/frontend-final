@@ -17,6 +17,7 @@ const { confirm } = useConfirm()
 const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const toggleRef = ref<HTMLButtonElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 
 // ── Derived ──
 const displayName = () => auth.user?.username?.trim() || 'Administrator'
@@ -28,9 +29,25 @@ function close() {
   isOpen.value = false
 }
 
-function toggle() {
-  isOpen.value = !isOpen.value
+function updatePanelPosition() {
+  const rect = toggleRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const width = Math.min(240, window.innerWidth - 16)
+  const estimatedHeight = Math.min(280, window.innerHeight - 16)
+  const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8)
+  const top = Math.min(rect.bottom + 8, window.innerHeight - estimatedHeight - 8)
+  panelStyle.value = { position: 'fixed', left: left + 'px', top: top + 'px', width: width + 'px', maxHeight: 'min(70vh, 280px)', zIndex: '10060' }
 }
+
+async function toggle() {
+  isOpen.value = !isOpen.value
+  if (isOpen.value) {
+    await nextTick()
+    updatePanelPosition()
+  }
+}
+
+function handleReposition() { if (isOpen.value) updatePanelPosition() }
 
 // ── Logout ──
 async function handleLogout() {
@@ -85,11 +102,15 @@ function handleKeydown(e: KeyboardEvent) {
 function attachListeners() {
   document.addEventListener('mousedown', handleClickOutside, true)
   document.addEventListener('keydown', handleKeydown)
+  window.addEventListener('resize', handleReposition)
+  window.addEventListener('scroll', handleReposition, true)
 }
 
 function detachListeners() {
   document.removeEventListener('mousedown', handleClickOutside, true)
   document.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('resize', handleReposition)
+  window.removeEventListener('scroll', handleReposition, true)
 }
 
 watch(isOpen, async (open) => {
@@ -141,13 +162,15 @@ onMounted(() => {
     </button>
 
     <!-- Menu -->
+    <Teleport to="body">
     <div
       v-if="isOpen"
       id="user-menu"
       ref="dropdownRef"
+      :style="panelStyle"
       role="menu"
       aria-labelledby="user-menu-trigger"
-      class="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+      class="overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl"
     >
       <!-- Header -->
       <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-3">
@@ -201,5 +224,6 @@ onMounted(() => {
         </button>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
