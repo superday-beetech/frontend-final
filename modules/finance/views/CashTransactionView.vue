@@ -339,7 +339,7 @@ onMounted(() => {
                   {{ isCashIn(item.transaction_type) ? '+' : isCashOut(item.transaction_type) ? '-' : '' }}
                   {{ formatCurrency(item.amount) }}
                 </td>
-                <td><PrintDocumentButton renderer="renderFinanceDocument" :document="cashTransactionDocument(item)" purpose="document" label="Cetak" /></td>
+                <td><PrintDocumentButton :renderer="renderFinanceDocument" :document="cashTransactionDocument(item)" purpose="document" label="Cetak" /></td>
               </tr>
             </tbody>
           </table>
