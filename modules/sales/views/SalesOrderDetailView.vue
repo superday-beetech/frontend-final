@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { salesOrderService, type SalesOrder } from '../services/salesOrderService'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import SalesPageHeader from '../components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '../components/shared/SalesStatusBadge.vue'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
 
 defineOptions({ name: 'SalesOrderDetailView' })
 const route = useRoute()
@@ -13,6 +15,40 @@ const order = ref<SalesOrder | null>(null)
 const loading = ref(false)
 const error = ref('')
 const money = (v: number | string) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(v) || 0)
+const printDocument = computed<PrintDocument>(() => ({
+  title: 'Sales Order',
+  number: order.value?.order_number ?? '—',
+  date: order.value?.order_date ?? '—',
+  status: order.value?.status ?? '—',
+  partyLabel: 'Pelanggan',
+  partyName: order.value?.customer_name ?? '—',
+  metadata: [
+    { label: 'Lokasi stok', value: order.value?.location_name ?? '—' },
+    { label: 'Tanggal pengiriman diminta', value: order.value?.requested_delivery_date ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Produk' },
+    { key: 'quantity', label: 'Dipesan', align: 'right' },
+    { key: 'fulfilled', label: 'Terpenuhi', align: 'right' },
+    { key: 'unit_price', label: 'Harga', align: 'right' },
+    { key: 'subtotal', label: 'Subtotal', align: 'right' },
+  ],
+  rows: (order.value?.items ?? []).map((item, index) => ({
+    no: index + 1, sku: item.sku ?? '—', product: item.product_name ?? '—',
+    quantity: item.quantity, fulfilled: item.fulfilled_quantity,
+    unit_price: money(item.unit_price), subtotal: money(item.subtotal),
+  })),
+  totals: [
+    { label: 'Subtotal', value: money(order.value?.subtotal ?? 0) },
+    { label: 'Diskon', value: money(order.value?.discount_amount ?? 0) },
+    { label: 'Pajak', value: money(order.value?.tax_amount ?? 0) },
+    { label: 'Total pesanan', value: money(order.value?.total_amount ?? 0) },
+  ],
+  notes: order.value?.notes,
+}))
+
 async function load(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isInteger(id) || id < 1) { error.value = 'ID Sales Order tidak valid.'; return }
@@ -27,7 +63,7 @@ onMounted(load)
 <template>
   <section class="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     <SalesPageHeader title="Detail Sales Order" :subtitle="order ? `Rincian dan perkembangan pesanan ${order.order_number}` : 'Memuat informasi pesanan…'" :breadcrumbs="[{ label: 'Sales' }, { label: 'Sales Orders', to: '/sales/orders' }, { label: 'Detail' }]">
-      <template #actions><BaseButton variant="secondary" :disabled="loading" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
+      <template #actions><PrintDocumentButton v-if="order" :document="printDocument" purpose="document" label="Cetak SO" /><BaseButton variant="secondary" :disabled="loading" @click="router.push('/sales/orders')">Kembali ke daftar</BaseButton><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
     </SalesPageHeader>
     <div v-if="error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
     <div v-if="loading && !order" class="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Memuat detail pesanan…</div>
