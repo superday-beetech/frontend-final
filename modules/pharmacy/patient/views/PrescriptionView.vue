@@ -258,7 +258,7 @@ onMounted(load)
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ selected.prescription_number }}</h2><p class="text-sm text-slate-500">{{ selected.patient_name }} · {{ selected.prescription_date }}</p></div>
         <div class="flex items-center gap-2">
-          <PrintDocumentButton renderer="renderPharmacyDocument" :document="printPrescriptionDocument" purpose="document" label="Cetak resep" />
+          <PrintDocumentButton :renderer="renderPharmacyDocument" :document="printPrescriptionDocument" purpose="document" label="Cetak resep" />
           <button class="text-sm text-slate-500" @click="selected = null"><X class="h-4 w-4" /></button>
         </div>
       </div>
