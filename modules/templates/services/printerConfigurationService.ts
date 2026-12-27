@@ -218,9 +218,13 @@ export const printerConfigurationService = {
     return cached.configuration.profiles.find(profile => profile.id === id) ?? null
   },
   async getProfileForPurposeAsync(purpose: PrintPurpose): Promise<PrinterProfile | null> {
-    const loaded = await this.loadDevice()
-    const id = loaded.configuration.routes[purpose]
-    return loaded.configuration.profiles.find(item => item.id === id) ?? null
+    try {
+      const loaded = await this.loadDevice()
+      const id = loaded.configuration.routes[purpose]
+      return loaded.configuration.profiles.find(item => item.id === id) ?? null
+    } catch {
+      return null
+    }
   },
   async printRawForPurpose(purpose: PrintPurpose, data: string | Uint8Array, copies = 1): Promise<void> {
     const loaded = await this.loadDevice()
