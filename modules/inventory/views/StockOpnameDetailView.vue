@@ -9,7 +9,8 @@ import { getApiErrorMessage } from '@/core/api/errors'
 import { inventoryService } from '../services/inventoryService'
 import type { StockOpnameDetail, StockOpnameItem, SaveStockOpnameCountsPayload } from '../types/inventory'
 import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
-import type { PrintDocument } from '@/modules/templates/services/printDocumentService'
+import { renderInventoryDocument } from '@/modules/inventory/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +25,7 @@ const detail = ref<StockOpnameDetail | null>(null)
 
 const isBusy = computed(() => saving.value || posting.value)
 const isDraft = computed(() => detail.value?.opname.status === 'draft')
-const printOpnameDocument = computed<PrintDocument>(() => ({
+const printOpnameDocument = computed<PrintDocumentData>(() => ({
   title: 'Berita Acara Stock Opname',
   number: detail.value?.opname.opname_number ?? '—',
   date: detail.value?.opname.opname_date ?? '—',
@@ -252,7 +253,7 @@ onMounted(loadDetail)
       </div>
 
       <div class="flex items-center gap-2 self-start">
-        <PrintDocumentButton v-if="detail" :document="printOpnameDocument" purpose="document" label="Cetak berita acara" />
+        <PrintDocumentButton renderer="renderInventoryDocument" v-if="detail" :document="printOpnameDocument" purpose="document" label="Cetak berita acara" />
         <button
           type="button"
           class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
