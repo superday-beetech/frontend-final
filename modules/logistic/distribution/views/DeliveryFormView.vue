@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 import distributionService from '@/modules/sales/distribution/services/distributionService'
 import deliveryService from '../services/deliveryService'
 
-import type { DistributionOrderDetail } from '../types/distribution'
+import type { DistributionOrderDetail } from '@/modules/sales/distribution/types/distribution'
 
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
@@ -12,6 +13,7 @@ import { formatNumber } from '@/core/utils/formatter'
 import { formatCurrency } from '@/modules/sales/utils/format'
 
 const toast = useToast()
+const router = useRouter()
 
 const props = defineProps<{
   orderId: number
@@ -95,6 +97,7 @@ async function loadOrder() {
 }
 
 function goBack() {
+  void router.push('/sales/distribution/orders')
   emit('close')
 }
 
@@ -130,6 +133,7 @@ async function submit() {
     toast.success('Dokumen pengiriman berhasil dibuat.')
 
     emit('select', newDeliveryId)
+    await router.push({ path: '/logistic/deliveries/detail', query: { id: String(newDeliveryId), order_id: String(order.value.id) } })
   } catch (error: unknown) {
     toast.error(getApiErrorMessage(error, 'Gagal mengambil data.'))
   } finally {
