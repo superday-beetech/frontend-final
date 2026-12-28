@@ -183,26 +183,25 @@ async function cancelRemaining(): Promise<void> {
   }
 }
 
-async function runAction(action: 'submit' | 'approve' | 'reject' | 'cancel'): Promise<void> {
+async function runAction(action: 'submit' | 'approve' | 'reject'): Promise<void> {
   const current = order.value
   if (!current || processing.value) return
   if (action === 'submit' && (!['draft', 'rejected'].includes(current.status) || !can('procurement.purchase-api.submit'))) return
   if (action === 'approve' && !canApprove.value) return
   if (action === 'reject' && (current.status !== 'pending' || !can('procurement.purchase-api.reject') || !canApprove.value)) return
-  if (action === 'cancel') { await cancelRemaining(); return }
 
-  const labels = { submit: 'ajukan', approve: 'setujui tahap aktif', reject: 'tolak', cancel: 'batalkan' }
+  const labels = { submit: 'ajukan', approve: 'setujui tahap aktif', reject: 'tolak' }
   const accepted = await confirm({
-    title: action === 'cancel' ? 'Batalkan Purchase Order' : 'Konfirmasi tindakan',
+    title: 'Konfirmasi tindakan',
     message: `Anda yakin ingin ${labels[action]} PO ${current.order_number}?`,
     confirmText: 'Lanjutkan',
-    variant: action === 'cancel' || action === 'reject' ? 'danger' : 'primary',
+    variant: action === 'reject' ? 'danger' : 'primary',
     closeOnBackdrop: false,
   })
   if (!accepted) return
   let reason = ''
-  if (action === 'reject' || action === 'cancel') {
-    reason = window.prompt(action === 'reject' ? 'Alasan penolakan (wajib):' : 'Alasan pembatalan (wajib):')?.trim() ?? ''
+  if (action === 'reject') {
+    reason = window.prompt('Alasan penolakan (wajib):')?.trim() ?? ''
     if (!reason) {
       toast.warning('Tindakan dibatalkan karena alasan wajib belum diisi.')
       return
