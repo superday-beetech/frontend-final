@@ -17,12 +17,12 @@ const hasToasts = computed(() => toasts.value.length > 0)
 
 <template>
   <Teleport to="body">
-    <div v-if="hasToasts" class="pointer-events-none fixed right-4 top-4 z-70 flex w-[calc(100vw-2rem)] max-w-80 flex-col gap-2">
-      <TransitionGroup name="toast" tag="div" class="flex max-h-[calc(100vh-2rem)] flex-col gap-2 overflow-y-auto">
+    <div v-if="hasToasts" class="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[150] mx-auto flex w-auto max-w-80 flex-col gap-2 sm:inset-x-auto sm:right-4 sm:top-4 sm:mx-0">
+      <TransitionGroup name="toast" tag="div" class="flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col gap-2 overflow-y-auto overscroll-contain">
         <div
           v-for="item in toasts"
           :key="item.id"
-          class="pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-white p-3.5 shadow-xl ring-1 ring-black/5"
+          class="pointer-events-auto flex min-w-0 items-start gap-2.5 rounded-xl border bg-white p-3.5 shadow-xl ring-1 ring-black/5"
           :class="styles[item.type].border"
           :role="item.type === 'error' ? 'alert' : 'status'"
           :aria-live="item.type === 'error' ? 'assertive' : 'polite'"
