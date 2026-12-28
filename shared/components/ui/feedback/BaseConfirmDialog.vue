@@ -2,142 +2,109 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, CheckCircle2, Info, X, LoaderCircle } from '@lucide/vue'
 import { useConfirm } from '@/shared/composables/useConfirm'
+import { useBodyScrollLock } from '@/shared/composables/useBodyScrollLock'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const { isOpen, options, resolveConfirm } = useConfirm()
-
+const { lock, unlock } = useBodyScrollLock()
 const dialogRef = ref<HTMLElement | null>(null)
 let previousFocus: HTMLElement | null = null
 
-// ==================================================
-// Konfigurasi Visual (Position, Size, Variant)
-// ==================================================
 const positionClass = computed(() => {
   switch (options.position) {
-    case 'top':
-      return 'items-start pt-16 sm:pt-24'
-    case 'bottom':
-      return 'items-end pb-16 sm:pb-24'
-    case 'center':
-    default:
-      return 'items-center'
+    case 'top': return 'items-start pt-[max(1rem,env(safe-area-inset-top))] sm:pt-24'
+    case 'bottom': return 'items-end pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-24'
+    default: return 'items-center'
   }
 })
 
 const sizeClass = computed(() => {
   switch (options.size) {
-    case 'sm':
-      return 'max-w-sm'
-    case 'lg':
-      return 'max-w-xl'
-    case 'md':
-    default:
-      return 'max-w-md'
+    case 'sm': return 'max-w-sm'
+    case 'lg': return 'max-w-xl'
+    default: return 'max-w-md'
   }
 })
 
 const variantConfig = computed(() => {
   switch (options.variant) {
     case 'danger':
-      return {
-        icon: AlertTriangle,
-        iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400',
-        btnVariant: 'danger', // Asumsi BaseButton punya varian ini
-      }
+      return { icon: AlertTriangle, iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400', btnVariant: 'danger' }
     case 'warning':
-      return {
-        icon: AlertTriangle,
-        iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400',
-        btnVariant: 'warning',
-      }
+      return { icon: AlertTriangle, iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400', btnVariant: 'warning' }
     case 'success':
-      return {
-        icon: CheckCircle2,
-        iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400',
-        btnVariant: 'success',
-      }
-    case 'primary':
+      return { icon: CheckCircle2, iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400', btnVariant: 'success' }
     default:
-      return {
-        icon: Info,
-        iconBg: 'bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400',
-        btnVariant: 'primary',
-      }
+      return { icon: Info, iconBg: 'bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400', btnVariant: 'primary' }
   }
 })
 
-// ==================================================
-// Focus Trap & Keyboard Navigation
-// ==================================================
-function onKeydown(e: KeyboardEvent): void {
+function getFocusableElements(): HTMLElement[] {
+  if (!dialogRef.value) return []
+  return Array.from(dialogRef.value.querySelectorAll<HTMLElement>(
+    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  )).filter((element) => element.getClientRects().length > 0)
+}
+
+function onKeydown(event: KeyboardEvent): void {
   if (!isOpen.value) return
 
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    if (!options.loading) resolveConfirm(false)
+  if (event.key === 'Escape') {
+    if (!options.loading) {
+      event.preventDefault()
+      resolveConfirm(false)
+    }
     return
   }
 
-  if (e.key !== 'Tab' || !dialogRef.value) return
-
-  const focusable = Array.from(dialogRef.value.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-  if (focusable.length === 0) return
+  if (event.key !== 'Tab') return
+  const focusable = getFocusableElements()
+  if (!focusable.length) {
+    event.preventDefault()
+    dialogRef.value?.focus()
+    return
+  }
 
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
   const active = document.activeElement
 
-  if (e.shiftKey && active === first) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && active === last) {
-    e.preventDefault()
-    first.focus()
+  if (event.shiftKey && (active === first || active === dialogRef.value)) {
+    event.preventDefault()
+    last?.focus()
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault()
+    first?.focus()
   }
 }
 
-function handleBackdropClick() {
-  if (options.closeOnBackdrop !== false && !options.loading) {
-    resolveConfirm(false)
-  }
+function handleBackdropClick(): void {
+  if (options.closeOnBackdrop && !options.loading) resolveConfirm(false)
 }
 
-// ==================================================
-// Lifecycle (Watch isOpen)
-// ==================================================
-watch(
-  isOpen,
-  (open) => {
-    if (open) {
-      previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-
-      // Pasang listener keydown
-      document.addEventListener('keydown', onKeydown)
-
-      // Kunci scroll body
-      document.body.style.overflow = 'hidden'
-
-      // Fokus otomatis ke tombol confirm setelah animasi render
-      void nextTick(() => {
-        const confirmBtn = dialogRef.value?.querySelector<HTMLElement>('[data-confirm]')
-        confirmBtn?.focus()
-      })
-    } else {
-      document.removeEventListener('keydown', onKeydown)
-      document.body.style.overflow = ''
-
-      if (previousFocus?.isConnected) {
-        void nextTick(() => previousFocus?.focus())
-      }
-      previousFocus = null
+watch(isOpen, async (open) => {
+  if (open) {
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    lock()
+    document.addEventListener('keydown', onKeydown)
+    await nextTick()
+    if (isOpen.value) {
+      const confirmButton = dialogRef.value?.querySelector<HTMLElement>('[data-confirm]')
+      confirmButton?.focus()
     }
-  },
-  { immediate: true }
-)
+    return
+  }
+
+  document.removeEventListener('keydown', onKeydown)
+  unlock()
+  const target = previousFocus
+  previousFocus = null
+  if (target?.isConnected) await nextTick().then(() => target.focus())
+}, { immediate: true })
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
+  unlock()
 })
 </script>
 
@@ -153,7 +120,7 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-[140] flex justify-center bg-slate-900/60 p-4 backdrop-blur-sm sm:p-6"
+        class="fixed inset-0 z-[140] flex justify-center overflow-y-auto overscroll-contain bg-slate-900/60 px-3 py-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-6"
         :class="positionClass"
         role="presentation"
         @click.self="handleBackdropClick"
@@ -171,36 +138,31 @@ onBeforeUnmount(() => {
             ref="dialogRef"
             role="alertdialog"
             aria-modal="true"
-            :aria-labelledby="`confirm-title-${options.title}`"
-            :aria-describedby="`confirm-desc-${options.title}`"
+            :aria-labelledby="'confirm-dialog-title'"
+            :aria-describedby="'confirm-dialog-description'"
             tabindex="-1"
-            class="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-slate-800 dark:bg-slate-900"
+            class="my-auto max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-slate-800 dark:bg-slate-900"
             :class="sizeClass"
           >
-            <!-- Body -->
-            <div class="p-5 sm:p-6">
-              <div class="flex items-start gap-4">
-                <!-- Icon -->
+            <div class="p-4 sm:p-6">
+              <div class="flex items-start gap-3 sm:gap-4">
                 <div class="flex shrink-0 items-center justify-center rounded-full p-2.5" :class="variantConfig.iconBg">
                   <component :is="variantConfig.icon" class="size-6" aria-hidden="true" />
                 </div>
-
-                <!-- Text -->
                 <div class="min-w-0 flex-1 pt-0.5">
-                  <h3 :id="`confirm-title-${options.title}`" class="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  <h3 id="confirm-dialog-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">
                     {{ options.title }}
                   </h3>
-                  <p :id="`confirm-desc-${options.title}`" class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p id="confirm-dialog-description" class="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                     {{ options.message }}
                   </p>
                 </div>
-
-                <!-- Close Button (X) -->
                 <button
                   v-if="!options.hideCancel"
                   type="button"
                   class="-mr-2 -mt-2 shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                   :disabled="options.loading"
+                  aria-label="Tutup dialog konfirmasi"
                   @click="resolveConfirm(false)"
                 >
                   <X class="size-5" />
@@ -208,24 +170,22 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- Footer -->
-            <div
-              class="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3.5 sm:px-6 dark:border-slate-800 dark:bg-slate-900/50"
-            >
+            <div class="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-6 dark:border-slate-800 dark:bg-slate-900/50">
               <BaseButton
                 v-if="!options.hideCancel"
                 variant="secondary"
                 size="sm"
+                class="w-full sm:w-auto"
                 :disabled="options.loading"
                 @click="resolveConfirm(false)"
               >
                 {{ options.cancelText }}
               </BaseButton>
-
               <BaseButton
                 data-confirm
                 :variant="variantConfig.btnVariant as any"
                 size="sm"
+                class="w-full sm:w-auto"
                 :disabled="options.loading"
                 @click="resolveConfirm(true)"
               >
