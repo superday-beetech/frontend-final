@@ -31,9 +31,9 @@ const variantConfig = computed(() => {
     case 'danger':
       return { icon: AlertTriangle, iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400', btnVariant: 'danger' }
     case 'warning':
-      return { icon: AlertTriangle, iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400', btnVariant: 'warning' }
+      return { icon: AlertTriangle, iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400', btnVariant: 'primary' }
     case 'success':
-      return { icon: CheckCircle2, iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400', btnVariant: 'success' }
+      return { icon: CheckCircle2, iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400', btnVariant: 'primary' }
     default:
       return { icon: Info, iconBg: 'bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400', btnVariant: 'primary' }
   }
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
               </BaseButton>
               <BaseButton
                 data-confirm
-                :variant="variantConfig.btnVariant as any"
+                :variant="variantConfig.btnVariant"
                 size="sm"
                 class="w-full sm:w-auto"
                 :disabled="options.loading"
