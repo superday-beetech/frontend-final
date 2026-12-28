@@ -371,7 +371,18 @@ async function openDetail(order: PurchaseOrder): Promise<void> {
 
 function handleNavigateDetail(order: PurchaseOrder): void {
   closeActionMenus()
-  void router.push({ name: 'PurchaseOrderDetail', params: { id: order.id } })
+  const id = Number(order.id)
+  if (!Number.isInteger(id) || id <= 0) {
+    toast.error('ID Purchase Order tidak valid.')
+    return
+  }
+
+  // Gunakan URL kanonis agar navigasi tetap kompatibel ketika route name
+  // belum tersinkron pada runtime hasil deployment/cache lama.
+  void router.push(`/procurement/purchase-orders/${id}`).catch((error: unknown) => {
+    console.error('[Purchase Order] Gagal membuka halaman detail:', error)
+    toast.error('Halaman detail Purchase Order belum tersedia. Muat ulang aplikasi dan pastikan frontend terbaru sudah terpasang.')
+  })
 }
 
 function handleOpenDetail(order: PurchaseOrder): void {
