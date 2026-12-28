@@ -12,6 +12,7 @@ import type { GoodsReceipt, GoodsReceiptPayload } from '../types/goodsReceipt'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import { useToast } from '@/shared/composables/useToast'
+import { createEnvelopeError } from '@/core/api/errors'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -62,7 +63,7 @@ async function load(): Promise<void> {
   errorMessage.value = ''
   try {
     const response = await purchaseOrderService.getById(id)
-    if (response.error || !response.data) throw new Error(response.message || 'Detail Purchase Order tidak ditemukan.')
+    if (response.error || !response.data) throw createEnvelopeError(response.message || 'Detail Purchase Order tidak ditemukan.')
     order.value = response.data
     const first = await goodsReceiptService.getAll({ purchase_order_id: id, page: 1, per_page: 100 })
     if (!first) throw new Error('Riwayat penerimaan gagal dimuat.')
@@ -173,7 +174,7 @@ async function cancelRemaining(): Promise<void> {
   processing.value = true
   try {
     const response = await purchaseOrderService.cancel(Number(current.id), reason)
-    if (response.error) throw new Error(response.message || 'Gagal membatalkan Purchase Order.')
+    if (response.error) throw createEnvelopeError(response.message || 'Gagal membatalkan Purchase Order.')
     toast.success(partialCancellation ? 'Sisa Purchase Order berhasil dibatalkan.' : 'Purchase Order berhasil dibatalkan.')
     await load()
   } catch (error) {
@@ -214,7 +215,7 @@ async function runAction(action: 'submit' | 'approve' | 'reject'): Promise<void>
       : action === 'approve'
         ? await purchaseOrderService.approve(current.id, activeStep.value?.id)
         : await purchaseOrderService.reject(current.id, reason)
-    if (response.error) throw new Error(response.message || 'Tindakan Purchase Order gagal.')
+    if (response.error) throw createEnvelopeError(response.message || 'Tindakan Purchase Order gagal.')
     toast.success('Tindakan Purchase Order berhasil diproses.')
     await load()
   } catch (error) {
