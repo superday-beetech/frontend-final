@@ -4,8 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, RefreshCw, CheckCircle2, XCircle, PackageCheck, Clock3, FileText, Building2, CalendarDays, Truck } from '@lucide/vue'
 import purchaseOrderService from '../services/purchaseOrderService'
 import goodsReceiptService from '../services/goodsReceiptService'
+import GoodsReceiptFormModal from '../components/GoodsReceiptFormModal.vue'
+import GoodsReceiptDetailModal from '../components/good-receipt/GoodsReceiptDetailModal.vue'
+import { useModal } from '@/shared/composables/useModal'
 import type { PurchaseOrderDetail, PurchaseOrderStatus } from '../types/purchaseOrder'
-import type { GoodsReceipt } from '../types/goodsReceipt'
+import type { GoodsReceipt, GoodsReceiptPayload } from '../types/goodsReceipt'
 import { formatDate } from '@/core/utils/formatter'
 import { formatCurrency, formatDateTime } from '@/modules/sales/utils/format'
 import { useToast } from '@/shared/composables/useToast'
@@ -17,6 +20,7 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
+const modalStore = useModal()
 const auth = useAuthStore()
 const order = ref<PurchaseOrderDetail | null>(null)
 const receipts = ref<GoodsReceipt[]>([])
@@ -42,6 +46,11 @@ const receiptProgress = computed(() => orderedQty.value > 0 ? Math.min(100, rece
 const activeStep = computed(() => order.value?.workflow_steps?.find(step => step.status === 'waiting') ?? null)
 const can = (permission: string | string[]) => auth.isSuperadmin || auth.hasPermission(permission)
 const canApprove = computed(() => Boolean(order.value?.status === 'pending' && can(activeStep.value?.required_permission || 'procurement.purchase-api.approve')))
+const canReceive = computed(() => Boolean(
+  order.value && ['approved', 'ordered', 'partial'].includes(order.value.status)
+  && order.value.items.some(item => remaining(item) > 0)
+))
+const hasReceivedGoods = computed(() => Boolean(order.value && ['approved', 'ordered', 'partial'].includes(order.value.status)))
 
 async function load(): Promise<void> {
   const id = Number(route.params.id)
@@ -72,13 +81,115 @@ async function load(): Promise<void> {
   }
 }
 
+async function openReceiptDetail(receiptId: number, startPosting = false): Promise<void> {
+  const current = order.value
+  if (!current || !Number.isInteger(receiptId) || receiptId <= 0) return
+
+  const receipt = await goodsReceiptService.getById(receiptId)
+  if (!receipt || Number(receipt.purchase_order_id) !== Number(current.id)) {
+    throw new Error('Goods Receipt tidak sesuai dengan Purchase Order yang sedang dibuka.')
+  }
+
+  await modalStore.open({
+    title: `Detail Goods Receipt - ${receipt.receipt_number}`,
+    component: GoodsReceiptDetailModal,
+    size: 'xl',
+    centered: true,
+    props: {
+      receiptId,
+      startPosting,
+      onBack: async () => { await load() },
+    },
+    onSelect: async () => { await load() },
+  })
+}
+
+async function createGoodsReceipt(): Promise<void> {
+  const current = order.value
+  if (!current || !canReceive.value || processing.value) return
+
+  await modalStore.open({
+    title: `Goods Receipt - ${current.order_number}`,
+    component: GoodsReceiptFormModal,
+    size: 'xl',
+    centered: true,
+    props: {
+      initialPurchaseOrderId: Number(current.id),
+      returnToPurchaseOrder: async () => { await load() },
+      onOpenReceipt: async (receiptId: number) => {
+        try {
+          await openReceiptDetail(receiptId, true)
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : 'Gagal membuka detail Goods Receipt.')
+        }
+      },
+    },
+    onSelect: async (payload: unknown) => {
+      if (processing.value) return
+      processing.value = true
+      modalStore.setBusy(true)
+      try {
+        const receipt = await goodsReceiptService.create(payload as GoodsReceiptPayload)
+        if (!receipt || !Number.isInteger(Number(receipt.id))) {
+          throw new Error('Goods Receipt tidak berhasil dikonfirmasi server.')
+        }
+        toast.success('Goods Receipt tersimpan sebagai Draft. Stok belum berubah sampai GR diposting.')
+        await load()
+        await openReceiptDetail(Number(receipt.id))
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Gagal membuat Goods Receipt.')
+      } finally {
+        processing.value = false
+        modalStore.setBusy(false)
+      }
+    },
+  })
+}
+
+async function cancelRemaining(): Promise<void> {
+  const current = order.value
+  const cancellableStatuses = ['draft', 'pending', 'rejected', 'approved', 'ordered', 'partial']
+  if (!current || !cancellableStatuses.includes(current.status) || processing.value) return
+
+  const partialCancellation = ['approved', 'ordered', 'partial'].includes(current.status)
+  const actionLabel = partialCancellation ? 'Batalkan Sisa PO' : 'Batalkan PO'
+  const accepted = await confirm({
+    title: actionLabel,
+    message: partialCancellation
+      ? `Batalkan sisa kuantitas PO ${current.order_number}? Riwayat GR yang sudah posted tetap dipertahankan.`
+      : `Batalkan PO ${current.order_number}? Riwayat persetujuan tetap tercatat.`,
+    confirmText: partialCancellation ? 'Ya, Batalkan Sisa' : 'Ya, Batalkan PO',
+    variant: 'danger',
+    closeOnBackdrop: false,
+  })
+  if (!accepted) return
+
+  const reason = window.prompt('Masukkan alasan pembatalan sisa Purchase Order:')?.trim() ?? ''
+  if (!reason) {
+    toast.warning('Pembatalan dibatalkan karena alasan belum diisi.')
+    return
+  }
+
+  processing.value = true
+  try {
+    const response = await purchaseOrderService.cancel(Number(current.id), reason)
+    if (response.error) throw new Error(response.message || 'Gagal membatalkan Purchase Order.')
+    toast.success(partialCancellation ? 'Sisa Purchase Order berhasil dibatalkan.' : 'Purchase Order berhasil dibatalkan.')
+    await load()
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : 'Gagal membatalkan sisa Purchase Order.')
+  } finally {
+    processing.value = false
+  }
+}
+
 async function runAction(action: 'submit' | 'approve' | 'reject' | 'cancel'): Promise<void> {
   const current = order.value
   if (!current || processing.value) return
   if (action === 'submit' && (!['draft', 'rejected'].includes(current.status) || !can('procurement.purchase-api.submit'))) return
   if (action === 'approve' && !canApprove.value) return
   if (action === 'reject' && (current.status !== 'pending' || !can('procurement.purchase-api.reject') || !canApprove.value)) return
-  if (action === 'cancel' && !['draft', 'pending', 'rejected', 'approved', 'ordered', 'partial'].includes(current.status)) return
+  if (action === 'cancel') { await cancelRemaining(); return }
 
   const labels = { submit: 'ajukan', approve: 'setujui tahap aktif', reject: 'tolak', cancel: 'batalkan' }
   const accepted = await confirm({
@@ -103,9 +214,7 @@ async function runAction(action: 'submit' | 'approve' | 'reject' | 'cancel'): Pr
       ? await purchaseOrderService.submit(current.id)
       : action === 'approve'
         ? await purchaseOrderService.approve(current.id, activeStep.value?.id)
-        : action === 'reject'
-          ? await purchaseOrderService.reject(current.id, reason)
-          : await purchaseOrderService.cancel(current.id, reason)
+        : await purchaseOrderService.reject(current.id, reason)
     if (response.error) throw new Error(response.message || 'Tindakan Purchase Order gagal.')
     toast.success('Tindakan Purchase Order berhasil diproses.')
     await load()
@@ -147,9 +256,10 @@ onMounted(load)
       <div class="flex flex-wrap gap-2">
         <BaseButton variant="secondary" :disabled="loading || processing" @click="load"><RefreshCw class="h-4 w-4" /> Segarkan</BaseButton>
         <BaseButton v-if="order && ['draft','rejected'].includes(order.status) && can('procurement.purchase-api.submit')" :disabled="processing" @click="runAction('submit')"><CheckCircle2 class="h-4 w-4" /> Ajukan PO</BaseButton>
+        <BaseButton v-if="canReceive" :disabled="processing || loading" @click="createGoodsReceipt"><PackageCheck class="h-4 w-4" /> Buat Goods Receipt</BaseButton>
         <BaseButton v-if="canApprove" :disabled="processing" @click="runAction('approve')"><CheckCircle2 class="h-4 w-4" /> Setujui Tahap</BaseButton>
         <BaseButton v-if="order?.status === 'pending' && can('procurement.purchase-api.reject') && canApprove" variant="secondary" :disabled="processing" @click="runAction('reject')"><XCircle class="h-4 w-4" /> Tolak</BaseButton>
-        <BaseButton v-if="order && ['draft','pending','rejected','approved','ordered','partial'].includes(order.status)" variant="danger" :disabled="processing" @click="runAction('cancel')">Batalkan</BaseButton>
+        <BaseButton v-if="order && ['draft','pending','rejected','approved','ordered','partial'].includes(order.status)" variant="danger" :disabled="processing" @click="cancelRemaining">{{ hasReceivedGoods ? 'Batalkan Sisa PO' : 'Batalkan PO' }}</BaseButton>
       </div>
     </div>
 
