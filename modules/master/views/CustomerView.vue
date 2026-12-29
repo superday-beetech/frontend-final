@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from '@lucide/vue'
 
 import customerService, { type Customer, type CustomerPagination, type CustomerType } from '../services/customerService.ts'
@@ -56,6 +56,7 @@ const statusOptions = [
 
 // ── Helper ──
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 // ── Data Fetching ──
 async function loadCustomers(page = currentPage.value) {
