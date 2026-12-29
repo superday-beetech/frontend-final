@@ -48,6 +48,7 @@ const perPageOptions = [
 ]
 
 async function loadUnits(page = currentPage.value): Promise<void> {
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -69,9 +70,9 @@ async function loadUnits(page = currentPage.value): Promise<void> {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
