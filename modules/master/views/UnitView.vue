@@ -149,12 +149,6 @@ async function deleteUnit(unit: Unit): Promise<void> {
   }
 }
 
-function changePage(page: number): void {
-  if (page < 1 || page > pagination.value.total_pages || page === currentPage.value) {
-    return
-  }
-  loadUnits(page)
-}
 
 watch(search, () => {
   if (searchTimeout) clearTimeout(searchTimeout)
