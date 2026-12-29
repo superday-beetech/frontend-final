@@ -23,6 +23,7 @@ const currentPage = ref(1)
 const perPage = ref(10)
 const pagination = ref<DoctorPagination>({ current_page: 1, per_page: 10, total: 0, total_pages: 0 })
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 const perPageOptions = [
   { label: '10', value: 10 },
@@ -32,18 +33,21 @@ const perPageOptions = [
 ]
 
 async function loadDoctors(page = currentPage.value): Promise<void> {
+  const requestId = ++requestSequence
   loading.value = true
   try {
     const response = await doctorService.getAll({ page, per_page: perPage.value, search: search.value.trim() })
+    if (requestId !== requestSequence) return
+
     const result = response.data
     if (result.error || !result.data) throw new Error(typeof result.message === 'string' ? result.message : 'Gagal mengambil data dokter.')
     doctors.value = result.data.items ?? []
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -115,6 +119,7 @@ watch(perPage, () => loadDoctors(1))
 onMounted(() => loadDoctors(1))
 onUnmounted(() => {
   if (searchTimeout) clearTimeout(searchTimeout)
+  requestSequence += 1
 })
 </script>
 
