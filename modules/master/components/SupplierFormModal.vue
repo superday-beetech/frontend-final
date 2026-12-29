@@ -18,6 +18,7 @@ const emit = defineEmits<{
 const isEdit = computed(() => Boolean(props.supplier?.id))
 const loading = reactive({ value: false })
 const codeAuto = ref(true)
+let codePreviewSequence = 0
 
 function markCodeManual() {
   codeAuto.value = false
@@ -44,15 +45,16 @@ function fillForm(supplier?: Supplier | null) {
 watch(
   () => props.supplier,
   async (supplier) => {
+    const requestId = ++codePreviewSequence
     fillForm(supplier)
     codeAuto.value = !supplier?.id
 
     if (!supplier?.id) {
       try {
         const generatedCode = await masterCodeService.preview('supplier')
-        if (codeAuto.value && !form.code.trim()) form.code = generatedCode
+        if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
       } catch (error: unknown) {
-        toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
+        if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
       }
     }
   },
