@@ -523,6 +523,9 @@ onMounted(() => {
 
               <div class="min-w-0">
                 <label class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 sm:hidden">Value</label>
+                <p v-if="fieldFor(row).description" class="mb-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {{ fieldFor(row).description }}
+                </p>
 
                 <!-- Select -->
 
