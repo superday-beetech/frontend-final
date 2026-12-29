@@ -718,7 +718,7 @@ onMounted(() => {
                     <div v-if="['select', 'radio', 'checkbox-group'].includes(row.field.input)" class="space-y-2">
                       <div class="flex items-center justify-between gap-2">
                         <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Pilihan field</p>
-                        <BaseButton type="button" size="xs" variant="secondary" @click="addFieldOption(row)">
+                        <BaseButton type="button" size="sm" variant="secondary" @click="addFieldOption(row)">
                           <Plus class="h-3 w-3" />
                           Tambah opsi
                         </BaseButton>
