@@ -5,6 +5,13 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 defineProps<{ supplier: Supplier }>()
 const emit = defineEmits<{ select: [value: Supplier]; close: [] }>()
+
+function formatDate(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
 </script>
 
 <template>
@@ -14,39 +21,16 @@ const emit = defineEmits<{ select: [value: Supplier]; close: [] }>()
         <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ supplier.name }}</h2>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ supplier.code }}</p>
       </div>
-      <BaseBadge :variant="Number(supplier.is_active) === 1 ? 'success' : 'neutral'">
-        {{ Number(supplier.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}
-      </BaseBadge>
+      <BaseBadge :variant="Number(supplier.is_active) === 1 ? 'success' : 'neutral'">{{ Number(supplier.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}</BaseBadge>
     </div>
     <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Kode</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.code || '-' }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Nama</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.name || '-' }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Telepon</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.phone || '-' }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.email || '-' }}</dd>
-      </div>
-      <div class="sm:col-span-2">
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Alamat</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.address || '-' }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Dibuat</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.created_at || '-' }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Diperbarui</dt>
-        <dd class="mt-1 whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.updated_at || '-' }}</dd>
-      </div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Kode</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.code }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Nama</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.name }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Telepon</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.phone || '-' }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt><dd class="mt-1 break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.email || '-' }}</dd></div>
+      <div class="sm:col-span-2"><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Alamat</dt><dd class="mt-1 whitespace-pre-line text-sm text-slate-800 dark:text-slate-100">{{ supplier.address || '-' }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Dibuat</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ formatDate(supplier.created_at) }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Diperbarui</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ formatDate(supplier.updated_at) }}</dd></div>
     </dl>
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
       <BaseButton variant="secondary" @click="emit('close')">Tutup</BaseButton>
