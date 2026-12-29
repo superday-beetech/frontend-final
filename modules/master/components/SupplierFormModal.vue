@@ -18,7 +18,12 @@ const codeAuto = ref(true)
 let codePreviewSequence = 0
 
 const form = reactive<SupplierPayload>({
-  code: '', name: '', phone: null, email: null, address: null, is_active: 1,
+  code: '',
+  name: '',
+  phone: null,
+  email: null,
+  address: null,
+  is_active: 1,
 })
 const statusOptions = [
   { label: 'Aktif', value: 1 },
@@ -34,20 +39,24 @@ function fillForm(supplier?: Supplier | null) {
   form.is_active = Number(supplier?.is_active ?? 1)
 }
 
-watch(() => props.supplier, async (supplier) => {
-  const requestId = ++codePreviewSequence
-  fillForm(supplier)
-  codeAuto.value = !supplier?.id
+watch(
+  () => props.supplier,
+  async (supplier) => {
+    const requestId = ++codePreviewSequence
+    fillForm(supplier)
+    codeAuto.value = !supplier?.id
 
-  if (!supplier?.id) {
-    try {
-      const generatedCode = await masterCodeService.preview('supplier')
-      if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
-    } catch (error: unknown) {
-      if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
+    if (!supplier?.id) {
+      try {
+        const generatedCode = await masterCodeService.preview('supplier')
+        if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
+      } catch (error: unknown) {
+        if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
+      }
     }
-  }
-}, { immediate: true })
+  },
+  { immediate: true }
+)
 
 function markCodeManual() {
   codeAuto.value = false
@@ -71,9 +80,7 @@ async function submitForm() {
       address: form.address?.trim() || null,
       is_active: Number(form.is_active),
     }
-    const response = isEdit.value
-      ? await supplierService.update(props.supplier!.id, payload)
-      : await supplierService.create(payload)
+    const response = isEdit.value ? await supplierService.update(props.supplier!.id, payload) : await supplierService.create(payload)
     const result = response.data
 
     if (result.error || !result.data) {
@@ -95,7 +102,15 @@ async function submitForm() {
   <form class="space-y-5" @submit.prevent="submitForm">
     <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
       <div class="md:col-span-4">
-        <BaseInput v-model="form.code" label="Kode Supplier" placeholder="Kode otomatis / isi manual" maxlength="30" required :disabled="loading" @input="markCodeManual" />
+        <BaseInput
+          v-model="form.code"
+          label="Kode Supplier"
+          placeholder="Kode otomatis / isi manual"
+          maxlength="30"
+          required
+          :disabled="loading"
+          @input="markCodeManual"
+        />
       </div>
       <div class="md:col-span-8">
         <BaseInput v-model="form.name" label="Nama Supplier" placeholder="Nama supplier" maxlength="150" required :disabled="loading" />
@@ -107,7 +122,7 @@ async function submitForm() {
         <BaseInput v-model="form.email" type="email" label="Email" placeholder="Alamat email" maxlength="150" :disabled="loading" />
       </div>
       <div class="md:col-span-12">
-        <BaseTextarea v-model="form.address" label="Alamat" placeholder="Alamat supplier" rows="3" :disabled="loading" />
+        <BaseTextarea v-model="form.address" label="Alamat" placeholder="Alamat supplier" :rows="3" :disabled="loading" />
       </div>
       <div class="md:col-span-6">
         <BaseSelect v-model.number="form.is_active" :options="statusOptions" label="Status" :disabled="loading" :searchable="false" />
