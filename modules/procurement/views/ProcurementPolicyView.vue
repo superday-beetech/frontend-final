@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { RefreshCw, Save, SlidersHorizontal } from 'lucide-vue-next'
+import purchaseOrderService from '../services/purchaseOrderService'
+import { organizationSettingsApi } from '@/modules/core/settings/api/organization-settings.api'
+import { useOrganizationContext } from '@/modules/core/settings/composables/useOrganizationContext'
+import type { OrganizationSettingScope } from '@/modules/core/settings/types/organization-settings.types'
+import { useToast } from '@/shared/composables/useToast'
+import { getApiErrorMessage } from '@/core/api/errors'
+
+interface PolicyField {
+  name: string
+  key: string
+  label: string
+  description: string
+  value: string
+  min: number | null
+  max: number | null
+}
+
+const toast = useToast()
+const context = useOrganizationContext()
+const scope = ref<OrganizationSettingScope>('organization')
+const loading = ref(false)
+const saving = ref(false)
+const configuration = ref<Awaited<ReturnType<typeof purchaseOrderService.getPolicyConfiguration>> | null>(null)
+const fields = ref<PolicyField[]>([])
+const scopeLabel = computed(() => scope.value === 'organization' ? context.organizationName.value : context.unitName.value)
+
+function applyScopeValues(): void {
+  if (!configuration.value) return
+  const values = configuration.value.values[scope.value]
+  fields.value = configuration.value.fields.map(field => ({
+    name: field.name,
+    key: field.key,
+    label: field.label,
+    description: field.description,
+    value: String(values[field.key] ?? field.default),
+    min: field.min,
+    max: field.max,
+  }))
+}
+
+async function load(): Promise<void> {
+  loading.value = true
+  try {
+    await context.ensureInitialized()
+    configuration.value = await purchaseOrderService.getPolicyConfiguration()
+    applyScopeValues()
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error))
+  } finally {
+    loading.value = false
+  }
+}
+
+function validate(): string | null {
+  for (const field of fields.value) {
+    const value = Number(field.value)
+    if (!Number.isFinite(value)) return `${field.label} harus berupa angka yang valid.`
+    if (field.min !== null && value < field.min) return `${field.label} minimal ${field.min}.`
+    if (field.max !== null && value > field.max) return `${field.label} maksimal ${field.max}.`
+  }
+  return null
+}
+
+async function save(): Promise<void> {
+  if (saving.value || !context.ready.value) {
+    if (!context.ready.value) toast.error('Organisasi aktif belum tersedia.')
+    return
+  }
+  if (scope.value === 'unit' && !context.unitId.value) {
+    toast.error('Pilih unit aktif sebelum menyimpan kebijakan unit.')
+    return
+  }
+  const error = validate()
+  if (error) {
+    toast.error(error)
+    return
+  }
+
+  saving.value = true
+  try {
+    for (const field of fields.value) {
+      await organizationSettingsApi.save({
+        name: field.name,
+        value: field.value,
+        scope: scope.value,
+        label: field.label,
+        type: 'procurement',
+        input_type: 'input',
+        options: '',
+        help_text: field.description,
+      })
+    }
+    toast.success('Kebijakan Procurement berhasil disimpan.')
+    await load()
+  } catch (reason: unknown) {
+    toast.error(getApiErrorMessage(reason))
+  } finally {
+    saving.value = false
+  }
+}
+
+watch(scope, applyScopeValues)
+onMounted(() => { void load() })
+</script>
+
+<template>
+  <section class="space-y-5">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-600"><SlidersHorizontal class="size-4" /> Procurement Settings</div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Kebijakan Pengadaan</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Atur batas diskon Purchase Order pada tingkat organisasi atau unit.</p>
+      </div>
+      <button type="button" :disabled="loading || saving" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" @click="save">
+        <Save class="size-4" /> {{ saving ? 'Menyimpan...' : 'Simpan kebijakan' }}
+      </button>
+    </header>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Lingkup pengaturan</label>
+      <select v-model="scope" :disabled="loading || saving" class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+        <option value="organization">Organisasi — {{ context.organizationName }}</option>
+        <option value="unit" :disabled="!context.unitId">Unit — {{ context.unitName }}</option>
+      </select>
+      <p class="mt-2 text-xs text-slate-500">Lingkup aktif: {{ scopeLabel }}. Kebijakan unit menjadi override dari organisasi.</p>
+    </section>
+
+    <div v-if="loading" class="rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">Memuat kebijakan Procurement...</div>
+    <div v-else class="grid gap-3 lg:grid-cols-2">
+      <article v-for="field in fields" :key="field.name" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <h2 class="font-semibold text-slate-900 dark:text-white">{{ field.label }}</h2>
+        <p class="mb-3 mt-1 text-xs text-slate-500">{{ field.description }}</p>
+        <input v-model="field.value" type="number" :min="field.min ?? undefined" :max="field.max ?? undefined" step="0.01" :disabled="saving" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+        <p class="mt-2 text-xs text-slate-400">Rentang: {{ field.min ?? '—' }} sampai {{ field.max ?? '—' }} persen</p>
+      </article>
+    </div>
+
+    <p class="text-xs text-slate-500">Backend tetap memvalidasi batas diskon saat PO dibuat atau diperbarui. Default 100% mempertahankan perilaku sebelumnya.</p>
+    <div class="flex justify-end">
+      <button type="button" :disabled="loading || saving" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200" @click="load"><RefreshCw class="size-4" /> Muat ulang</button>
+    </div>
+  </section>
+</template>
