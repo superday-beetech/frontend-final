@@ -68,9 +68,6 @@ const pageStart = computed(() => {
   return (pagination.value.current_page - 1) * pagination.value.per_page + 1
 })
 
-const pageEnd = computed(() => Math.min(pagination.value.current_page * pagination.value.per_page, pagination.value.total))
-const hasPrevious = computed(() => pagination.value.current_page > 1)
-const hasNext = computed(() => pagination.value.current_page < pagination.value.total_pages)
 
 async function loadDragClass(page = 1) {
   loading.value = true
@@ -111,13 +108,6 @@ function changeStatus() {
   loadDragClass(1)
 }
 
-function previousPage() {
-  if (hasPrevious.value) loadDragClass(pagination.value.current_page - 1)
-}
-
-function nextPage() {
-  if (hasNext.value) loadDragClass(pagination.value.current_page + 1)
-}
 
 function clearMessages() {
   errorMessage.value = ''
