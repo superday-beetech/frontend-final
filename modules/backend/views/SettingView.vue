@@ -727,10 +727,16 @@ onMounted(() => {
                       <div
                         v-for="(option, optionIndex) in row.field.options ?? []"
                         :key="optionIndex"
-                        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_36px] gap-2"
+                        class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(90px,0.6fr)_36px]"
                       >
                         <BaseInput v-model="option.label" :label="optionIndex === 0 ? 'Label' : undefined" placeholder="Label opsi" />
                         <BaseInput v-model="option.value" :label="optionIndex === 0 ? 'Nilai' : undefined" placeholder="Nilai opsi" />
+                        <BaseInput
+                          :model-value="option.color ?? ''"
+                          :label="optionIndex === 0 ? 'Warna' : undefined"
+                          placeholder="#2563eb"
+                          @update:model-value="option.color = $event"
+                        />
                         <button
                           type="button"
                           :aria-label="'Hapus opsi ' + (optionIndex + 1)"
