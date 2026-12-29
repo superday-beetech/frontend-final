@@ -5,8 +5,10 @@ describe('useConfirm', () => {
   afterEach(async () => {
     const confirm = useConfirm()
     if (confirm.isOpen.value && !confirm.options.loading) confirm.resolveConfirm(false)
-    await vi.runOnlyPendingTimersAsync()
-    vi.useRealTimers()
+    if (vi.isFakeTimers()) {
+      await vi.runOnlyPendingTimersAsync()
+      vi.useRealTimers()
+    }
   })
 
   it('queues concurrent confirmation requests instead of replacing the active request', async () => {
