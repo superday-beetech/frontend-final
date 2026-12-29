@@ -38,7 +38,6 @@ const pagination = ref<UnitPagination>({
 
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
 let requestSequence = 0
-let requestSequence = 0
 
 // Opsi untuk BaseSelect (perPage)
 const perPageOptions = [
