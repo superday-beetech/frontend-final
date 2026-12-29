@@ -50,9 +50,11 @@ function presentNext(): void {
   const request = queue.shift()
   if (!request) return
 
+  const { title, message, ...overrides } = request.options
+
   Object.assign(options, {
-    title: '',
-    message: '',
+    title,
+    message,
     confirmText: 'Ya, Lanjutkan',
     cancelText: 'Batal',
     variant: 'danger',
@@ -61,7 +63,7 @@ function presentNext(): void {
     closeOnBackdrop: true,
     hideCancel: false,
     loading: false,
-    ...request.options,
+    ...overrides,
   })
 
   activeResolve = request.resolve
