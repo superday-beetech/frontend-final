@@ -16,6 +16,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -284,43 +285,16 @@ onMounted(() => {
         </table>
       </div>
 
-      <!-- Pagination Section -->
-      <div
-        v-if="pagination.total_pages > 1"
-        class="p-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4"
-      >
-        <div class="text-sm text-slate-500">
-          Menampilkan
-          <span class="font-medium text-slate-900 dark:text-white">{{ units.length ? (currentPage - 1) * perPage + 1 : 0 }}</span>
-          sampai
-          <span class="font-medium text-slate-900 dark:text-white">{{ (currentPage - 1) * perPage + units.length }}</span>
-          dari
-          <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total }}</span>
-          data
-        </div>
-
-        <div class="inline-flex -space-x-px">
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            class="rounded-r-none"
-            :disabled="currentPage <= 1"
-            @click="changePage(currentPage - 1)"
-          >
-            Sebelumnya
-          </BaseButton>
-
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            class="rounded-l-none"
-            :disabled="currentPage >= pagination.total_pages"
-            @click="changePage(currentPage + 1)"
-          >
-            Berikutnya
-          </BaseButton>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="currentPage"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="satuan"
+        @update:page="loadUnits($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
   </div>
 </template>
