@@ -496,7 +496,7 @@ function deleteFromAction(product: Product) {
                 :key="product.id"
                 class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
-                <td class="px-3 py-3 text-center"><input type="checkbox" :aria-label="product.name" :checked="selectedProductIds.includes(product.id)" @change="toggleProductSelection(product.id)" /></td>
+                <td class="px-3 py-3 text-center"><input type="checkbox" :aria-label="`Pilih ${product.name}`" :checked="selectedProductIds.includes(product.id)" @change="toggleProductSelection(product.id)" /></td>
                 <td class="px-4 py-3 text-center text-slate-500">{{ (currentPage - 1) * perPage + index + 1 }}</td>
 
                 <td class="px-4 py-3">

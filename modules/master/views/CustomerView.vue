@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { Plus, Search, Eye, Pencil, Trash2, RotateCcw, Settings2 } from '@lucide/vue'
 
 import customerService, { type Customer, type CustomerPagination, type CustomerType } from '../services/customerService.ts'
@@ -56,10 +56,11 @@ const statusOptions = [
 
 // ── Helper ──
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 // ── Data Fetching ──
 async function loadCustomers(page = currentPage.value) {
-  if (loading.value) return
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -71,6 +72,8 @@ async function loadCustomers(page = currentPage.value) {
       is_active: status.value === '' ? undefined : Number(status.value),
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data
     if (result.error || !result.data) {
       throw new Error(Array.isArray(result.message) ? result.message.join(', ') : result.message || 'Gagal mengambil data customer.')
@@ -80,9 +83,9 @@ async function loadCustomers(page = currentPage.value) {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil data customer.'))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil data customer.'))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -169,6 +172,11 @@ watch([search, status, customerType], () => {
 })
 
 watch(perPage, () => loadCustomers(1))
+
+onUnmounted(() => {
+  requestSequence += 1
+  if (searchTimeout) clearTimeout(searchTimeout)
+})
 
 onMounted(async () => {
   await Promise.all([loadCustomers(1), customerService.getTypes().then((response) => {

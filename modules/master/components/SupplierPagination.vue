@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { Plus, RotateCcw, Eye, Pencil, Trash2 } from '@lucide/vue'
 import supplierService, { type Supplier, type SupplierPagination } from '../services/supplierService.ts'
 
@@ -24,6 +24,7 @@ const modalStore = useModal()
 // ── State ──
 const suppliers = ref<Supplier[]>([])
 const loading = ref(false)
+let requestSequence = 0
 const search = ref('')
 const status = ref<string | number>('')
 const currentPage = ref(1)
@@ -43,7 +44,7 @@ const statusOptions = [
 
 // ── Data Fetching ──
 async function loadSuppliers(page = currentPage.value) {
-  if (loading.value) return
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -54,6 +55,8 @@ async function loadSuppliers(page = currentPage.value) {
       is_active: status.value === '' ? undefined : Number(status.value),
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data
     if (result.error || !result.data) {
       throw new Error(Array.isArray(result.message) ? result.message.join(', ') : result.message || 'Gagal mengambil data supplier.')
@@ -63,9 +66,9 @@ async function loadSuppliers(page = currentPage.value) {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (e: unknown) {
-    toast.error(getApiErrorMessage(e, 'Terjadi kesalahan saat transaksi data.'))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(e, 'Terjadi kesalahan saat transaksi data.'))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -142,6 +145,10 @@ watch([search, status], () => {
 watch(perPage, () => loadSuppliers(1))
 
 onMounted(() => loadSuppliers(1))
+onUnmounted(() => {
+  if (searchTimeout) clearTimeout(searchTimeout)
+  requestSequence += 1
+})
 </script>
 
 <template>

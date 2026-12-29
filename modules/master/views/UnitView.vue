@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -16,6 +16,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors.ts'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -36,6 +37,7 @@ const pagination = ref<UnitPagination>({
 })
 
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 // Opsi untuk BaseSelect (perPage)
 const perPageOptions = [
@@ -46,6 +48,7 @@ const perPageOptions = [
 ]
 
 async function loadUnits(page = currentPage.value): Promise<void> {
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -54,6 +57,8 @@ async function loadUnits(page = currentPage.value): Promise<void> {
       per_page: perPage.value,
       search: search.value.trim(),
     })
+
+    if (requestId !== requestSequence) return
 
     const result = response.data
 
@@ -65,9 +70,9 @@ async function loadUnits(page = currentPage.value): Promise<void> {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -148,12 +153,6 @@ async function deleteUnit(unit: Unit): Promise<void> {
   }
 }
 
-function changePage(page: number): void {
-  if (page < 1 || page > pagination.value.total_pages || page === currentPage.value) {
-    return
-  }
-  loadUnits(page)
-}
 
 watch(search, () => {
   if (searchTimeout) clearTimeout(searchTimeout)
@@ -164,6 +163,11 @@ watch(search, () => {
 
 watch(perPage, () => {
   loadUnits(1)
+})
+
+onUnmounted(() => {
+  requestSequence += 1
+  if (searchTimeout) clearTimeout(searchTimeout)
 })
 
 onMounted(() => {
@@ -284,43 +288,16 @@ onMounted(() => {
         </table>
       </div>
 
-      <!-- Pagination Section -->
-      <div
-        v-if="pagination.total_pages > 1"
-        class="p-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4"
-      >
-        <div class="text-sm text-slate-500">
-          Menampilkan
-          <span class="font-medium text-slate-900 dark:text-white">{{ units.length ? (currentPage - 1) * perPage + 1 : 0 }}</span>
-          sampai
-          <span class="font-medium text-slate-900 dark:text-white">{{ (currentPage - 1) * perPage + units.length }}</span>
-          dari
-          <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total }}</span>
-          data
-        </div>
-
-        <div class="inline-flex -space-x-px">
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            class="rounded-r-none"
-            :disabled="currentPage <= 1"
-            @click="changePage(currentPage - 1)"
-          >
-            Sebelumnya
-          </BaseButton>
-
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            class="rounded-l-none"
-            :disabled="currentPage >= pagination.total_pages"
-            @click="changePage(currentPage + 1)"
-          >
-            Berikutnya
-          </BaseButton>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="currentPage"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="satuan"
+        @update:page="loadUnits($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
   </div>
 </template>

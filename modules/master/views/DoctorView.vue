@@ -11,6 +11,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -22,6 +23,7 @@ const currentPage = ref(1)
 const perPage = ref(10)
 const pagination = ref<DoctorPagination>({ current_page: 1, per_page: 10, total: 0, total_pages: 0 })
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 const perPageOptions = [
   { label: '10', value: 10 },
@@ -31,18 +33,21 @@ const perPageOptions = [
 ]
 
 async function loadDoctors(page = currentPage.value): Promise<void> {
+  const requestId = ++requestSequence
   loading.value = true
   try {
     const response = await doctorService.getAll({ page, per_page: perPage.value, search: search.value.trim() })
+    if (requestId !== requestSequence) return
+
     const result = response.data
     if (result.error || !result.data) throw new Error(typeof result.message === 'string' ? result.message : 'Gagal mengambil data dokter.')
     doctors.value = result.data.items ?? []
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -105,10 +110,6 @@ async function deactivateDoctor(doctor: Doctor): Promise<void> {
   }
 }
 
-function changePage(page: number): void {
-  if (page < 1 || page > pagination.value.total_pages || page === currentPage.value) return
-  loadDoctors(page)
-}
 
 watch(search, () => {
   if (searchTimeout) clearTimeout(searchTimeout)
@@ -118,6 +119,7 @@ watch(perPage, () => loadDoctors(1))
 onMounted(() => loadDoctors(1))
 onUnmounted(() => {
   if (searchTimeout) clearTimeout(searchTimeout)
+  requestSequence += 1
 })
 </script>
 
@@ -201,15 +203,16 @@ onUnmounted(() => {
         </table>
       </div>
 
-      <div v-if="pagination.total_pages > 1" class="flex flex-col items-center justify-between gap-4 border-t border-slate-100 p-5 dark:border-slate-800 sm:flex-row">
-        <div class="text-sm text-slate-500">
-          Menampilkan {{ doctors.length ? (currentPage - 1) * perPage + 1 : 0 }}–{{ (currentPage - 1) * perPage + doctors.length }} dari {{ pagination.total }} data
-        </div>
-        <div class="inline-flex -space-x-px">
-          <BaseButton variant="secondary" size="sm" class="rounded-r-none" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">Sebelumnya</BaseButton>
-          <BaseButton variant="secondary" size="sm" class="rounded-l-none" :disabled="currentPage >= pagination.total_pages" @click="changePage(currentPage + 1)">Berikutnya</BaseButton>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="currentPage"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="dokter"
+        @update:page="loadDoctors($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
   </div>
 </template>

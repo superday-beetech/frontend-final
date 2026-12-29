@@ -1,84 +1,40 @@
 <script setup lang="ts">
-import type { Supplier } from "../services/supplierService";
+import type { Supplier } from '../services/supplierService'
+import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
-defineProps<{
-  supplier: Supplier;
-}>();
-
-const emit = defineEmits<{
-  select: [value: Supplier];
-  close: [];
-}>();
+defineProps<{ supplier: Supplier }>()
+const emit = defineEmits<{ select: [value: Supplier]; close: [] }>()
 
 function formatDate(value?: string | null): string {
-  if (!value) return "-";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 </script>
 
 <template>
-  <div class="modal-body">
-    <div class="flex justify-between align-items-start mb-4">
-      <div>
-        <h5 class="mb-1">{{ supplier.name }}</h5>
-        <span class="text-slate-500">{{ supplier.code }}</span>
+  <div class="space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
+      <div class="min-w-0">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ supplier.name }}</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ supplier.code }}</p>
       </div>
-
-      <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" :class="Number(supplier.is_active) === 1 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
-        {{ Number(supplier.is_active) === 1 ? "Aktif" : "Nonaktif" }}
-      </span>
+      <BaseBadge :variant="Number(supplier.is_active) === 1 ? 'success' : 'neutral'">{{ Number(supplier.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}</BaseBadge>
     </div>
-
-    <div class="w-full overflow-x-auto">
-      <table class="w-full border-collapse text-sm table-borderless align-middle mb-0">
-        <tbody>
-          <tr>
-            <th class="text-slate-500 ps-0" style="width: 35%">Kode</th>
-            <td>{{ supplier.code }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Nama</th>
-            <td>{{ supplier.name }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Telepon</th>
-            <td>{{ supplier.phone || "-" }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Email</th>
-            <td>{{ supplier.email || "-" }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Alamat</th>
-            <td class="text-wrap">{{ supplier.address || "-" }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Dibuat</th>
-            <td>{{ formatDate(supplier.created_at) }}</td>
-          </tr>
-          <tr>
-            <th class="text-slate-500 ps-0">Diperbarui</th>
-            <td>{{ formatDate(supplier.updated_at) }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Kode</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.code }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Nama</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.name }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Telepon</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ supplier.phone || '-' }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt><dd class="mt-1 break-words text-sm text-slate-800 dark:text-slate-100">{{ supplier.email || '-' }}</dd></div>
+      <div class="sm:col-span-2"><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Alamat</dt><dd class="mt-1 whitespace-pre-line text-sm text-slate-800 dark:text-slate-100">{{ supplier.address || '-' }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Dibuat</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ formatDate(supplier.created_at) }}</dd></div>
+      <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Diperbarui</dt><dd class="mt-1 text-sm text-slate-800 dark:text-slate-100">{{ formatDate(supplier.updated_at) }}</dd></div>
+    </dl>
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+      <BaseButton variant="secondary" @click="emit('close')">Tutup</BaseButton>
+      <BaseButton @click="emit('select', supplier)">Ubah Supplier</BaseButton>
     </div>
-  </div>
-
-  <div class="modal-footer">
-    <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200" type="button" @click="emit('close')">Tutup</button>
-
-    <button class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700" type="button" @click="emit('select', supplier)">
-      <i class="ti ti-edit me-1" />
-      Edit Supplier
-    </button>
   </div>
 </template>

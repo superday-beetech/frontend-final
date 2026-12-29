@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import dragClassService, {
   type DragClassServ,
   type DragClassPayload,
@@ -8,21 +8,26 @@ import dragClassService, {
 import { useToast } from '@/shared/composables/useToast'
 
 // Ikon
-import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { Plus, Search, Eye, Pencil, Trash2, X } from '@lucide/vue'
 
 // ── KOMPONEN UI CUSTOM KAMU ──
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
+import { useConfirm } from '@/shared/composables/useConfirm'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 
 const DragClass = ref<DragClassServ[]>([])
 const loading = ref(false)
+let requestSequence = 0
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -65,11 +70,9 @@ const pageStart = computed(() => {
   return (pagination.value.current_page - 1) * pagination.value.per_page + 1
 })
 
-const pageEnd = computed(() => Math.min(pagination.value.current_page * pagination.value.per_page, pagination.value.total))
-const hasPrevious = computed(() => pagination.value.current_page > 1)
-const hasNext = computed(() => pagination.value.current_page < pagination.value.total_pages)
 
 async function loadDragClass(page = 1) {
+  const requestId = ++requestSequence
   loading.value = true
   errorMessage.value = ''
 
@@ -81,6 +84,8 @@ async function loadDragClass(page = 1) {
       is_active: statusFilter.value === 'all' ? undefined : statusFilter.value === '1' ? 1 : 0,
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data // ApiResponse<DragClassListData>
     if (result.error || !result.data) {
       throw new Error(typeof result.message === 'string' ? result.message : 'Gagal mengambil data Bentuk Sediaan.')
@@ -89,10 +94,10 @@ async function loadDragClass(page = 1) {
     DragClass.value = result.data.items // DragClass[]
     pagination.value = result.data.pagination
   } catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    if (requestId === requestSequence) errorMessage.value = getApiErrorMessage(error)
     DragClass.value = []
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -108,13 +113,6 @@ function changeStatus() {
   loadDragClass(1)
 }
 
-function previousPage() {
-  if (hasPrevious.value) loadDragClass(pagination.value.current_page - 1)
-}
-
-function nextPage() {
-  if (hasNext.value) loadDragClass(pagination.value.current_page + 1)
-}
 
 function clearMessages() {
   errorMessage.value = ''
@@ -223,7 +221,7 @@ async function saveDragClass() {
 }
 
 async function deleteDragClass(DragClass: DragClassServ) {
-  const confirmed = window.confirm(`Hapus Bentuk Sediaan "${DragClass.code}"?`)
+  const confirmed = await confirm({ title: 'Konfirmasi Hapus', message: `Hapus Bentuk Sediaan "${DragClass.code}"?`, confirmText: 'Ya, Hapus', variant: 'danger' })
   if (!confirmed) return
 
   clearMessages()
@@ -249,6 +247,9 @@ function closeDetail() {
 
 onMounted(async () => {
   await loadDragClass()
+})
+onUnmounted(() => {
+  requestSequence += 1
 })
 </script>
 
@@ -396,38 +397,16 @@ onMounted(async () => {
         </table>
       </div>
 
-      <!-- Pagination -->
-      <div class="p-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div class="text-sm text-slate-500">
-          Menampilkan
-          <span class="font-medium text-slate-900 dark:text-white">{{ pageStart }}</span>
-          sampai
-          <span class="font-medium text-slate-900 dark:text-white">{{ pageEnd }}</span>
-          dari
-          <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total }}</span>
-          data
-        </div>
-
-        <div class="flex items-center gap-3">
-          <span class="text-sm text-slate-500">
-            Halaman
-            <span class="font-medium text-slate-900 dark:text-white">{{ pagination.current_page }}</span>
-            dari
-            <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total_pages }}</span>
-          </span>
-
-          <div class="inline-flex -space-x-px">
-            <BaseButton variant="secondary" size="sm" class="rounded-r-none" :disabled="!hasPrevious || loading" @click="previousPage">
-              <ChevronLeft class="w-4 h-4 mr-1" />
-              Sebelumnya
-            </BaseButton>
-            <BaseButton variant="secondary" size="sm" class="rounded-l-none" :disabled="!hasNext || loading" @click="nextPage">
-              Berikutnya
-              <ChevronRight class="w-4 h-4 ml-1" />
-            </BaseButton>
-          </div>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="pagination.current_page"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="kelas obat"
+        @update:page="loadDragClass($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
 
     <!-- ══════════ MODAL FORM ══════════ -->
@@ -446,17 +425,13 @@ onMounted(async () => {
         <!-- Status -->
         <div>
           <label class="inline-flex items-center gap-3 cursor-pointer">
-            <input
-              id="DragClassActive"
+            <BaseCheckbox
               v-model="form.is_active"
-              type="checkbox"
               :true-value="1"
               :false-value="0"
-              class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900"
+              :disabled="saving"
+              :label="Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif'"
             />
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
-              {{ Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}
-            </span>
           </label>
         </div>
       </form>

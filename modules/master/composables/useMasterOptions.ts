@@ -12,6 +12,7 @@ const units = ref<Unit[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 const error = ref<string>('')
+let loadSequence = 0
 
 function getErrorMessage(e: unknown): string {
   const err = e as { response?: { data?: { message?: unknown } }; message?: string }
@@ -23,8 +24,9 @@ function getErrorMessage(e: unknown): string {
 
 async function load(force = false): Promise<void> {
   if (loaded.value && !force) return
-  if (loading.value) return
+  if (loading.value && !force) return
 
+  const requestId = ++loadSequence
   loading.value = true
   error.value = ''
 
@@ -34,6 +36,8 @@ async function load(force = false): Promise<void> {
       unitService.getAll({ page: 1, per_page: 100 }),
       dosageFormService.getAll({ page: 1, per_page: 100, is_active: 1 }),
     ])
+
+    if (requestId !== loadSequence) return
 
     // category: response.data = CategoryListData (langsung data)
     const catData = catRes.data
@@ -56,13 +60,15 @@ async function load(force = false): Promise<void> {
 
     loaded.value = true
   } catch (e) {
-    error.value = getErrorMessage(e)
+    if (requestId === loadSequence) error.value = getErrorMessage(e)
   } finally {
-    loading.value = false
+    if (requestId === loadSequence) loading.value = false
   }
 }
 
 function reset(): void {
+  loadSequence += 1
+  loading.value = false
   categories.value = []
   dosageForms.value = []
   units.value = []
