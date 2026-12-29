@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import customerService, { type CustomerType } from '../services/customerService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -12,17 +12,20 @@ const items = ref<CustomerType[]>([])
 const newName = ref('')
 const loading = ref(false)
 const saving = ref(false)
+let loadSequence = 0
 
 async function load() {
+  const requestId = ++loadSequence
   loading.value = true
   try {
     const response = await customerService.getTypes(true)
     if (response.data.error || !response.data.data) throw new Error(response.data.message || 'Gagal memuat jenis customer.')
+    if (requestId !== loadSequence) return
     items.value = response.data.data
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.'))
+    if (requestId === loadSequence) toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.'))
   } finally {
-    loading.value = false
+    if (requestId === loadSequence) loading.value = false
   }
 }
 
@@ -74,6 +77,7 @@ async function toggleType(item: CustomerType) {
 }
 
 onMounted(load)
+onUnmounted(() => { loadSequence += 1 })
 </script>
 
 <template>
@@ -103,7 +107,7 @@ onMounted(load)
           <tr v-for="item in items" :key="item.id" class="border-t border-slate-100 dark:border-slate-700">
             <td class="px-3 py-2 font-mono">{{ item.code }}</td>
             <td class="px-3 py-2">
-              <input v-model="item.name" :disabled="Boolean(item.is_system) || saving" maxlength="100" class="w-full rounded-md border border-slate-300 bg-transparent px-2 py-1 disabled:opacity-60 dark:border-slate-600" />
+              <BaseInput v-model="item.name" :disabled="Boolean(item.is_system) || saving" maxlength="100" aria-label="Nama jenis customer" />
             </td>
             <td class="px-3 py-2">{{ item.is_system ? 'Bawaan' : 'Organisasi' }}</td>
             <td class="px-3 py-2">{{ item.is_active ? 'Aktif' : 'Nonaktif' }}</td>
