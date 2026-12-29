@@ -18,6 +18,7 @@ interface PolicyField {
   input: string
   value: string
   globalValue: string
+  parentValue: string
   options: Array<{ label: string; value: string }>
 }
 
@@ -44,6 +45,7 @@ function applyScopeValues(): void {
     input: field.input,
     value: String(values[field.key] ?? field.default ?? ''),
     globalValue: String(field.values.global ?? field.default ?? ''),
+    parentValue: String((scope.value === 'unit' ? field.values.organization : field.values.global) ?? field.default ?? ''),
     options: field.options.map(option => ({
       label: option.label,
       value: String(option.value),
@@ -110,6 +112,10 @@ async function save(): Promise<void> {
   saving.value = true
   try {
     for (const field of fields.value) {
+      if (field.value === field.parentValue) {
+        await organizationSettingsApi.deleteSettingIfExists({ name: field.name, scope: scope.value })
+        continue
+      }
       await organizationSettingsApi.save({
         name: field.name,
         value: field.value,
