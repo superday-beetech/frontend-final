@@ -29,6 +29,8 @@ const search = ref('')
 const status = ref<string | number>('')
 const currentPage = ref(1)
 const perPage = ref(10)
+let requestSequence = 0
+
 const pagination = ref<SupplierPagination>({
   current_page: 1,
   per_page: 10,
@@ -44,7 +46,7 @@ const statusOptions = [
 
 // ── Data Fetching ──
 async function loadSuppliers(page = currentPage.value) {
-  if (loading.value) return
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -55,6 +57,8 @@ async function loadSuppliers(page = currentPage.value) {
       is_active: status.value === '' ? undefined : Number(status.value),
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data
     if (result.error || !result.data) {
       throw new Error(Array.isArray(result.message) ? result.message.join(', ') : result.message || 'Gagal mengambil data supplier.')
@@ -64,9 +68,11 @@ async function loadSuppliers(page = currentPage.value) {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil data supplier.'))
+    if (requestId === requestSequence) {
+      toast.error(getApiErrorMessage(error, 'Gagal mengambil data supplier.'))
+    }
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
