@@ -6,7 +6,9 @@ const unreadCount = ref(0)
 const loading = ref(false)
 const page = ref(1)
 const totalPages = ref(1)
+
 let inboxRequest: Promise<void> | null = null
+let inboxRequestMode: 'reset' | 'append' | null = null
 let countRequest: Promise<void> | null = null
 
 export function useNotificationCenter() {
@@ -15,43 +17,53 @@ export function useNotificationCenter() {
   async function refreshCount(): Promise<void> {
     if (countRequest) return countRequest
     countRequest = notificationService.getUnreadCount()
-      .then((count) => { unreadCount.value = count })
+      .then((count) => { unreadCount.value = Math.max(0, count) })
       .finally(() => { countRequest = null })
     return countRequest
   }
 
   async function loadInbox(reset = true): Promise<void> {
-    if (inboxRequest) return inboxRequest
-    if (reset) {
-      page.value = 1
-      items.value = []
+    if (inboxRequest) {
+      const currentRequest = inboxRequest
+      const currentMode = inboxRequestMode
+      await currentRequest
+      // A refresh requested during pagination must run after that page settles.
+      if (reset && currentMode === 'append') return loadInbox(true)
+      return
     }
+
+    const targetPage = reset ? 1 : page.value + 1
+    if (!reset && targetPage > totalPages.value) return
+
     loading.value = true
-    inboxRequest = notificationService.getInbox({ page: page.value, per_page: 10 })
+    inboxRequestMode = reset ? 'reset' : 'append'
+
+    if (reset) {
+      items.value = []
+      page.value = 1
+      totalPages.value = 1
+    }
+
+    const request = notificationService.getInbox({ page: targetPage, per_page: 10 })
       .then((result) => {
-        items.value = reset ? result.items : [...items.value, ...result.items]
+        const incoming = result.items
+        items.value = reset ? incoming : [...items.value, ...incoming]
         page.value = result.pagination.page
-        totalPages.value = result.pagination.total_pages
-        unreadCount.value = Math.max(0, unreadCount.value)
+        totalPages.value = Math.max(1, result.pagination.total_pages)
       })
       .finally(() => {
         loading.value = false
         inboxRequest = null
+        inboxRequestMode = null
       })
-    return inboxRequest
+
+    inboxRequest = request
+    return request
   }
 
   async function loadMore(): Promise<void> {
     if (!hasMore.value || loading.value) return
-    const previousPage = page.value
-    page.value = previousPage + 1
-    try {
-      await loadInbox(false)
-    } catch (error) {
-      // Keep pagination aligned with the last successfully loaded page.
-      page.value = previousPage
-      throw error
-    }
+    await loadInbox(false)
   }
 
   async function refresh(): Promise<void> {
