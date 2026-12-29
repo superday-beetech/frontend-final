@@ -5,6 +5,7 @@
  */
 export const env = {
   appName: import.meta.env.VITE_APP_NAME || 'Cakra Enterprise',
+  appVersion: import.meta.env.VITE_APP_VERSION || 'dev',
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   isDev: import.meta.env.DEV,
   isProd: import.meta.env.PROD,
