@@ -79,9 +79,6 @@ const pageStart = computed(() => {
   return (pagination.value.current_page - 1) * pagination.value.per_page + 1
 })
 
-const pageEnd = computed(() => Math.min(pagination.value.current_page * pagination.value.per_page, pagination.value.total))
-const hasPrevious = computed(() => pagination.value.current_page > 1)
-const hasNext = computed(() => pagination.value.current_page < pagination.value.total_pages)
 
 async function loadCategories(page = 1) {
   loading.value = true
@@ -123,13 +120,6 @@ function changeType() {
   loadCategories(1)
 }
 
-function previousPage() {
-  if (hasPrevious.value) loadCategories(pagination.value.current_page - 1)
-}
-
-function nextPage() {
-  if (hasNext.value) loadCategories(pagination.value.current_page + 1)
-}
 
 function clearMessages() {
   errorMessage.value = ''
