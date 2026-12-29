@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { Folder, Package, Ruler, Truck, Users, ListTree } from '@lucide/vue'
 import { masterMenus } from '../types/masterMenu'
 
 const STORAGE_KEY = 'pharmacy.master.activeKey'
+
+const menuIcons: Record<string, typeof Package> = { product: Package, category: Folder, unit: Ruler, supplier: Truck, customer: Users }
 
 // Default ke menu pertama
 const activeKey = ref<string>(masterMenus[0].key)
@@ -11,16 +14,22 @@ const activeMenu = computed(() => masterMenus.find((m) => m.key === activeKey.va
 
 // Restore menu aktif dari sessionStorage saat mount
 onMounted(() => {
-  const saved = sessionStorage.getItem(STORAGE_KEY)
-  if (saved && masterMenus.some((m) => m.key === saved)) {
-    activeKey.value = saved
+  try {
+    const saved = window.sessionStorage.getItem(STORAGE_KEY)
+    if (saved && masterMenus.some((menu) => menu.key === saved)) activeKey.value = saved
+  } catch {
+    // The default menu remains available when browser storage is restricted.
   }
 })
 
 function select(key: string) {
   if (key === activeKey.value) return
   activeKey.value = key
-  sessionStorage.setItem(STORAGE_KEY, key)
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, key)
+  } catch {
+    // Navigation does not depend on browser storage permissions.
+  }
 }
 </script>
 
@@ -36,9 +45,7 @@ function select(key: string) {
           <span
             class="flex h-6 w-6 items-center justify-center rounded-md bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"
           >
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-            </svg>
+            <ListTree class="h-3.5 w-3.5" />
           </span>
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Master Data</h2>
         </div>
@@ -68,16 +75,14 @@ function select(key: string) {
               ></span>
 
               <!-- Ikon -->
-              <i
-                :class="[
-                  'ti',
-                  m.icon,
-                  'text-base transition-transform duration-200 group-hover:scale-110',
-                  m.key === activeKey
-                    ? 'text-primary-600 dark:text-primary-400'
-                    : 'text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300',
-                ]"
-              ></i>
+              <component
+                :is="menuIcons[m.key] ?? Folder"
+                class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                :class="m.key === activeKey
+                  ? 'text-primary-600 dark:text-primary-400'
+                  : 'text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300'"
+                aria-hidden="true"
+              />
 
               <!-- Label -->
               <span>{{ m.label }}</span>
