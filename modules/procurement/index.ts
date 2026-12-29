@@ -20,3 +20,5 @@ export type {
   PurchaseInvoice,
   SupplierPayablesSummary,
 } from './types/purchaseInvoice'
+
+export { default as ProcurementPolicyView } from './views/ProcurementPolicyView.vue'
