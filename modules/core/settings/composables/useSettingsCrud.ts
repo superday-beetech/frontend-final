@@ -178,6 +178,7 @@ export function useSettingsCrud(ctx: Context) {
     busy,
     validateContext,
     saveInline,
+    updateSetting,
     uploadFile,
     removeOverride,
     createSetting,
