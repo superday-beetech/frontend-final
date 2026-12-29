@@ -4,34 +4,26 @@ import supplierService, { type Supplier, type SupplierPayload } from '../service
 import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+
 const toast = useToast()
-
-const props = defineProps<{
-  supplier?: Supplier | null
-}>()
-
-const emit = defineEmits<{
-  select: [value: Supplier]
-  close: []
-}>()
-
+const props = defineProps<{ supplier?: Supplier | null }>()
+const emit = defineEmits<{ select: [value: Supplier]; close: [] }>()
 const isEdit = computed(() => Boolean(props.supplier?.id))
-const loading = reactive({ value: false })
+const loading = ref(false)
 const codeAuto = ref(true)
 let codePreviewSequence = 0
 
-function markCodeManual() {
-  codeAuto.value = false
-}
-
 const form = reactive<SupplierPayload>({
-  code: '',
-  name: '',
-  phone: null,
-  email: null,
-  address: null,
-  is_active: 1,
+  code: '', name: '', phone: null, email: null, address: null, is_active: 1,
 })
+const statusOptions = [
+  { label: 'Aktif', value: 1 },
+  { label: 'Nonaktif', value: 0 },
+]
 
 function fillForm(supplier?: Supplier | null) {
   form.code = supplier?.code ?? ''
@@ -42,35 +34,33 @@ function fillForm(supplier?: Supplier | null) {
   form.is_active = Number(supplier?.is_active ?? 1)
 }
 
-watch(
-  () => props.supplier,
-  async (supplier) => {
-    const requestId = ++codePreviewSequence
-    fillForm(supplier)
-    codeAuto.value = !supplier?.id
+watch(() => props.supplier, async (supplier) => {
+  const requestId = ++codePreviewSequence
+  fillForm(supplier)
+  codeAuto.value = !supplier?.id
 
-    if (!supplier?.id) {
-      try {
-        const generatedCode = await masterCodeService.preview('supplier')
-        if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
-      } catch (error: unknown) {
-        if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
-      }
+  if (!supplier?.id) {
+    try {
+      const generatedCode = await masterCodeService.preview('supplier')
+      if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
+    } catch (error: unknown) {
+      if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode supplier otomatis.'))
     }
-  },
-  { immediate: true }
-)
+  }
+}, { immediate: true })
+
+function markCodeManual() {
+  codeAuto.value = false
+}
 
 async function submitForm() {
   if (loading.value) return
-
   if (!form.code.trim() || !form.name.trim()) {
     toast.warning('Kode dan nama supplier wajib diisi.')
     return
   }
 
   loading.value = true
-
   try {
     const payload: SupplierPayload = {
       code: form.code.trim().toUpperCase(),
@@ -81,9 +71,9 @@ async function submitForm() {
       address: form.address?.trim() || null,
       is_active: Number(form.is_active),
     }
-
-    const response = isEdit.value ? await supplierService.update(props.supplier!.id, payload) : await supplierService.create(payload)
-
+    const response = isEdit.value
+      ? await supplierService.update(props.supplier!.id, payload)
+      : await supplierService.create(payload)
     const result = response.data
 
     if (result.error || !result.data) {
@@ -91,11 +81,10 @@ async function submitForm() {
     }
 
     toast.success(isEdit.value ? 'Supplier berhasil diperbarui.' : 'Supplier berhasil ditambahkan.')
-
     emit('select', result.data)
     emit('close')
-  } catch (e: unknown) {
-    toast.error(getApiErrorMessage(e, 'Terjadi kesalahan saat menyimpan Supplier.'))
+  } catch (error: unknown) {
+    toast.error(getApiErrorMessage(error, 'Terjadi kesalahan saat menyimpan supplier.'))
   } finally {
     loading.value = false
   }
@@ -103,106 +92,30 @@ async function submitForm() {
 </script>
 
 <template>
-  <form @submit.prevent="submitForm">
-    <div class="modal-body">
-      <div class="grid grid-cols-12">
-        <div class="col-span-12 md:col-span-4 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Kode Supplier
-            <span class="text-rose-600">*</span>
-          </label>
-          <input
-            v-model="form.code"
-            @input="markCodeManual"
-            type="text"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            maxlength="30"
-            placeholder="Kode otomatis / isi manual"
-            required
-          />
-        </div>
-
-        <div class="col-span-12 md:col-span-8 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Nama Supplier
-            <span class="text-rose-600">*</span>
-          </label>
-          <input
-            v-model="form.name"
-            type="text"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            maxlength="150"
-            placeholder="Nama supplier"
-            required
-          />
-        </div>
-
-        <div class="col-span-12 md:col-span-6 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Telepon</label>
-          <input
-            v-model="form.phone"
-            type="text"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            maxlength="30"
-            placeholder="Nomor telepon"
-          />
-        </div>
-
-        <div class="col-span-12 md:col-span-6 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
-          <input
-            v-model="form.email"
-            type="email"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            maxlength="150"
-            placeholder="Alamat email"
-          />
-        </div>
-
-        <div class="col-span-12 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Alamat</label>
-          <textarea
-            v-model="form.address"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            rows="3"
-            placeholder="Alamat supplier"
-          />
-        </div>
-
-        <div class="col-span-12 md:col-span-6 mb-3">
-          <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Status</label>
-          <select
-            v-model.number="form.is_active"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <option :value="1">Aktif</option>
-            <option :value="0">Nonaktif</option>
-          </select>
-        </div>
+  <form class="space-y-5" @submit.prevent="submitForm">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+      <div class="md:col-span-4">
+        <BaseInput v-model="form.code" label="Kode Supplier" placeholder="Kode otomatis / isi manual" maxlength="30" required :disabled="loading" @input="markCodeManual" />
+      </div>
+      <div class="md:col-span-8">
+        <BaseInput v-model="form.name" label="Nama Supplier" placeholder="Nama supplier" maxlength="150" required :disabled="loading" />
+      </div>
+      <div class="md:col-span-6">
+        <BaseInput v-model="form.phone" label="Nomor Telepon" placeholder="Nomor telepon" maxlength="30" :disabled="loading" />
+      </div>
+      <div class="md:col-span-6">
+        <BaseInput v-model="form.email" type="email" label="Email" placeholder="Alamat email" maxlength="150" :disabled="loading" />
+      </div>
+      <div class="md:col-span-12">
+        <BaseTextarea v-model="form.address" label="Alamat" placeholder="Alamat supplier" rows="3" :disabled="loading" />
+      </div>
+      <div class="md:col-span-6">
+        <BaseSelect v-model.number="form.is_active" :options="statusOptions" label="Status" :disabled="loading" :searchable="false" />
       </div>
     </div>
-
-    <div class="modal-footer">
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-        :disabled="loading.value"
-        @click="emit('close')"
-      >
-        Batal
-      </button>
-
-      <button
-        type="submit"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        :disabled="loading.value"
-      >
-        <span
-          v-if="loading.value"
-          class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent spinner-border-sm me-1"
-        />
-        {{ loading.value ? 'Menyimpan...' : 'Simpan' }}
-      </button>
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+      <BaseButton variant="secondary" :disabled="loading" @click="emit('close')">Batal</BaseButton>
+      <BaseButton type="submit" :loading="loading">{{ isEdit ? 'Simpan Perubahan' : 'Simpan Supplier' }}</BaseButton>
     </div>
   </form>
 </template>
