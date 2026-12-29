@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import dragClassService, {
   type DragClassServ,
   type DragClassPayload,
@@ -26,6 +26,7 @@ const { confirm } = useConfirm()
 
 const DragClass = ref<DragClassServ[]>([])
 const loading = ref(false)
+let requestSequence = 0
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -70,6 +71,7 @@ const pageStart = computed(() => {
 
 
 async function loadDragClass(page = 1) {
+  const requestId = ++requestSequence
   loading.value = true
   errorMessage.value = ''
 
@@ -81,6 +83,8 @@ async function loadDragClass(page = 1) {
       is_active: statusFilter.value === 'all' ? undefined : statusFilter.value === '1' ? 1 : 0,
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data // ApiResponse<DragClassListData>
     if (result.error || !result.data) {
       throw new Error(typeof result.message === 'string' ? result.message : 'Gagal mengambil data Bentuk Sediaan.')
@@ -89,10 +93,10 @@ async function loadDragClass(page = 1) {
     DragClass.value = result.data.items // DragClass[]
     pagination.value = result.data.pagination
   } catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    if (requestId === requestSequence) errorMessage.value = getApiErrorMessage(error)
     DragClass.value = []
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -242,6 +246,9 @@ function closeDetail() {
 
 onMounted(async () => {
   await loadDragClass()
+})
+onUnmounted(() => {
+  requestSequence += 1
 })
 </script>
 
