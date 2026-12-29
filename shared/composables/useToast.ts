@@ -1,5 +1,4 @@
-// useToast.ts
-import { readonly, ref, type DeepReadonly, type Ref } from 'vue'
+import { readonly, ref } from 'vue'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -11,9 +10,9 @@ export interface ToastItem {
 }
 
 interface ToastOptions {
-  /** ms; 0 = sticky sampai di-remove manual */
+  /** Duration in milliseconds. 0 keeps the toast visible until manually removed. */
   duration?: number
-  /** id unik dari pemanggil (mis. request id) → cegah duplikat */
+  /** Optional key used to suppress duplicate active notifications. */
   dedupeKey?: string
 }
 
@@ -24,80 +23,89 @@ const DEFAULT_DURATION: Record<ToastType, number> = {
   error: 6000,
 }
 
-// --- state privat (tidak di-export) ---
 const _toasts = ref<ToastItem[]>([])
 const _timers = new Map<number, ReturnType<typeof setTimeout>>()
-const _seen = new Set<string>() // dedupeKey aktif
+const _dedupeIds = new Map<string, number>()
 let _nextId = 1
 let _maxVisible = 5
 
 function _remove(id: number): void {
-  const t = _timers.get(id)
-  if (t) {
-    clearTimeout(t)
+  const timer = _timers.get(id)
+  if (timer !== undefined) {
+    clearTimeout(timer)
     _timers.delete(id)
   }
-  const idx = _toasts.value.findIndex((x) => x.id === id)
-  if (idx !== -1) _toasts.value.splice(idx, 1)
-}
 
-function _push(item: ToastItem, duration: number, dedupeKey?: string): number {
-  // batasi jumlah toast tampil → hindari pola spam
-  if (_toasts.value.length >= _maxVisible) {
-    _remove(_toasts.value[0].id)
+  for (const [key, toastId] of _dedupeIds) {
+    if (toastId === id) _dedupeIds.delete(key)
   }
-  _toasts.value.push(item)
 
-  if (dedupeKey) _seen.add(dedupeKey)
-  if (duration > 0) {
-    const t = setTimeout(() => {
-      _timers.delete(item.id)
-      if (dedupeKey) _seen.delete(dedupeKey)
-      _remove(item.id)
-    }, duration)
-    _timers.set(item.id, t)
-  }
-  return item.id
+  const index = _toasts.value.findIndex((item) => item.id === id)
+  if (index !== -1) _toasts.value.splice(index, 1)
 }
 
 function _show(type: ToastType, title: string, message?: string, opts: ToastOptions = {}): number {
-  const duration = opts.duration ?? DEFAULT_DURATION[type]
+  const normalizedTitle = title.trim()
+  if (!normalizedTitle) return -1
 
-  if (opts.dedupeKey) {
-    if (_seen.has(opts.dedupeKey)) return -1
+  const duration = opts.duration ?? DEFAULT_DURATION[type]
+  const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : DEFAULT_DURATION[type]
+  const dedupeKey = opts.dedupeKey?.trim()
+
+  if (dedupeKey) {
+    const existingId = _dedupeIds.get(dedupeKey)
+    if (existingId !== undefined && _toasts.value.some((item) => item.id === existingId)) {
+      return existingId
+    }
+    _dedupeIds.delete(dedupeKey)
   }
 
   const id = _nextId++
-  return _push({ id, type, title, message }, duration, opts.dedupeKey)
+  while (_toasts.value.length >= _maxVisible) {
+    const oldest = _toasts.value[0]
+    if (!oldest) break
+    _remove(oldest.id)
+  }
+
+  _toasts.value.push({
+    id,
+    type,
+    title: normalizedTitle,
+    message: message?.trim() || undefined,
+  })
+
+  if (dedupeKey) _dedupeIds.set(dedupeKey, id)
+
+  if (safeDuration > 0) {
+    const timer = setTimeout(() => _remove(id), safeDuration)
+    _timers.set(id, timer)
+  }
+
+  return id
 }
 
-// --- public API ---
 export function useToast() {
   return {
-    // readonly: konsumen tidak bisa push/assign langsung
-    toasts: readonly(_toasts) as DeepReadonly<Ref<ToastItem[]>>,
-
+    toasts: readonly(_toasts),
     remove: _remove,
-
     success: (title: string, message?: string, opts?: ToastOptions) => _show('success', title, message, opts),
-
     error: (title: string, message?: string, opts?: ToastOptions) => _show('error', title, message, opts),
-
     warning: (title: string, message?: string, opts?: ToastOptions) => _show('warning', title, message, opts),
-
     info: (title: string, message?: string, opts?: ToastOptions) => _show('info', title, message, opts),
-
-    /** hapus semua + bersihkan timer (dipanggil saat unmount / logout) */
     clear: () => {
-      for (const [, t] of _timers) clearTimeout(t)
+      for (const timer of _timers.values()) clearTimeout(timer)
       _timers.clear()
-      _seen.clear()
+      _dedupeIds.clear()
       _toasts.value.splice(0, _toasts.value.length)
     },
-
-    /** batasi jumlah toast tampil (default 5) */
-    setMaxVisible: (n: number) => {
-      _maxVisible = Math.max(1, n | 0)
+    setMaxVisible: (count: number) => {
+      if (!Number.isFinite(count)) return
+      _maxVisible = Math.max(1, Math.floor(count))
+      while (_toasts.value.length > _maxVisible) {
+        const oldest = _toasts.value[0]
+        if (!oldest) break
+        _remove(oldest.id)
+      }
     },
   }
 }
