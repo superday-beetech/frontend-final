@@ -64,16 +64,10 @@ function closeEditForm() {
     editingItem.value = null
   }, 300)
 }
-async function submitEdit(_payload: Partial<OrganizationSetting>) {
+async function submitEdit(payload: Partial<OrganizationSetting>) {
   if (!editingItem.value) return
-  try {
-    // await crud.updateSetting(editingItem.value.id, payload)
-    ui.setSuccess('Pengaturan berhasil diperbarui.')
-    closeEditForm()
-    data.load()
-  } catch (err) {
-    ui.setError('Gagal memperbarui pengaturan.')
-  }
+  const updated = await crud.updateSetting(editingItem.value, payload)
+  if (updated) closeEditForm()
 }
 
 /* Create form */
