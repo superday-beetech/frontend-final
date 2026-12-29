@@ -26,6 +26,34 @@ export interface SalesFilters {
 
 export type SalesExportFilters = Pick<SalesFilters, 'search' | 'status' | 'date_from' | 'date_to' | 'cashier_id' | 'shift_id' | 'cashier_scope'>
 
+export interface SalesPolicyConfigurationField {
+  name: string
+  key: string
+  type: 'string' | 'integer' | 'float' | 'boolean' | 'json'
+  scope: 'organization' | 'unit'
+  input: string
+  label: string
+  description: string
+  options: Array<{ label: string; value: string | number | boolean }>
+  min: number | null
+  max: number | null
+  default: unknown
+  values: {
+    global: unknown
+    organization: unknown
+    unit: unknown
+  }
+}
+
+export interface SalesPolicyConfiguration {
+  fields: SalesPolicyConfigurationField[]
+  values: {
+    global: Record<string, unknown>
+    organization: Record<string, unknown>
+    unit: Record<string, unknown>
+  }
+}
+
 export interface SaleNumberReservationResponse {
   sale_number: string
   reservation_key: string
@@ -38,6 +66,10 @@ export interface SaleNumberReservationResponse {
 // =============================================================
 
 export const salesService = {
+
+  getPolicyConfiguration(): Promise<SalesPolicyConfiguration> {
+    return apiGet<SalesPolicyConfiguration>(`${BASE_URL}/policy-configuration`)
+  },
 
   exportCsv(filters: SalesExportFilters = {}): Promise<Blob> {
     return api.get<Blob>(`${BASE_URL}/export-csv`, { params: filters, responseType: 'blob' }).then((response) => response.data)
