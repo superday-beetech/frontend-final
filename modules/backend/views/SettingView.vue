@@ -732,7 +732,7 @@ onMounted(() => {
                         class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(90px,0.6fr)_36px]"
                       >
                         <BaseInput v-model="option.label" :label="optionIndex === 0 ? 'Label' : undefined" placeholder="Label opsi" />
-                        <BaseInput v-model="option.value" :label="optionIndex === 0 ? 'Nilai' : undefined" placeholder="Nilai opsi" />
+                        <BaseInput :model-value="String(option.value)" :label="optionIndex === 0 ? 'Nilai' : undefined" placeholder="Nilai opsi" @update:model-value="option.value = $event" />
                         <BaseInput
                           :model-value="option.color ?? ''"
                           :label="optionIndex === 0 ? 'Warna' : undefined"
