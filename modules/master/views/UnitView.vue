@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useToast } from '@/shared/composables/useToast'
 import { useConfirm } from '@/shared/composables/useConfirm'
@@ -37,6 +37,7 @@ const pagination = ref<UnitPagination>({
 })
 
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let requestSequence = 0
 
 // Opsi untuk BaseSelect (perPage)
 const perPageOptions = [
