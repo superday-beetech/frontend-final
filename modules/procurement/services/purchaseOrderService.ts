@@ -12,6 +12,41 @@ const BASE_URL = '/procurement/purchase-api'
 
 export const purchaseOrderService = {
 
+  async getPolicyConfiguration(): Promise<{
+    fields: Array<{
+      name: string
+      key: string
+      type: 'float'
+      scope: 'unit'
+      input: string
+      label: string
+      description: string
+      min: number | null
+      max: number | null
+      default: number
+      values: { global: number; organization: number; unit: number }
+    }>
+    values: {
+      global: Record<string, number>
+      organization: Record<string, number>
+      unit: Record<string, number>
+    }
+  }> {
+    const response = await api.get<ApiResponse<{
+      fields: Array<{
+        name: string; key: string; type: 'float'; scope: 'unit'; input: string
+        label: string; description: string; min: number | null; max: number | null
+        default: number; values: { global: number; organization: number; unit: number }
+      }>
+      values: {
+        global: Record<string, number>
+        organization: Record<string, number>
+        unit: Record<string, number>
+      }
+    }>>(`${BASE_URL}/policyConfiguration`)
+    return response.data.data
+  },
+
   async exportCsv(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
     const response = await api.get<Blob>(`${BASE_URL}/export-csv`, { params, responseType: 'blob' })
     return response.data
