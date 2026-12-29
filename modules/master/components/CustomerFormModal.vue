@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import customerService, { type Customer, type CustomerPayload, type CustomerType } from '../services/customerService'
 import masterCodeService from '../services/masterCodeService'
 import { useToast } from '@/shared/composables/useToast'
@@ -25,6 +25,7 @@ const isEdit = computed(() => Boolean(props.customer?.id))
 const loading = reactive({ value: false })
 const codeAuto = ref(true)
 let codePreviewSequence = 0
+let customerTypesSequence = 0
 
 function markCodeManual() {
   codeAuto.value = false
@@ -67,13 +68,22 @@ function fillForm(customer?: Customer | null) {
 }
 
 onMounted(async () => {
+  const requestId = ++customerTypesSequence
   try {
     const response = await customerService.getTypes()
+    if (requestId !== customerTypesSequence) return
     if (response.data.error || !response.data.data) throw new Error(response.data.message || 'Gagal memuat jenis customer.')
     customerTypes.value = response.data.data
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.'))
+    if (requestId === customerTypesSequence) {
+      toast.error(getApiErrorMessage(error, 'Gagal memuat jenis customer.'))
+    }
   }
+})
+
+onBeforeUnmount(() => {
+  customerTypesSequence++
+  codePreviewSequence++
 })
 
 watch(
