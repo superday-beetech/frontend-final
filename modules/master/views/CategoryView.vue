@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import categoryService, { type Category, type CategoryPayload, type CategoryPagination } from '@/modules/master/services/categoryService'
 import { useToast } from '@/shared/composables/useToast'
 import { useCategoryTypes } from '../composables/useCategoryTypes'
@@ -28,6 +28,7 @@ const FIXED_MODULE = 'pharmacy'
 
 const categories = ref<Category[]>([])
 const loading = ref(false)
+let requestSequence = 0
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -81,6 +82,7 @@ const pageStart = computed(() => {
 
 
 async function loadCategories(page = 1) {
+  const requestId = ++requestSequence
   loading.value = true
   errorMessage.value = ''
 
@@ -94,6 +96,8 @@ async function loadCategories(page = 1) {
       is_active: statusFilter.value === 'all' ? undefined : statusFilter.value,
     })
 
+    if (requestId !== requestSequence) return
+
     if (response.error || !response.data) {
       throw new Error(typeof response.message === 'string' ? response.message : 'Gagal mengambil data kategori.')
     }
@@ -101,10 +105,10 @@ async function loadCategories(page = 1) {
     categories.value = response.data.items
     pagination.value = response.data.pagination
   } catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    if (requestId === requestSequence) errorMessage.value = getApiErrorMessage(error)
     categories.value = []
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -268,6 +272,9 @@ onMounted(async () => {
   const types = await loadCategoryTypes(FIXED_MODULE)
   typeOptions.value = types
   await loadCategories()
+})
+onUnmounted(() => {
+  requestSequence += 1
 })
 </script>
 
