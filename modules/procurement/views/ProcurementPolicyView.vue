@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RefreshCw, Save, SlidersHorizontal } from 'lucide-vue-next'
+import { RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import purchaseOrderService from '../services/purchaseOrderService'
 import { organizationSettingsApi } from '@/modules/core/settings/api/organization-settings.api'
 import { useOrganizationContext } from '@/modules/core/settings/composables/useOrganizationContext'
