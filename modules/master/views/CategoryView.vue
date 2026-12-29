@@ -61,13 +61,6 @@ const form = reactive<CategoryPayload>({
 const formErrors = reactive<Record<string, string>>({})
 
 // Opsi untuk BaseSelect
-const perPageOptions = [
-  { label: '10', value: 10 },
-  { label: '25', value: 25 },
-  { label: '50', value: 50 },
-  { label: '100', value: 100 },
-]
-
 const statusOptions = [
   { label: 'Semua Status', value: 'all' },
   { label: 'Aktif', value: '1' },
@@ -123,9 +116,6 @@ function applySearch() {
   loadCategories(1)
 }
 
-function changePerPage() {
-  loadCategories(1)
-}
 function changeStatus() {
   loadCategories(1)
 }
@@ -327,10 +317,6 @@ onMounted(async () => {
       <!-- Filters -->
       <div class="p-5 border-b border-slate-100 dark:border-slate-800">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div class="md:col-span-2">
-            <BaseSelect v-model.number="perPage" :options="perPageOptions" label="Tampilkan" @update:model-value="changePerPage" />
-          </div>
-
           <!-- Filter Tipe -->
           <div class="md:col-span-3">
             <BaseSelect
@@ -354,7 +340,7 @@ onMounted(async () => {
             />
           </div>
 
-          <div class="md:col-span-4">
+          <div class="md:col-span-6">
             <div class="flex items-end gap-2">
               <div class="flex-1">
                 <BaseInputClearable
