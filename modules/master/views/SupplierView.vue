@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { Plus, RotateCcw, Eye, Pencil, Trash2 } from '@lucide/vue'
 import supplierService, { type Supplier, type SupplierPagination } from '../services/supplierService.ts'
 
@@ -143,6 +143,10 @@ watch([search, status], () => {
 watch(perPage, () => loadSuppliers(1))
 
 onMounted(() => loadSuppliers(1))
+onUnmounted(() => {
+  if (searchTimeout) clearTimeout(searchTimeout)
+  requestSequence += 1
+})
 </script>
 
 <template>
