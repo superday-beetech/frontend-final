@@ -1,26 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Save, RefreshCw, ShieldCheck, Boxes, CalendarClock, Calculator } from '@lucide/vue'
+import { inventoryService } from '../services/inventoryService'
 import { organizationSettingsApi } from '@/modules/core/settings/api/organization-settings.api'
 import { useOrganizationContext } from '@/modules/core/settings/composables/useOrganizationContext'
-import type { OrganizationSettingScope } from '@/modules/core/settings/types/organization-settings.types'
+import type { OrganizationSettingInputType, OrganizationSettingScope } from '@/modules/core/settings/types/organization-settings.types'
+import type { InventoryPolicyConfigurationResponse } from '../types/inventory'
 import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 
-type SettingName =
-  | 'inventory.tracking_method'
-  | 'inventory.issue_strategy'
-  | 'inventory.costing_method'
-  | 'inventory.requires_expiry'
-  | 'inventory.allow_negative_stock'
-  | 'inventory.stock_managed'
-
 interface PolicyField {
-  name: SettingName
+  name: string
+  key: string
   label: string
   description: string
+  type: string
+  input: string
   value: string
-  options?: Array<{ label: string; value: string }>
+  options: Array<{ label: string; value: string }>
 }
 
 const toast = useToast()
@@ -28,24 +25,52 @@ const context = useOrganizationContext()
 const scope = ref<OrganizationSettingScope>('organization')
 const loading = ref(false)
 const saving = ref(false)
-const fields = ref<PolicyField[]>([
-  { name: 'inventory.tracking_method', label: 'Metode tracking', description: 'Identitas stok yang dilacak.', value: 'lot', options: [{ label: 'Tanpa tracking', value: 'none' }, { label: 'Lot / Batch', value: 'lot' }, { label: 'Serial', value: 'serial' }] },
-  { name: 'inventory.issue_strategy', label: 'Strategi pengeluaran', description: 'Urutan pemilihan stok saat dikonsumsi.', value: 'fifo', options: [{ label: 'FIFO', value: 'fifo' }, { label: 'FEFO', value: 'fefo' }, { label: 'Manual', value: 'manual' }] },
-  { name: 'inventory.costing_method', label: 'Metode costing', description: 'Metode penilaian biaya persediaan.', value: 'fifo', options: [{ label: 'FIFO', value: 'fifo' }, { label: 'Weighted Average', value: 'weighted_average' }] },
-  { name: 'inventory.requires_expiry', label: 'Wajib tanggal kedaluwarsa', description: 'Mewajibkan tanggal kedaluwarsa pada penerimaan stok.', value: '0', options: [{ label: 'Tidak', value: '0' }, { label: 'Ya', value: '1' }] },
-  { name: 'inventory.allow_negative_stock', label: 'Izinkan stok negatif', description: 'Mengizinkan transaksi ketika stok tersedia tidak mencukupi.', value: '0', options: [{ label: 'Tidak', value: '0' }, { label: 'Ya', value: '1' }] },
-  { name: 'inventory.stock_managed', label: 'Kelola kuantitas stok', description: 'Aktifkan pengelolaan saldo persediaan untuk produk.', value: '1', options: [{ label: 'Aktif', value: '1' }, { label: 'Nonaktif', value: '0' }] },
-])
+const configuration = ref<InventoryPolicyConfigurationResponse | null>(null)
+const fields = ref<PolicyField[]>([])
 
 const scopeLabel = computed(() => scope.value === 'organization' ? context.organizationName.value : context.unitName.value)
+
+function applyScopeValues(): void {
+  if (!configuration.value) return
+
+  const values = configuration.value.values[scope.value]
+  fields.value = configuration.value.fields.map(field => ({
+    name: field.name,
+    key: field.key,
+    label: field.label,
+    description: field.description,
+    type: field.type,
+    input: field.input,
+    value: String(values[field.key] ?? field.default ?? ''),
+    options: field.options.map(option => ({
+      label: option.label,
+      value: String(option.value),
+    })),
+  }))
+}
+
+function getValue(key: string): string {
+  return fields.value.find(field => field.key === key)?.value ?? ''
+}
+
+function settingInputType(input: string): OrganizationSettingInputType {
+  if (input === 'select') return 'dropdown'
+  if (input === 'switch') return 'checkbox'
+
+  const supported: OrganizationSettingInputType[] = [
+    'input', 'textarea', 'radio', 'checkbox', 'dropdown', 'timezones', 'file',
+  ]
+  return supported.includes(input as OrganizationSettingInputType)
+    ? input as OrganizationSettingInputType
+    : 'dropdown'
+}
 
 async function load(): Promise<void> {
   loading.value = true
   try {
     await context.ensureInitialized()
-    const result = await organizationSettingsApi.index()
-    const stored = new Map((result.settings ?? []).map(item => [item.name, String(item.value ?? '')]))
-    fields.value = fields.value.map(field => ({ ...field, value: stored.get(field.name) || field.value }))
+    configuration.value = await inventoryService.getPolicyConfiguration()
+    applyScopeValues()
   } catch (error: unknown) {
     toast.error(getApiErrorMessage(error))
   } finally {
@@ -62,10 +87,14 @@ async function save(): Promise<void> {
     toast.error('Pilih unit aktif sebelum menyimpan pengaturan unit.')
     return
   }
+  if (fields.value.length === 0) {
+    toast.error('Definisi kebijakan inventory belum tersedia.')
+    return
+  }
 
-  const tracking = fields.value.find(field => field.name === 'inventory.tracking_method')?.value
-  const issue = fields.value.find(field => field.name === 'inventory.issue_strategy')?.value
-  const expiry = fields.value.find(field => field.name === 'inventory.requires_expiry')?.value === '1'
+  const tracking = getValue('tracking_method')
+  const issue = getValue('issue_strategy')
+  const expiry = ['1', 'true'].includes(getValue('requires_expiry').toLowerCase())
   if (expiry && tracking === 'none') {
     toast.error('Tanggal kedaluwarsa wajib memerlukan tracking Lot atau Serial.')
     return
@@ -84,8 +113,9 @@ async function save(): Promise<void> {
         scope: scope.value,
         label: field.label,
         type: 'inventory',
-        input_type: 'dropdown',
-        options: JSON.stringify(field.options ?? []),
+        input_type: settingInputType(field.input),
+        options: JSON.stringify(field.options),
+        help_text: field.description,
       })
     }
     toast.success('Kebijakan inventory berhasil disimpan.')
@@ -97,6 +127,7 @@ async function save(): Promise<void> {
   }
 }
 
+watch(scope, () => applyScopeValues())
 onMounted(() => { void load() })
 </script>
 
@@ -127,8 +158,8 @@ onMounted(() => { void load() })
       <article v-for="field in fields" :key="field.name" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div class="mb-3 flex items-start gap-3">
           <div class="rounded-lg bg-primary-50 p-2 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300">
-            <CalendarClock v-if="field.name === 'inventory.requires_expiry'" class="size-5" />
-            <Calculator v-else-if="field.name === 'inventory.costing_method'" class="size-5" />
+            <CalendarClock v-if="field.key === 'requires_expiry'" class="size-5" />
+            <Calculator v-else-if="field.key === 'costing_method'" class="size-5" />
             <Boxes v-else class="size-5" />
           </div>
           <div class="min-w-0 flex-1">
