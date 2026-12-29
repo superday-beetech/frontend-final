@@ -6,7 +6,7 @@ import { useCategoryTypes } from '../composables/useCategoryTypes'
 import type { CategoryTypeOption } from '../services/categoryTypeService'
 
 // Ikon
-import { Plus, Search, Eye, Pencil, Trash2, X, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { Plus, Search, Eye, Pencil, Trash2, X } from '@lucide/vue'
 
 // ── KOMPONEN UI CUSTOM KAMU ──
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
@@ -16,8 +16,11 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { getApiErrorMessage } from '@/core/api/errors'
+import { useConfirm } from '@/shared/composables/useConfirm'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const { load: loadCategoryTypes } = useCategoryTypes()
 const typeOptions = ref<CategoryTypeOption[]>([])
 
@@ -255,7 +258,7 @@ async function saveCategory() {
 }
 
 async function deleteCategory(category: Category) {
-  const confirmed = window.confirm(`Hapus kategori "${category.name}"?`)
+  const confirmed = await confirm({ title: 'Konfirmasi Hapus', message: `Hapus kategori "${category.name}"?`, confirmText: 'Ya, Hapus', variant: 'danger' })
   if (!confirmed) return
 
   clearMessages()
@@ -458,38 +461,16 @@ onMounted(async () => {
         </table>
       </div>
 
-      <!-- Pagination -->
-      <div class="p-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div class="text-sm text-slate-500">
-          Menampilkan
-          <span class="font-medium text-slate-900 dark:text-white">{{ pageStart }}</span>
-          sampai
-          <span class="font-medium text-slate-900 dark:text-white">{{ pageEnd }}</span>
-          dari
-          <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total }}</span>
-          data
-        </div>
-
-        <div class="flex items-center gap-3">
-          <span class="text-sm text-slate-500">
-            Halaman
-            <span class="font-medium text-slate-900 dark:text-white">{{ pagination.current_page }}</span>
-            dari
-            <span class="font-medium text-slate-900 dark:text-white">{{ pagination.total_pages }}</span>
-          </span>
-
-          <div class="inline-flex -space-x-px">
-            <BaseButton variant="secondary" size="sm" class="rounded-r-none" :disabled="!hasPrevious || loading" @click="previousPage">
-              <ChevronLeft class="w-4 h-4 mr-1" />
-              Sebelumnya
-            </BaseButton>
-            <BaseButton variant="secondary" size="sm" class="rounded-l-none" :disabled="!hasNext || loading" @click="nextPage">
-              Berikutnya
-              <ChevronRight class="w-4 h-4 ml-1" />
-            </BaseButton>
-          </div>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="pagination.current_page"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="kategori"
+        @update:page="loadCategories($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
 
     <!-- ══════════ MODAL FORM ══════════ -->
