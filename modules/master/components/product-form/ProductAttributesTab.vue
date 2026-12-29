@@ -267,27 +267,23 @@ function updateMaxStock(value: number | null): void {
 
         <div>
           <label class="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Rak / lokasi</label>
-          <input
-            :value="props.pharmacyForm.rack_location"
-            type="text"
+          <BaseInput
+            :model-value="props.pharmacyForm.rack_location"
             maxlength="50"
             placeholder="Contoh: A1"
             :disabled="props.saving"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            @input="(e) => patch('rack_location', (e.target as HTMLInputElement).value)"
+            @update:model-value="(value) => patch('rack_location', String(value ?? ''))"
           />
         </div>
 
         <div>
           <label class="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Pabrik / produsen</label>
-          <input
-            :value="props.pharmacyForm.manufacturer"
-            type="text"
+          <BaseInput
+            :model-value="props.pharmacyForm.manufacturer"
             maxlength="150"
             placeholder="Contoh: Kimia Farma"
             :disabled="props.saving"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            @input="(e) => patch('manufacturer', (e.target as HTMLInputElement).value)"
+            @update:model-value="(value) => patch('manufacturer', String(value ?? ''))"
           />
         </div>
       </div>
