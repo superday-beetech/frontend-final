@@ -4,6 +4,7 @@ import { useToast } from '@/shared/composables/useToast'
 import { getApiErrorMessage } from '@/core/api/errors'
 import doctorService, { type Doctor, type DoctorPayload } from '../services/doctorService'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 const props = defineProps<{ doctor?: Doctor | null }>()
@@ -82,10 +83,10 @@ async function save(): Promise<void> {
       <BaseInput id="doctor-specialization" v-model="form.specialization" label="Spesialisasi" placeholder="Contoh: Dokter umum" maxlength="100" :disabled="saving" :error="formErrors.specialization" />
       <BaseInput id="doctor-phone" v-model="form.phone" label="Nomor kontak" placeholder="Nomor telepon" maxlength="30" :disabled="saving" :error="formErrors.phone" />
       <div class="sm:col-span-2">
-        <BaseInput id="doctor-address" v-model="form.address" label="Alamat praktik" placeholder="Alamat" maxlength="500" :disabled="saving" :error="formErrors.address" />
+        <BaseTextarea id="doctor-address" v-model="form.address" label="Alamat praktik" placeholder="Alamat praktik dokter" :rows="3" :disabled="saving" :error="formErrors.address" />
       </div>
       <div class="sm:col-span-2">
-        <BaseInput id="doctor-notes" v-model="form.notes" label="Catatan" placeholder="Catatan tambahan (opsional)" maxlength="1000" :disabled="saving" :error="formErrors.notes" />
+        <BaseTextarea id="doctor-notes" v-model="form.notes" label="Catatan" placeholder="Catatan tambahan (opsional)" :rows="3" :disabled="saving" :error="formErrors.notes" />
       </div>
     </div>
   </form>
