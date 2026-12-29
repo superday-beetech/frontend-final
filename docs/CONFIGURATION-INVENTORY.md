@@ -171,3 +171,8 @@ types/global.d.ts
 ## Procurement policy screen
 
 The Procurement policy screen is available at `modules/procurement/views/ProcurementPolicyView.vue` and is exported from `modules/procurement/index.ts`. The settings navigation entry can use component key `procurement/views/ProcurementPolicyView`. It loads `GET /procurement/purchase-api/policyConfiguration` and persists organization/unit overrides through the shared `organizationSettingsApi`; the backend remains authoritative when validating PO creation and updates.
+
+
+## 8. Peta sumber penyimpanan yang diverifikasi
+
+Inventaris kandidat di atas dilengkapi dengan pemetaan implementasi aktual pada [FRONTEND-SETTINGS-MAP.md](./FRONTEND-SETTINGS-MAP.md). Dokumen tersebut membedakan tabel global `settings`, override tenant `tbl_settings`, konfigurasi domain khusus Pharmacy/perangkat printer, dan cache browser. Gunakan peta tersebut sebelum memindahkan definisi atau nilai konfigurasi dari Types/Services.
