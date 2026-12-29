@@ -7,7 +7,7 @@ export type SettingInputType =
 
 export interface SettingFieldOption {
   label: string
-  value: string | number
+  value: string | number | boolean
   icon?: string
   color?: string
 }
