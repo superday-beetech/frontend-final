@@ -68,6 +68,45 @@ export function useSettingsCrud(ctx: Context) {
     }
   }
 
+  async function updateSetting(
+    item: OrganizationSetting,
+    payload: Partial<OrganizationSetting>,
+  ): Promise<boolean> {
+    if (busy.value || !validateContext()) return false
+    if (!payload.name || payload.name !== item.name) {
+      ctx.onError('Key pengaturan tidak boleh diubah.')
+      return false
+    }
+
+    savingName.value = item.name
+    try {
+      const inputType = payload.input_type ?? getInputType(item)
+      const value = inputType === 'file' && getInputType(item) === 'file'
+        ? (item.value ?? '')
+        : normalizeValueForInputType(inputType, payload.value ?? '')
+
+      await organizationSettingsApi.save({
+        name: item.name,
+        value,
+        scope: ctx.scope.value,
+        label: payload.label?.trim() || item.name,
+        type: payload.type ?? item.type,
+        input_type: inputType,
+        options: payload.options ?? item.options,
+        help_text: payload.help_text ?? item.help_text,
+      })
+      ctx.onCancelEdit()
+      await ctx.onReload()
+      ctx.onSuccess(`Pengaturan "${payload.label || item.label || item.name}" berhasil diperbarui.`)
+      return true
+    } catch (e) {
+      ctx.onError(getErrorMessage(e))
+      return false
+    } finally {
+      savingName.value = null
+    }
+  }
+
   async function uploadFile(item: OrganizationSetting, file: File): Promise<boolean> {
     if (busy.value || !validateContext()) return false
     if (getInputType(item) !== 'file') {
