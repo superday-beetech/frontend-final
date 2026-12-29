@@ -1,6 +1,6 @@
-export type OrganizationSettingScope = 'organization' | 'unit'
+import type { OrganizationSettingInputType, OrganizationSettingScope } from './configuration.types'
 
-export type OrganizationSettingInputType = 'input' | 'textarea' | 'radio' | 'checkbox' | 'dropdown' | 'timezones' | 'file'
+export type { OrganizationSettingInputType, OrganizationSettingScope } from './configuration.types'
 
 export interface OrganizationSetting {
   id: number
