@@ -165,6 +165,11 @@ watch(perPage, () => {
   loadUnits(1)
 })
 
+onUnmounted(() => {
+  requestSequence += 1
+  if (searchTimeout) clearTimeout(searchTimeout)
+})
+
 onMounted(() => {
   loadUnits(1)
 })
