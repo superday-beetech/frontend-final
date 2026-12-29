@@ -694,9 +694,10 @@ onMounted(() => {
                   >
                     <div class="grid gap-3 sm:grid-cols-2">
                       <BaseSelect
-                        v-model="row.field.input"
+                        :model-value="row.field.input"
                         label="Jenis input"
                         :options="fieldInputOptions"
+                        @update:model-value="row.field.input = $event as SettingInputType"
                       />
                       <BaseInput :model-value="row.field.label ?? ''" label="Label" placeholder="Label field" @update:model-value="row.field.label = $event" />
                       <BaseInput :model-value="row.field.placeholder ?? ''" label="Placeholder" placeholder="Petunjuk input" @update:model-value="row.field.placeholder = $event" />
