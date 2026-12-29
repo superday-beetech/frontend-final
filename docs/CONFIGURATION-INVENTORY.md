@@ -166,3 +166,8 @@ types/global.d.ts
 4. Ubah Procurement workflow UI agar batas/step metadata dari backend, dengan server validation tetap final.
 5. Migrasikan Sales payment/charge options setelah sumber data pembayaran dan API backend ditetapkan.
 6. Hapus fallback hanya setelah consumer search dan regression test menunjukkan aman.
+
+
+## Procurement policy screen
+
+The Procurement policy screen is available at `modules/procurement/views/ProcurementPolicyView.vue` and is exported from `modules/procurement/index.ts`. The settings navigation entry can use component key `procurement/views/ProcurementPolicyView`. It loads `GET /procurement/purchase-api/policyConfiguration` and persists organization/unit overrides through the shared `organizationSettingsApi`; the backend remains authoritative when validating PO creation and updates.
