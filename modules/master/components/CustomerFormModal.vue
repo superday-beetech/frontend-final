@@ -9,7 +9,7 @@ import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseTextarea from '@/shared/components/ui/form/BaseTextarea.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
-import { getApiErrorMessage } from '@/core/api/errors'
+import { createEnvelopeError, getApiErrorMessage } from '@/core/api/errors'
 const toast = useToast()
 
 const props = defineProps<{
@@ -72,7 +72,7 @@ onMounted(async () => {
   try {
     const response = await customerService.getTypes()
     if (requestId !== customerTypesSequence) return
-    if (response.data.error || !response.data.data) throw new Error(response.data.message || 'Gagal memuat jenis customer.')
+    if (response.data.error || !response.data.data) throw createEnvelopeError(response.data.message || 'Gagal memuat jenis customer.')
     customerTypes.value = response.data.data
   } catch (error: unknown) {
     if (requestId === customerTypesSequence) {
