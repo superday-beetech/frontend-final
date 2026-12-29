@@ -60,6 +60,7 @@ function validateForm(): boolean {
 }
 
 async function save(): Promise<void> {
+  if (saving.value) return
   if (!validateForm()) {
     // Opsional: Jika kamu punya toast warning, bisa dipanggil di sini
     // toast.warning('Mohon periksa kembali form input.')
