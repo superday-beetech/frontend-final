@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
             :aria-labelledby="'confirm-dialog-title'"
             :aria-describedby="'confirm-dialog-description'"
             tabindex="-1"
-            class="my-auto max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-slate-800 dark:bg-slate-900"
+            class="my-0 max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-slate-800 dark:bg-slate-900"
             :class="sizeClass"
           >
             <div class="p-4 sm:p-6">
