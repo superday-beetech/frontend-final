@@ -57,7 +57,6 @@ const statusOptions = [
 // ── Helper ──
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
 let requestSequence = 0
-let requestSequence = 0
 
 // ── Data Fetching ──
 async function loadCustomers(page = currentPage.value) {
@@ -173,6 +172,11 @@ watch([search, status, customerType], () => {
 })
 
 watch(perPage, () => loadCustomers(1))
+
+onUnmounted(() => {
+  requestSequence += 1
+  if (searchTimeout) clearTimeout(searchTimeout)
+})
 
 onMounted(async () => {
   await Promise.all([loadCustomers(1), customerService.getTypes().then((response) => {
