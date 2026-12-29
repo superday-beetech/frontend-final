@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import categoryService, { type Category, type CategoryPayload, type CategoryPagination } from '@/modules/master/services/categoryService'
 import { useToast } from '@/shared/composables/useToast'
 import { useCategoryTypes } from '../composables/useCategoryTypes'
@@ -268,9 +268,17 @@ function typeLabel(code: string): string {
   return typeOptions.value.find((t) => t.value === code)?.label ?? code
 }
 
+watch(perPage, () => {
+  void loadCategories(1)
+})
+
 onMounted(async () => {
-  const types = await loadCategoryTypes(FIXED_MODULE)
-  typeOptions.value = types
+  try {
+    const types = await loadCategoryTypes(FIXED_MODULE)
+    typeOptions.value = types
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
+  }
   await loadCategories()
 })
 onUnmounted(() => {
@@ -495,17 +503,13 @@ onUnmounted(() => {
         <!-- Status -->
         <div>
           <label class="inline-flex items-center gap-3 cursor-pointer">
-            <input
-              id="categoryActive"
+            <BaseCheckbox
               v-model="form.is_active"
-              type="checkbox"
               :true-value="1"
               :false-value="0"
-              class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900"
+              :disabled="saving"
+              :label="Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif'"
             />
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
-              {{ Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}
-            </span>
           </label>
         </div>
       </form>
