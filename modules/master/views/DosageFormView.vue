@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import dosageFormService, {
   type DosageForm,
   type DosageFormPayload,
@@ -25,6 +25,7 @@ const { confirm } = useConfirm()
 
 const dosageForm = ref<DosageForm[]>([])
 const loading = ref(false)
+let requestSequence = 0
 const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -67,6 +68,7 @@ const pageStart = computed(() => {
 
 
 async function loaddosageForm(page = 1) {
+  const requestId = ++requestSequence
   loading.value = true
   errorMessage.value = ''
 
@@ -78,6 +80,8 @@ async function loaddosageForm(page = 1) {
       is_active: statusFilter.value === 'all' ? undefined : statusFilter.value === '1' ? 1 : 0,
     })
 
+    if (requestId !== requestSequence) return
+
     const result = response.data // ApiResponse<DosageFormListData>
     if (result.error || !result.data) {
       throw new Error(typeof result.message === 'string' ? result.message : 'Gagal mengambil data Bentuk Sediaan.')
@@ -86,10 +90,10 @@ async function loaddosageForm(page = 1) {
     dosageForm.value = result.data.items // DosageForm[]
     pagination.value = result.data.pagination
   } catch (error) {
-    errorMessage.value = getApiErrorMessage(error)
+    if (requestId === requestSequence) errorMessage.value = getApiErrorMessage(error)
     dosageForm.value = []
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
@@ -234,6 +238,9 @@ function closeDetail() {
 
 onMounted(async () => {
   await loaddosageForm()
+})
+onUnmounted(() => {
+  requestSequence += 1
 })
 </script>
 
