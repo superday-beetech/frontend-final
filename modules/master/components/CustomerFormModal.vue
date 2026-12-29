@@ -24,6 +24,7 @@ const emit = defineEmits<{
 const isEdit = computed(() => Boolean(props.customer?.id))
 const loading = reactive({ value: false })
 const codeAuto = ref(true)
+let codePreviewSequence = 0
 
 function markCodeManual() {
   codeAuto.value = false
@@ -78,15 +79,16 @@ onMounted(async () => {
 watch(
   () => props.customer,
   async (customer) => {
+    const requestId = ++codePreviewSequence
     fillForm(customer)
     codeAuto.value = !customer?.id
 
     if (!customer?.id) {
       try {
         const generatedCode = await masterCodeService.preview('customer')
-        if (codeAuto.value && !form.code.trim()) form.code = generatedCode
+        if (requestId === codePreviewSequence && codeAuto.value && !form.code.trim()) form.code = generatedCode
       } catch (error: unknown) {
-        toast.error(getApiErrorMessage(error, 'Gagal mengambil kode customer otomatis.'))
+        if (requestId === codePreviewSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil kode customer otomatis.'))
       }
     }
   },
