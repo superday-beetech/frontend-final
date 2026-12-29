@@ -19,7 +19,7 @@ Frontend adalah konsumen metadata konfigurasi, bukan sumber otoritatif kebijakan
 | `shared/services/settings.service.ts` | Mengambil kelompok pengaturan dari `/backend/setting-api` | Jalur global `settings`. |
 | `shared/stores/settings.store.ts` | Menyimpan nilai berdasarkan `class.property`, initialize, reset, generation guard | Fondasi konsumsi global sudah ada. |
 | `shared/composables/usePlatformSetting.ts` | Adapter pengambilan setting platform | Perlu cek integrasi tipe/metadata registry. |
-| `modules/backend/types/setting-fields.ts` | `SETTING_FIELDS` berisi input, label, opsi UI (Theme dan Platform) | Metadata UI masih hardcoded di frontend. |
+| `modules/backend/types/setting-fields.ts` | Hanya menyediakan fallback input berdasarkan tipe; daftar opsi dan label tidak lagi didefinisikan di file ini | Metadata UI dibaca dari API global `settings.field_*`. |
 | `modules/core/settings/api/organization-settings.api.ts` dan types/composables | CRUD pengaturan organisasi/unit | Jalur `tbl_settings` terpisah. |
 | `shared/platform/platform-configuration.ts` | Default policy `enabledRuntimeIds: ['web']`, disabled/required capabilities | Harus dipisahkan antara capability contract teknis dan override aman. |
 | `shared/platform/platform-policy.service.ts` | Membaca `platform.runtimePolicy` dari API tenant, cache localStorage per org/unit | Perlu validasi metadata dan versioning; cache bukan sumber otoritatif. |
@@ -28,7 +28,7 @@ Frontend adalah konsumen metadata konfigurasi, bukan sumber otoritatif kebijakan
 
 | Lokasi | Definisi/nilai yang terlihat | Klasifikasi awal | Arah |
 |---|---|---|---|
-| `modules/backend/types/setting-fields.ts` | Pilihan Theme mode/color/density/motion/POS style/app skin dan field Platform runtimePolicy | G/R | Metadata tampilan dapat disediakan registry global; token desain dan validasi capability tetap kode. |
+| `modules/backend/types/setting-fields.ts` + `modules/backend/views/SettingView.vue` | Renderer fallback dan editor metadata field; Theme/Platform menerima opsi dari API | G/R | Label, input, opsi, warna opsi, placeholder, rows, dan deskripsi disimpan pada definisi global `settings`. |
 | `modules/inventory/types/inventory.ts` | Union `tracking_method`, `costing_method`, `issue_strategy`, `expiry_policy`, `location_type`, status/movement types | R + C | Metadata pilihan bisnis diselaraskan dengan backend. Enum status transaksi dan kontrak API tetap tipe kode. |
 | `modules/procurement/types/purchaseOrder.ts` | Status PO, purchase_mode, event_type, workflow step keys | Campuran R/C | Opsi proses dapat dijelaskan metadata; status/event contract dan lifecycle tetap backend-defined. |
 | `modules/procurement/types/purchaseOrderForm.ts` | `NumberMode = auto|manual`, `purchase_mode = delivery|pickup`, discount mode | O/U + R | Mode yang diizinkan dikirim dari metadata/backend; bentuk payload dan tipe statis tetap kode. |
@@ -45,7 +45,15 @@ Frontend adalah konsumen metadata konfigurasi, bukan sumber otoritatif kebijakan
 - Sales frontend mempunyai union payment method; daftar metode aktif idealnya datang dari konfigurasi/master pembayaran. Namun status pembayaran dan settlement mode bukan opsi bebas.
 - Pharmacy mode dan label sudah dikirim backend, tetapi frontend tetap mendefinisikan union mode. Union dapat dipertahankan untuk kontrak TypeScript, sedangkan daftar pilihan runtime/label harus berasal dari response metadata.
 - Workflow modal memiliki batas maksimum 20 langkah di frontend. Batas yang benar harus divalidasi backend dan dipublikasikan melalui metadata agar tidak berbeda.
-- `SETTING_FIELDS` adalah fallback UI saat ini. Jangan hapus sampai registry global mengirim metadata lengkap dan seluruh consumer sudah berpindah.
+- Daftar `SETTING_FIELDS` dan injeksi default Theme/Platform di composable sudah dihapus. Migration backend menambahkan definisi Theme/Platform ke tabel global `settings`; jalankan migration sebelum mengharapkan field baru muncul pada UI.
+
+## 3A. Implementasi metadata field global
+
+- \`SettingItem.field\` membawa metadata field dari endpoint \`/backend/setting-api\`.
+- \`SettingView.vue\` menyediakan editor untuk jenis input, label, placeholder, jumlah baris, deskripsi, daftar opsi, nilai opsi, dan warna opsi.
+- \`useSettings\` mempertahankan metadata pada baris saat load/restore dan mengirimkannya kembali melalui payload \`bulk-save\`.
+- Metadata bukan lagi daftar opsi hardcoded di frontend. \`setting-fields.ts\` hanya menentukan input fallback jika metadata belum tersedia.
+- Tipe kontrak frontend tetap diperlukan untuk keamanan TypeScript, tetapi pilihan runtime berasal dari backend.
 
 ## 4. Peta kandidat frontend per domain
 
