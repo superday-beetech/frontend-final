@@ -57,6 +57,7 @@ const statusOptions = [
 // ── Helper ──
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
 let requestSequence = 0
+let requestSequence = 0
 
 // ── Data Fetching ──
 async function loadCustomers(page = currentPage.value) {
@@ -71,6 +72,8 @@ async function loadCustomers(page = currentPage.value) {
       customer_type_id: customerType.value === '' ? undefined : Number(customerType.value),
       is_active: status.value === '' ? undefined : Number(status.value),
     })
+
+    if (requestId !== requestSequence) return
 
     const result = response.data
     if (result.error || !result.data) {
