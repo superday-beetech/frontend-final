@@ -1,4 +1,6 @@
-export type SettingType = 'string' | 'integer' | 'float' | 'boolean' | 'json'
+import type { ConfigurationValueType } from '@/modules/core/settings/types/configuration.types'
+
+export type SettingType = ConfigurationValueType
 
 export type SettingInputType =
   'text' | 'textarea' | 'select' | 'color' | 'number' | 'switch' | 'checkbox' | 'checkbox-group' | 'radio' | 'file' | 'json'
