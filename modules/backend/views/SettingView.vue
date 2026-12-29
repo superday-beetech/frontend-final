@@ -698,19 +698,21 @@ onMounted(() => {
                         label="Jenis input"
                         :options="fieldInputOptions"
                       />
-                      <BaseInput v-model="row.field.label" label="Label" placeholder="Label field" />
-                      <BaseInput v-model="row.field.placeholder" label="Placeholder" placeholder="Petunjuk input" />
+                      <BaseInput :model-value="row.field.label ?? ''" label="Label" placeholder="Label field" @update:model-value="row.field.label = $event" />
+                      <BaseInput :model-value="row.field.placeholder ?? ''" label="Placeholder" placeholder="Petunjuk input" @update:model-value="row.field.placeholder = $event" />
                       <BaseInput
                         v-if="row.field.input === 'textarea' || row.field.input === 'json'"
-                        v-model.number="row.field.rows"
+                         :model-value="row.field.rows ?? 3"
                         label="Jumlah baris"
                         type="number"
+                        @update:model-value="row.field.rows = Number($event)"
                       />
                     </div>
 
                     <BaseTextarea
-                      v-model="row.field.description"
+                       :model-value="row.field.description ?? ''"
                       label="Keterangan"
+                      @update:model-value="row.field.description = $event"
                       :rows="2"
                       placeholder="Keterangan atau bantuan untuk field ini"
                     />
