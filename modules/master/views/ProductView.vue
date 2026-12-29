@@ -16,6 +16,7 @@ import ProductLabelPrintModal from '../components/ProductLabelPrintModal.vue'
 // Komponen UI
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/feedback/BaseBadge.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
@@ -461,7 +462,7 @@ function deleteFromAction(product: Product) {
           <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
             <thead class="bg-slate-50 text-xs uppercase font-semibold text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
               <tr>
-                <th class="px-3 py-3 w-10 text-center"><input type="checkbox" aria-label="Pilih semua produk pada halaman" :checked="allVisibleSelected" @change="toggleVisibleSelection(($event.target as HTMLInputElement).checked)" /></th>
+                <th class="px-3 py-3 w-10 text-center"><BaseCheckbox :model-value="allVisibleSelected" label="Pilih semua produk pada halaman" @update:model-value="toggleVisibleSelection(Boolean($event))" /></th>
                 <th class="px-4 py-3 w-12 text-center">No.</th>
                 <th class="px-4 py-3">Produk</th>
                 <th class="px-4 py-3">SKU / Barcode</th>
@@ -496,7 +497,7 @@ function deleteFromAction(product: Product) {
                 :key="product.id"
                 class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
-                <td class="px-3 py-3 text-center"><input type="checkbox" :aria-label="product.name" :checked="selectedProductIds.includes(product.id)" @change="toggleProductSelection(product.id)" /></td>
+                <td class="px-3 py-3 text-center"><BaseCheckbox :model-value="selectedProductIds.includes(product.id)" :label="product.name" @update:model-value="toggleProductSelection(product.id)" /></td>
                 <td class="px-4 py-3 text-center text-slate-500">{{ (currentPage - 1) * perPage + index + 1 }}</td>
 
                 <td class="px-4 py-3">
