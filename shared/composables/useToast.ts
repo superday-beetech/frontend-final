@@ -1,4 +1,4 @@
-import { readonly, ref, type DeepReadonly, type Ref } from 'vue'
+import { readonly, ref } from 'vue'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -86,7 +86,7 @@ function _show(type: ToastType, title: string, message?: string, opts: ToastOpti
 
 export function useToast() {
   return {
-    toasts: readonly(_toasts) as DeepReadonly<Ref<ToastItem[]>>,
+    toasts: readonly(_toasts),
     remove: _remove,
     success: (title: string, message?: string, opts?: ToastOptions) => _show('success', title, message, opts),
     error: (title: string, message?: string, opts?: ToastOptions) => _show('error', title, message, opts),
