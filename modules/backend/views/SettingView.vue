@@ -748,12 +748,6 @@ onMounted(() => {
                       </div>
                     </div>
 
-                    <BaseCheckbox
-                      v-if="row.field.input === 'select' || row.field.input === 'checkbox-group'"
-                      :model-value="row.field.multiple === true"
-                      label="Izinkan memilih lebih dari satu"
-                      @update:model-value="row.field.multiple = $event === true"
-                    />
                   </div>
                 </div>
               </div>
