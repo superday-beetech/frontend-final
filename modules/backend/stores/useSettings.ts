@@ -184,7 +184,7 @@ export function useSettings() {
   // ----------------------------------------------------
 
   function fieldFor(row: SettingRow) {
-    return getSettingField(selectedGroup.value?.class ?? '', row.property, row.type)
+    return getSettingField(selectedGroup.value?.class ?? '', row.property, row.type, row.field)
   }
 
   function newClassField() {
@@ -228,46 +228,8 @@ export function useSettings() {
       type: item.type,
       value: displayValue(item.value, item.type),
       isNew: false,
+      field: item.field ?? null,
     }))
-
-    // Appearance preferences are editable defaults; persistence still uses the
-    // existing bulk-save endpoint and the user's explicit Save action.
-    const normalizedClass = group.class.split('\\').filter(Boolean).pop()?.toLowerCase()
-    if (normalizedClass === 'theme') {
-      const defaults: Array<{ property: string; type: SettingType; value: string }> = [
-        { property: 'mode', type: 'string', value: 'system' },
-        { property: 'color', type: 'string', value: 'blue' },
-        { property: 'density', type: 'string', value: 'comfortable' },
-        { property: 'motion', type: 'boolean', value: 'true' },
-        { property: 'posStyle', type: 'string', value: 'modern' },
-        { property: 'appSkin', type: 'string', value: 'default' },
-      ]
-      const existing = new Set(rows.value.map((row) => row.property.toLowerCase()))
-      for (const setting of defaults) {
-        if (existing.has(setting.property.toLowerCase())) continue
-        rows.value.push({ ...setting, isNew: true })
-      }
-    }
-
-    if (normalizedClass === 'platform') {
-      const defaults: Array<{ property: string; type: SettingType; value: string }> = [
-        {
-          property: 'runtimePolicy',
-          type: 'json',
-          value: JSON.stringify({
-            enabledRuntimeIds: ['web'],
-            defaultPrinterAdapterId: 'browser',
-            disabledCapabilities: [],
-            requiredCapabilities: [],
-          }, null, 2),
-        },
-      ]
-      const existing = new Set(rows.value.map((row) => row.property.toLowerCase()))
-      for (const setting of defaults) {
-        if (existing.has(setting.property.toLowerCase())) continue
-        rows.value.push({ ...setting, isNew: true })
-      }
-    }
 
     forget.value = []
   }
@@ -357,6 +319,7 @@ export function useSettings() {
       type: original.type,
       value: displayValue(original.value, original.type),
       isNew: false,
+      field: original.field ?? null,
     })
   }
 
@@ -371,6 +334,7 @@ export function useSettings() {
         property: row.property.trim(),
         type: row.type,
         value: normalizeValue(row.value, row.type),
+        ...(row.field ? { field: row.field } : {}),
       }))
   }
 
