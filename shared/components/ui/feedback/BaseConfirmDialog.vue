@@ -26,7 +26,11 @@ const sizeClass = computed(() => {
   }
 })
 
-const variantConfig = computed(() => {
+const variantConfig = computed((): {
+  icon: typeof AlertTriangle | typeof CheckCircle2 | typeof Info
+  iconBg: string
+  btnVariant: 'danger' | 'primary'
+} => {
   switch (options.variant) {
     case 'danger':
       return { icon: AlertTriangle, iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400', btnVariant: 'danger' }
