@@ -100,7 +100,7 @@ export const INVENTORY_DEFAULTS = {
   page: 1,
   perPage: 15,
   minimumQuantity: 0,
-  defaultTrackingMethod: 'none' as InventoryTrackingMethod,
+  defaultTrackingMethod: 'lot' as InventoryTrackingMethod,
   defaultExpiryPolicy: 'not_required' as InventoryExpiryPolicy,
   defaultCostingMethod: 'fifo' as InventoryCostingMethod,
 } as const
