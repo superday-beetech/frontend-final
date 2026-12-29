@@ -17,6 +17,7 @@ export interface SettingRow {
   type: SettingType
   value: string
   isNew: boolean
+  field?: SettingField | null
 }
 
 export interface SettingField {
@@ -27,12 +28,14 @@ export interface SettingField {
   rows?: number
   accept?: string
   multiple?: boolean
+  description?: string
 }
 
 export interface SettingItem {
   property: string
   type: SettingType
   value: unknown
+  field?: SettingField | null
 }
 
 export interface SettingGroup {
@@ -62,6 +65,7 @@ export interface SettingsBulkSavePayload {
     property: string
     type: SettingType
     value: unknown
+    field?: SettingField | null
   }>
   forget: string[]
 }
@@ -72,6 +76,7 @@ export interface SettingsAddClassPayload {
   type: SettingType
   value: unknown
   context: string | null
+  field?: SettingField | null
 }
 
 export interface SettingsDeletePayload {
