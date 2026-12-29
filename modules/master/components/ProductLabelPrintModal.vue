@@ -4,6 +4,7 @@ import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import productService, { type Product } from '@/modules/master/services/productService'
 import { printTemplateService, type PrintTemplate } from '@/modules/templates/services/printTemplateService'
 import type { LabelElement } from '@/modules/templates/stores/useLabelStore'
@@ -58,6 +59,8 @@ function toggleSkippedPosition(position: number, checked: boolean | number | str
     : skippedPositions.value.filter(item => item !== position)
 }
 const templates = ref<PrintTemplate[]>([])
+const templateOptions = computed(() => templates.value.map(item => ({ label: `${item.name}${item.is_default ? ' (Default)' : ''}`, value: item.id })))
+const printerOptions = computed(() => printers.value.map(printer => ({ label: printer.name, value: printer.name })))
 const templateId = ref<number | ''>('')
 const elements = ref<LabelElement[]>([])
 const paperWidth = ref(378)
@@ -324,25 +327,16 @@ async function printLabels(): Promise<void> {
   <div ref="printRoot" class="acn-label-print-root space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">{{ props.purpose === 'shelf' ? 'Template Label Rak' : 'Template Label Barang' }}
-          <select v-model="templateId" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="handleTemplateChange">
-            <option value="">Pilih template</option>
-            <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}{{ item.is_default ? ' (Default)' : '' }}</option>
-          </select>
+          <BaseSelect v-model="templateId" :options="templateOptions" placeholder="Pilih template" :disabled="printing" @update:model-value="handleTemplateChange" />
         </label>
         <div v-if="mappedPrinterProfile" class="min-w-56 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Printer terpetakan</strong><p class="mt-0.5">{{ mappedPrinterProfile.name }} · {{ mappedPrinterProfile.adapter.toUpperCase() }}</p>
         </div>
         <label v-else class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
-          <select v-model="printMode" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" @change="printMode === 'qz' ? loadPrinters() : undefined">
-            <option value="browser">Browser (default)</option>
-            <option value="qz">Printer lokal (QZ Tray)</option>
-          </select>
+          <BaseSelect v-model="printMode" :options="[{ label: 'Browser (default)', value: 'browser' }, { label: 'Printer lokal (QZ Tray)', value: 'qz' }]" :disabled="printing" @update:model-value="value => value === 'qz' ? loadPrinters() : undefined" />
         </label>
         <label v-if="printMode === 'qz'" class="min-w-52 text-xs font-medium text-slate-600">Printer
-          <select v-model="selectedPrinter" :disabled="printing" class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
-            <option value="">Pilih printer</option>
-            <option v-for="printer in printers" :key="printer.name" :value="printer.name">{{ printer.name }}</option>
-          </select>
+          <BaseSelect v-model="selectedPrinter" :options="printerOptions" placeholder="Pilih printer" :disabled="printing" />
         </label>
         <button v-if="printMode === 'qz'" type="button" class="h-10 rounded-lg border border-slate-300 px-3 text-xs" :disabled="printerLoading || printing" @click="loadPrinters">{{ printerLoading ? 'Mencari...' : 'Deteksi printer' }}</button>
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
