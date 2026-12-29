@@ -11,6 +11,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import { Plus, Eye, Pencil, Trash2, Search } from '@lucide/vue'
 import { getApiErrorMessage } from '@/core/api/errors'
+import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -201,15 +202,16 @@ onUnmounted(() => {
         </table>
       </div>
 
-      <div v-if="pagination.total_pages > 1" class="flex flex-col items-center justify-between gap-4 border-t border-slate-100 p-5 dark:border-slate-800 sm:flex-row">
-        <div class="text-sm text-slate-500">
-          Menampilkan {{ doctors.length ? (currentPage - 1) * perPage + 1 : 0 }}–{{ (currentPage - 1) * perPage + doctors.length }} dari {{ pagination.total }} data
-        </div>
-        <div class="inline-flex -space-x-px">
-          <BaseButton variant="secondary" size="sm" class="rounded-r-none" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">Sebelumnya</BaseButton>
-          <BaseButton variant="secondary" size="sm" class="rounded-l-none" :disabled="currentPage >= pagination.total_pages" @click="changePage(currentPage + 1)">Berikutnya</BaseButton>
-        </div>
-      </div>
+      <TablePaginationBar
+        :current-page="currentPage"
+        :total-pages="pagination.total_pages"
+        :total-items="pagination.total"
+        :per-page="perPage"
+        :loading="loading"
+        item-label="dokter"
+        @update:page="loadDoctors($event)"
+        @update:per-page="perPage = $event"
+      />
     </div>
   </div>
 </template>
