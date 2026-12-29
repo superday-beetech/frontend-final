@@ -44,7 +44,12 @@ export const purchaseOrderService = {
         unit: Record<string, number>
       }
     }>>(`${BASE_URL}/policyConfiguration`)
-    return response.data.data
+    const data = response.data?.data
+    if (!data) {
+      throw new Error('Konfigurasi kebijakan pengadaan tidak tersedia.')
+    }
+
+    return data
   },
 
   async exportCsv(params: { search?: string; status?: string; supplier_id?: number } = {}): Promise<Blob> {
