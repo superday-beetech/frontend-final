@@ -60,7 +60,7 @@ let requestSequence = 0
 
 // ── Data Fetching ──
 async function loadCustomers(page = currentPage.value) {
-  if (loading.value) return
+  const requestId = ++requestSequence
   loading.value = true
 
   try {
@@ -83,9 +83,9 @@ async function loadCustomers(page = currentPage.value) {
     pagination.value = result.data.pagination
     currentPage.value = result.data.pagination.current_page
   } catch (error: unknown) {
-    toast.error(getApiErrorMessage(error, 'Gagal mengambil data customer.'))
+    if (requestId === requestSequence) toast.error(getApiErrorMessage(error, 'Gagal mengambil data customer.'))
   } finally {
-    loading.value = false
+    if (requestId === requestSequence) loading.value = false
   }
 }
 
