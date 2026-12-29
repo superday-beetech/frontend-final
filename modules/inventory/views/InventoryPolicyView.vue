@@ -17,6 +17,7 @@ interface PolicyField {
   type: string
   input: string
   value: string
+  globalValue: string
   options: Array<{ label: string; value: string }>
 }
 
@@ -42,6 +43,7 @@ function applyScopeValues(): void {
     type: field.type,
     input: field.input,
     value: String(values[field.key] ?? field.default ?? ''),
+    globalValue: String(field.values.global ?? field.default ?? ''),
     options: field.options.map(option => ({
       label: option.label,
       value: String(option.value),
@@ -56,13 +58,14 @@ function getValue(key: string): string {
 function settingInputType(input: string): OrganizationSettingInputType {
   if (input === 'select') return 'dropdown'
   if (input === 'switch') return 'checkbox'
+  if (input === 'number' || input === 'text') return 'input'
 
   const supported: OrganizationSettingInputType[] = [
     'input', 'textarea', 'radio', 'checkbox', 'dropdown', 'timezones', 'file',
   ]
   return supported.includes(input as OrganizationSettingInputType)
     ? input as OrganizationSettingInputType
-    : 'dropdown'
+    : 'input'
 }
 
 async function load(): Promise<void> {
@@ -150,7 +153,7 @@ onMounted(() => { void load() })
         <option value="organization">Organisasi — {{ context.organizationName }}</option>
         <option value="unit" :disabled="!context.unitId">Unit — {{ context.unitName }}</option>
       </select>
-      <p class="mt-2 text-xs text-slate-500">Lingkup aktif: {{ scopeLabel }}. Pengaturan unit menjadi override dari organisasi.</p>
+      <p class="mt-2 text-xs text-slate-500">Lingkup aktif: {{ scopeLabel }}. Nilai global dikelola melalui Sistem → Pengaturan Aplikasi; organisasi dan unit hanya menyimpan override.</p>
     </section>
 
     <div v-if="loading" class="rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">Memuat kebijakan inventory...</div>
@@ -165,6 +168,7 @@ onMounted(() => { void load() })
           <div class="min-w-0 flex-1">
             <h2 class="font-semibold text-slate-900 dark:text-white">{{ field.label }}</h2>
             <p class="mt-1 text-xs text-slate-500">{{ field.description }}</p>
+            <p class="mt-1 text-xs text-slate-400">Default platform: <span class="font-medium text-slate-600 dark:text-slate-300">{{ field.globalValue }}</span></p>
           </div>
         </div>
         <select v-model="field.value" :disabled="saving" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
