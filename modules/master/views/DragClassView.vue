@@ -14,6 +14,7 @@ import { Plus, Search, Eye, Pencil, Trash2, X } from '@lucide/vue'
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
+import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseInputClearable from '@/shared/components/ui/form/BaseInputClearable.vue'
 import OptionSelect from '@/shared/components/ui/form/OptionSelect.vue'
@@ -424,17 +425,13 @@ onUnmounted(() => {
         <!-- Status -->
         <div>
           <label class="inline-flex items-center gap-3 cursor-pointer">
-            <input
-              id="DragClassActive"
+            <BaseCheckbox
               v-model="form.is_active"
-              type="checkbox"
               :true-value="1"
               :false-value="0"
-              class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-900"
+              :disabled="saving"
+              :label="Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif'"
             />
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
-              {{ Number(form.is_active) === 1 ? 'Aktif' : 'Nonaktif' }}
-            </span>
           </label>
         </div>
       </form>
