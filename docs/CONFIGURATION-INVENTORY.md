@@ -156,7 +156,7 @@ types/global.d.ts
 3. Jangan jadikan frontend otoritas harga, pajak, diskon final, saldo, stok, permission, atau status transaksi.
 4. Jangan menyimpan rahasia di `VITE_*`, localStorage, atau payload settings yang dikirim ke browser.
 5. Cache harus memiliki scope dan versi; perubahan organisasi/unit harus mencegah data lama menimpa state baru.
-6. Fallback `SETTING_FIELDS` dipertahankan sampai migrasi selesai dan dibuktikan tidak ada consumer yang tertinggal.
+6. `setting-fields.ts` kini hanya menyediakan fallback input generik; daftar opsi Theme/Platform dan default yang sebelumnya disuntikkan composable sudah dipindahkan ke definisi pada tabel global `settings` melalui migration backend.
 
 ## 7. Urutan migrasi frontend
 
