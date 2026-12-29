@@ -327,16 +327,16 @@ async function printLabels(): Promise<void> {
   <div ref="printRoot" class="acn-label-print-root space-y-4">
       <div class="flex flex-wrap items-end gap-3 print:hidden">
         <label class="min-w-64 flex-1 text-xs font-medium text-slate-600">{{ props.purpose === 'shelf' ? 'Template Label Rak' : 'Template Label Barang' }}
-          <BaseSelect v-model="templateId" :options="templateOptions" placeholder="Pilih template" :disabled="printing" @update:model-value="handleTemplateChange" />
+          <BaseSelect  :model-value="templateId" :options="templateOptions" placeholder="Pilih template" :disabled="printing" @update:model-value="value => { if (typeof value === 'number') { templateId = value; void handleTemplateChange() } }" />
         </label>
         <div v-if="mappedPrinterProfile" class="min-w-56 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Printer terpetakan</strong><p class="mt-0.5">{{ mappedPrinterProfile.name }} · {{ mappedPrinterProfile.adapter.toUpperCase() }}</p>
         </div>
         <label v-else class="min-w-40 text-xs font-medium text-slate-600">Metode cetak
-          <BaseSelect v-model="printMode" :options="[{ label: 'Browser (default)', value: 'browser' }, { label: 'Printer lokal (QZ Tray)', value: 'qz' }]" :disabled="printing" @update:model-value="value => value === 'qz' ? loadPrinters() : undefined" />
+          <BaseSelect  :model-value="printMode" :options="[{ label: 'Browser (default)', value: 'browser' }, { label: 'Printer lokal (QZ Tray)', value: 'qz' }]" :disabled="printing" @update:model-value="value => { if (value === 'browser' || value === 'qz') { printMode = value; if (value === 'qz') void loadPrinters() } }" />
         </label>
         <label v-if="printMode === 'qz'" class="min-w-52 text-xs font-medium text-slate-600">Printer
-          <BaseSelect v-model="selectedPrinter" :options="printerOptions" placeholder="Pilih printer" :disabled="printing" />
+          <BaseSelect  :model-value="selectedPrinter" :options="printerOptions" placeholder="Pilih printer" :disabled="printing" @update:model-value="value => { if (typeof value === 'string') selectedPrinter = value }" />
         </label>
         <button v-if="printMode === 'qz'" type="button" class="h-10 rounded-lg border border-slate-300 px-3 text-xs" :disabled="printerLoading || printing" @click="loadPrinters">{{ printerLoading ? 'Mencari...' : 'Deteksi printer' }}</button>
         <label class="w-28 text-xs font-medium text-slate-600">Jumlah / produk
