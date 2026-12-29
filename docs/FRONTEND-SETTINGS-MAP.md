@@ -73,12 +73,13 @@ Belum ditemukan halaman frontend khusus untuk pengaturan SMTP dalam pemindaian j
 
 ## 7. Temuan dan batas pemeriksaan
 
-1. Dua tabel utama sudah dipisahkan di frontend: `settings` melalui `/backend/setting-api`, dan `tbl_settings` melalui `/core/organization-settings`.
-2. Policy Inventory, Sales, dan Procurement membaca konfigurasi gabungan dari endpoint domain, lalu hanya menulis override tenant.
-3. Pharmacy dan printer bukan contoh penggunaan generik `tbl_settings`; keduanya memakai endpoint domain khusus.
-4. POS General Settings dan POS Payment Integration saat ini masih placeholder “Segera hadir”; jangan menganggap sudah mempunyai penyimpanan konfigurasi.
-5. Penelusuran ini mencakup file frontend yang relevan dan endpoint yang dirujuk. Ini bukan bukti bahwa seluruh migrasi backend telah dijalankan pada database lokal.
-6. SMTP/email belum dinyatakan selesai atau dipindahkan. Lakukan pemeriksaan dan migrasi backend terpisah agar nilai rahasia lama tidak hilang.
+1. Drawer edit pada Organization Settings sebelumnya hanya menampilkan notifikasi sukses tanpa memanggil API. Alur tersebut sekarang dihubungkan ke operasi upsert tenant dan mempertahankan nilai file yang sudah terpasang saat metadata file diedit.
+2. Dua tabel utama sudah dipisahkan di frontend: `settings` melalui `/backend/setting-api`, dan `tbl_settings` melalui `/core/organization-settings`.
+3. Policy Inventory, Sales, dan Procurement membaca konfigurasi gabungan dari endpoint domain, lalu hanya menulis override tenant.
+4. Pharmacy dan printer bukan contoh penggunaan generik `tbl_settings`; keduanya memakai endpoint domain khusus.
+5. POS General Settings dan POS Payment Integration saat ini masih placeholder “Segera hadir”; jangan menganggap sudah mempunyai penyimpanan konfigurasi.
+6. Penelusuran ini mencakup file frontend yang relevan dan endpoint yang dirujuk. Ini bukan bukti bahwa seluruh migrasi backend telah dijalankan pada database lokal.
+7. SMTP/email belum dinyatakan selesai atau dipindahkan. Lakukan pemeriksaan dan migrasi backend terpisah agar nilai rahasia lama tidak hilang.
 
 ## 8. Aturan implementasi untuk modul baru
 
