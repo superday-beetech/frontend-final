@@ -408,7 +408,7 @@ onMounted(async () => {
         :per-page="perPage"
         :loading="loading"
         item-label="bentuk sediaan"
-        @update:page="loadDosageForms($event)"
+        @update:page="loaddosageForm($event)"
         @update:per-page="perPage = $event"
       />
     </div>
