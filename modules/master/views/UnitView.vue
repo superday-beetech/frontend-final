@@ -38,6 +38,7 @@ const pagination = ref<UnitPagination>({
 
 let searchTimeout: ReturnType<typeof setTimeout> | undefined
 let requestSequence = 0
+let requestSequence = 0
 
 // Opsi untuk BaseSelect (perPage)
 const perPageOptions = [
@@ -56,6 +57,8 @@ async function loadUnits(page = currentPage.value): Promise<void> {
       per_page: perPage.value,
       search: search.value.trim(),
     })
+
+    if (requestId !== requestSequence) return
 
     const result = response.data
 
