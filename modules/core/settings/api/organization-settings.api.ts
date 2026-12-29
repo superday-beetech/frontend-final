@@ -28,6 +28,21 @@ export const organizationSettingsApi = {
     return apiPost<void>(`${BASE_URL}/delete-setting`, payload)
   },
 
+  /**
+   * Hapus override bila ada. 404 berarti scope memang belum memiliki override,
+   * sehingga nilai induk tetap berlaku dan bukan kegagalan penyimpanan.
+   */
+  async deleteSettingIfExists(payload: OrganizationSettingDeletePayload): Promise<void> {
+    try {
+      await apiPost<void>(`${BASE_URL}/delete-setting`, payload)
+    } catch (error) {
+      const status = typeof error === 'object' && error !== null && 'response' in error
+        ? (error as { response?: { status?: number } }).response?.status
+        : undefined
+      if (status !== 404) throw error
+    }
+  },
+
   upload(settingName: string, file: File, scope: OrganizationSettingScope): Promise<OrganizationSettingUploadResult> {
     const formData = new FormData()
     formData.append('file', file)
