@@ -21,6 +21,7 @@ import type {
   InventoryAdjustmentDetail,
   InventoryAdjustmentResult,
   ProductInventoryPolicy,
+  InventoryPolicyConfigurationResponse,
 } from '../types/inventory'
 
 const BASE_URL = '/inventory/inventory-api'
@@ -174,6 +175,11 @@ export const inventoryService = {
   async getStockValuation(params: InventoryListParams = {}): Promise<StockValuationResult> {
     const response = await api.get<ApiResponse<StockValuationResult>>(`${BASE_URL}/stock-overview`, { params: { ...params, valuation_detail: true } })
     return requireData(response.data.data, 'Laporan valuasi persediaan tidak tersedia.')
+  },
+
+  async getPolicyConfiguration(): Promise<InventoryPolicyConfigurationResponse> {
+    const response = await api.get<ApiResponse<InventoryPolicyConfigurationResponse>>(`${BASE_URL}/policy-configuration`)
+    return requireData(response.data.data, 'Konfigurasi kebijakan inventory tidak tersedia.')
   },
 
   async getProductPolicy(productId: number): Promise<ProductInventoryPolicy> {
