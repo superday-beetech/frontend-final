@@ -27,7 +27,7 @@ import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 
 import { useSettings } from '../stores/useSettings'
 
-import type { SettingFieldOption, SettingRow, SettingType } from '../types/settings'
+import type { SettingField, SettingFieldOption, SettingInputType, SettingRow, SettingType } from '../types/settings'
 
 // ======================================================
 // SETTINGS
@@ -67,6 +67,20 @@ const {
 // ======================================================
 
 const groupSearch = ref('')
+const expandedFieldEditors = ref<Record<string, boolean>>({})
+const fieldInputOptions: Array<{ label: string; value: SettingInputType }> = [
+  { label: 'Teks', value: 'text' },
+  { label: 'Textarea', value: 'textarea' },
+  { label: 'Pilihan', value: 'select' },
+  { label: 'Warna', value: 'color' },
+  { label: 'Angka', value: 'number' },
+  { label: 'Switch', value: 'switch' },
+  { label: 'Checkbox', value: 'checkbox' },
+  { label: 'Checkbox group', value: 'checkbox-group' },
+  { label: 'Radio', value: 'radio' },
+  { label: 'File', value: 'file' },
+  { label: 'JSON', value: 'json' },
+]
 
 // ======================================================
 // COMPUTED
@@ -116,6 +130,45 @@ function setCheckboxValue(row: SettingRow, value: string | number | boolean): vo
 
 function fieldLabel(row: SettingRow): string {
   return fieldFor(row).label ?? row.property
+}
+
+function fieldEditorKey(row: SettingRow, index: number): string {
+  return row.property.trim() || 'new-' + index
+}
+
+function ensureFieldMetadata(row: SettingRow): SettingField {
+  if (!row.field) {
+    const current = fieldFor(row)
+    row.field = {
+      ...current,
+      options: current.options?.map((option) => ({ ...option })) ?? [],
+    }
+  }
+
+  return row.field
+}
+
+function toggleFieldEditor(row: SettingRow, index: number): void {
+  const key = fieldEditorKey(row, index)
+  if (!expandedFieldEditors.value[key]) {
+    ensureFieldMetadata(row)
+  }
+  expandedFieldEditors.value = {
+    ...expandedFieldEditors.value,
+    [key]: !expandedFieldEditors.value[key],
+  }
+}
+
+function addFieldOption(row: SettingRow): void {
+  const field = ensureFieldMetadata(row)
+  field.options ??= []
+  const next = field.options.length + 1
+  field.options.push({ label: 'Opsi ' + next, value: 'option-' + next })
+}
+
+function removeFieldOption(row: SettingRow, index: number): void {
+  const field = ensureFieldMetadata(row)
+  field.options?.splice(index, 1)
 }
 
 
@@ -625,6 +678,78 @@ onMounted(() => {
                 <!-- Default Text -->
 
                 <BaseInput v-else v-model="row.value" :placeholder="fieldFor(row).placeholder ?? row.type" />
+
+                <div class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <button
+                    type="button"
+                    class="text-[11px] font-semibold text-primary-600 transition hover:text-primary-700 dark:text-primary-400"
+                    @click="toggleFieldEditor(row, index)"
+                  >
+                    {{ expandedFieldEditors[fieldEditorKey(row, index)] ? 'Tutup pengaturan field' : 'Atur tampilan dan pilihan field' }}
+                  </button>
+
+                  <div
+                    v-if="expandedFieldEditors[fieldEditorKey(row, index)] && row.field"
+                    class="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-950/30"
+                  >
+                    <div class="grid gap-3 sm:grid-cols-2">
+                      <BaseSelect
+                        v-model="row.field.input"
+                        label="Jenis input"
+                        :options="fieldInputOptions"
+                      />
+                      <BaseInput v-model="row.field.label" label="Label" placeholder="Label field" />
+                      <BaseInput v-model="row.field.placeholder" label="Placeholder" placeholder="Petunjuk input" />
+                      <BaseInput
+                        v-if="row.field.input === 'textarea' || row.field.input === 'json'"
+                        v-model.number="row.field.rows"
+                        label="Jumlah baris"
+                        type="number"
+                      />
+                    </div>
+
+                    <BaseTextarea
+                      v-model="row.field.description"
+                      label="Keterangan"
+                      :rows="2"
+                      placeholder="Keterangan atau bantuan untuk field ini"
+                    />
+
+                    <div v-if="['select', 'radio', 'checkbox-group'].includes(row.field.input)" class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Pilihan field</p>
+                        <BaseButton type="button" size="xs" variant="secondary" @click="addFieldOption(row)">
+                          <Plus class="h-3 w-3" />
+                          Tambah opsi
+                        </BaseButton>
+                      </div>
+
+                      <div
+                        v-for="(option, optionIndex) in row.field.options ?? []"
+                        :key="optionIndex"
+                        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_36px] gap-2"
+                      >
+                        <BaseInput v-model="option.label" :label="optionIndex === 0 ? 'Label' : undefined" placeholder="Label opsi" />
+                        <BaseInput v-model="option.value" :label="optionIndex === 0 ? 'Nilai' : undefined" placeholder="Nilai opsi" />
+                        <button
+                          type="button"
+                          :aria-label="'Hapus opsi ' + (optionIndex + 1)"
+                          class="mt-5 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                          @click="removeFieldOption(row, optionIndex)"
+                        >
+                          <Trash2 class="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <BaseCheckbox
+                      v-if="row.field.input === 'select' || row.field.input === 'checkbox-group'"
+                      :model-value="row.field.multiple === true"
+                      label="Izinkan memilih lebih dari satu"
+                      @update:model-value="row.field.multiple = $event === true"
+                    />
+                  </div>
+                </div>
               </div>
 
               <!-- Actions -->
