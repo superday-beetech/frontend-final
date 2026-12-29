@@ -14,6 +14,7 @@ interface PolicyField {
   label: string
   description: string
   value: string
+  globalValue: string
   min: number | null
   max: number | null
 }
@@ -36,6 +37,7 @@ function applyScopeValues(): void {
     label: field.label,
     description: field.description,
     value: String(values[field.key] ?? field.default),
+    globalValue: String(field.values.global ?? field.default ?? ''),
     min: field.min,
     max: field.max,
   }))
@@ -125,7 +127,7 @@ onMounted(() => { void load() })
         <option value="organization">Organisasi — {{ context.organizationName }}</option>
         <option value="unit" :disabled="!context.unitId">Unit — {{ context.unitName }}</option>
       </select>
-      <p class="mt-2 text-xs text-slate-500">Lingkup aktif: {{ scopeLabel }}. Kebijakan unit menjadi override dari organisasi.</p>
+      <p class="mt-2 text-xs text-slate-500">Lingkup aktif: {{ scopeLabel }}. Nilai global dikelola melalui Sistem → Pengaturan Aplikasi; organisasi dan unit hanya menyimpan override.</p>
     </section>
 
     <div v-if="loading" class="rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">Memuat kebijakan Procurement...</div>
@@ -133,6 +135,7 @@ onMounted(() => { void load() })
       <article v-for="field in fields" :key="field.name" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 class="font-semibold text-slate-900 dark:text-white">{{ field.label }}</h2>
         <p class="mb-3 mt-1 text-xs text-slate-500">{{ field.description }}</p>
+        <p class="mb-3 text-xs text-slate-400">Default platform: <span class="font-medium text-slate-600 dark:text-slate-300">{{ field.globalValue }}</span></p>
         <input v-model="field.value" type="number" :min="field.min ?? undefined" :max="field.max ?? undefined" step="0.01" :disabled="saving" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
         <p class="mt-2 text-xs text-slate-400">Rentang: {{ field.min ?? '—' }} sampai {{ field.max ?? '—' }} persen</p>
       </article>
