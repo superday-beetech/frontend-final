@@ -1,13 +1,15 @@
 import api from '@/core/api/client'
+import type { SettingType } from '@/modules/backend/types/settings'
 
 export interface AppSettingItem {
   property: string
-  type: 'string' | 'integer' | 'float' | 'boolean' | 'json'
+  type: SettingType
   value: unknown
 }
 
 export interface AppSettingGroup {
   class: string
+  context?: string | null
   items: AppSettingItem[]
 }
 
