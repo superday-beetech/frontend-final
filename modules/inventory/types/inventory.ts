@@ -11,6 +11,32 @@
 
 export type NumericValue = number | string
 
+export interface InventoryPolicyConfigurationField {
+  name: string
+  key: string
+  type: 'string' | 'integer' | 'float' | 'boolean' | 'json'
+  scope: 'organization' | 'unit'
+  input: string
+  label: string
+  description: string
+  options: Array<{ label: string; value: string | number | boolean }>
+  default: unknown
+  values: {
+    global: unknown
+    organization: unknown
+    unit: unknown
+  }
+}
+
+export interface InventoryPolicyConfigurationResponse {
+  fields: InventoryPolicyConfigurationField[]
+  values: {
+    global: Record<string, unknown>
+    organization: Record<string, unknown>
+    unit: Record<string, unknown>
+  }
+}
+
 export type InventoryTrackingMethod = 'none' | 'lot' | 'serial'
 
 export type InventoryCostingMethod = 'fifo' | 'weighted_average'
