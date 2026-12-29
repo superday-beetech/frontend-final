@@ -406,7 +406,7 @@ onMounted(async () => {
         :per-page="perPage"
         :loading="loading"
         item-label="kelas obat"
-        @update:page="loadDragClasses($event)"
+        @update:page="loadDragClass($event)"
         @update:per-page="perPage = $event"
       />
     </div>
