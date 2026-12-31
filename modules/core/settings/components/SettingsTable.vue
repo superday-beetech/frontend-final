@@ -73,6 +73,7 @@ function canDelete(item: OrganizationSetting): boolean {
       </p>
       <!-- di empty state, ganti tombol -->
       <button
+        v-if="canUpdate"
         type="button"
         class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700"
         @click="emit('create')"
