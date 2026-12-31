@@ -216,3 +216,14 @@ Setiap path pada daftar 73 file dalam `docs/CONFIGURATION-INVENTORY.md` telah di
 - All 73 files were fetched and read successfully after retrying `modules/procurement/types/purchaseOrder.ts`. Its status, approval-event and workflow-step unions are backend lifecycle/API contracts; `purchase_mode` (`delivery|pickup`) and `number_mode` (`auto|manual`) are request/form contracts, not generic settings.
 - No frontend runtime source was modified. POS files were read-only.
 - This is static file-level inventory. It does not claim full runtime call-graph, browser integration or user-workflow verification.
+
+
+## 9. Consumer alignment notes from backend trace
+
+- Sales policy API is consumed by `salesService.getPolicyConfiguration()`, and Procurement policy API by `purchaseOrderService.getPolicyConfiguration()`. These are policy metadata consumers; the backend must enforce each applicable business path.
+- Frontend Sales policy contract is not proof that Sales Order forms or services apply the same limits. Backend `SalesOrderService::create()` has a separate price/discount/tax path without visible shared Sales policy injection. Treat SO price/discount/tax behavior as a backend coverage gap until corrected.
+- `PaymentMethod` and `AdditionalChargeType` remain compile-time contracts only. Their matching backend allowlists are static; no authoritative active payment method/charge master API has been proven. Do not make frontend local arrays authoritative.
+- Pharmacy settings service consumes backend `available_modes`/labels, but persisted feature flags must be enforced by the backend workflow. The frontend cannot compensate for missing backend gating.
+- Replenishment response includes default lead-time/cover-day values. Per-product/unit persisted settings and backend fallback values are the source; frontend must not invent a separate default.
+- Purchase Order type verification is now complete: status and approval/workflow step types are lifecycle contracts; `purchase_mode` and `number_mode` are request contracts and need backend validation/metadata, not generic settings.
+
