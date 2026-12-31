@@ -193,13 +193,14 @@ watch(data.typeOptions, (types) => {
 watch([ctx.organizationId, ctx.unitId], () => {
   ui.cancelEdit()
   ui.errorMessage.value = ''
-  void data.load()
+  if (canViewSettings.value) void data.load()
 })
 
 onMounted(async () => {
   try {
     await ctx.ensureInitialized()
-    await data.load()
+    if (canViewSettings.value) await data.load()
+    else ui.setError('Anda tidak memiliki izin untuk melihat pengaturan organisasi.')
   } catch (error) {
     ui.setError(getErrorMessage(error))
   }
@@ -240,7 +241,7 @@ onMounted(async () => {
     />
 
     <!-- Layout: 1 kolom mobile, 2 kolom desktop -->
-    <div class="grid gap-5 lg:grid-cols-[220px_1fr]">
+    <div v-if="canViewSettings" class="grid gap-5 lg:grid-cols-[220px_1fr]">
       <!-- Sidebar (desktop) / dropdown (mobile) -->
       <aside class="sticky top-6 space-y-4 h-fit">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
