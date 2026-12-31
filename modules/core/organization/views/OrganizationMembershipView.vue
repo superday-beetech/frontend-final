@@ -9,6 +9,7 @@ import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BasePagination from '@/shared/components/ui/data/BasePagination.vue'
 
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useConfirm } from '@/shared/composables/useConfirm'
 import { organizationUnitsApi } from '../api/organization-unit.api'
@@ -17,8 +18,13 @@ import { organizationMembershipsApi } from '../api/organization-membership.api'
 import type { OrganizationUnit, OrganizationMembership, OrganizationUser, OrganizationMembershipPayload } from '../types/organization.types'
 import OrganizationMembershipModal from '../components/OrganizationMembershipModal.vue'
 
+const authStore = useAuthStore()
 const organizationStore = useOrganizationStore()
 const { confirm } = useConfirm()
+
+const canCreateMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.create'))
+const canUpdateMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.update'))
+const canDeleteMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.delete'))
 
 const organizationId = computed(() => Number(organizationStore.activeOrganization?.id ?? 0))
 
@@ -382,7 +388,7 @@ onBeforeUnmount(() => {
           Refresh
         </BaseButton>
 
-        <BaseButton :disabled="!organizationId" @click="openCreate">
+        <BaseButton v-if="canCreateMembership" :disabled="!organizationId" @click="openCreate">
           <Plus class="h-4 w-4" />
           Tambah Anggota
         </BaseButton>
@@ -402,7 +408,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Membership Form -->
-    <section v-if="showForm" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section v-if="showForm && (canCreateMembership || canUpdateMembership)" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="mb-4 flex items-center justify-between gap-3">
         <h2 class="font-semibold text-slate-800 dark:text-white">
           {{ editingId ? 'Edit Membership' : 'Tambah Anggota' }}
@@ -552,11 +558,11 @@ onBeforeUnmount(() => {
 
               <td class="px-4 py-3">
                 <div class="flex justify-end gap-1">
-                  <BaseButton size="sm" variant="ghost" title="Edit" @click="openEdit(item)">
+                  <BaseButton v-if="canUpdateMembership" size="sm" variant="ghost" title="Edit" @click="openEdit(item)">
                     <Pencil class="h-4 w-4" />
                   </BaseButton>
 
-                  <BaseButton v-if="item.status === 'active'" size="sm" variant="danger" title="Nonaktifkan" @click="deactivate(item)">
+                  <BaseButton v-if="canDeleteMembership && item.status === 'active'" size="sm" variant="danger" title="Nonaktifkan" @click="deactivate(item)">
                     <Ban class="h-4 w-4" />
                   </BaseButton>
                 </div>
