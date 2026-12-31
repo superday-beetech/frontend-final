@@ -153,6 +153,7 @@ const canDeleteRow = computed(() => {
       <div v-if="!editing" class="flex items-center justify-end gap-1">
         <!-- Tombol Edit Lengkap (Selalu muncul kecuali tipe file/radio/checkbox yang tak butuh modal) -->
         <button
+          v-if="canUpdate"
           type="button"
           :disabled="saving || deleting"
           class="rounded-md p-1.5 text-slate-400 transition hover:bg-primary-50 hover:text-primary-700 disabled:opacity-40"
