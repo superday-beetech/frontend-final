@@ -18,6 +18,7 @@ const props = defineProps<{
   organizationId: number
   unitId: number
   activeTypeLabel?: string
+  canUpdate: boolean
 }>()
 
 const emit = defineEmits<{
@@ -105,6 +106,7 @@ function canDelete(item: OrganizationSetting): boolean {
             :deleting="deletingName === item.name"
             :scope="selectedScope"
             :can-delete="canDelete(item)"
+            :can-update="canUpdate"
             @start-edit="emit('start-edit', item.name, item.value)"
             @cancel-edit="emit('cancel-edit')"
             @quick-save="(v) => emit('quick-save', item, v)"
