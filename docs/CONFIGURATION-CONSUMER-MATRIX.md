@@ -2,7 +2,7 @@
 
 Tanggal pemeriksaan: 1 Januari 2027  
 Branch acuan: `main`  
-Status: **matriks frontend berjalan; kandidat prioritas yang dibaca langsung.**  
+Status: **inventaris Types/Services 73/73 selesai; unresolved consumer alignment tercatat.**  
 Batas tahap: dokumentasi dan pemeriksaan statis saja. Tidak ada perubahan runtime.
 
 Backend registry, validation and storage mapping are documented in the backend repository at `docs/architecture/CONFIGURATION-CONSUMER-MATRIX.md`. This document records frontend consumers and flags duplicate definitions; it does not make frontend authoritative for business rules.
@@ -77,11 +77,9 @@ Do not modify POS during this inventory phase.
 - Do not make unsupported runtime capabilities configurable.
 - Keep POS files unchanged until its separately agreed work stage.
 
-## 4. Remaining frontend coverage
+## 4. Frontend file-level coverage
 
-The 73-file inventory in `CONFIGURATION-INVENTORY.md` remains the coverage list. This matrix currently covers the priority policy types/services and selected shared platform/settings consumers. Remaining files must be opened and assigned one disposition each: backend metadata/API consumer, master-data consumer, transaction/API contract, code invariant, presentation-only constant, or no configuration candidate.
-
-No claim is made that all 73 files have been semantically reviewed.
+All 73 paths listed in `CONFIGURATION-INVENTORY.md` have been fetched and assigned a disposition in Sections 2 and 5. The remaining work is targeted backend/frontend consumer alignment documented in Sections 7 and 9, not an unreviewed file backlog.
 
 
 ## 5. Disposition lanjutan — seluruh 73 kandidat Types/Services frontend
