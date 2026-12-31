@@ -204,7 +204,7 @@ Setiap path pada daftar 73 file dalam `docs/CONFIGURATION-INVENTORY.md` telah di
 
 ## 7. Explicit unresolved file/consumer checks
 
-1. Re-fetch `modules/procurement/types/purchaseOrder.ts` (one transient GitHub fetch failed); previous inventory and matrix indicate lifecycle-only contracts but exact content is not asserted here.
+1. Confirm backend validation and persisted workflow configuration for `purchase_mode`, `number_mode`, workflow step keys and step limit; frontend type alone is not enforcement.
 2. Trace backend policy propagation through Sales Order → fulfillment → Sales Invoice and ensure SO creation/update cannot bypass applicable discount/tax policy.
 3. Trace Pharmacy `require_pharmacist_review`, `patient_service_enabled`, and `distribution_enabled` through all endpoints and workflow transitions.
 4. Confirm both Pharmacy and Procurement replenishment services consume the same server-provided lead-time/cover-day defaults and establish where settings are persisted.
@@ -213,6 +213,6 @@ Setiap path pada daftar 73 file dalam `docs/CONFIGURATION-INVENTORY.md` telah di
 
 ## 8. Coverage declaration
 
-- 72 of 73 files were fetched and read successfully in this pass; `modules/procurement/types/purchaseOrder.ts` had one fetch failure and is explicitly left unresolved above.
+- All 73 files were fetched and read successfully after retrying `modules/procurement/types/purchaseOrder.ts`. Its status, approval-event and workflow-step unions are backend lifecycle/API contracts; `purchase_mode` (`delivery|pickup`) and `number_mode` (`auto|manual`) are request/form contracts, not generic settings.
 - No frontend runtime source was modified. POS files were read-only.
 - This is static file-level inventory. It does not claim full runtime call-graph, browser integration or user-workflow verification.
