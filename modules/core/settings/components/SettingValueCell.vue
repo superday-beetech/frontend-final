@@ -12,6 +12,7 @@ const props = defineProps<{
   item: OrganizationSetting
   saving: boolean
   uploading: boolean
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -24,7 +25,7 @@ const emit = defineEmits<{
 const inputType = computed(() => getInputType(props.item))
 const options = computed(() => parseOptions(props.item.options))
 const currentValue = computed(() => normalizeForCompare(props.item.value))
-const locked = computed(() => props.saving || props.uploading)
+const locked = computed(() => props.readOnly === true || props.saving || props.uploading)
 
 const selectOptions = computed(() => options.value.map((o) => ({ label: o.label, value: o.value })))
 const radioOptions = computed(() => options.value.map((o) => ({ label: o.label, value: o.value })))
