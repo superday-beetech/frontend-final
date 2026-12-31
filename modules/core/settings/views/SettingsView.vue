@@ -8,6 +8,7 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 
 import type { OrganizationSetting, OrganizationSettingInputType, OrganizationSettingScope } from '../types/organization-settings.types'
 
+import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useOrganizationContext } from '../composables/useOrganizationContext'
 import { useSettingsData } from '../composables/useSettingsData'
 import { useSettingsUiState } from '../composables/useSettingsUiState'
@@ -25,6 +26,9 @@ import SettingCreateForm from '../components/SettingCreateForm.vue'
 import SettingsScopeLegend from '../components/SettingsScopeLegend.vue'
 import SettingEditForm from '../components/SettingEditForm.vue'
 
+const authStore = useAuthStore()
+const canViewSettings = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-settings.view'))
+const canUpdateSettings = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-settings.update'))
 const ctx = useOrganizationContext()
 const data = useSettingsData()
 const ui = useSettingsUiState()
@@ -214,7 +218,7 @@ onMounted(async () => {
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': data.loading.value }" />
           <span class="hidden sm:inline">Refresh</span>
         </BaseButton>
-        <BaseButton @click="openCreateForm">
+        <BaseButton v-if="canUpdateSettings" @click="openCreateForm">
           <Plus class="h-4 w-4" />
           <span class="hidden sm:inline">Setting Baru</span>
           <span class="sm:hidden">Baru</span>
@@ -279,7 +283,9 @@ onMounted(async () => {
           </div>
 
           <SettingsTable
+          v-if="canViewSettings"
             :items="data.settings.value"
+          :can-update="canUpdateSettings"
             :loading="data.loading.value"
             :active-type="activeType"
             :active-type-label="activeType"
