@@ -18,6 +18,7 @@ const props = defineProps<{
   deleting: boolean
   scope: OrganizationSettingScope
   canDelete: boolean
+  canUpdate: boolean
 }>()
 
 const emit = defineEmits<{
@@ -75,7 +76,7 @@ const canDeleteRow = computed(() => {
         </template>
         <template v-else>
           <button
-            v-if="canEdit"
+            v-if="canUpdate && canEdit"
             type="button"
             :disabled="saving || deleting"
             class="rounded-md p-1 text-slate-400 transition hover:bg-primary-50 hover:text-primary-700 disabled:opacity-40"
@@ -85,7 +86,7 @@ const canDeleteRow = computed(() => {
             <Settings2 class="h-3.5 w-3.5" />
           </button>
           <button
-            v-if="canDeleteRow"
+            v-if="canUpdate && canDeleteRow"
             type="button"
             :disabled="deleting || saving"
             class="rounded-md p-1 text-rose-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
@@ -132,6 +133,7 @@ const canDeleteRow = computed(() => {
       <SettingValueDisplay
         v-else
         :item="item"
+        :read-only="!canUpdate"
         :saving="saving"
         :uploading="uploading"
         @start-edit="emit('start-edit')"
