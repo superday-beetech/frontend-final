@@ -25,6 +25,7 @@ const props = defineProps<{
   users: OrganizationUser[]
   units: OrganizationUnit[]
   saving?: boolean
+  busy?: boolean
   errorMessage?: string
 }>()
 
@@ -36,6 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const isEditing = computed(() => props.editingId !== null)
+const isBusy = computed(() => props.busy === true || props.saving === true)
 
 const userOptions = computed(() => [
   { label: 'Pilih user', value: 0 },
@@ -103,7 +105,7 @@ function toggleUnit(unitId: number | string, checked: boolean): void {
 }
 
 function close(): void {
-  if (props.saving) return
+  if (isBusy.value) return
 
   emit('update:modelValue', false)
 }
@@ -137,7 +139,7 @@ function close(): void {
           <button
             type="button"
             class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-            :disabled="saving"
+            :disabled="isBusy"
             aria-label="Tutup modal"
             @click="close"
           >
@@ -261,9 +263,9 @@ function close(): void {
           <div
             class="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:justify-end"
           >
-            <BaseButton type="button" variant="secondary" :disabled="saving" @click="close">Batal</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="isBusy" @click="close">Batal</BaseButton>
 
-            <BaseButton type="submit" :loading="saving">
+            <BaseButton type="submit" :loading="isBusy">
               {{ isEditing ? 'Simpan Perubahan' : 'Tambah Anggota' }}
             </BaseButton>
           </div>
