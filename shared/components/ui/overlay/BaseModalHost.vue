@@ -41,6 +41,6 @@ async function onSelect(value?: unknown): Promise<void> {
     :busy="state.busy"
     @close="close"
   >
-    <component :is="state.component" v-if="state.component" v-bind="resolvedProps" @select="onSelect" @close="close" />
+    <component :is="state.component" v-if="state.component" v-bind="resolvedProps" :busy="state.busy" @select="onSelect" @close="close" />
   </BaseModal>
 </template>
