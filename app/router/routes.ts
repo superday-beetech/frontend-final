@@ -120,6 +120,12 @@ export const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/core/organization/roles',
+        name: 'OrganizationRoles',
+        component: resolveView('core/organization/views/OrganizationRolesView'),
+        meta: { requiresAuth: true, title: 'Role & Permission Organisasi' },
+      },
+      {
         path: '/core/organization/organization-unit-type',
         alias: ['/core/organization/OrganizationUnitType'],
         name: 'OrganizationUnitType',
