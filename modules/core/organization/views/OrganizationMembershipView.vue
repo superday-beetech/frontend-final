@@ -521,7 +521,15 @@ onBeforeUnmount(() => {
                     <Pencil class="h-4 w-4" />
                   </BaseButton>
 
-                  <BaseButton v-if="canDeleteMembership && item.status === 'active'" size="sm" variant="danger" title="Nonaktifkan" @click="deactivate(item)">
+                  <BaseButton
+                    v-if="canDeleteMembership && item.status === 'active'"
+                    size="sm"
+                    variant="danger"
+                    title="Nonaktifkan"
+                    :loading="deactivatingId === item.id"
+                    :disabled="deactivatingId !== null"
+                    @click="deactivate(item)"
+                  >
                     <Ban class="h-4 w-4" />
                   </BaseButton>
                 </div>
