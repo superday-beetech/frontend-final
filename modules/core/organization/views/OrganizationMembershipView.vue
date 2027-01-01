@@ -217,7 +217,9 @@ function resetForm(): void {
 function openCreate(): void {
   resetForm()
   userSearch.value = ''
-  void loadUsers('')
+  void loadUsers('').catch((error) => {
+    errorMessage.value = getError(error)
+  })
   errorMessage.value = ''
   successMessage.value = ''
   showForm.value = true
@@ -257,11 +259,6 @@ async function save(): Promise<void> {
 
   if (!isEditing.value && !form.user_id) {
     errorMessage.value = 'User wajib dipilih.'
-    return
-  }
-
-  if (!form.membership_role.trim()) {
-    errorMessage.value = 'Role membership wajib diisi.'
     return
   }
 
