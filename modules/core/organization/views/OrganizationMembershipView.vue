@@ -131,20 +131,37 @@ async function loadUsers(): Promise<void> {
   users.value = result.items ?? []
 }
 
+let membershipRequestSequence = 0
+let unitRequestSequence = 0
+
 async function loadUnits(): Promise<void> {
-  if (!organizationId.value) {
+  const requestId = ++unitRequestSequence
+  const requestedOrganizationId = organizationId.value
+
+  if (!requestedOrganizationId) {
     units.value = []
     return
   }
 
-  units.value = await organizationUnitsApi.index(organizationId.value)
+  try {
+    const result = await organizationUnitsApi.index(requestedOrganizationId)
+    if (requestId !== unitRequestSequence || requestedOrganizationId !== organizationId.value) return
+    units.value = result
+  } catch (error) {
+    if (requestId !== unitRequestSequence || requestedOrganizationId !== organizationId.value) return
+    errorMessage.value = getError(error)
+  }
 }
 
 async function loadMemberships(): Promise<void> {
-  if (!organizationId.value) {
+  const requestId = ++membershipRequestSequence
+  const requestedOrganizationId = organizationId.value
+
+  if (!requestedOrganizationId) {
     items.value = []
     total.value = 0
     lastPage.value = 1
+    loading.value = false
     return
   }
 
@@ -153,12 +170,14 @@ async function loadMemberships(): Promise<void> {
 
   try {
     const result = await organizationMembershipsApi.index({
-      organization_id: organizationId.value,
+      organization_id: requestedOrganizationId,
       page: page.value,
       per_page: perPage,
       q: search.value.trim() || undefined,
       status: statusFilter.value || undefined,
     })
+
+    if (requestId !== membershipRequestSequence || requestedOrganizationId !== organizationId.value) return
 
     items.value = result.items ?? []
     total.value = result.pagination?.total ?? 0
@@ -169,9 +188,10 @@ async function loadMemberships(): Promise<void> {
       await loadMemberships()
     }
   } catch (error) {
+    if (requestId !== membershipRequestSequence || requestedOrganizationId !== organizationId.value) return
     errorMessage.value = getError(error)
   } finally {
-    loading.value = false
+    if (requestId === membershipRequestSequence) loading.value = false
   }
 }
 
@@ -343,14 +363,23 @@ function changePage(nextPage: number): void {
   void loadMemberships()
 }
 
-watch([organizationId, statusFilter], () => {
+watch(organizationId, () => {
   page.value = 1
+  membershipRequestSequence += 1
+  unitRequestSequence += 1
+  items.value = []
+  units.value = []
+  total.value = 0
+  lastPage.value = 1
   void loadUnits()
   void loadMemberships()
 
-  if (showForm.value) {
-    closeForm()
-  }
+  if (showForm.value) closeForm()
+})
+
+watch(statusFilter, () => {
+  page.value = 1
+  void loadMemberships()
 })
 
 watch(search, () => {
@@ -412,74 +441,18 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Membership Form -->
-    <section v-if="showForm && (canCreateMembership || canUpdateMembership)" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 class="font-semibold text-slate-800 dark:text-white">
-          {{ editingId ? 'Edit Membership' : 'Tambah Anggota' }}
-        </h2>
-
-        <BaseButton size="sm" variant="ghost" @click="resetForm">Tutup</BaseButton>
-      </div>
-      <OrganizationMembershipModal
-        v-model="showForm"
-        :editing-id="editingId"
-        :form="form"
-        :users="users"
-        :units="units"
-        :saving="saving"
-        :error-message="errorMessage"
-        @update:form="updateModalForm"
-        @save="save"
-        @toggle-unit="toggleUnit"
-      />
-      <form class="grid gap-4 md:grid-cols-2" @submit.prevent="save">
-        <BaseSelect v-if="!editingId" v-model="form.user_id" label="User" :options="userOptions" placeholder="Pilih user" required />
-
-        <BaseInput v-model="form.membership_role" label="Membership Role" placeholder="member" maxlength="50" required />
-
-        <BaseSelect
-          v-model="form.status"
-          label="Status"
-          :options="[
-            { label: 'Active', value: 'active' },
-            { label: 'Inactive', value: 'inactive' },
-          ]"
-          required
-        />
-
-        <div class="flex items-center">
-          <BaseCheckbox v-model="form.is_default" label="Jadikan organisasi default user" />
-        </div>
-
-        <!-- Unit Assignment -->
-        <div class="md:col-span-2">
-          <div class="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">Penugasan Unit</div>
-
-          <div v-if="units.length === 0" class="rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-800">
-            Belum ada unit aktif. Buat unit terlebih dahulu.
-          </div>
-
-          <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <div v-for="unit in units" :key="unit.id" class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-              <BaseCheckbox
-                :model-value="form.unit_ids.includes(unit.id)"
-                :label="unit.name"
-                :description="`${unit.code} · ${unit.unit_type}`"
-                @update:model-value="toggleUnit(unit.id, Boolean($event))"
-              />
-            </div>
-          </div>
-        </div>
-
-        <BaseSelect v-model="defaultUnitSelection" label="Unit Default" :options="defaultUnitOptions" placeholder="Pilih unit default" />
-
-        <div class="flex items-end justify-end gap-2">
-          <BaseButton type="button" variant="secondary" :disabled="saving" @click="resetForm">Batal</BaseButton>
-
-          <BaseButton type="submit" :loading="saving">Simpan</BaseButton>
-        </div>
-      </form>
-    </section>
+    <OrganizationMembershipModal
+      v-model="showForm"
+      :editing-id="editingId"
+      :form="form"
+      :users="users"
+      :units="units"
+      :saving="saving"
+      :error-message="errorMessage"
+      @update:form="updateModalForm"
+      @save="save"
+      @toggle-unit="toggleUnit"
+    />
 
     <!-- Membership List -->
     <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
