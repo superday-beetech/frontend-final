@@ -180,13 +180,13 @@ function close(): void {
                   @update:model-value="searchUsers"
                 />
                 <BaseSelect
-                :model-value="form.user_id"
-                label="User"
-                :options="userOptions"
-                placeholder="Pilih user"
-                required
-                :disabled="isBusy"
-                @update:model-value="updateForm({ user_id: Number($event) })"
+                  :model-value="form.user_id"
+                  label="User"
+                  :options="userOptions"
+                  placeholder="Pilih user"
+                  required
+                  :disabled="isBusy"
+                  @update:model-value="updateForm({ user_id: Number($event) })"
                 />
               </div>
 
