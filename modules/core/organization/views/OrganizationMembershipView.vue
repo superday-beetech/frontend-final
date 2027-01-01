@@ -6,7 +6,6 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BasePagination from '@/shared/components/ui/data/BasePagination.vue'
 
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
@@ -64,36 +63,11 @@ const form = reactive({
 
 const isEditing = computed(() => editingId.value !== null)
 
-const userOptions = computed(() => [
-  { label: 'Pilih user', value: 0 },
-  ...users.value.map((user) => ({
-    label: `${user.username} (#${user.id})`,
-    value: user.id,
-  })),
-])
-
 const statusOptions = [
   { label: 'Semua status', value: '' },
   { label: 'Active', value: 'active' },
   { label: 'Inactive', value: 'inactive' },
 ]
-
-const defaultUnitOptions = computed(() => [
-  { label: 'Tidak ada unit default', value: 0 },
-  ...units.value
-    .filter((unit) => form.unit_ids.includes(Number(unit.id)))
-    .map((unit) => ({
-      label: `${unit.code} - ${unit.name}`,
-      value: Number(unit.id),
-    })),
-])
-
-const defaultUnitSelection = computed<number>({
-  get: () => form.default_unit_id ?? 0,
-  set: (value) => {
-    form.default_unit_id = value > 0 ? value : null
-  },
-})
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -252,22 +226,6 @@ function openEdit(item: OrganizationMembership): void {
 
 function updateModalForm(value: typeof form): void {
   Object.assign(form, value)
-}
-
-function toggleUnit(unitId: number, checked: boolean): void {
-  if (checked) {
-    if (!form.unit_ids.includes(unitId)) {
-      form.unit_ids.push(unitId)
-    }
-
-    return
-  }
-
-  form.unit_ids = form.unit_ids.filter((id) => id !== unitId)
-
-  if (form.default_unit_id === unitId) {
-    form.default_unit_id = null
-  }
 }
 
 async function save(): Promise<void> {
@@ -451,7 +409,6 @@ onBeforeUnmount(() => {
       :error-message="errorMessage"
       @update:form="updateModalForm"
       @save="save"
-      @toggle-unit="toggleUnit"
     />
 
     <!-- Membership List -->
