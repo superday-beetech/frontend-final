@@ -31,6 +31,9 @@ export const organizationRolesApi = {
   replacePermissions(roleId: number, permissionIds: number[]): Promise<{ id: number }> {
     return apiPut(`/core/organization-roles/${roleId}/permissions`, { permission_ids: permissionIds })
   },
+  membershipRoles(membershipId: number): Promise<{ membership_id: number; role_ids: number[] }> {
+    return apiGet(`/core/organization-roles/memberships/${membershipId}`)
+  },
   assignMembership(membershipId: number, roleIds: number[]): Promise<{ membership_id: number }> {
     return apiPut(`/core/organization-roles/memberships/${membershipId}`, { role_ids: roleIds })
   },
