@@ -348,6 +348,10 @@ watch(organizationId, () => {
   lastPage.value = 1
   void loadUnits()
   void loadMemberships()
+  userSearch.value = ''
+  void loadUsers('').catch((error) => {
+    errorMessage.value = getError(error)
+  })
 
   if (showForm.value) closeForm()
 })
