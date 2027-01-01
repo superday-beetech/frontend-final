@@ -4,7 +4,7 @@ import { computed, unref } from 'vue'
 import { useModal } from '@/shared/composables/useModal'
 import BaseModal from './BaseModal.vue'
 
-const { state, close, handleSelect } = useModal()
+const { state, close, setBusy, handleSelect } = useModal()
 
 const resolvedProps = computed<Record<string, unknown>>(() => {
   const result: Record<string, unknown> = {}
@@ -16,7 +16,15 @@ const resolvedProps = computed<Record<string, unknown>>(() => {
 })
 
 async function onSelect(value?: unknown): Promise<void> {
-  await handleSelect(value)
+  if (state.busy) return
+
+  setBusy(true)
+  try {
+    await handleSelect(value)
+  } finally {
+    // The callback may close the modal; setBusy is safe after close as well.
+    setBusy(false)
+  }
 }
 </script>
 
