@@ -9,6 +9,7 @@ export interface OrganizationPermission {
 export interface OrganizationRoleMembership {
   id: number
   user_id: number
+  username?: string | null
   membership_role: string
   status: 'active' | 'inactive'
 }
