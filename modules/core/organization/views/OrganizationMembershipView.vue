@@ -269,7 +269,7 @@ async function save(): Promise<void> {
 
   const payload: OrganizationMembershipPayload = {
     organization_id: organizationId.value,
-    user_id: form.user_id || undefined,
+    ...(!isEditing.value ? { user_id: form.user_id } : {}),
     status: form.status,
     is_default: form.is_default,
     unit_ids: [...form.unit_ids],
