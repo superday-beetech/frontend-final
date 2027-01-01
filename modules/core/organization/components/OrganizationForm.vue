@@ -135,7 +135,7 @@ function submitForm(): void {
     <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
       <BaseButton type="button" variant="secondary" @click="emit('close')">Batal</BaseButton>
 
-      <BaseButton type="submit">
+      <BaseButton type="submit" :loading="busy" :disabled="busy">
         <Save class="h-4 w-4" />
         {{ isEditing ? 'Simpan Perubahan' : 'Buat Organisasi' }}
       </BaseButton>
