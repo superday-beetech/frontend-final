@@ -6,6 +6,13 @@ export interface OrganizationPermission {
   description: string | null
 }
 
+export interface OrganizationRoleMembership {
+  id: number
+  user_id: number
+  membership_role: string
+  status: 'active' | 'inactive'
+}
+
 export interface OrganizationRole {
   id: number
   organization_id: number
@@ -30,6 +37,9 @@ export const organizationRolesApi = {
   },
   replacePermissions(roleId: number, permissionIds: number[]): Promise<{ id: number }> {
     return apiPut(`/core/organization-roles/${roleId}/permissions`, { permission_ids: permissionIds })
+  },
+  memberships(): Promise<OrganizationRoleMembership[]> {
+    return apiGet('/core/organization-roles/memberships')
   },
   membershipRoles(membershipId: number): Promise<{ membership_id: number; role_ids: number[] }> {
     return apiGet(`/core/organization-roles/memberships/${membershipId}`)
