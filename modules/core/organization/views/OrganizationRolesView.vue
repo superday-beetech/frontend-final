@@ -210,9 +210,9 @@ onMounted(async () => {
           <div class="border-b border-slate-100 p-4 dark:border-slate-800"><BaseInput v-model="permissionSearch" placeholder="Cari permission..." /></div>
           <div class="max-h-[620px] overflow-y-auto p-4">
             <div v-if="filteredPermissions.length" class="grid gap-2 md:grid-cols-2">
-              <label v-for="permission in filteredPermissions" :key="permission.id" class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <div v-for="permission in filteredPermissions" :key="permission.id" class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                 <BaseCheckbox :model-value="selectedPermissionIds.includes(permission.id)" :label="permission.name" :description="permission.description || 'Tanpa deskripsi'" @update:model-value="togglePermission(permission.id, Boolean($event))" />
-              </label>
+              </div>
             </div>
             <p v-else class="py-10 text-center text-sm text-slate-500">Permission tidak ditemukan.</p>
           </div>
