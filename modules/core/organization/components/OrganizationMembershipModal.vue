@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import { X } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
-import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 
@@ -166,6 +165,7 @@ function close(): void {
                 :options="userOptions"
                 placeholder="Pilih user"
                 required
+                :disabled="isBusy"
                 @update:model-value="updateForm({ user_id: Number($event) })"
               />
 
@@ -197,11 +197,12 @@ function close(): void {
                   { label: 'Inactive', value: 'inactive' },
                 ]"
                 required
+                :disabled="isBusy"
                 @update:model-value="
-                  (value) =>
-                    updateForm({
-                      status: normalizeStatus(value),
-                    })
+                  (value) => {
+                    const status = normalizeStatus(value)
+                    updateForm({ status, ...(status === 'inactive' ? { is_default: false } : {}) })
+                  }
                 "
               />
 
@@ -209,6 +210,7 @@ function close(): void {
                 <BaseCheckbox
                   :model-value="form.is_default"
                   label="Jadikan organisasi default user"
+                  :disabled="isBusy || form.status === 'inactive'"
                   @update:model-value="updateForm({ is_default: Boolean($event) })"
                 />
               </div>
@@ -241,6 +243,7 @@ function close(): void {
                     :model-value="isUnitSelected(unit.id)"
                     :label="unit.name"
                     :description="`${unit.code} · ${unit.unit_type}`"
+                    :disabled="isBusy"
                     @update:model-value="toggleUnit(unit.id, Boolean($event))"
                   />
                 </div>
@@ -252,6 +255,7 @@ function close(): void {
               v-model="defaultUnitSelection"
               label="Unit Default"
               :options="defaultUnitOptions"
+              :disabled="isBusy"
               placeholder="Pilih unit default"
             />
 
