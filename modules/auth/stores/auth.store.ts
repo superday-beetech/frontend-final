@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 import { getErrorStatus } from '@/core/api/errors'
 import { authApi } from '../api/auth.api'
@@ -19,6 +19,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isSessionChecked = ref(false)
   const isOfflineSession = ref(false)
   const OFFLINE_AUTH_CACHE_KEY = 'acn:offline:auth-context'
+  let sessionContextRequestId = 0
 
   const isAuthenticated = computed(() => user.value !== null)
 
@@ -27,7 +28,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchSessionContext(): Promise<void> {
+    const requestId = ++sessionContextRequestId
     const context = await authApi.getSessionContext()
+    if (requestId !== sessionContextRequestId) return
 
     user.value = {
       id: context.id,
@@ -133,6 +136,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Membersihkan state lokal autentikasi dan organisasi.
    */
   function clearSession(): void {
+    sessionContextRequestId += 1
     user.value = null
     permissions.value = []
     isSuperadmin.value = false
@@ -142,6 +146,25 @@ export const useAuthStore = defineStore('auth', () => {
 
     useOrganizationStore().reset()
   }
+
+  // Organization-scoped grants change when the active membership changes.
+  // Refresh /auth/me so navigation and page-level permission checks use the
+  // same effective permission set as backend authorization.
+  watch(
+    () => useOrganizationStore().activeContext?.membership.id ?? null,
+    (membershipId, previousMembershipId) => {
+      if (
+        membershipId === null
+        || membershipId === previousMembershipId
+        || !user.value
+        || isOfflineSession.value
+      ) return
+
+      void fetchSessionContext().catch((error) => {
+        console.warn('[Auth] Failed to refresh organization permissions:', error)
+      })
+    },
+  )
 
   /**
    * Logout dari server dan bersihkan state lokal.
