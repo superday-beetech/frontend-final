@@ -40,6 +40,12 @@ const emit = defineEmits<{
 const isEditing = computed(() => props.editingId !== null)
 const userSearch = ref('')
 const isBusy = computed(() => props.busy === true || props.saving === true)
+const membershipStatusOptions = computed(() => props.form.status === 'inactive'
+  ? [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ]
+  : [{ label: 'Active', value: 'active' }])
 
 const userOptions = computed(() => [
   { label: 'Pilih user', value: 0 },
@@ -208,10 +214,7 @@ function close(): void {
               <BaseSelect
                 :model-value="form.status"
                 label="Status"
-                :options="[
-                  { label: 'Active', value: 'active' },
-                  { label: 'Inactive', value: 'inactive' },
-                ]"
+                :options="membershipStatusOptions"
                 required
                 :disabled="isBusy"
                 @update:model-value="
