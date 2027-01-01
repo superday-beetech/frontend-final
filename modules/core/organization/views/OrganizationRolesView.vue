@@ -6,19 +6,17 @@ import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
-import { organizationMembershipsApi } from '../api/organization-membership.api'
-import type { OrganizationMembership } from '../types/organization.types'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useToast } from '@/shared/composables/useToast'
-import { organizationRolesApi, type OrganizationPermission, type OrganizationRole } from '../api/organization-roles.api'
+import { organizationRolesApi, type OrganizationPermission, type OrganizationRole, type OrganizationRoleMembership } from '../api/organization-roles.api'
 
 const auth = useAuthStore()
 const organization = useOrganizationStore()
 const toast = useToast()
 const roles = ref<OrganizationRole[]>([])
 const permissions = ref<OrganizationPermission[]>([])
-const memberships = ref<OrganizationMembership[]>([])
+const memberships = ref<OrganizationRoleMembership[]>([])
 const selectedMembershipId = ref<number | null>(null)
 const selectedMembershipRoleIds = ref<number[]>([])
 const selectedRoleId = ref<number | null>(null)
@@ -36,7 +34,7 @@ let membershipRoleRequest = 0
 const organizationId = computed(() => Number(organization.activeOrganization?.id ?? 0))
 const canManage = computed(() => auth.isSuperadmin || String(organization.activeMembership?.role ?? '').toLowerCase() === 'owner')
 const selectedRole = computed(() => roles.value.find((role) => role.id === selectedRoleId.value) ?? null)
-const membershipOptions = computed(() => memberships.value.map((member) => ({ label: `${member.username ?? `User #${member.user_id}`} · ${member.status}`, value: member.id })))
+const membershipOptions = computed(() => memberships.value.map((member) => ({ label: `User #${member.user_id} · ${member.membership_role}`, value: member.id })))
 const filteredPermissions = computed(() => {
   const q = permissionSearch.value.trim().toLowerCase()
   return permissions.value.filter((permission) => !q || permission.name.toLowerCase().includes(q) || (permission.description ?? '').toLowerCase().includes(q))
@@ -61,7 +59,7 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const [roleRows, permissionRows, membershipResult] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions(), organizationMembershipsApi.index({ organization_id: organizationId.value, page: 1, per_page: 100, status: 'active' })])
+    const [roleRows, permissionRows, membershipResult] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions(), organizationRolesApi.memberships()])
     roles.value = roleRows ?? []
     permissions.value = permissionRows ?? []
     memberships.value = membershipResult.items ?? []
