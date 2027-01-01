@@ -31,6 +31,7 @@ const search = ref('')
 const permissionSearch = ref('')
 const error = ref('')
 let membershipRoleRequest = 0
+let loadRequestSequence = 0
 const organizationId = computed(() => Number(organization.activeOrganization?.id ?? 0))
 const canManage = computed(() => auth.isSuperadmin || String(organization.activeMembership?.role ?? '').toLowerCase() === 'owner')
 const selectedRole = computed(() => roles.value.find((role) => role.id === selectedRoleId.value) ?? null)
@@ -56,22 +57,27 @@ async function load(): Promise<void> {
     selectedRoleId.value = null
     return
   }
+  const requestId = ++loadRequestSequence
+  const requestedOrganizationId = organizationId.value
   loading.value = true
   error.value = ''
   try {
     const [roleRows, permissionRows, membershipResult] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions(), organizationRolesApi.memberships()])
+    if (requestId !== loadRequestSequence || requestedOrganizationId !== organizationId.value) return
     roles.value = roleRows ?? []
     permissions.value = permissionRows ?? []
     memberships.value = membershipResult ?? []
     if (!memberships.value.some((member) => member.id === selectedMembershipId.value)) selectedMembershipId.value = memberships.value[0]?.id ?? null
     await loadMembershipRoles()
+    if (requestId !== loadRequestSequence || requestedOrganizationId !== organizationId.value) return
     if (!roles.value.some((role) => role.id === selectedRoleId.value)) selectedRoleId.value = roles.value[0]?.id ?? null
     syncSelection()
   } catch (cause) {
+    if (requestId !== loadRequestSequence || requestedOrganizationId !== organizationId.value) return
     error.value = messageOf(cause)
     toast.error('Gagal memuat RBAC organisasi', error.value)
   } finally {
-    loading.value = false
+    if (requestId === loadRequestSequence) loading.value = false
   }
 }
 function syncSelection(): void {
@@ -144,7 +150,7 @@ async function createRole(): Promise<void> {
 }
 watch(selectedRoleId, syncSelection)
 watch(selectedMembershipId, () => { void loadMembershipRoles() })
-watch(organizationId, () => { membershipRoleRequest += 1; selectedRoleId.value = null; selectedMembershipId.value = null; void load() })
+watch(organizationId, () => { loadRequestSequence += 1; membershipRoleRequest += 1; selectedRoleId.value = null; selectedMembershipId.value = null; void load() })
 onMounted(async () => {
   if (!organization.initialized) await organization.initialize()
   await load()

@@ -22,9 +22,13 @@ const authStore = useAuthStore()
 const organizationStore = useOrganizationStore()
 const { confirm } = useConfirm()
 
-const canCreateMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.create'))
-const canUpdateMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.update'))
-const canDeleteMembership = computed(() => authStore.isSuperadmin || authStore.hasPermission('core.organization-memberships.delete'))
+const canManageMemberships = computed(() => (
+  authStore.isSuperadmin
+  || String(organizationStore.activeMembership?.role ?? '').toLowerCase() === 'owner'
+))
+const canCreateMembership = computed(() => canManageMemberships.value || authStore.hasPermission('core.organization-memberships.create'))
+const canUpdateMembership = computed(() => canManageMemberships.value || authStore.hasPermission('core.organization-memberships.update'))
+const canDeleteMembership = computed(() => canManageMemberships.value || authStore.hasPermission('core.organization-memberships.delete'))
 
 const organizationId = computed(() => Number(organizationStore.activeOrganization?.id ?? 0))
 
