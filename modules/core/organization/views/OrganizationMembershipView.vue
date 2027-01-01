@@ -229,6 +229,8 @@ function updateModalForm(value: typeof form): void {
 }
 
 async function save(): Promise<void> {
+  if (saving.value) return
+
   if (!organizationId.value) {
     errorMessage.value = 'Pilih organisasi aktif terlebih dahulu.'
     return
@@ -252,7 +254,6 @@ async function save(): Promise<void> {
   const payload: OrganizationMembershipPayload = {
     organization_id: organizationId.value,
     user_id: form.user_id || undefined,
-    membership_role: form.membership_role.trim(),
     status: form.status,
     is_default: form.is_default,
     unit_ids: [...form.unit_ids],
