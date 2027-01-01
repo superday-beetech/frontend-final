@@ -33,6 +33,7 @@ const organizationId = computed(() => Number(organizationStore.activeOrganizatio
 
 const items = ref<OrganizationMembership[]>([])
 const users = ref<OrganizationUser[]>([])
+const userSearch = ref('')
 const units = ref<OrganizationUnit[]>([])
 
 const loading = ref(false)
@@ -70,6 +71,8 @@ const statusOptions = [
 ]
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let userSearchTimer: ReturnType<typeof setTimeout> | undefined
+let userRequestSequence = 0
 
 function getError(error: unknown): string {
   const err = error as {
@@ -96,13 +99,27 @@ function getError(error: unknown): string {
   return err.message || 'Terjadi kesalahan.'
 }
 
-async function loadUsers(): Promise<void> {
+async function loadUsers(query = userSearch.value): Promise<void> {
+  const requestId = ++userRequestSequence
   const result = await organizationMembershipsApi.indexUsers({
     page: 1,
     per_page: 100,
+    q: query.trim() || undefined,
   })
 
+  if (requestId !== userRequestSequence) return
   users.value = result.items ?? []
+}
+
+function searchUsers(query: string): void {
+  userSearch.value = query
+  if (userSearchTimer) clearTimeout(userSearchTimer)
+
+  userSearchTimer = setTimeout(() => {
+    void loadUsers(query).catch((error) => {
+      errorMessage.value = getError(error)
+    })
+  }, 250)
 }
 
 let membershipRequestSequence = 0
@@ -199,6 +216,8 @@ function resetForm(): void {
 
 function openCreate(): void {
   resetForm()
+  userSearch.value = ''
+  void loadUsers('')
   errorMessage.value = ''
   successMessage.value = ''
   showForm.value = true
@@ -364,6 +383,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
+  if (userSearchTimer) clearTimeout(userSearchTimer)
+  userRequestSequence += 1
 })
 </script>
 
@@ -409,6 +430,7 @@ onBeforeUnmount(() => {
       :saving="saving"
       :error-message="errorMessage"
       @update:form="updateModalForm"
+      @search-users="searchUsers"
       @save="save"
     />
 
