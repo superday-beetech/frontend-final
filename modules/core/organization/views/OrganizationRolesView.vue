@@ -62,7 +62,7 @@ async function load(): Promise<void> {
     const [roleRows, permissionRows, membershipResult] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions(), organizationRolesApi.memberships()])
     roles.value = roleRows ?? []
     permissions.value = permissionRows ?? []
-    memberships.value = membershipResult.items ?? []
+    memberships.value = membershipResult ?? []
     if (!memberships.value.some((member) => member.id === selectedMembershipId.value)) selectedMembershipId.value = memberships.value[0]?.id ?? null
     await loadMembershipRoles()
     if (!roles.value.some((role) => role.id === selectedRoleId.value)) selectedRoleId.value = roles.value[0]?.id ?? null
