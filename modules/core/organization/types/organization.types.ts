@@ -137,7 +137,6 @@ export interface OrganizationMembership {
 export interface OrganizationMembershipPayload {
   organization_id: number
   user_id?: number
-  membership_role?: string
   status?: 'active' | 'inactive'
   is_default?: boolean | number
   unit_ids?: number[]
