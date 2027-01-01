@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { X } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -23,6 +23,7 @@ const props = defineProps<{
   editingId: number | null
   form: MembershipForm
   users: OrganizationUser[]
+  userSearch: string
   units: OrganizationUnit[]
   saving?: boolean
   busy?: boolean
@@ -38,7 +39,6 @@ const emit = defineEmits<{
 }>()
 
 const isEditing = computed(() => props.editingId !== null)
-const userSearch = ref('')
 const isBusy = computed(() => props.busy === true || props.saving === true)
 const membershipStatusOptions = computed(() => props.form.status === 'inactive'
   ? [
@@ -75,8 +75,7 @@ const defaultUnitSelection = computed<number>({
 })
 
 function searchUsers(value: string | number | null): void {
-  userSearch.value = String(value ?? '')
-  emit('search-users', userSearch.value)
+  emit('search-users', String(value ?? ''))
 }
 
 function updateForm(partial: Partial<MembershipForm>): void {
