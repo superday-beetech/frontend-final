@@ -34,7 +34,7 @@ let membershipRoleRequest = 0
 const organizationId = computed(() => Number(organization.activeOrganization?.id ?? 0))
 const canManage = computed(() => auth.isSuperadmin || String(organization.activeMembership?.role ?? '').toLowerCase() === 'owner')
 const selectedRole = computed(() => roles.value.find((role) => role.id === selectedRoleId.value) ?? null)
-const membershipOptions = computed(() => memberships.value.map((member) => ({ label: `User #${member.user_id} · ${member.membership_role}`, value: member.id })))
+const membershipOptions = computed(() => memberships.value.map((member) => ({ label: `${member.username || `User #${member.user_id}`} · ${member.membership_role}`, value: member.id })))
 const filteredPermissions = computed(() => {
   const q = permissionSearch.value.trim().toLowerCase()
   return permissions.value.filter((permission) => !q || permission.name.toLowerCase().includes(q) || (permission.description ?? '').toLowerCase().includes(q))
