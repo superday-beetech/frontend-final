@@ -24,10 +24,12 @@ const props = withDefaults(
   defineProps<{
     mode: OrganizationFormMode
     initialValue?: Partial<OrganizationFormValue>
+    busy?: boolean
   }>(),
   {
     mode: 'create',
     initialValue: () => ({}),
+    busy: false,
   }
 )
 
