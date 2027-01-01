@@ -65,7 +65,7 @@ async function load(): Promise<void> {
     permissions.value = permissionRows ?? []
     memberships.value = membershipResult.items ?? []
     if (!memberships.value.some((member) => member.id === selectedMembershipId.value)) selectedMembershipId.value = memberships.value[0]?.id ?? null
-    syncMembershipRoles()
+    await loadMembershipRoles()
     if (!roles.value.some((role) => role.id === selectedRoleId.value)) selectedRoleId.value = roles.value[0]?.id ?? null
     syncSelection()
   } catch (cause) {
@@ -78,9 +78,15 @@ async function load(): Promise<void> {
 function syncSelection(): void {
   selectedPermissionIds.value = [...(selectedRole.value?.permissions ?? [])]
 }
-function syncMembershipRoles(): void {
-  const member = memberships.value.find((item) => item.id === selectedMembershipId.value)
-  selectedMembershipRoleIds.value = Array.isArray(member?.role_ids) ? member.role_ids.map(Number) : []
+async function loadMembershipRoles(): Promise<void> {
+  if (!selectedMembershipId.value) { selectedMembershipRoleIds.value = []; return }
+  try {
+    const result = await organizationRolesApi.membershipRoles(selectedMembershipId.value)
+    if (result.membership_id === selectedMembershipId.value) selectedMembershipRoleIds.value = (result.role_ids ?? []).map(Number)
+  } catch (cause) {
+    selectedMembershipRoleIds.value = []
+    toast.error('Gagal memuat role anggota', messageOf(cause))
+  }
 }
 function toggleMembershipRole(id: number, checked: boolean): void {
   selectedMembershipRoleIds.value = checked ? [...new Set([...selectedMembershipRoleIds.value, id])] : selectedMembershipRoleIds.value.filter((value) => value !== id)
@@ -133,7 +139,7 @@ async function createRole(): Promise<void> {
   }
 }
 watch(selectedRoleId, syncSelection)
-watch(selectedMembershipId, syncMembershipRoles)
+watch(selectedMembershipId, () => { void loadMembershipRoles() })
 watch(organizationId, () => { selectedRoleId.value = null; void load() })
 onMounted(async () => {
   if (!organization.initialized) await organization.initialize()
