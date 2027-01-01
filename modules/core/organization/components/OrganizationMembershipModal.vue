@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
 
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
+import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
 
@@ -33,9 +34,11 @@ const emit = defineEmits<{
   'update:form': [value: MembershipForm]
   save: []
   toggleUnit: [unitId: number, checked: boolean]
+  'search-users': [query: string]
 }>()
 
 const isEditing = computed(() => props.editingId !== null)
+const userSearch = ref('')
 const isBusy = computed(() => props.busy === true || props.saving === true)
 
 const userOptions = computed(() => [
@@ -64,6 +67,11 @@ const defaultUnitSelection = computed<number>({
     })
   },
 })
+
+function searchUsers(value: string | number | null): void {
+  userSearch.value = String(value ?? '')
+  emit('search-users', userSearch.value)
+}
 
 function updateForm(partial: Partial<MembershipForm>): void {
   emit('update:form', {
@@ -158,8 +166,15 @@ function close(): void {
 
             <!-- User -->
             <div class="grid gap-4 md:grid-cols-2">
-              <BaseSelect
-                v-if="!isEditing"
+              <div v-if="!isEditing" class="space-y-2">
+                <BaseInput
+                  :model-value="userSearch"
+                  label="Cari User"
+                  placeholder="Cari username..."
+                  :disabled="isBusy"
+                  @update:model-value="searchUsers"
+                />
+                <BaseSelect
                 :model-value="form.user_id"
                 label="User"
                 :options="userOptions"
@@ -167,7 +182,8 @@ function close(): void {
                 required
                 :disabled="isBusy"
                 @update:model-value="updateForm({ user_id: Number($event) })"
-              />
+                />
+              </div>
 
               <div v-else class="space-y-1.5">
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">User</label>
