@@ -5,6 +5,9 @@ import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseCheckbox from '@/shared/components/ui/form/BaseCheckbox.vue'
+import BaseSelect from '@/shared/components/ui/form/BaseSelect.vue'
+import { organizationMembershipsApi } from '../api/organization-membership.api'
+import type { OrganizationMembership } from '../types/organization.types'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useOrganizationStore } from '@/modules/auth/stores/organization.store'
 import { useToast } from '@/shared/composables/useToast'
@@ -15,6 +18,9 @@ const organization = useOrganizationStore()
 const toast = useToast()
 const roles = ref<OrganizationRole[]>([])
 const permissions = ref<OrganizationPermission[]>([])
+const memberships = ref<OrganizationMembership[]>([])
+const selectedMembershipId = ref<number | null>(null)
+const selectedMembershipRoleIds = ref<number[]>([])
 const selectedRoleId = ref<number | null>(null)
 const selectedPermissionIds = ref<number[]>([])
 const loading = ref(false)
@@ -29,6 +35,7 @@ const error = ref('')
 const organizationId = computed(() => Number(organization.activeOrganization?.id ?? 0))
 const canManage = computed(() => auth.isSuperadmin || String(organization.activeMembership?.role ?? '').toLowerCase() === 'owner')
 const selectedRole = computed(() => roles.value.find((role) => role.id === selectedRoleId.value) ?? null)
+const membershipOptions = computed(() => memberships.value.map((member) => ({ label: `${member.username ?? `User #${member.user_id}`} · ${member.status}`, value: member.id })))
 const filteredPermissions = computed(() => {
   const q = permissionSearch.value.trim().toLowerCase()
   return permissions.value.filter((permission) => !q || permission.name.toLowerCase().includes(q) || (permission.description ?? '').toLowerCase().includes(q))
@@ -53,9 +60,12 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const [roleRows, permissionRows] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions()])
+    const [roleRows, permissionRows, membershipResult] = await Promise.all([organizationRolesApi.list(), organizationRolesApi.permissions(), organizationMembershipsApi.index({ organization_id: organizationId.value, page: 1, per_page: 100, status: 'active' })])
     roles.value = roleRows ?? []
     permissions.value = permissionRows ?? []
+    memberships.value = membershipResult.items ?? []
+    if (!memberships.value.some((member) => member.id === selectedMembershipId.value)) selectedMembershipId.value = memberships.value[0]?.id ?? null
+    syncMembershipRoles()
     if (!roles.value.some((role) => role.id === selectedRoleId.value)) selectedRoleId.value = roles.value[0]?.id ?? null
     syncSelection()
   } catch (cause) {
@@ -67,6 +77,24 @@ async function load(): Promise<void> {
 }
 function syncSelection(): void {
   selectedPermissionIds.value = [...(selectedRole.value?.permissions ?? [])]
+}
+function syncMembershipRoles(): void {
+  const member = memberships.value.find((item) => item.id === selectedMembershipId.value)
+  selectedMembershipRoleIds.value = Array.isArray(member?.role_ids) ? member.role_ids.map(Number) : []
+}
+function toggleMembershipRole(id: number, checked: boolean): void {
+  selectedMembershipRoleIds.value = checked ? [...new Set([...selectedMembershipRoleIds.value, id])] : selectedMembershipRoleIds.value.filter((value) => value !== id)
+}
+async function saveMembershipRoles(): Promise<void> {
+  if (!selectedMembershipId.value || saving.value || !canManage.value) return
+  saving.value = true
+  try {
+    await organizationRolesApi.assignMembership(selectedMembershipId.value, selectedMembershipRoleIds.value)
+    toast.success('Role anggota diperbarui')
+    await load()
+  } catch (cause) {
+    toast.error('Gagal menyimpan role anggota', messageOf(cause))
+  } finally { saving.value = false }
 }
 function togglePermission(id: number, checked: boolean): void {
   selectedPermissionIds.value = checked
@@ -105,6 +133,7 @@ async function createRole(): Promise<void> {
   }
 }
 watch(selectedRoleId, syncSelection)
+watch(selectedMembershipId, syncMembershipRoles)
 watch(organizationId, () => { selectedRoleId.value = null; void load() })
 onMounted(async () => {
   if (!organization.initialized) await organization.initialize()
@@ -132,6 +161,21 @@ onMounted(async () => {
         <BaseInput v-model="description" label="Deskripsi" placeholder="Tanggung jawab role (opsional)" />
         <div class="md:col-span-3 flex justify-end"><BaseButton type="submit" :loading="creating" :disabled="!code.trim() || !name.trim()"><Plus class="h-4 w-4" /> Buat Role</BaseButton></div>
       </form>
+    </section>
+
+    <section v-if="canManage && organizationId" class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div class="mb-3 flex items-center gap-2"><Users class="h-4 w-4" /><h2 class="font-semibold text-slate-800 dark:text-white">Penugasan Role Anggota</h2></div>
+      <div class="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2fr)]">
+        <BaseSelect v-model="selectedMembershipId" label="Anggota aktif" :options="membershipOptions" placeholder="Pilih anggota" />
+        <div>
+          <div class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Role yang ditugaskan</div>
+          <div v-if="roles.length" class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <BaseCheckbox v-for="role in roles" :key="role.id" :model-value="selectedMembershipRoleIds.includes(role.id)" :label="role.name" :description="role.code" @update:model-value="toggleMembershipRole(role.id, Boolean($event))" />
+          </div>
+          <p v-else class="text-sm text-slate-500">Buat role organisasi terlebih dahulu.</p>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end"><BaseButton :loading="saving" :disabled="!selectedMembershipId" @click="saveMembershipRoles"><Save class="h-4 w-4" /> Simpan Penugasan</BaseButton></div>
     </section>
 
     <div class="grid gap-5 xl:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.6fr)]">
