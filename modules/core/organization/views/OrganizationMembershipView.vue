@@ -423,6 +423,7 @@ onBeforeUnmount(() => {
       :editing-id="editingId"
       :form="form"
       :users="users"
+      :user-search="userSearch"
       :units="units"
       :saving="saving"
       :error-message="errorMessage"
