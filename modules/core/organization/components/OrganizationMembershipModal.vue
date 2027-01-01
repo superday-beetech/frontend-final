@@ -181,14 +181,13 @@ function close(): void {
                 </div>
               </div>
 
-              <BaseInput
-                :model-value="form.membership_role"
-                label="Membership Role"
-                placeholder="member"
-                maxlength="50"
-                required
-                @update:model-value="updateForm({ membership_role: String($event) })"
-              />
+              <div class="space-y-1.5">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Jenis Membership</label>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                  {{ form.membership_role || 'member' }}
+                </div>
+                <p class="text-xs text-slate-500">Jenis membership dikelola oleh sistem. Hak akses pengguna ditetapkan melalui menu Role &amp; Permission Organisasi.</p>
+              </div>
 
               <BaseSelect
                 :model-value="form.status"
