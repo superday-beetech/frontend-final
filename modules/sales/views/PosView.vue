@@ -63,6 +63,7 @@ import PosPromoModal from '../components/pos/quick-actions/PosPromoModal.vue'
 import PosOpenShiftModal from '../components/pos/quick-actions/PosOpenShiftModal.vue'
 import PosCloseShiftModal from '../components/pos/quick-actions/PosCloseShiftModal.vue'
 import PosShiftReportModal from '../components/pos/quick-actions/PosShiftReportModal.vue'
+import PosClosedShiftReceiptModal from '../components/pos/quick-actions/PosClosedShiftReceiptModal.vue'
 
 import ExpenseFormModal from '@/modules/finance/views/ExpenseFormModal.vue'
 import { useModal } from '@/shared/composables/useModal'
@@ -254,6 +255,15 @@ function closeShift(): void {
         toast.success('Shift ditutup. Kas aktual sesuai dengan kas seharusnya.')
       } else {
         toast.warning(`Shift ditutup dengan selisih kas Rp ${Math.abs(difference).toLocaleString('id-ID')}.`)
+      }
+      if (closedShift?.id) {
+        modalStore.open({
+          title: 'Laporan Penutupan Shift',
+          component: PosClosedShiftReceiptModal,
+          size: 'lg',
+          centered: true,
+          props: { shift: closedShift },
+        })
       }
     },
   })
