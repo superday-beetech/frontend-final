@@ -48,6 +48,15 @@ withDefaults(
       <strong class="font-semibold tabular-nums">{{ formatCurrency(additionalCharges) }}</strong>
     </div>
 
+    <!-- Dasar Pengenaan Pajak -->
+    <div class="flex items-center justify-between py-1 text-slate-700 dark:text-slate-200">
+      <span class="flex items-center gap-2">
+        <PosIcon name="calculator" :size="13" />
+        DPP
+      </span>
+      <strong class="font-semibold tabular-nums">{{ formatCurrency(dpp ?? Math.max(0, subtotal - itemDiscount - transactionDiscount)) }}</strong>
+    </div>
+
     <!-- Pajak (PPN) -->
     <div v-if="tax > 0" class="flex items-center justify-between py-1 text-amber-600 dark:text-amber-400">
       <span class="flex items-center gap-2">
