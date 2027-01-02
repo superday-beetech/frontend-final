@@ -30,7 +30,7 @@ export const salesShipmentService = {
     return apiGet<{ items: SalesShipment[]; pagination: { page: number; per_page: number; total: number; last_page: number } }>(BASE, { params })
   },
   detail(id: number) {
-    return apiGet<SalesShipmentDetail>(BASE + '/show/' + id)
+    return apiGet<SalesShipmentDetail>(BASE + '/' + id)
   },
   create(fulfillmentId: number, payload: { delivery_date?: string; recipient_name: string; recipient_phone?: string; shipping_address: string; carrier_name?: string; tracking_number?: string; notes?: string; items: Array<{ sales_fulfillment_item_id: number; quantity: number }> }) {
     return apiPost<{ id: number }>(BASE + '/create/' + fulfillmentId, payload)
