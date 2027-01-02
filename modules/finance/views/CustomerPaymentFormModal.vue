@@ -102,7 +102,7 @@ function submit(): void {
 
 <template>
   <form @submit.prevent="submit">
-    <div class="grid grid-cols-12 gap-3">
+    <div class="grid grid-cols-12 gap-4">
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Pembayaran</label>
         <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -112,7 +112,7 @@ function submit(): void {
 
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Pesanan Distribusi</label>
-        <select v-model="form.distribution_order_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+        <select v-model="form.distribution_order_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
           <option value="">Pembayaran umum / tanpa pesanan</option>
           <option v-for="order in distributionOrders" :key="order.id" :value="String(order.id)">
             {{ order.order_number }} · {{ formatCurrency(order.total_amount) }}
@@ -135,18 +135,18 @@ function submit(): void {
 
       <div class="col-span-12 md:col-span-6">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Tanggal Pembayaran <span class="text-rose-600">*</span></label>
-        <input v-model="form.payment_date" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required />
+        <input v-model="form.payment_date" type="date" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" required />
       </div>
 
       <div class="col-span-12 md:col-span-6">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Jumlah Pembayaran <span class="text-rose-600">*</span></label>
-        <input v-model="form.amount" type="number" min="0.01" step="0.01" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Masukkan jumlah" required />
+        <input v-model="form.amount" type="number" min="0.01" step="0.01" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" placeholder="Masukkan jumlah" required />
         <p v-if="form.amount && !amountValid" class="mt-1 text-xs text-rose-600">Nominal maksimal dua angka desimal.</p>
       </div>
 
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Metode Pembayaran <span class="text-rose-600">*</span></label>
-        <select v-model="form.payment_method" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" required>
+        <select v-model="form.payment_method" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" required>
           <option v-for="method in paymentMethods" :key="method.value" :value="method.value">
             {{ method.label }}
           </option>
@@ -155,23 +155,23 @@ function submit(): void {
 
       <div v-if="form.payment_method === 'other'" class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nama Metode Pembayaran <span class="text-rose-600">*</span></label>
-        <input v-model="form.custom_payment_method" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Masukkan metode pembayaran" required />
+        <input v-model="form.custom_payment_method" type="text" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" placeholder="Masukkan metode pembayaran" required />
       </div>
 
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nomor Referensi</label>
-        <input v-model="form.reference_number" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" placeholder="Nomor transfer atau referensi" />
+        <input v-model="form.reference_number" type="text" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" placeholder="Nomor transfer atau referensi" />
       </div>
 
       <div class="col-span-12">
         <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Catatan</label>
-        <textarea v-model="form.notes" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" rows="3" placeholder="Catatan pembayaran"></textarea>
+        <textarea v-model="form.notes" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" rows="3" placeholder="Catatan pembayaran"></textarea>
       </div>
     </div>
 
     <div class="mt-4 flex justify-end gap-2">
-      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200" @click="emit('close')">Batal</button>
-      <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-700 disabled:opacity-50" :disabled="!isValid">Simpan Pembayaran</button>
+      <button type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" @click="emit('close')">Batal</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-500/20 disabled:opacity-50" :disabled="!isValid">Simpan Pembayaran</button>
     </div>
   </form>
 </template>
