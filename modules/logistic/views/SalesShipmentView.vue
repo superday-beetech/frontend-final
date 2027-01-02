@@ -34,7 +34,6 @@ const tracking = ref('')
 const receivedBy = ref('')
 const proof = ref('')
 const notes = ref('')
-const shipmentByFulfillment = computed(() => new Map(shipments.value.map((item) => [item.sales_fulfillment_id, item])))
 const shipmentQuantities = ref<Record<number, number>>({})
 function reset(): void {
   deliveryDate.value = new Date().toISOString().slice(0, 10)
@@ -90,13 +89,13 @@ onMounted(load)
 
 <template>
   <section class="mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6">
-    <SalesPageHeader title="Pengiriman Sales" subtitle="Kelola keberangkatan, pelacakan, dan konfirmasi penerimaan barang dari Sales Fulfillment." :breadcrumbs="[{ label: 'Logistics' }, { label: 'Pengiriman Sales' }]">
+    <SalesPageHeader title="Sales Deliveries" subtitle="Kelola dokumen pengiriman dari Sales Fulfillment, termasuk pengiriman parsial, pelacakan, dan bukti penerimaan." :breadcrumbs="[{ label: 'Sales' }, { label: 'Sales Deliveries' }]">
       <template #actions><BaseButton variant="secondary" :disabled="loading" @click="load">Muat ulang</BaseButton></template>
     </SalesPageHeader>
     <div v-if="error" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
 
     <section class="rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
-      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Fulfillment siap dikirim</h2><p class="mt-1 text-xs text-slate-500">Buat dokumen pengiriman untuk fulfillment yang belum memiliki dokumen delivery.</p></div>
+      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Fulfillment siap dikirim</h2><p class="mt-1 text-xs text-slate-500">Buat satu atau beberapa dokumen pengiriman sesuai kuantitas yang masih tersedia pada fulfillment.</p></div>
       <div class="grid gap-3 p-4 sm:p-5 xl:grid-cols-2">
         <article v-for="item in fulfillments" :key="item.id" class="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center">
           <div class="min-w-0"><p class="text-xs font-medium uppercase tracking-wider text-slate-400">Fulfillment</p><h3 class="mt-1 font-semibold text-slate-900 dark:text-white">{{ item.fulfillment_number }}</h3><p class="mt-1 text-xs text-slate-500">Dokumen #{{ item.id }} · {{ item.fulfilled_at }}</p><p class="mt-1 text-xs text-slate-500">{{ (item.items ?? []).filter(line => line.remaining_quantity > 0).length }} item masih dapat dikirim</p></div>
@@ -108,7 +107,7 @@ onMounted(load)
     </section>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900">
-      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Dokumen Distribution / Delivery</h2><p class="mt-1 text-xs text-slate-500">{{ total }} dokumen pengiriman ditemukan.</p></div>
+      <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Daftar Sales Deliveries</h2><p class="mt-1 text-xs text-slate-500">{{ total }} dokumen pengiriman ditemukan.</p></div>
       <div class="grid gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:grid-cols-[220px_auto] sm:items-end"><BaseSelect v-model="statusFilter" label="Status pengiriman" :options="[{ label: 'Semua status', value: '' }, { label: 'Draft', value: 'draft' }, { label: 'Dalam perjalanan', value: 'in_transit' }, { label: 'Diterima', value: 'delivered' }, { label: 'Dibatalkan', value: 'cancelled' }]" :clearable="false" /><div><BaseButton variant="secondary" :disabled="loading" @click="applyStatusFilter">Terapkan filter</BaseButton></div></div>
       <div class="hidden overflow-x-auto lg:block"><table class="w-full min-w-[1000px] text-left text-sm">
         <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400"><tr><th class="px-5 py-3">Nomor pengiriman</th><th class="px-5 py-3">Fulfillment / SO</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Ekspedisi / resi</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Tindakan</th></tr></thead>
