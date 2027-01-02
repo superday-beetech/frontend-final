@@ -35,7 +35,7 @@ function submit(): void {
       required
     />
 
-    <div class="flex justify-end gap-2 border-t border-slate-200 pt-5 dark:border-slate-800 dark:border-slate-800">
+    <div class="flex justify-end gap-2 border-t border-slate-200 pt-5 dark:border-slate-800">
       <BaseButton variant="secondary" @click="$emit('select', '')">Batal</BaseButton>
       <BaseButton variant="danger" :disabled="!canSubmit" @click="submit">Lanjutkan pembatalan</BaseButton>
     </div>
