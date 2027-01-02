@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinancePageHeader from './FinancePageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RefreshCw } from '@lucide/vue'
@@ -122,25 +123,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="w-full space-y-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h4 class="mb-1">Laporan Arus Kas Masuk & Keluar</h4>
-        <p class="mb-0 text-sm text-slate-500">Ringkasan berdasarkan transaksi kas yang tercatat pada unit aktif.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <FinanceExportActions kind="cash" :filters="filters" />\n        <PrintDocumentButton :renderer="renderFinanceDocument" :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
-          :disabled="loading"
-          @click="loadReport"
-        >
-          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
-          Refresh
-        </button>
-      </div>
-    </div>
+  <section class="w-full space-y-5">
+    <FinancePageHeader title="Laporan Arus Kas" subtitle="Ringkasan penerimaan dan pengeluaran berdasarkan transaksi kas yang tercatat.">
+      <template #actions>
+        <FinanceExportActions kind="cash" :filters="filters" />
+        <PrintDocumentButton :renderer="renderFinanceDocument" :document="printCashflowDocument" purpose="report" label="Cetak laporan" />
+        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadReport"><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />Refresh</button>
+      </template>
+    </FinancePageHeader>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="grid grid-cols-12 items-end gap-3">
