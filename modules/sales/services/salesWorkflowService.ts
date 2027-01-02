@@ -7,6 +7,8 @@ export interface SalesFulfillment {
   status: string
   fulfilled_at: string
   notes?: string | null
+  remaining_delivery?: boolean
+  items?: Array<{ id: number; product_id: number; product_name?: string | null; sku?: string | null; batch_id?: number | null; quantity: number; dispatched_quantity: number; remaining_quantity: number; unit_price: number }>
 }
 export interface SalesInvoice {
   id: number
