@@ -329,5 +329,5 @@ onMounted(() => {
         </div>
       </form>
     </BaseModal>
-  </div>
+  </section>
 </template>
