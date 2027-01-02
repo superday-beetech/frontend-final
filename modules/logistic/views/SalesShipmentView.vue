@@ -134,7 +134,7 @@ const printDeliveryDocument = computed<PrintDocumentData>(() => ({
     label: 'Total kuantitas dikirim',
     value: String((detail.value?.items ?? []).reduce((sum, line) => sum + Number(line.quantity_dispatched || 0), 0)),
   }],
-  notes: [detail.value?.delivery.notes ?? '', detail.value?.delivery.proof_of_delivery ? 'POD: ' + detail.value.delivery.proof_of_delivery : ''].filter(Boolean).join('\\n'),
+  notes: [detail.value?.delivery.notes ?? '', detail.value?.delivery.proof_of_delivery ? 'POD: ' + detail.value.delivery.proof_of_delivery : ''].filter(Boolean).join('\n'),
   footer: 'Surat jalan ACN ERP. Lengkapi tanda tangan penerima pada dokumen fisik bila diperlukan.',
 }))
 onMounted(load)
