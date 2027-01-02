@@ -11,6 +11,9 @@ import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.v
 import BaseModal from '@/shared/components/ui/overlay/BaseModal.vue'
 import SalesPageHeader from '@/modules/sales/components/shared/SalesPageHeader.vue'
 import SalesStatusBadge from '@/modules/sales/components/shared/SalesStatusBadge.vue'
+import PrintDocumentButton from '@/modules/templates/components/PrintDocumentButton.vue'
+import { renderLogisticDocument } from '@/modules/logistic/printing/documentRenderer'
+import type { PrintDocumentData } from '@/modules/templates/types/print'
 
 defineOptions({ name: 'SalesShipmentView' })
 const fulfillments = ref<SalesFulfillment[]>([])
@@ -98,6 +101,42 @@ async function submit(): Promise<void> {
   finally { saving.value = false }
 }
 const title = computed(() => action.value === 'create' ? 'Buat Dokumen Pengiriman' : action.value === 'ship' ? 'Berangkatkan Pengiriman' : action.value === 'deliver' ? 'Konfirmasi Barang Diterima' : 'Batalkan Pengiriman')
+const printDeliveryDocument = computed<PrintDocumentData>(() => ({
+  title: 'Surat Jalan / Bukti Pengiriman',
+  number: detail.value?.delivery.delivery_number ?? '—',
+  date: detail.value?.delivery.delivery_date ?? '—',
+  status: detail.value?.delivery.status ?? '—',
+  partyLabel: 'Penerima',
+  partyName: detail.value?.delivery.recipient_name ?? '—',
+  partyDetails: [detail.value?.delivery.recipient_phone ?? '', detail.value?.delivery.shipping_address ?? ''].filter(Boolean),
+  metadata: [
+    { label: 'Sales Order', value: detail.value?.delivery.order_number ?? '—' },
+    { label: 'Fulfillment', value: detail.value?.delivery.fulfillment_number ?? '—' },
+    { label: 'Ekspedisi', value: detail.value?.delivery.carrier_name ?? '—' },
+    { label: 'Nomor resi', value: detail.value?.delivery.tracking_number ?? '—' },
+    { label: 'Diterima oleh', value: detail.value?.delivery.received_by ?? '—' },
+  ],
+  columns: [
+    { key: 'no', label: 'No', align: 'center' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'product', label: 'Produk' },
+    { key: 'batch', label: 'Batch' },
+    { key: 'quantity', label: 'Qty dikirim', align: 'right' },
+  ],
+  rows: (detail.value?.items ?? []).map((line, index) => ({
+    no: index + 1,
+    sku: line.sku ?? '—',
+    product: line.product_name ?? ('Produk #' + line.product_id),
+    batch: line.batch_id ? 'Batch #' + line.batch_id : '—',
+    quantity: String(line.quantity_dispatched),
+  })),
+  totals: [{
+    label: 'Total kuantitas dikirim',
+    value: String((detail.value?.items ?? []).reduce((sum, line) => sum + Number(line.quantity_dispatched || 0), 0)),
+  }],
+  notes: [detail.value?.delivery.notes ?? '', detail.value?.delivery.proof_of_delivery ? 'POD: ' + detail.value.delivery.proof_of_delivery : ''].filter(Boolean).join('\\n'),
+  footer: 'Surat jalan ACN ERP. Lengkapi tanda tangan penerima pada dokumen fisik bila diperlukan.',
+}))
 onMounted(load)
 </script>
 
@@ -186,7 +225,7 @@ onMounted(load)
         <div><h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Riwayat pengiriman</h3><ol class="space-y-3 border-l border-slate-200 pl-4 dark:border-slate-700"><li v-for="event in detail.events" :key="event.id" class="relative"><span class="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-400"></span><p class="text-sm font-medium text-slate-900 dark:text-white">{{ event.action }} · {{ event.from_status || '—' }} → {{ event.to_status }}</p><p class="mt-1 text-xs text-slate-500">{{ event.created_at }} · User #{{ event.actor_id }}</p><p v-if="event.notes" class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ event.notes }}</p></li></ol></div>
         <div v-if="detail.delivery.proof_of_delivery" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200"><p class="font-semibold">Proof of Delivery</p><p class="mt-1">{{ detail.delivery.proof_of_delivery }}</p></div>
       </div>
-      <template #footer><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton></template>
+      <template #footer><PrintDocumentButton v-if="detail" :renderer="renderLogisticDocument" :document="printDeliveryDocument" purpose="document" label="Cetak surat jalan" /><BaseButton variant="secondary" @click="detailOpen=false">Tutup</BaseButton></template>
     </BaseModal>
   </section>
 </template>
