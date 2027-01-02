@@ -29,6 +29,11 @@ const paperPadding = ref(3)
 const items = computed(() => Array.isArray(props.sale.items) ? props.sale.items : [])
 const charges = computed(() => Array.isArray(props.sale.additional_charges) ? props.sale.additional_charges : [])
 const total = computed(() => Number(props.sale.total_amount) || 0)
+const dpp = computed(() => Math.max(0,
+  (Number(props.sale.subtotal) || 0)
+  - items.value.reduce((sum, item) => sum + (Number(item.discount_amount) || 0), 0)
+  - (Number(props.sale.discount_amount) || 0)
+))
 const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const received = computed(() => Number(props.sale.amount_received) || paid.value)
 const change = computed(() => Number(props.sale.change_amount) || 0)
@@ -187,6 +192,7 @@ onMounted(async () => {
             <dl class="space-y-1 text-[11px]">
               <div class="flex justify-between gap-3"><dt>Subtotal</dt><dd>{{ formatCurrency(Number(sale.subtotal) || 0) }}</dd></div>
               <div v-if="Number(sale.discount_amount) > 0" class="flex justify-between gap-3"><dt>Diskon transaksi</dt><dd>-{{ formatCurrency(Number(sale.discount_amount)) }}</dd></div>
+              <div class="flex justify-between gap-3 font-semibold"><dt>DPP</dt><dd>{{ formatCurrency(dpp) }}</dd></div>
               <div v-for="charge in charges" :key="charge.id" class="flex justify-between gap-3"><dt>{{ charge.label }}</dt><dd>{{ formatCurrency(Number(charge.amount) || 0) }}</dd></div>
               <div v-if="Number(sale.tax_amount) > 0" class="flex justify-between gap-3"><dt>Pajak</dt><dd>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</dd></div>
             </dl>
