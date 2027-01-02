@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinancePageHeader from './FinancePageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { Plus } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
@@ -175,24 +176,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="expense" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-      <div>
-        <h4 class="mb-1">Pengeluaran Operasional</h4>
-        <p class="text-slate-500 mb-0">Kelola pencatatan biaya dan pengeluaran operasional pada unit aktif.</p>
-      </div>
-
-      <button
-        v-if="authStore.hasPermission('finance.expenses.create')"
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-primary-600 text-white hover:bg-primary-700"
-        @click="openCreateModal"
-      >
-        <Plus class="mr-1 h-4 w-4" aria-hidden="true" />
-        Tambah Pengeluaran
-      </button>
-    </div>
+  <section class="w-full space-y-5">
+    <FinancePageHeader title="Pengeluaran Operasional" subtitle="Kelola biaya operasional, bukti transaksi, dan riwayat pengeluaran pada unit aktif.">
+      <template #actions>
+        <FinanceExportActions kind="expense" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" />
+        <button v-if="authStore.hasPermission('finance.expenses.create')" type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700" @click="openCreateModal"><Plus class="h-4 w-4" />Tambah Pengeluaran</button>
+      </template>
+    </FinancePageHeader>
 
     <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-6 xl:col-span-4">
@@ -294,5 +284,5 @@ onMounted(() => {
         />
       </div>
     </div>
-  </div>
+  </section>
 </template>

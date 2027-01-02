@@ -39,6 +39,9 @@ const accountingService = {
   getJournalDetail(id: number) {
     return api.get(`${BASE_URL}/journal-detail/${id}`)
   },
+  getFinancialStatements(params: AccountingDateFilter = {}) {
+    return api.get(`${BASE_URL}/financial-statements`, { params })
+  },
   getTrialBalance(params: AccountingDateFilter = {}) {
     return api.get(`${BASE_URL}/trial-balance`, { params })
   },

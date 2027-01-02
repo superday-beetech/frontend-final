@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinancePageHeader from './FinancePageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { RefreshCw } from '@lucide/vue'
 import FinanceExportActions from './FinanceExportActions.vue'
@@ -161,24 +162,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="w-full">
-    <div class="mb-3 flex justify-end"><FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" /></div>
-    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-      <div>
-        <h4 class="mb-1">Arus Kas</h4>
-        <p class="text-slate-500 mb-0">Riwayat seluruh transaksi kas masuk dan kas keluar.</p>
-      </div>
-
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-slate-100 text-slate-700 hover:bg-slate-200"
-        :disabled="loading"
-        @click="loadTransactions"
-      >
-        <RefreshCw class="mr-1 h-4 w-4" aria-hidden="true" />
-        Refresh
-      </button>
-    </div>
+  <section class="w-full space-y-5">
+    <FinancePageHeader title="Arus Kas" subtitle="Pantau seluruh penerimaan dan pengeluaran kas pada unit aktif.">
+      <template #actions>
+        <FinanceExportActions kind="cash" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" />
+        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadTransactions"><RefreshCw class="h-4 w-4" />Refresh</button>
+      </template>
+    </FinancePageHeader>
 
     <!-- Summary -->
     <div class="grid grid-cols-12 gap-3 mb-4">
@@ -356,5 +346,5 @@ onMounted(() => {
         />
       </div>
     </div>
-  </div>
+  </section>
 </template>

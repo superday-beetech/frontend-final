@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinancePageHeader from './FinancePageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { computed, onMounted, reactive, ref , watch } from 'vue'
 import { ArrowLeftRight, RefreshCw } from '@lucide/vue'
@@ -65,6 +66,7 @@ const today = () => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
   return date.toISOString().slice(0, 10)
 }
+const idempotencyKey = ref<string>(crypto.randomUUID())
 const form = reactive({
   transfer_date: today(),
   from_payment_method: 'cash',
@@ -105,6 +107,7 @@ function setPerPage(value: number): void {
   currentPage.value = 1
 }
 watch([search, () => filters.date_from, () => filters.date_to], () => { currentPage.value = 1 })
+watch(() => [form.transfer_date, form.from_payment_method, form.to_payment_method, form.amount, form.fee_amount, form.fee_payment_method, form.reference_number, form.notes], () => { idempotencyKey.value = crypto.randomUUID() })
 
 const totalAmount = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.amount || 0), 0))
 const totalFees = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.fee_amount || 0), 0))
@@ -114,9 +117,9 @@ const isValid = computed(() =>
   && form.to_payment_method !== ''
   && form.from_payment_method !== form.to_payment_method
   && Number.isFinite(Number(form.amount))
-  && /^\d+(?:\\.\d{1,2})?$/.test(String(form.amount))
+  && /^\d+(?:\.\d{1,2})?$/.test(String(form.amount))
   && Number(form.amount) > 0
-  && /^\d+(?:\\.\d{1,2})?$/.test(String(form.fee_amount ?? 0))
+  && /^\d+(?:\.\d{1,2})?$/.test(String(form.fee_amount ?? 0))
   && Number.isFinite(Number(form.fee_amount ?? 0))
   && Number(form.fee_amount ?? 0) >= 0
 )
@@ -175,6 +178,7 @@ async function submitTransfer(): Promise<void> {
   try {
     await financeService.createCashTransfer({
       ...form,
+      idempotency_key: idempotencyKey.value,
       amount: Number(form.amount),
       fee_amount: Number(form.fee_amount ?? 0),
       fee_payment_method: Number(form.fee_amount ?? 0) > 0 ? form.fee_payment_method : null,
@@ -184,6 +188,7 @@ async function submitTransfer(): Promise<void> {
     toast.success('Transfer kas/bank berhasil diposting.')
     showForm.value = false
     resetForm()
+    idempotencyKey.value = crypto.randomUUID()
     await loadTransfers()
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memproses transfer kas/bank.'))
@@ -198,24 +203,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="w-full space-y-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold text-slate-900 dark:text-white">Transfer Kas & Bank</h1>
-        <p class="mt-1 text-sm text-slate-500">Pemindahan saldo antar kas dan rekening, termasuk biaya transfer dan jurnal otomatis.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
+  <section class="w-full space-y-5">
+    <FinancePageHeader title="Transfer Kas & Bank" subtitle="Kelola pemindahan dana antar kas dan rekening beserta biaya dan referensi transaksi.">
+      <template #actions>
         <FinanceExportActions kind="cash-transfer" :filters="filters" />
-        <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadTransfers">
-          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
-          Refresh
-        </button>
-        <button v-if="authStore.hasPermission('finance.cash_transfers.create')" type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="saving" @click="showForm = true">
-          <ArrowLeftRight class="h-4 w-4" />
-          Transfer Baru
-        </button>
-      </div>
-    </div>
+        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadTransfers"><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />Refresh</button>
+        <button v-if="authStore.hasPermission('finance.cash_transfers.create')" type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:opacity-50" :disabled="saving" @click="showForm = true"><ArrowLeftRight class="h-4 w-4" />Transfer Baru</button>
+      </template>
+    </FinancePageHeader>
 
     <section class="grid grid-cols-1 gap-3 md:grid-cols-3">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -269,7 +264,7 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-if="loading"><td colspan="9" class="px-4 py-6 text-center text-slate-500">Memuat transfer...</td></tr>
-            <tr v-else-if="filteredTransfers.length === 0"><td colspan="8" class="px-4 py-6 text-center text-slate-500">Belum ada transfer kas/bank.</td></tr>
+            <tr v-else-if="filteredTransfers.length === 0"><td colspan="9" class="px-4 py-6 text-center text-slate-500">Belum ada transfer kas/bank.</td></tr>
             <tr v-for="row in paginatedTransfers" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
               <td class="whitespace-nowrap px-4 py-3">{{ formatDate(row.transfer_date) }}</td>
               <td class="px-4 py-3 font-semibold">{{ row.transfer_number }}</td>
@@ -334,5 +329,5 @@ onMounted(() => {
         </div>
       </form>
     </BaseModal>
-  </div>
+  </section>
 </template>

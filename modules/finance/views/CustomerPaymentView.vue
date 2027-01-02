@@ -5,7 +5,7 @@ import FinanceExportActions from './FinanceExportActions.vue'
 import BaseMultiSelect from '@/shared/components/ui/form/BaseMultiSelect.vue'
 import BaseInput from '@/shared/components/ui/form/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
-import PageHeader from '@/shared/components/ui/primitives/PageHeader.vue'
+import FinancePageHeader from './FinancePageHeader.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http as api } from '@/core/api/client'
 import { useToast } from '@/shared/composables/useToast'
@@ -242,12 +242,12 @@ onMounted(async () => {
 
 <template>
   <section class="space-y-5">
-    <PageHeader title="Pembayaran Pelanggan" subtitle="Catat dan telusuri penerimaan pelanggan, termasuk pembayaran invoice, transaksi penjualan, pesanan distribusi, dan uang muka." :breadcrumbs="[{ label: 'Sales' }, { label: 'Customer Payments' }]">
+    <FinancePageHeader title="Pembayaran Pelanggan" subtitle="Kelola penerimaan pelanggan, pelunasan invoice, pembayaran pesanan, dan uang muka secara terpusat.">
       <template #actions>
         <FinanceExportActions kind="customer" :filters="{ search, date_from: filters.date_from, date_to: filters.date_to, selected_ids: selectedIds.map(Number) }" />
         <BaseButton v-if="authStore.hasPermission('finance.customer_payments.create')" @click="openCreateModal"><Plus class="h-4 w-4" />Tambah pembayaran</BaseButton>
       </template>
-    </PageHeader>
+    </FinancePageHeader>
 
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02] dark:border-slate-800 dark:bg-slate-900"><p class="text-xs font-medium text-slate-500">Total pembayaran terfilter</p><p class="mt-2 text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{{ formatCurrency(totalPayment) }}</p><p class="mt-1 text-xs text-slate-500">Berdasarkan filter aktif</p></div>
