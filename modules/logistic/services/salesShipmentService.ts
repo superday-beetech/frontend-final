@@ -32,7 +32,7 @@ export const salesShipmentService = {
   detail(id: number) {
     return apiGet<SalesShipmentDetail>(BASE + '/' + id)
   },
-  create(fulfillmentId: number, payload: { delivery_date?: string; recipient_name: string; recipient_phone?: string; shipping_address: string; carrier_name?: string; tracking_number?: string; notes?: string; items: Array<{ sales_fulfillment_item_id: number; quantity: number }> }) {
+  create(fulfillmentId: number, payload: { delivery_date?: string; recipient_name: string; recipient_phone?: string; shipping_address: string; carrier_name?: string; tracking_number?: string; notes?: string; idempotency_key: string; items: Array<{ sales_fulfillment_item_id: number; quantity: number }> }) {
     return apiPost<{ id: number }>(BASE + '/create/' + fulfillmentId, payload)
   },
   ship(id: number, payload: { carrier_name: string; tracking_number?: string }) {
