@@ -22,6 +22,7 @@ const dateFrom = ref(`${today.slice(0, 7)}-01`)
 const dateTo = ref(today)
 const reconciliation = ref<any>(null)
 const taxReport = ref<any>(null)
+const financialStatements = ref<any>(null)
 
 function unwrap<T>(response: any): T {
   const body = response?.data
@@ -76,17 +77,21 @@ async function loadReports(): Promise<void> {
   reportError.value = ''
   reconciliation.value = null
   taxReport.value = null
+  financialStatements.value = null
   try {
     const params = { date_from: dateFrom.value, date_to: dateTo.value }
-    const [reconcileResult, taxResult] = await Promise.allSettled([
+    const [reconcileResult, taxResult, statementResult] = await Promise.allSettled([
       accountingService.getReconciliation(params),
       accountingService.getTaxReport(params),
+      accountingService.getFinancialStatements(params),
     ])
     const failed: string[] = []
     if (reconcileResult.status === 'fulfilled') reconciliation.value = unwrap(reconcileResult.value)
     else failed.push('rekonsiliasi jurnal')
     if (taxResult.status === 'fulfilled') taxReport.value = unwrap(taxResult.value)
     else failed.push('laporan pajak')
+    if (statementResult.status === 'fulfilled') financialStatements.value = unwrap(statementResult.value)
+    else failed.push('laporan laba rugi dan neraca')
     if (failed.length) {
       reportError.value = 'Sebagian laporan gagal dimuat: ' + failed.join(' dan ') + '.'
       toast.error(reportError.value)
@@ -156,6 +161,36 @@ onMounted(() => { void loadReports() })
         <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm text-slate-500">Posisi Pajak Bersih</p><p class="mt-1 text-lg font-semibold">{{ currency(taxReport.net_tax_position) }}</p><p class="text-xs text-slate-500">Pajak keluaran dikurangi pajak masukan</p></div>
       </div>
       <p v-if="taxReport?.disclaimer" class="text-xs leading-5 text-amber-700 dark:text-amber-300">{{ taxReport.disclaimer }}</p>
+    </section>
+
+    <section v-if="financialStatements" class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex items-center gap-2"><FileText class="size-5 text-slate-500" /><h2 class="font-semibold text-slate-900 dark:text-white">Laporan Laba Rugi & Neraca</h2></div>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-xs text-slate-500">Pendapatan Bersih</p><p class="mt-1 text-lg font-semibold">{{ currency(financialStatements.profit_loss?.net_revenue) }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-xs text-slate-500">Total Beban</p><p class="mt-1 text-lg font-semibold">{{ currency(financialStatements.profit_loss?.expense_total) }}</p></div>
+        <div class="rounded-lg bg-slate-50 p-4 dark:bg-slate-800"><p class="text-xs text-slate-500">Laba / Rugi Bersih</p><p class="mt-1 text-lg font-semibold">{{ currency(financialStatements.profit_loss?.net_income) }}</p></div>
+      </div>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div>
+          <h3 class="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">Laba Rugi</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span>Pendapatan</span><strong>{{ currency(financialStatements.profit_loss?.revenue_total) }}</strong></div>
+            <div class="flex justify-between"><span>Retur / kontra pendapatan</span><strong>{{ currency(financialStatements.profit_loss?.contra_revenue_total) }}</strong></div>
+            <div class="flex justify-between"><span>Beban</span><strong>{{ currency(financialStatements.profit_loss?.expense_total) }}</strong></div>
+            <div class="flex justify-between border-t pt-2 font-semibold"><span>Laba / Rugi Bersih</span><strong>{{ currency(financialStatements.profit_loss?.net_income) }}</strong></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">Neraca</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span>Total Aset</span><strong>{{ currency(financialStatements.balance_sheet?.asset_total) }}</strong></div>
+            <div class="flex justify-between"><span>Total Liabilitas</span><strong>{{ currency(financialStatements.balance_sheet?.liability_total) }}</strong></div>
+            <div class="flex justify-between"><span>Ekuitas termasuk laba periode</span><strong>{{ currency(Number(financialStatements.balance_sheet?.equity_total ?? 0) + Number(financialStatements.balance_sheet?.current_period_earnings ?? 0)) }}</strong></div>
+            <div class="flex justify-between border-t pt-2 font-semibold"><span>Selisih neraca</span><strong>{{ currency(financialStatements.balance_sheet?.balance_difference) }}</strong></div>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Laporan dihitung dari jurnal berstatus posted dalam organisasi dan unit aktif. Periode laba rugi mengikuti rentang tanggal; neraca menggunakan saldo sampai tanggal akhir.</p>
     </section>
   </div>
 </template>
