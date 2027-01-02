@@ -212,5 +212,5 @@ onBeforeUnmount(() => {
         />
       </div>
     </section>
-  </div>
+  </section>
 </template>
