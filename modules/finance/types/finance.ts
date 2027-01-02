@@ -23,6 +23,7 @@ export interface SupplierPaymentPayload {
 }
 
 export interface CashTransferPayload {
+  idempotency_key?: string;
   transfer_date: string;
   from_payment_method: string;
   to_payment_method: string;
