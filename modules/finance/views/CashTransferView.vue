@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FinancePageHeader from './FinancePageHeader.vue'
 import TablePaginationBar from '@/shared/components/ui/data/TablePaginationBar.vue'
 import { computed, onMounted, reactive, ref , watch } from 'vue'
 import { ArrowLeftRight, RefreshCw } from '@lucide/vue'
@@ -202,24 +203,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="w-full space-y-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold text-slate-900 dark:text-white">Transfer Kas & Bank</h1>
-        <p class="mt-1 text-sm text-slate-500">Pemindahan saldo antar kas dan rekening, termasuk biaya transfer dan jurnal otomatis.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
+  <section class="w-full space-y-5">
+    <FinancePageHeader title="Transfer Kas & Bank" subtitle="Kelola pemindahan dana antar kas dan rekening beserta biaya dan referensi transaksi.">
+      <template #actions>
         <FinanceExportActions kind="cash-transfer" :filters="filters" />
-        <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadTransfers">
-          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
-          Refresh
-        </button>
-        <button v-if="authStore.hasPermission('finance.cash_transfers.create')" type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="saving" @click="showForm = true">
-          <ArrowLeftRight class="h-4 w-4" />
-          Transfer Baru
-        </button>
-      </div>
-    </div>
+        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" :disabled="loading" @click="loadTransfers"><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />Refresh</button>
+        <button v-if="authStore.hasPermission('finance.cash_transfers.create')" type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:opacity-50" :disabled="saving" @click="showForm = true"><ArrowLeftRight class="h-4 w-4" />Transfer Baru</button>
+      </template>
+    </FinancePageHeader>
 
     <section class="grid grid-cols-1 gap-3 md:grid-cols-3">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
