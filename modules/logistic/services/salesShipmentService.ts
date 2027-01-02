@@ -18,6 +18,7 @@ export interface SalesShipment {
   proof_of_delivery?: string | null
   shipped_at?: string | null
   delivered_at?: string | null
+  notes?: string | null
 }
 export interface SalesShipmentDetail {
   delivery: SalesShipment
