@@ -228,8 +228,14 @@ function openCreate(): void {
 function openEdit(item: OrganizationMembership): void {
   resetForm()
 
-  editingId.value = item.id
-  form.user_id = item.user_id
+  const membershipId = Number(item.id)
+  if (!Number.isSafeInteger(membershipId) || membershipId <= 0) {
+    errorMessage.value = 'ID membership tidak valid.'
+    return
+  }
+
+  editingId.value = membershipId
+  form.user_id = Number(item.user_id)
   form.membership_role = item.membership_role
   form.status = item.status
   form.is_default = Boolean(Number(item.is_default))
