@@ -264,7 +264,7 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-if="loading"><td colspan="9" class="px-4 py-6 text-center text-slate-500">Memuat transfer...</td></tr>
-            <tr v-else-if="filteredTransfers.length === 0"><td colspan="8" class="px-4 py-6 text-center text-slate-500">Belum ada transfer kas/bank.</td></tr>
+            <tr v-else-if="filteredTransfers.length === 0"><td colspan="9" class="px-4 py-6 text-center text-slate-500">Belum ada transfer kas/bank.</td></tr>
             <tr v-for="row in paginatedTransfers" :key="row.id" class="border-t border-slate-100 dark:border-slate-800">
               <td class="whitespace-nowrap px-4 py-3">{{ formatDate(row.transfer_date) }}</td>
               <td class="px-4 py-3 font-semibold">{{ row.transfer_number }}</td>
