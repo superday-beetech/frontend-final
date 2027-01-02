@@ -15,6 +15,9 @@ export interface SalesShipment {
   carrier_name?: string | null
   tracking_number?: string | null
   received_by?: string | null
+  proof_of_delivery?: string | null
+  shipped_at?: string | null
+  delivered_at?: string | null
 }
 export interface SalesShipmentDetail {
   delivery: SalesShipment
