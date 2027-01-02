@@ -24,6 +24,11 @@ const dateLabel = computed(() => {
 })
 const paid = computed(() => Number(props.sale.paid_amount) || 0)
 const total = computed(() => Number(props.sale.total_amount) || 0)
+const dpp = computed(() => Math.max(0,
+  (Number(props.sale.subtotal) || 0)
+  - items.value.reduce((sum, item) => sum + (Number(item.discount_amount) || 0), 0)
+  - (Number(props.sale.discount_amount) || 0)
+))
 const change = computed(() => Number(props.sale.change_amount) || 0)
 const balance = computed(() => Math.max(0, total.value - paid.value))
 let renderPromise: Promise<void> | null = null
@@ -149,6 +154,7 @@ function display(block: ReceiptTemplateBlock): string {
           <section v-else-if="block.type === 'totals'" class="receipt-template-totals" :style="style(block)">
             <div><span>Subtotal</span><span>{{ formatCurrency(Number(sale.subtotal) || 0) }}</span></div>
             <div v-if="Number(sale.discount_amount) > 0"><span>Diskon transaksi</span><span>-{{ formatCurrency(Number(sale.discount_amount)) }}</span></div>
+            <div><span>DPP</span><span>{{ formatCurrency(dpp) }}</span></div>
             <div v-for="charge in charges" :key="charge.id"><span>{{ charge.label }}</span><span>{{ formatCurrency(Number(charge.amount) || 0) }}</span></div>
             <div v-if="Number(sale.tax_amount) > 0"><span>Pajak</span><span>{{ formatCurrency(Number(sale.tax_amount) || 0) }}</span></div>
             <div class="receipt-template-grand"><strong>TOTAL</strong><strong>{{ formatCurrency(total) }}</strong></div>
