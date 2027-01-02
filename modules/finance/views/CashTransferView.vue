@@ -65,6 +65,7 @@ const today = () => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
   return date.toISOString().slice(0, 10)
 }
+const idempotencyKey = ref<string>(crypto.randomUUID())
 const form = reactive({
   transfer_date: today(),
   from_payment_method: 'cash',
@@ -105,6 +106,7 @@ function setPerPage(value: number): void {
   currentPage.value = 1
 }
 watch([search, () => filters.date_from, () => filters.date_to], () => { currentPage.value = 1 })
+watch(() => [form.transfer_date, form.from_payment_method, form.to_payment_method, form.amount, form.fee_amount, form.fee_payment_method, form.reference_number, form.notes], () => { idempotencyKey.value = crypto.randomUUID() })
 
 const totalAmount = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.amount || 0), 0))
 const totalFees = computed(() => filteredTransfers.value.reduce((sum, row) => sum + Number(row.fee_amount || 0), 0))
@@ -175,6 +177,7 @@ async function submitTransfer(): Promise<void> {
   try {
     await financeService.createCashTransfer({
       ...form,
+      idempotency_key: idempotencyKey.value,
       amount: Number(form.amount),
       fee_amount: Number(form.fee_amount ?? 0),
       fee_payment_method: Number(form.fee_amount ?? 0) > 0 ? form.fee_payment_method : null,
@@ -184,6 +187,7 @@ async function submitTransfer(): Promise<void> {
     toast.success('Transfer kas/bank berhasil diposting.')
     showForm.value = false
     resetForm()
+    idempotencyKey.value = crypto.randomUUID()
     await loadTransfers()
   } catch (error) {
     toast.error(getApiErrorMessage(error, 'Gagal memproses transfer kas/bank.'))
