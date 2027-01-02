@@ -284,5 +284,5 @@ onMounted(() => {
         />
       </div>
     </div>
-  </div>
+  </section>
 </template>
