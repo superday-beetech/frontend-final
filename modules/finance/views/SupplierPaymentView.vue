@@ -392,5 +392,5 @@ onMounted(async () => {
         />
       </div>
     </div>
-  </div>
+  </section>
 </template>
