@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { v4 as uuidv4 } from 'uuid'
 import { salesFulfillmentService, type SalesFulfillment } from '@/modules/sales/services/salesWorkflowService'
 import { salesShipmentService, type SalesShipment, type SalesShipmentDetail } from '@/modules/logistic/services/salesShipmentService'
 import BaseButton from '@/shared/components/ui/form/BaseButton.vue'
@@ -35,6 +36,7 @@ const receivedBy = ref('')
 const proof = ref('')
 const notes = ref('')
 const shipmentQuantities = ref<Record<number, number>>({})
+const idempotencyKey = ref('')
 const detail = ref<SalesShipmentDetail | null>(null)
 const detailOpen = ref(false)
 const detailLoading = ref(false)
@@ -58,6 +60,7 @@ function changePage(value: number): void { page.value = value; void load() }
 function changePerPage(value: number): void { perPage.value = value; page.value = 1; void load() }
 function openCreate(item: SalesFulfillment): void {
   selected.value = item; action.value = 'create'; reset()
+  idempotencyKey.value = uuidv4()
   shipmentQuantities.value = Object.fromEntries((item.items ?? []).filter((line) => line.remaining_quantity > 0).map((line) => [line.id, line.remaining_quantity]))
   modalOpen.value = true
 }
@@ -78,7 +81,7 @@ async function submit(): Promise<void> {
       const f = selected.value as SalesFulfillment
       const items = (f.items ?? []).map((line) => ({ sales_fulfillment_item_id: line.id, quantity: Number(shipmentQuantities.value[line.id] ?? 0) })).filter((line) => Number.isFinite(line.quantity) && line.quantity > 0)
       if (items.length === 0) throw new Error('Pilih minimal satu item dengan kuantitas pengiriman lebih dari nol.')
-      await salesShipmentService.create(f.id, { delivery_date: deliveryDate.value, recipient_name: recipient.value, recipient_phone: phone.value || undefined, shipping_address: address.value, carrier_name: carrier.value || undefined, tracking_number: tracking.value || undefined, notes: notes.value || undefined, items })
+      await salesShipmentService.create(f.id, { delivery_date: deliveryDate.value, recipient_name: recipient.value, recipient_phone: phone.value || undefined, shipping_address: address.value, carrier_name: carrier.value || undefined, tracking_number: tracking.value || undefined, notes: notes.value || undefined, idempotency_key: idempotencyKey.value, items })
     } else {
       const d = selected.value as SalesShipment
       if (action.value === 'ship') {
