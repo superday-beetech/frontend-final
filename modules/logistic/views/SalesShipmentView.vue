@@ -35,6 +35,7 @@ const receivedBy = ref('')
 const proof = ref('')
 const notes = ref('')
 const shipmentByFulfillment = computed(() => new Map(shipments.value.map((item) => [item.sales_fulfillment_id, item])))
+const shipmentQuantities = ref<Record<number, number>>({})
 function reset(): void {
   deliveryDate.value = new Date().toISOString().slice(0, 10)
   recipient.value = ''; phone.value = ''; address.value = ''; carrier.value = ''; tracking.value = ''; receivedBy.value = ''; proof.value = ''; notes.value = ''
@@ -53,7 +54,11 @@ async function load(): Promise<void> {
 function applyStatusFilter(): void { page.value = 1; void load() }
 function changePage(value: number): void { page.value = value; void load() }
 function changePerPage(value: number): void { perPage.value = value; page.value = 1; void load() }
-function openCreate(item: SalesFulfillment): void { selected.value = item; action.value = 'create'; reset(); modalOpen.value = true }
+function openCreate(item: SalesFulfillment): void {
+  selected.value = item; action.value = 'create'; reset()
+  shipmentQuantities.value = Object.fromEntries((item.items ?? []).filter((line) => line.remaining_quantity > 0).map((line) => [line.id, line.remaining_quantity]))
+  modalOpen.value = true
+}
 function openAction(item: SalesShipment, next: 'ship' | 'deliver' | 'cancel'): void { selected.value = item; action.value = next; reset(); carrier.value = item.carrier_name ?? ''; tracking.value = item.tracking_number ?? ''; modalOpen.value = true }
 async function submit(): Promise<void> {
   if (!selected.value || saving.value) return
@@ -61,7 +66,9 @@ async function submit(): Promise<void> {
   try {
     if (action.value === 'create') {
       const f = selected.value as SalesFulfillment
-      await salesShipmentService.create(f.id, { delivery_date: deliveryDate.value, recipient_name: recipient.value, recipient_phone: phone.value || undefined, shipping_address: address.value, carrier_name: carrier.value || undefined, tracking_number: tracking.value || undefined, notes: notes.value || undefined })
+      const items = (f.items ?? []).map((line) => ({ sales_fulfillment_item_id: line.id, quantity: Number(shipmentQuantities.value[line.id] ?? 0) })).filter((line) => Number.isFinite(line.quantity) && line.quantity > 0)
+      if (items.length === 0) throw new Error('Pilih minimal satu item dengan kuantitas pengiriman lebih dari nol.')
+      await salesShipmentService.create(f.id, { delivery_date: deliveryDate.value, recipient_name: recipient.value, recipient_phone: phone.value || undefined, shipping_address: address.value, carrier_name: carrier.value || undefined, tracking_number: tracking.value || undefined, notes: notes.value || undefined, items })
     } else {
       const d = selected.value as SalesShipment
       if (action.value === 'ship') {
@@ -92,8 +99,8 @@ onMounted(load)
       <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800"><h2 class="font-semibold text-slate-900 dark:text-white">Fulfillment siap dikirim</h2><p class="mt-1 text-xs text-slate-500">Buat dokumen pengiriman untuk fulfillment yang belum memiliki dokumen delivery.</p></div>
       <div class="grid gap-3 p-4 sm:p-5 xl:grid-cols-2">
         <article v-for="item in fulfillments" :key="item.id" class="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center">
-          <div class="min-w-0"><p class="text-xs font-medium uppercase tracking-wider text-slate-400">Fulfillment</p><h3 class="mt-1 font-semibold text-slate-900 dark:text-white">{{ item.fulfillment_number }}</h3><p class="mt-1 text-xs text-slate-500">Dokumen #{{ item.id }} · {{ item.fulfilled_at }}</p></div>
-          <div class="flex shrink-0 items-center gap-2"><BaseButton v-if="!shipmentByFulfillment.has(item.id)" size="sm" @click="openCreate(item)">Buat pengiriman</BaseButton><span v-else class="text-xs text-slate-500">Delivery {{ shipmentByFulfillment.get(item.id)?.delivery_number }} sudah dibuat</span></div>
+          <div class="min-w-0"><p class="text-xs font-medium uppercase tracking-wider text-slate-400">Fulfillment</p><h3 class="mt-1 font-semibold text-slate-900 dark:text-white">{{ item.fulfillment_number }}</h3><p class="mt-1 text-xs text-slate-500">Dokumen #{{ item.id }} · {{ item.fulfilled_at }}</p><p class="mt-1 text-xs text-slate-500">{{ (item.items ?? []).filter(line => line.remaining_quantity > 0).length }} item masih dapat dikirim</p></div>
+          <div class="flex shrink-0 items-center gap-2"><BaseButton v-if="item.remaining_delivery && item.status==='posted'" size="sm" @click="openCreate(item)">Buat pengiriman</BaseButton><span v-else class="text-xs text-slate-500">Seluruh kuantitas telah dialokasikan ke pengiriman</span></div>
         </article>
         <div v-if="loading && fulfillments.length===0" class="col-span-full py-8 text-center text-sm text-slate-500">Memuat fulfillment…</div>
         <div v-else-if="!loading && fulfillments.length===0" class="col-span-full rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada fulfillment yang siap dikirim.</div>
@@ -126,7 +133,18 @@ onMounted(load)
 
     <BaseModal :open="modalOpen" :title="title" :description="action==='create' ? (selected as any)?.fulfillment_number : (selected as any)?.delivery_number" max-width="lg" :busy="saving" @close="modalOpen=false">
       <div v-if="error" role="alert" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">{{ error }}</div>
-      <div v-if="action==='create'" class="grid gap-4 sm:grid-cols-2">
+      <div v-if="action==='create'" class="space-y-4">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700">
+          <div class="border-b border-slate-200 px-4 py-3 dark:border-slate-700"><h3 class="text-sm font-semibold text-slate-900 dark:text-white">Alokasi kuantitas pengiriman</h3><p class="mt-1 text-xs text-slate-500">Isi kuantitas yang dikirim sekarang. Sisa kuantitas dapat dibuatkan dokumen pengiriman berikutnya.</p></div>
+          <div class="divide-y divide-slate-100 dark:divide-slate-800">
+            <div v-for="line in (selected as SalesFulfillment)?.items ?? []" :key="line.id" class="grid gap-3 px-4 py-3 sm:grid-cols-[1fr_110px_130px] sm:items-center">
+              <div class="min-w-0"><p class="text-sm font-medium text-slate-900 dark:text-white">{{ line.product_name || ('Produk #' + line.product_id) }}</p><p class="mt-1 text-xs text-slate-500">{{ line.sku || 'Tanpa SKU' }} · Fulfilled {{ line.quantity }} · Sudah dialokasikan {{ line.dispatched_quantity }} · Sisa {{ line.remaining_quantity }}</p></div>
+              <div class="text-xs text-slate-500">Kirim (maks. {{ line.remaining_quantity }})</div>
+              <BaseInput v-model.number="shipmentQuantities[line.id]" type="number" min="0" :max="line.remaining_quantity" step="0.001" :disabled="line.remaining_quantity <= 0" />
+            </div>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
         <BaseInput v-model="deliveryDate" label="Tanggal pengiriman" type="date" required />
         <BaseInput v-model="recipient" label="Nama penerima" required />
         <BaseInput v-model="phone" label="Nomor telepon penerima" />
@@ -134,6 +152,7 @@ onMounted(load)
         <div class="sm:col-span-2"><BaseTextarea v-model="address" label="Alamat pengiriman" :rows="2" required /></div>
         <BaseInput v-model="tracking" label="Nomor resi" />
         <div class="sm:col-span-2"><BaseTextarea v-model="notes" label="Catatan pengiriman" :rows="2" /></div>
+        </div>
       </div>
       <div v-else-if="action==='ship'" class="space-y-4"><p class="text-sm leading-6 text-slate-600 dark:text-slate-300">Periksa informasi ekspedisi sebelum status pengiriman diubah menjadi dalam perjalanan.</p><BaseInput v-model="carrier" label="Ekspedisi / kurir" required /><BaseInput v-model="tracking" label="Nomor resi" /></div>
       <div v-else-if="action==='deliver'" class="space-y-4"><p class="text-sm leading-6 text-slate-600 dark:text-slate-300">Catat pihak yang menerima barang dan bukti penerimaan bila tersedia.</p><BaseInput v-model="receivedBy" label="Diterima oleh" required /><BaseTextarea v-model="proof" label="Bukti penerimaan / catatan POD" :rows="3" /></div>
